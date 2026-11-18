@@ -231,6 +231,7 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine("""
+        Console.WriteLine("  --parallel N            run the html5 reviewed queue over N persistent workers (1 = serial default; outcomes are identical, evidence is written path-ordered);");
             Lite conformance harness
 
             Usage:

@@ -254,7 +254,7 @@ The commands below are the cadence for the stages above; this planning pass exec
 ./scripts/fetch-tests.ps1 -IncludeCss21Official
 ./scripts/build-wpt-manifest.ps1
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5-inventory
-dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --report Lite.Conformance/artifacts/html5-results.json
+dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --parallel 6 --report Lite.Conformance/artifacts/html5-results.json
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5-parse --report Lite.Conformance/artifacts/html5-parse-gate.json
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5-tokenizer --report Lite.Conformance/artifacts/html5-tokenizer-gate.json
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite wpt --report Lite.Conformance/artifacts/wpt-results.json
@@ -267,4 +267,4 @@ ledger-pass) or one of the two pinned runner-exclusions; regenerate the ledger
 with `python -I scripts/gen_html5_parse_expectations.py` after engine changes
 (reviewed entries survive regeneration; a case that passes raw drops loudly).
 
-For vendor WPT tests that need upstream serving, run `./scripts/serve-wpt.ps1` and pass `--wpt-base-url http://web-platform.test:8000`. Keep reports in ignored `Lite.Conformance/artifacts/`; finish edits and rebuild before collecting evidence because source, profile, lock, binaries, checkout and manifest are fingerprinted into the identity.
+For vendor WPT tests that need upstream serving, run `./scripts/serve-wpt.ps1` and pass `--wpt-base-url http://web-platform.test:8000`. Keep reports in ignored `Lite.Conformance/artifacts/`; finish edits and rebuild before collecting evidence because source, profile, lock, binaries, checkout and manifest are fingerprinted into the identity. `--parallel N` (18 November 2026) drains the reviewed queue over N persistent workers — measured identical per-path outcomes to the serial run on dom/nodes (251 files) at 3m26s wall with `--parallel 6`; reviewed-budget timeouts under `Wpt/test-timeouts.txt` return their verdict directly instead of paying a second single-shot burnout.
