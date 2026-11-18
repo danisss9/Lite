@@ -3110,7 +3110,7 @@
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Chapter-level entry; decomposed to html5.6.1-6.6. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.6.1",
@@ -3120,11 +3120,32 @@
       "title": "Scripting",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EventLoopTests.cs#Macrotask_DrainRunsQueuedTask",
+          "assertion": "Event loop task ordering"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EventsTests.cs#EventHandlerReflection_StringEmptyRemovesAndCompiles",
+          "assertion": "on* handler compilation and removal"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/scripting/processing-model-2/window-onerror-parse-error.html",
+          "assertion": "Runtime script errors report through window.onerror"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/scripting/event-loops/task_microtask_ordering.html",
+          "assertion": "Task/microtask ordering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.1-6.1.5). Obligations: (1) enabling/disabling scripting — mapped: html/browsers/sandboxing/; (2) the scripting processing model — mapped: html/webappapis/scripting/processing-model-2/ (54 cases); (3) runtime errors and ErrorEvent — mapped: html/webappapis/scripting/reporterror.any.js; (4) the event loop — mapped: html/webappapis/scripting/event-loops/ (8 cases) and unit Lite.Tests/EventLoopTests.cs; (5) the event handler model — mapped: html/webappapis/scripting/events/ (50 cases) and unit Lite.Tests/EventsTests.cs (on* reflection/compilation/removal and the fourteen window handler names). Status stays untested."
     },
     {
       "id": "html5.6.2",
@@ -3134,11 +3155,17 @@
       "title": "Base64 utility methods",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/atob/base64.any.js",
+          "assertion": "atob/btoa semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Obligation: atob/btoa — mapped: html/webappapis/atob/base64.any.js. Status stays untested."
     },
     {
       "id": "html5.6.3",
@@ -3148,11 +3175,27 @@
       "title": "Dynamic markup insertion",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DocumentWriteTests.cs#DocumentWrite_WritesJoinTheTokenStream",
+          "assertion": "document.write joins the parser's token stream"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/dynamic-markup-insertion/document-write/001.html",
+          "assertion": "document.write basic insertion"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/dynamic-markup-insertion/opening-the-input-stream/002.html",
+          "assertion": "document.open semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.3-6.3.4). Obligations: document.open/close/write/writeln — mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases; the dynamic-markup package measured 68/88 with the residuals recorded), opening-the-input-stream/ (53 cases), closing-the-input-stream/ (3 cases), document-writeln/ (3 cases); unit Lite.Tests/DocumentWriteTests.cs (10 tests) pins the top-level write stream. Status stays untested."
     },
     {
       "id": "html5.6.4",
@@ -3162,11 +3205,22 @@
       "title": "Timers",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/timers/setinterval-settimeout-clamping.html",
+          "assertion": "Timer clamping and nesting level"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/timers/negative-settimeout.any.js",
+          "assertion": "Negative timeout clamps to 0"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Obligations: the timer steps — mapped: html/webappapis/timers/ (13 cases) and the timer task scheduling in unit Lite.Tests/EventLoopTests.cs. Status stays untested."
     },
     {
       "id": "html5.6.5",
@@ -3176,11 +3230,17 @@
       "title": "User prompts",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/user-prompts/cannot-show-simple-dialogs/confirm-different-origin-frame.sub.html",
+          "assertion": "Dialogs blocked across origins return default"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.5-6.5.2). Obligations: (1) simple dialogs (alert/confirm/prompt are APIs; the UI is browser chrome) — mapped: html/webappapis/user-prompts/cannot-show-simple-dialogs/ (2 cases) and newline-normalization-manual.html (manual-evidence row); (2) printing — mapped: html/webappapis/user-prompts/print-manual.html (manual-evidence row; print rendering is outside the screen-only scope). Status stays untested."
     },
     {
       "id": "html5.6.6",
@@ -3190,11 +3250,22 @@
       "title": "System state and capabilities",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/NavigatorTests.cs#Navigator_PdfViewerSurface",
+          "assertion": "navigator.plugins/mimeTypes legacy surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/system-state-and-capabilities/the-navigator-object/navigator.any.js",
+          "assertion": "Navigator identity and surface"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.6-6.6.2). Obligations: (1) the Navigator object surface — mapped: html/webappapis/system-state-and-capabilities/the-navigator-object/ (26 cases) and unit Lite.Tests/NavigatorTests.cs (appCodeName, per-window instance, the PDF viewer plugin surface); (2) registerProtocolHandler validation gates — mapped: unit Lite.Tests/NavigatorTests.cs#Navigator_RegisterProtocolHandler_Validation; (3) language preferences and navigator.onLine — named reasons recorded (platform observation; the M1 static review records the fixed onLine gap); (4) storage mutex yield — named reason 'documentation-level in this engine'; (5) window.external — named reason 'obsolete surface; no vendored case'. Status stays untested."
     },
     {
       "id": "html5.7",

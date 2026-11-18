@@ -4477,345 +4477,419 @@
       "clause": "6",
       "title": "Web application APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#webappapis",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to Web application APIs; the obligations are SS6.1-6.6 (mapped to the chapter-level html5.6.x requirements).",
       "requirementIds": []
     },
     {
       "clause": "6.1",
       "title": "Scripting",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#scripting",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) enabling and disabling scripting (the scripting flag per browsing context, sandboxed frames without allow-scripts) — mapped: html/browsers/sandboxing/ and SS5.4's inventory; (2) the script settings object model (responsible document/browsing context, API URL character encoding); (3) calling scripts, creating scripts, killing scripts; (4) runtime script errors and the report-the-error algorithm (window.onerror, ErrorEvent) — mapped: html/webappapis/scripting/reporterror.any.js; (5) the event loop (task queues, the processing model, microtask checkpoints) — mapped: html/webappapis/scripting/event-loops/ (8 cases) and unit Lite.Tests/EventLoopTests.cs; (6) the event handler processing model (on* handlers, the event-handler-invocation, the scope) — mapped: html/webappapis/scripting/events/ (50 cases) and unit Lite.Tests/EventsTests.cs.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#introduction-4",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Scripting introduction (tutorial).",
       "requirementIds": []
     },
     {
       "clause": "6.1.2",
       "title": "Enabling and disabling scripting",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#enabling-and-disabling-scripting",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: enabling and disabling scripting — the scripting flag per browsing context (sandbox without allow-scripts; the noscript parsing interplay per SS4.11.2) — mapped: html/browsers/sandboxing/.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3",
       "title": "Processing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-2",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the scripting processing model — the script settings object, calling/creating/killing scripts (the script's execution context, the clean-up-after-running-script steps) — mapped: html/webappapis/scripting/processing-model-2/ (54 cases).",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.1",
       "title": "Definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: definitions (script settings objects, the API URL character encoding) — carried by SS6.1.3's inventory.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.2",
       "title": "Script settings for browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#script-settings-for-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: script settings for browsing contexts (the settings object's responsible document/browsing context) — carried by SS6.1.3's inventory.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.3",
       "title": "Calling scripts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#calling-scripts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: calling scripts — mapped: html/webappapis/scripting/processing-model-2/ (callback invocation cases).",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.4",
       "title": "Creating scripts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#creating-scripts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: creating scripts (the compiled script callback with its settings object) — mapped: html/webappapis/scripting/processing-model-2/.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.5",
       "title": "Killing scripts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#killing-scripts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: killing scripts (the terminate-a-script rules) — mapped: named reason 'engine-side termination; no vendored case'.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.6",
       "title": "Runtime script errors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: runtime script errors and the report-the-error algorithm — mapped: html/webappapis/scripting/reporterror.any.js and reporterror-cross-realm-method.html.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.6.1",
       "title": "Runtime script errors in documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors-in-documents",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: runtime script errors in documents (window onerror) — mapped via reporterror.any.js.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.3.6.2",
       "title": "The ErrorEvent interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-errorevent-interface",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the ErrorEvent interface — mapped: html/webappapis/scripting/reporterror.any.js (the error event shape).",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.4",
       "title": "Event loops",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-loops",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the event loop — task queues, the event loop processing model (select a task queue, run the task, the microtask checkpoint, update the rendering), the generic task sources — mapped: html/webappapis/scripting/event-loops/ (8 cases) and unit Lite.Tests/EventLoopTests.cs.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.4.1",
       "title": "Definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-1",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: event loop definitions (task queues, microtask queue checkpoint flag) — carried by SS6.1.4's inventory.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.4.2",
       "title": "Processing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-3",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the event loop processing model — mapped: html/webappapis/scripting/event-loops/ and unit Lite.Tests/EventLoopTests.cs.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.4.3",
       "title": "Generic task sources",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#generic-task-sources",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: generic task sources (DOM manipulation task source etc.) — carried by SS6.1.4's inventory.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.5",
       "title": "Events",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: events — the event handler processing model (internal raw value/compiled value/getting-setting the on* handlers, the invocation with the this-value rules, the error handling), event firing, and the events and the Window object rules — mapped: html/webappapis/scripting/events/ (50 cases) and unit Lite.Tests/EventsTests.cs (on* reflection, compilation, removal).",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.5.1",
       "title": "Event handlers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handler-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: event handlers (the internal raw/compiled value, the invocation algorithm) — mapped: html/webappapis/scripting/events/ and unit Lite.Tests/EventsTests.cs.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.5.2",
       "title": "Event handlers on elements, Document objects, and Window objects",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: event handlers on elements, Document and Window (the event handler IDL attribute tables incl. the body's window mirroring) — mapped: html/webappapis/scripting/events/ and the event-handler-attributes table cases.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.5.2.1",
       "title": "IDL definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#idl-definitions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "IDL definitions (the handler table recap).",
       "requirementIds": []
     },
     {
       "clause": "6.1.5.3",
       "title": "Event firing",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-firing",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: event firing — mapped: the DOM dependency's dispatch (SS3.1's events work; the events-and-messaging package's regressions in Lite.Tests/EventsTests.cs).",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.1.5.4",
       "title": "Events and the Window object",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events-and-the-window-object",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: events and the Window object (body mirrors the window handlers, the load event) — mapped: html/webappapis/scripting/events/.",
+      "requirementIds": [
+        "html5.6.1"
+      ]
     },
     {
       "clause": "6.2",
       "title": "Base64 utility methods",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#atob",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: atob/btoa — the 2014 base64 algorithms (btoa encodes, atob decodes, InvalidCharacterError on invalid input; the 2014 letter's exact input rules) — mapped: html/webappapis/atob/base64.any.js.",
+      "requirementIds": [
+        "html5.6.2"
+      ]
     },
     {
       "clause": "6.3",
       "title": "Dynamic markup insertion",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#dynamic-markup-insertion",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: dynamic markup insertion — document.open (types and replace), document.close, document.write/writeln (the parser-blocking insertion, the ignore-opens-during-unload counter, the writing-script's write region) — mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases; the dynamic-markup package measured 68/88) and opening/closing-the-input-stream/ (56 cases); the residuals are the package's recorded cluster.",
+      "requirementIds": [
+        "html5.6.3"
+      ]
     },
     {
       "clause": "6.3.1",
       "title": "Opening the input stream",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#opening-the-input-stream",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: opening the input stream (the algorithm incl. the same-document replacement, XML InvalidStateError, the reload override) — mapped: html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ (53 cases).",
+      "requirementIds": [
+        "html5.6.3"
+      ]
     },
     {
       "clause": "6.3.2",
       "title": "Closing the input stream",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#closing-the-input-stream",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: closing the input stream — mapped: html/webappapis/dynamic-markup-insertion/closing-the-input-stream/ (3 cases).",
+      "requirementIds": [
+        "html5.6.3"
+      ]
     },
     {
       "clause": "6.3.3",
       "title": "document.write()",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.write()",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: document.write() — mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases).",
+      "requirementIds": [
+        "html5.6.3"
+      ]
     },
     {
       "clause": "6.3.4",
       "title": "document.writeln()",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.writeln()",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: document.writeln() — mapped: html/webappapis/dynamic-markup-insertion/document-writeln/ (3 cases).",
+      "requirementIds": [
+        "html5.6.3"
+      ]
     },
     {
       "clause": "6.4",
       "title": "Timers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#timers",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the timer steps — setTimeout/setInterval semantics (clamping, the nesting level, the interval cancellation on document unload, the argument conversion, the this-value) — mapped: html/webappapis/timers/ (13 cases) and the parse-corpus-adjacent timer tasks in Lite.Tests/EventLoopTests.cs.",
+      "requirementIds": [
+        "html5.6.4"
+      ]
     },
     {
       "clause": "6.5",
       "title": "User prompts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#user-prompts",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to user prompts; obligations are SS6.5.1-6.5.2.",
       "requirementIds": []
     },
     {
       "clause": "6.5.1",
       "title": "Simple dialogs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#simple-dialogs",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: simple dialogs (alert/confirm/prompt exist as APIs and are blockable; newline normalization) — mapped: html/webappapis/user-prompts/cannot-show-simple-dialogs/ (2 cases) and newline-normalization-manual.html (manual-evidence row); the dialog UI itself is browser chrome.",
+      "requirementIds": [
+        "html5.6.5"
+      ]
     },
     {
       "clause": "6.5.2",
       "title": "Printing",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#printing",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: printing (window.print()) — mapped: html/webappapis/user-prompts/print-manual.html (manual-evidence row) and the print-during-unload cases; print rendering is the published screen-only scope decision.",
+      "requirementIds": [
+        "html5.6.5"
+      ]
     },
     {
       "clause": "6.6",
       "title": "System state and capabilities",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#system-state-and-capabilities",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to system state and capabilities.",
       "requirementIds": []
     },
     {
       "clause": "6.6.1",
       "title": "The Navigator object",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-navigator-object",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Navigator object — appCodeName/appName/appVersion/platform/userAgent/product/productSub/vendorSub reflection and the per-window instance — mapped: html/webappapis/system-state-and-capabilities/the-navigator-object/ (26 cases) and unit Lite.Tests/NavigatorTests.cs.",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.1.1",
       "title": "Client identification",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#client-identification",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: client identification (userAgent/appVersion/platform/product strings; implementation-defined values with the stability guidance) — mapped: the-navigator-object/ (26 cases).",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.1.2",
       "title": "Language preferences",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#language-preferences",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: language preferences (navigator.language/languages? (languages is post-2014) — mapped: named reason 'platform preference; the M1 static review records the observation'.",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.1.3",
       "title": "Custom scheme and content handlers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#custom-handlers",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: custom scheme and content handlers — registerProtocolHandler/unregisterProtocolHandler/isProtocolHandlerRegistered with the validation gates (safe scheme or web+ prefix, same-origin URL, the %s placeholder) — mapped: html/webappapis/system-state-and-capabilities/the-navigator-object/ (protocol handler cases) and unit Lite.Tests/NavigatorTests.cs.",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.1.3.1",
       "title": "Security and privacy",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#security-and-privacy",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: security and privacy of protocol handlers (the indicator/chrome rules are browser chrome) — mapped: the validation gates at the-navigator-object/.",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.1.3.2",
       "title": "Sample user interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#sample-handler-impl",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Sample user interface for protocol handlers (non-normative).",
       "requirementIds": []
     },
     {
       "clause": "6.6.1.4",
       "title": "Manually releasing the storage mutex",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#manually-releasing-the-storage-mutex",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: manually releasing the storage mutex (the yield function; the storage mutex is a 2014 construct the engine models as a no-op) — mapped: named reason 'no vendored case; the mutex is documentation-level in this engine'.",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.1.5",
       "title": "Plugins",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#plugins-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the navigator plugins (the 2014 PluginArray/MimeTypeArray interface with the navigator.plugins/mimeTypes indexed/named access) — mapped: unit Lite.Tests/NavigatorTests.cs (the PDF viewer capability surface with the two viewer plugins).",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "6.6.2",
       "title": "The External interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-external-interface",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the External interface (window.external — the obsolete surface; addSearchProvider/isSearchProviderInstalled) — mapped: named reason 'obsolete surface; no vendored case'.",
+      "requirementIds": [
+        "html5.6.6"
+      ]
     },
     {
       "clause": "7",

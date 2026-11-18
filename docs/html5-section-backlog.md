@@ -501,49 +501,49 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 5.7.8 | [Disk space](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#disk-space) | informative |
 | 5.7.9 | [Application cache API](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#application-cache-api) | reviewed: 1 obligations — the application cache API (ApplicationCache interface) — mapped: html/browsers/offline/application-cache-api/ (5 cases). -> html5.5.7 |
 | 5.7.10 | [Browser state](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-state) | reviewed: 2 obligations — browser state (the online/offline events and navigator.onLine) — mapped: html/browsers/offline/browser-state/ (2 cases) -> html5.5.7 |
-| 6 | [Web application APIs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#webappapis) | unreviewed |
-| 6.1 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#scripting) | unreviewed |
-| 6.1.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#introduction-4) | unreviewed |
-| 6.1.2 | [Enabling and disabling scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#enabling-and-disabling-scripting) | unreviewed |
-| 6.1.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-2) | unreviewed |
-| 6.1.3.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-0) | unreviewed |
-| 6.1.3.2 | [Script settings for browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#script-settings-for-browsing-contexts) | unreviewed |
-| 6.1.3.3 | [Calling scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#calling-scripts) | unreviewed |
-| 6.1.3.4 | [Creating scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#creating-scripts) | unreviewed |
-| 6.1.3.5 | [Killing scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#killing-scripts) | unreviewed |
-| 6.1.3.6 | [Runtime script errors](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors) | unreviewed |
-| 6.1.3.6.1 | [Runtime script errors in documents](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors-in-documents) | unreviewed |
-| 6.1.3.6.2 | [The ErrorEvent interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-errorevent-interface) | unreviewed |
-| 6.1.4 | [Event loops](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-loops) | unreviewed |
-| 6.1.4.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-1) | unreviewed |
-| 6.1.4.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-3) | unreviewed |
-| 6.1.4.3 | [Generic task sources](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#generic-task-sources) | unreviewed |
-| 6.1.5 | [Events](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events) | unreviewed |
-| 6.1.5.1 | [Event handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handler-attributes) | unreviewed |
-| 6.1.5.2 | [Event handlers on elements, Document objects, and Window objects](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects) | unreviewed |
-| 6.1.5.2.1 | [IDL definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#idl-definitions) | unreviewed |
-| 6.1.5.3 | [Event firing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-firing) | unreviewed |
-| 6.1.5.4 | [Events and the Window object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events-and-the-window-object) | unreviewed |
-| 6.2 | [Base64 utility methods](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#atob) | unreviewed |
-| 6.3 | [Dynamic markup insertion](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#dynamic-markup-insertion) | unreviewed |
-| 6.3.1 | [Opening the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#opening-the-input-stream) | unreviewed |
-| 6.3.2 | [Closing the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#closing-the-input-stream) | unreviewed |
-| 6.3.3 | [document.write()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.write()) | unreviewed |
-| 6.3.4 | [document.writeln()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.writeln()) | unreviewed |
-| 6.4 | [Timers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#timers) | unreviewed |
-| 6.5 | [User prompts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#user-prompts) | unreviewed |
-| 6.5.1 | [Simple dialogs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#simple-dialogs) | unreviewed |
-| 6.5.2 | [Printing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#printing) | unreviewed |
-| 6.6 | [System state and capabilities](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#system-state-and-capabilities) | unreviewed |
-| 6.6.1 | [The Navigator object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-navigator-object) | unreviewed |
-| 6.6.1.1 | [Client identification](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#client-identification) | unreviewed |
-| 6.6.1.2 | [Language preferences](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#language-preferences) | unreviewed |
-| 6.6.1.3 | [Custom scheme and content handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#custom-handlers) | unreviewed |
-| 6.6.1.3.1 | [Security and privacy](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#security-and-privacy) | unreviewed |
-| 6.6.1.3.2 | [Sample user interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#sample-handler-impl) | unreviewed |
-| 6.6.1.4 | [Manually releasing the storage mutex](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#manually-releasing-the-storage-mutex) | unreviewed |
-| 6.6.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#plugins-0) | unreviewed |
-| 6.6.2 | [The External interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-external-interface) | unreviewed |
+| 6 | [Web application APIs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#webappapis) | informative |
+| 6.1 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#scripting) | reviewed: 6 obligations — enabling and disabling scripting (the scripting flag per browsing context, sandboxed frames without allow-scripts) — mapped: html/browser... -> html5.6.1 |
+| 6.1.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#introduction-4) | informative |
+| 6.1.2 | [Enabling and disabling scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#enabling-and-disabling-scripting) | reviewed: 1 obligations — enabling and disabling scripting — the scripting flag per browsing context (sandbox without allow-scripts -> html5.6.1 |
+| 6.1.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-2) | reviewed: 1 obligations — the scripting processing model — the script settings object, calling/creating/killing scripts (the script's execution context, the clean-... -> html5.6.1 |
+| 6.1.3.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-0) | reviewed: 1 obligations — definitions (script settings objects, the API URL character encoding) — carried by SS6.1.3's inventory. -> html5.6.1 |
+| 6.1.3.2 | [Script settings for browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#script-settings-for-browsing-contexts) | reviewed: 1 obligations — script settings for browsing contexts (the settings object's responsible document/browsing context) — carried by SS6.1.3's inventory. -> html5.6.1 |
+| 6.1.3.3 | [Calling scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#calling-scripts) | reviewed: 1 obligations — calling scripts — mapped: html/webappapis/scripting/processing-model-2/ (callback invocation cases). -> html5.6.1 |
+| 6.1.3.4 | [Creating scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#creating-scripts) | reviewed: 1 obligations — creating scripts (the compiled script callback with its settings object) — mapped: html/webappapis/scripting/processing-model-2/. -> html5.6.1 |
+| 6.1.3.5 | [Killing scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#killing-scripts) | reviewed: 2 obligations — killing scripts (the terminate-a-script rules) — mapped: named reason 'engine-side termination -> html5.6.1 |
+| 6.1.3.6 | [Runtime script errors](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors) | reviewed: 1 obligations — runtime script errors and the report-the-error algorithm — mapped: html/webappapis/scripting/reporterror.any.js and reporterror-cross-rea... -> html5.6.1 |
+| 6.1.3.6.1 | [Runtime script errors in documents](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors-in-documents) | reviewed: 1 obligations — runtime script errors in documents (window onerror) — mapped via reporterror.any.js. -> html5.6.1 |
+| 6.1.3.6.2 | [The ErrorEvent interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-errorevent-interface) | reviewed: 1 obligations — the ErrorEvent interface — mapped: html/webappapis/scripting/reporterror.any.js (the error event shape). -> html5.6.1 |
+| 6.1.4 | [Event loops](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-loops) | reviewed: 1 obligations — the event loop — task queues, the event loop processing model (select a task queue, run the task, the microtask checkpoint, update the re... -> html5.6.1 |
+| 6.1.4.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-1) | reviewed: 1 obligations — event loop definitions (task queues, microtask queue checkpoint flag) — carried by SS6.1.4's inventory. -> html5.6.1 |
+| 6.1.4.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-3) | reviewed: 1 obligations — the event loop processing model — mapped: html/webappapis/scripting/event-loops/ and unit Lite.Tests/EventLoopTests.cs. -> html5.6.1 |
+| 6.1.4.3 | [Generic task sources](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#generic-task-sources) | reviewed: 1 obligations — generic task sources (DOM manipulation task source etc.) — carried by SS6.1.4's inventory. -> html5.6.1 |
+| 6.1.5 | [Events](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events) | reviewed: 1 obligations — events — the event handler processing model (internal raw value/compiled value/getting-setting the on* handlers, the invocation with the ... -> html5.6.1 |
+| 6.1.5.1 | [Event handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handler-attributes) | reviewed: 1 obligations — event handlers (the internal raw/compiled value, the invocation algorithm) — mapped: html/webappapis/scripting/events/ and unit Lite.Test... -> html5.6.1 |
+| 6.1.5.2 | [Event handlers on elements, Document objects, and Window objects](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects) | reviewed: 1 obligations — event handlers on elements, Document and Window (the event handler IDL attribute tables incl -> html5.6.1 |
+| 6.1.5.2.1 | [IDL definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#idl-definitions) | informative |
+| 6.1.5.3 | [Event firing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-firing) | reviewed: 1 obligations — event firing — mapped: the DOM dependency's dispatch (SS3.1's events work -> html5.6.1 |
+| 6.1.5.4 | [Events and the Window object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events-and-the-window-object) | reviewed: 1 obligations — events and the Window object (body mirrors the window handlers, the load event) — mapped: html/webappapis/scripting/events/. -> html5.6.1 |
+| 6.2 | [Base64 utility methods](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#atob) | reviewed: 1 obligations — atob/btoa — the 2014 base64 algorithms (btoa encodes, atob decodes, InvalidCharacterError on invalid input -> html5.6.2 |
+| 6.3 | [Dynamic markup insertion](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#dynamic-markup-insertion) | reviewed: 2 obligations — dynamic markup insertion — document.open (types and replace), document.close, document.write/writeln (the parser-blocking insertion, the ... -> html5.6.3 |
+| 6.3.1 | [Opening the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#opening-the-input-stream) | reviewed: 1 obligations — opening the input stream (the algorithm incl -> html5.6.3 |
+| 6.3.2 | [Closing the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#closing-the-input-stream) | reviewed: 1 obligations — closing the input stream — mapped: html/webappapis/dynamic-markup-insertion/closing-the-input-stream/ (3 cases). -> html5.6.3 |
+| 6.3.3 | [document.write()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.write()) | reviewed: 1 obligations — document.write() — mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases). -> html5.6.3 |
+| 6.3.4 | [document.writeln()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.writeln()) | reviewed: 1 obligations — document.writeln() — mapped: html/webappapis/dynamic-markup-insertion/document-writeln/ (3 cases). -> html5.6.3 |
+| 6.4 | [Timers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#timers) | reviewed: 1 obligations — the timer steps — setTimeout/setInterval semantics (clamping, the nesting level, the interval cancellation on document unload, the argume... -> html5.6.4 |
+| 6.5 | [User prompts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#user-prompts) | informative |
+| 6.5.1 | [Simple dialogs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#simple-dialogs) | mixed |
+| 6.5.2 | [Printing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#printing) | mixed |
+| 6.6 | [System state and capabilities](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#system-state-and-capabilities) | informative |
+| 6.6.1 | [The Navigator object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-navigator-object) | reviewed: 1 obligations — the Navigator object — appCodeName/appName/appVersion/platform/userAgent/product/productSub/vendorSub reflection and the per-window insta... -> html5.6.6 |
+| 6.6.1.1 | [Client identification](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#client-identification) | reviewed: 1 obligations — client identification (userAgent/appVersion/platform/product strings -> html5.6.6 |
+| 6.6.1.2 | [Language preferences](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#language-preferences) | reviewed: 1 obligations — language preferences (navigator.language/languages? (languages is post-2014) — mapped: named reason 'platform preference -> html5.6.6 |
+| 6.6.1.3 | [Custom scheme and content handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#custom-handlers) | reviewed: 1 obligations — custom scheme and content handlers — registerProtocolHandler/unregisterProtocolHandler/isProtocolHandlerRegistered with the validation ga... -> html5.6.6 |
+| 6.6.1.3.1 | [Security and privacy](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#security-and-privacy) | reviewed: 1 obligations — security and privacy of protocol handlers (the indicator/chrome rules are browser chrome) — mapped: the validation gates at the-navigator... -> html5.6.6 |
+| 6.6.1.3.2 | [Sample user interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#sample-handler-impl) | informative |
+| 6.6.1.4 | [Manually releasing the storage mutex](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#manually-releasing-the-storage-mutex) | reviewed: 2 obligations — manually releasing the storage mutex (the yield function -> html5.6.6 |
+| 6.6.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#plugins-0) | reviewed: 1 obligations — the navigator plugins (the 2014 PluginArray/MimeTypeArray interface with the navigator.plugins/mimeTypes indexed/named access) — mapped: ... -> html5.6.6 |
+| 6.6.2 | [The External interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-external-interface) | reviewed: 2 obligations — the External interface (window.external — the obsolete surface -> html5.6.6 |
 | 7 | [User interaction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing) | unreviewed |
 | 7.1 | [The hidden attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute) | unreviewed |
 | 7.2 | [Inert subtrees](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees) | unreviewed |

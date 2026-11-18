@@ -3368,6 +3368,276 @@ REQUIREMENTS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Batch 9 — chapter 6 (Web application APIs), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "6": ("informative", "Structural introduction to Web application APIs; the obligations "
+          "are SS6.1-6.6 (mapped to the chapter-level html5.6.x requirements).", []),
+    "6.1": ("user-agent",
+            "Obligations: (1) enabling and disabling scripting (the scripting flag per "
+            "browsing context, sandboxed frames without allow-scripts) — mapped: html/"
+            "browsers/sandboxing/ and SS5.4's inventory; (2) the script settings object "
+            "model (responsible document/browsing context, API URL character encoding); "
+            "(3) calling scripts, creating scripts, killing scripts; (4) runtime script "
+            "errors and the report-the-error algorithm (window.onerror, ErrorEvent) — "
+            "mapped: html/webappapis/scripting/reporterror.any.js; (5) the event loop "
+            "(task queues, the processing model, microtask checkpoints) — mapped: html/"
+            "webappapis/scripting/event-loops/ (8 cases) and unit Lite.Tests/EventLoopTests."
+            "cs; (6) the event handler processing model (on* handlers, the "
+            "event-handler-invocation, the scope) — mapped: html/webappapis/scripting/"
+            "events/ (50 cases) and unit Lite.Tests/EventsTests.cs.", ["html5.6.1"]),
+    "6.1.1": ("informative", "Scripting introduction (tutorial).", []),
+    "6.1.2": ("user-agent", "Obligations: enabling and disabling scripting — the scripting "
+              "flag per browsing context (sandbox without allow-scripts; the noscript "
+              "parsing interplay per SS4.11.2) — mapped: html/browsers/sandboxing/.",
+              ["html5.6.1"]),
+    "6.1.3": ("user-agent",
+              "Obligations: the scripting processing model — the script settings object, "
+              "calling/creating/killing scripts (the script's execution context, the "
+              "clean-up-after-running-script steps) — mapped: html/webappapis/scripting/"
+              "processing-model-2/ (54 cases).", ["html5.6.1"]),
+    "6.1.3.1": ("user-agent", "Obligations: definitions (script settings objects, the API "
+                "URL character encoding) — carried by SS6.1.3's inventory.",
+                ["html5.6.1"]),
+    "6.1.3.2": ("user-agent", "Obligations: script settings for browsing contexts (the "
+                "settings object's responsible document/browsing context) — carried by "
+                "SS6.1.3's inventory.", ["html5.6.1"]),
+    "6.1.3.3": ("user-agent", "Obligations: calling scripts — mapped: html/webappapis/"
+                "scripting/processing-model-2/ (callback invocation cases).",
+                ["html5.6.1"]),
+    "6.1.3.4": ("user-agent", "Obligations: creating scripts (the compiled script callback "
+                "with its settings object) — mapped: html/webappapis/scripting/"
+                "processing-model-2/.", ["html5.6.1"]),
+    "6.1.3.5": ("user-agent", "Obligations: killing scripts (the terminate-a-script rules) — "
+                "mapped: named reason 'engine-side termination; no vendored case'.",
+                ["html5.6.1"]),
+    "6.1.3.6": ("user-agent",
+                "Obligations: runtime script errors and the report-the-error algorithm — "
+                "mapped: html/webappapis/scripting/reporterror.any.js and "
+                "reporterror-cross-realm-method.html.", ["html5.6.1"]),
+    "6.1.3.6.1": ("user-agent", "Obligations: runtime script errors in documents (window "
+                  "onerror) — mapped via reporterror.any.js.", ["html5.6.1"]),
+    "6.1.3.6.2": ("user-agent", "Obligations: the ErrorEvent interface — mapped: "
+                  "html/webappapis/scripting/reporterror.any.js (the error event shape).",
+                  ["html5.6.1"]),
+    "6.1.4": ("user-agent",
+              "Obligations: the event loop — task queues, the event loop processing model "
+              "(select a task queue, run the task, the microtask checkpoint, update the "
+              "rendering), the generic task sources — mapped: html/webappapis/scripting/"
+              "event-loops/ (8 cases) and unit Lite.Tests/EventLoopTests.cs.",
+              ["html5.6.1"]),
+    "6.1.4.1": ("user-agent", "Obligations: event loop definitions (task queues, microtask "
+                "queue checkpoint flag) — carried by SS6.1.4's inventory.", ["html5.6.1"]),
+    "6.1.4.2": ("user-agent", "Obligations: the event loop processing model — mapped: html/"
+                "webappapis/scripting/event-loops/ and unit Lite.Tests/EventLoopTests.cs.",
+                ["html5.6.1"]),
+    "6.1.4.3": ("user-agent", "Obligations: generic task sources (DOM manipulation task "
+                "source etc.) — carried by SS6.1.4's inventory.", ["html5.6.1"]),
+    "6.1.5": ("user-agent",
+              "Obligations: events — the event handler processing model (internal raw "
+              "value/compiled value/getting-setting the on* handlers, the invocation with "
+              "the this-value rules, the error handling), event firing, and the events and "
+              "the Window object rules — mapped: html/webappapis/scripting/events/ (50 "
+              "cases) and unit Lite.Tests/EventsTests.cs (on* reflection, compilation, "
+              "removal).", ["html5.6.1"]),
+    "6.1.5.1": ("user-agent", "Obligations: event handlers (the internal raw/compiled "
+                "value, the invocation algorithm) — mapped: html/webappapis/scripting/"
+                "events/ and unit Lite.Tests/EventsTests.cs.", ["html5.6.1"]),
+    "6.1.5.2": ("user-agent", "Obligations: event handlers on elements, Document and Window "
+                "(the event handler IDL attribute tables incl. the body's window "
+                "mirroring) — mapped: html/webappapis/scripting/events/ and the "
+                "event-handler-attributes table cases.", ["html5.6.1"]),
+    "6.1.5.2.1": ("informative", "IDL definitions (the handler table recap).", []),
+    "6.1.5.3": ("user-agent", "Obligations: event firing — mapped: the DOM dependency's "
+                "dispatch (SS3.1's events work; the events-and-messaging package's "
+                "regressions in Lite.Tests/EventsTests.cs).", ["html5.6.1"]),
+    "6.1.5.4": ("user-agent", "Obligations: events and the Window object (body mirrors the "
+                "window handlers, the load event) — mapped: html/webappapis/scripting/"
+                "events/.", ["html5.6.1"]),
+    "6.2": ("user-agent",
+            "Obligations: atob/btoa — the 2014 base64 algorithms (btoa encodes, atob "
+            "decodes, InvalidCharacterError on invalid input; the 2014 letter's exact "
+            "input rules) — mapped: html/webappapis/atob/base64.any.js.",
+            ["html5.6.2"]),
+    "6.3": ("user-agent",
+            "Obligations: dynamic markup insertion — document.open (types and replace), "
+            "document.close, document.write/writeln (the parser-blocking insertion, the "
+            "ignore-opens-during-unload counter, the writing-script's write region) — "
+            "mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases; "
+            "the dynamic-markup package measured 68/88) and opening/closing-the-input-"
+            "stream/ (56 cases); the residuals are the package's recorded cluster.",
+            ["html5.6.3"]),
+    "6.3.1": ("user-agent", "Obligations: opening the input stream (the algorithm incl. "
+              "the same-document replacement, XML InvalidStateError, the reload override) "
+              "— mapped: html/webappapis/dynamic-markup-insertion/opening-the-input-stream/ "
+              "(53 cases).", ["html5.6.3"]),
+    "6.3.2": ("user-agent", "Obligations: closing the input stream — mapped: html/"
+              "webappapis/dynamic-markup-insertion/closing-the-input-stream/ (3 cases).",
+              ["html5.6.3"]),
+    "6.3.3": ("user-agent", "Obligations: document.write() — mapped: html/webappapis/"
+              "dynamic-markup-insertion/document-write/ (88 cases).", ["html5.6.3"]),
+    "6.3.4": ("user-agent", "Obligations: document.writeln() — mapped: html/webappapis/"
+              "dynamic-markup-insertion/document-writeln/ (3 cases).", ["html5.6.3"]),
+    "6.4": ("user-agent",
+            "Obligations: the timer steps — setTimeout/setInterval semantics (clamping, "
+            "the nesting level, the interval cancellation on document unload, the "
+            "argument conversion, the this-value) — mapped: html/webappapis/timers/ (13 "
+            "cases) and the parse-corpus-adjacent timer tasks in Lite.Tests/EventLoopTests."
+            "cs.", ["html5.6.4"]),
+    "6.5": ("informative", "Structural introduction to user prompts; obligations are "
+            "SS6.5.1-6.5.2.", []),
+    "6.5.1": ("mixed",
+              "Obligations: simple dialogs (alert/confirm/prompt exist as APIs and are "
+              "blockable; newline normalization) — mapped: html/webappapis/user-prompts/"
+              "cannot-show-simple-dialogs/ (2 cases) and newline-normalization-manual.html "
+              "(manual-evidence row); the dialog UI itself is browser chrome.",
+              ["html5.6.5"]),
+    "6.5.2": ("mixed",
+              "Obligations: printing (window.print()) — mapped: html/webappapis/"
+              "user-prompts/print-manual.html (manual-evidence row) and the print-during-"
+              "unload cases; print rendering is the published screen-only scope decision.",
+              ["html5.6.5"]),
+    "6.6": ("informative", "Structural introduction to system state and capabilities.",
+            []),
+    "6.6.1": ("user-agent",
+              "Obligations: the Navigator object — appCodeName/appName/appVersion/platform/"
+              "userAgent/product/productSub/vendorSub reflection and the per-window "
+              "instance — mapped: html/webappapis/system-state-and-capabilities/"
+              "the-navigator-object/ (26 cases) and unit Lite.Tests/NavigatorTests.cs.",
+              ["html5.6.6"]),
+    "6.6.1.1": ("user-agent", "Obligations: client identification (userAgent/appVersion/"
+                "platform/product strings; implementation-defined values with the "
+                "stability guidance) — mapped: the-navigator-object/ (26 cases).",
+                ["html5.6.6"]),
+    "6.6.1.2": ("user-agent", "Obligations: language preferences (navigator.language/"
+                "languages? (languages is post-2014) — mapped: named reason 'platform "
+                "preference; the M1 static review records the observation'.",
+                ["html5.6.6"]),
+    "6.6.1.3": ("user-agent",
+                "Obligations: custom scheme and content handlers — registerProtocolHandler/"
+                "unregisterProtocolHandler/isProtocolHandlerRegistered with the "
+                "validation gates (safe scheme or web+ prefix, same-origin URL, the %s "
+                "placeholder) — mapped: html/webappapis/system-state-and-capabilities/"
+                "the-navigator-object/ (protocol handler cases) and unit Lite.Tests/"
+                "NavigatorTests.cs.", ["html5.6.6"]),
+    "6.6.1.3.1": ("user-agent", "Obligations: security and privacy of protocol handlers "
+                  "(the indicator/chrome rules are browser chrome) — mapped: the "
+                  "validation gates at the-navigator-object/.", ["html5.6.6"]),
+    "6.6.1.3.2": ("informative", "Sample user interface for protocol handlers "
+                  "(non-normative).", []),
+    "6.6.1.4": ("user-agent", "Obligations: manually releasing the storage mutex (the "
+                "yield function; the storage mutex is a 2014 construct the engine models "
+                "as a no-op) — mapped: named reason 'no vendored case; the mutex is "
+                "documentation-level in this engine'.", ["html5.6.6"]),
+    "6.6.1.5": ("user-agent", "Obligations: the navigator plugins (the 2014 "
+                "PluginArray/MimeTypeArray interface with the navigator.plugins/mimeTypes "
+                "indexed/named access) — mapped: unit Lite.Tests/NavigatorTests.cs (the PDF "
+                "viewer capability surface with the two viewer plugins).", ["html5.6.6"]),
+    "6.6.2": ("user-agent", "Obligations: the External interface (window.external — the "
+              "obsolete surface; addSearchProvider/isSearchProviderInstalled) — mapped: "
+              "named reason 'obsolete surface; no vendored case'.", ["html5.6.6"]),
+})
+
+REQUIREMENTS.update({
+    "html5.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Chapter-level entry; decomposed to "
+                 "html5.6.1-6.6. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.6.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.1-6.1.5). Obligations: (1) "
+                 "enabling/disabling scripting — mapped: html/browsers/sandboxing/; (2) the "
+                 "scripting processing model — mapped: html/webappapis/scripting/"
+                 "processing-model-2/ (54 cases); (3) runtime errors and ErrorEvent — "
+                 "mapped: html/webappapis/scripting/reporterror.any.js; (4) the event loop "
+                 "— mapped: html/webappapis/scripting/event-loops/ (8 cases) and unit "
+                 "Lite.Tests/EventLoopTests.cs; (5) the event handler model — mapped: "
+                 "html/webappapis/scripting/events/ (50 cases) and unit Lite.Tests/"
+                 "EventsTests.cs (on* reflection/compilation/removal and the fourteen "
+                 "window handler names). Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/EventLoopTests.cs#Macrotask_DrainRunsQueuedTask",
+             "assertion": "Event loop task ordering"},
+            {"suite": "unit", "path": "Lite.Tests/EventsTests.cs#EventHandlerReflection_StringEmptyRemovesAndCompiles",
+             "assertion": "on* handler compilation and removal"},
+            {"suite": "wpt", "path": "html/webappapis/scripting/processing-model-2/window-onerror-parse-error.html",
+             "assertion": "Runtime script errors report through window.onerror"},
+            {"suite": "wpt", "path": "html/webappapis/scripting/event-loops/task_microtask_ordering.html",
+             "assertion": "Task/microtask ordering"},
+        ],
+    },
+    "html5.6.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Obligation: atob/btoa — mapped: "
+                 "html/webappapis/atob/base64.any.js. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/webappapis/atob/base64.any.js",
+             "assertion": "atob/btoa semantics"},
+        ],
+    },
+    "html5.6.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.3-6.3.4). Obligations: "
+                 "document.open/close/write/writeln — mapped: html/webappapis/dynamic-"
+                 "markup-insertion/document-write/ (88 cases; the dynamic-markup package "
+                 "measured 68/88 with the residuals recorded), opening-the-input-stream/ "
+                 "(53 cases), closing-the-input-stream/ (3 cases), document-writeln/ (3 "
+                 "cases); unit Lite.Tests/DocumentWriteTests.cs (10 tests) pins the "
+                 "top-level write stream. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/DocumentWriteTests.cs#DocumentWrite_WritesJoinTheTokenStream",
+             "assertion": "document.write joins the parser's token stream"},
+            {"suite": "wpt", "path": "html/webappapis/dynamic-markup-insertion/document-write/001.html",
+             "assertion": "document.write basic insertion"},
+            {"suite": "wpt", "path": "html/webappapis/dynamic-markup-insertion/opening-the-input-stream/002.html",
+             "assertion": "document.open semantics"},
+        ],
+    },
+    "html5.6.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Obligations: the timer steps — "
+                 "mapped: html/webappapis/timers/ (13 cases) and the timer task scheduling "
+                 "in unit Lite.Tests/EventLoopTests.cs. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/webappapis/timers/setinterval-settimeout-clamping.html",
+             "assertion": "Timer clamping and nesting level"},
+            {"suite": "wpt", "path": "html/webappapis/timers/negative-settimeout.any.js",
+             "assertion": "Negative timeout clamps to 0"},
+        ],
+    },
+    "html5.6.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.5-6.5.2). Obligations: (1) simple "
+                 "dialogs (alert/confirm/prompt are APIs; the UI is browser chrome) — "
+                 "mapped: html/webappapis/user-prompts/cannot-show-simple-dialogs/ (2 "
+                 "cases) and newline-normalization-manual.html (manual-evidence row); "
+                 "(2) printing — mapped: html/webappapis/user-prompts/print-manual.html "
+                 "(manual-evidence row; print rendering is outside the screen-only scope). "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/webappapis/user-prompts/cannot-show-simple-dialogs/confirm-different-origin-frame.sub.html",
+             "assertion": "Dialogs blocked across origins return default"},
+        ],
+    },
+    "html5.6.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.6-6.6.2). Obligations: (1) the "
+                 "Navigator object surface — mapped: html/webappapis/system-state-and-"
+                 "capabilities/the-navigator-object/ (26 cases) and unit Lite.Tests/"
+                 "NavigatorTests.cs (appCodeName, per-window instance, the PDF viewer "
+                 "plugin surface); (2) registerProtocolHandler validation gates — mapped: "
+                 "unit Lite.Tests/NavigatorTests.cs#Navigator_RegisterProtocolHandler_Validation; "
+                 "(3) language preferences and navigator.onLine — named reasons recorded "
+                 "(platform observation; the M1 static review records the fixed onLine "
+                 "gap); (4) storage mutex yield — named reason 'documentation-level in "
+                 "this engine'; (5) window.external — named reason 'obsolete surface; no "
+                 "vendored case'. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/NavigatorTests.cs#Navigator_PdfViewerSurface",
+             "assertion": "navigator.plugins/mimeTypes legacy surface"},
+            {"suite": "wpt", "path": "html/webappapis/system-state-and-capabilities/the-navigator-object/navigator.any.js",
+             "assertion": "Navigator identity and surface"},
+        ],
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"
