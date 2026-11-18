@@ -3275,12 +3275,33 @@
       "title": "User interaction",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/editing/the-hidden-attribute/hidden-1a.html",
+          "assertion": "hidden attribute semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/focus-tabindex-order.html",
+          "assertion": "tabindex sequential focus navigation"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/interaction/focus/document-level-focus-apis/document-has-system-focus.html",
+          "assertion": "document.hasFocus"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EditingTests.cs#ContentEditable_ReflectionAndInheritance",
+          "assertion": "contentEditable reflection and isContentEditable"
+        }
+      ],
       "implementationAreas": [
         "Lite/Interaction",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS7 batch). Chapter-level entry covering SS7.1-7.6. Obligations: (1) hidden attribute — mapped: html/editing/the-hidden-attribute/ (25 cases); (2) inert subtrees — mapped: the same family + named reason 'the 2014 inert rules bind through rendering/focus'; (3) activation — mapped: html/editing/activation/ and the testdriver activation fixtures; (4) the focus model incl. tabindex/autofocus/hasFocus/focus() — mapped: html/interaction/focus/ (194 cases) and html/browsers/the-window-object/focus.window.js; (5) accesskey — named reason 'no vendored case; keyboard route is the testdriver path'; (6) contenteditable/designMode — mapped: html/editing/editing-0/ and unit Lite.Tests/EditingTests.cs; (7) editing APIs — the pinned [EDITING] dependency (html5.dependency.html-editing-apis) carries execCommand obligations; (8) spellcheck — mapped: html/editing/editing-0/spelling-and-grammar-checking/. Status stays untested."
     },
     {
       "id": "html5.7.1",

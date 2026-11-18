@@ -4895,153 +4895,181 @@
       "clause": "7",
       "title": "User interaction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to user interaction; the obligations map to html5.7.",
       "requirementIds": []
     },
     {
       "clause": "7.1",
       "title": "The hidden attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the hidden attribute — hidden elements must not render (the UA stylesheet display:none per SS10.3.1) and HTMLElement.hidden reflects presence — mapped: html/editing/the-hidden-attribute/ (25 cases).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.2",
       "title": "Inert subtrees",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: inert subtrees — a subtree made inert (hidden elements, the 2014 inert rules for blocked elements) is untargetable and unfocusable — mapped: html/editing/the-hidden-attribute/ and named reason 'the 2014 letter's inert-subtree rules bind through rendering/focus; the focused cases live in the focus family'.",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.3",
       "title": "Activation",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#activation",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: activation — the activation behaviour model (run synthetic click, pre/post-click activation steps, the click event's trusted/disabled rules) — mapped: html/editing/activation/ (2 cases) and the testdriver activation work (the input pipeline dispatches trusted clicks per the Milestone 3 checkpoint).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.4",
       "title": "Focus",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the focus model — the focusing steps, focus/focusin/blur/focusout firing, document.activeElement and the focusable-area model — mapped: html/interaction/focus/ (194 cases) and html/browsers/the-window-object/focus.window.js; the Milestone 3 testdriver work pinned the engine's focus dispatch.",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.4.1",
       "title": "Sequential focus navigation and the tabindex attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#sequential-focus-navigation-and-the-tabindex-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: sequential focus navigation and tabindex (the sequential-focus-navigation order, tabindex parsing and its states) — mapped: html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/ (7 cases).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.4.2",
       "title": "Focus management",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus-management",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: focus management — the autofocus processing (SS4.10.19.7 consumes the focusing steps) — mapped: html/interaction/focus/the-autofocus-attribute/ (26 cases).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.4.3",
       "title": "Document-level focus APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#document-level-focus-apis",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: document-level focus APIs (document.hasFocus, document.activeElement) — mapped: html/interaction/focus/document-level-focus-apis/ (2 cases).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.4.4",
       "title": "Element-level focus APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#element-level-focus-apis",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: element-level focus APIs (focus()/blur(), the tabindex focusability rule) — mapped: html/interaction/focus/processing-model/ (8 cases) and focus-management/ (2 cases).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.5",
       "title": "Assigning keyboard shortcuts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#assigning-keyboard-shortcuts",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to keyboard shortcuts.",
       "requirementIds": []
     },
     {
       "clause": "7.5.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#introduction-5",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Introduction (tutorial).",
       "requirementIds": []
     },
     {
       "clause": "7.5.2",
       "title": "The accesskey attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-accesskey-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the accesskey attribute (accessKeyLabel computation; the platform-derived label) — mapped: named reason 'no vendored accesskey case; reflection carried at html5.3.2's inventory'.",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.5.3",
       "title": "Processing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#processing-model-4",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the accesskey processing model (key events run the activation behaviour of the focused-vs-inactive-element rules) — mapped: named reason 'no vendored case; the keyboard route is the testdriver path'.",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.6",
       "title": "Editing",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to editing; the execCommand surface is the pinned [EDITING] dependency (html5.dependency.html-editing-apis).",
       "requirementIds": []
     },
     {
       "clause": "7.6.1",
       "title": "Making document regions editable: The contenteditable content attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#contenteditable",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: contenteditable — the inherit/true/false/plaintext-only states, isContentEditable resolution, the editing host model — mapped: html/editing/editing-0/contenteditable/ (7 cases) and unit Lite.Tests/EditingTests.cs (contentEditable reflection + isContentEditable).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.6.2",
       "title": "Making entire documents editable: The designMode IDL attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#making-entire-documents-editable:-the-designmode-idl-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: designMode (the getter/setter over the document's editing state) — mapped: html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/ (4 cases) and unit Lite.Tests/EditingTests.cs.",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.6.3",
       "title": "Best practices for in-page editors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#best-practices-for-in-page-editors",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Best practices for in-page editors (informative).",
       "requirementIds": []
     },
     {
       "clause": "7.6.4",
       "title": "Editing APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-apis",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the editing APIs ([EDITING] — execCommand/queryCommand*; required dependency html5.dependency.html-editing-apis per the plan's published decision) — mapped: unit Lite.Tests/EditingTests.cs (the execCommand command set the reviewed cluster measures) and the editing root's reviewed-failing queue.",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "7.6.5",
       "title": "Spelling and grammar checking",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#spelling-and-grammar-checking",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: spelling and grammar checking (the spellcheck attribute's states and reflection; the checker itself is platform) — mapped: html/editing/editing-0/spelling-and-grammar-checking/ (12 cases).",
+      "requirementIds": [
+        "html5.7"
+      ]
     },
     {
       "clause": "8",

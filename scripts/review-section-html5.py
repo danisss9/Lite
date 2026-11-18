@@ -3638,6 +3638,118 @@ REQUIREMENTS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Batch 10 — chapter 7 (User interaction), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "7": ("informative", "Structural introduction to user interaction; the obligations map "
+          "to html5.7.", []),
+    "7.1": ("user-agent",
+            "Obligations: the hidden attribute — hidden elements must not render (the UA "
+            "stylesheet display:none per SS10.3.1) and HTMLElement.hidden reflects presence "
+            "— mapped: html/editing/the-hidden-attribute/ (25 cases).", ["html5.7"]),
+    "7.2": ("user-agent",
+            "Obligations: inert subtrees — a subtree made inert (hidden elements, the "
+            "2014 inert rules for blocked elements) is untargetable and unfocusable — "
+            "mapped: html/editing/the-hidden-attribute/ and named reason 'the 2014 letter's "
+            "inert-subtree rules bind through rendering/focus; the focused cases live in "
+            "the focus family'.", ["html5.7"]),
+    "7.3": ("user-agent",
+            "Obligations: activation — the activation behaviour model (run synthetic "
+            "click, pre/post-click activation steps, the click event's trusted/disabled "
+            "rules) — mapped: html/editing/activation/ (2 cases) and the testdriver "
+            "activation work (the input pipeline dispatches trusted clicks per the "
+            "Milestone 3 checkpoint).", ["html5.7"]),
+    "7.4": ("user-agent",
+            "Obligations: the focus model — the focusing steps, focus/focusin/blur/"
+            "focusout firing, document.activeElement and the focusable-area model — "
+            "mapped: html/interaction/focus/ (194 cases) and html/browsers/the-window-"
+            "object/focus.window.js; the Milestone 3 testdriver work pinned the "
+            "engine's focus dispatch.", ["html5.7"]),
+    "7.4.1": ("user-agent",
+              "Obligations: sequential focus navigation and tabindex (the "
+              "sequential-focus-navigation order, tabindex parsing and its states) — "
+              "mapped: html/interaction/focus/sequential-focus-navigation-and-the-"
+              "tabindex-attribute/ (7 cases).", ["html5.7"]),
+    "7.4.2": ("user-agent",
+              "Obligations: focus management — the autofocus processing (SS4.10.19.7 "
+              "consumes the focusing steps) — mapped: html/interaction/focus/"
+              "the-autofocus-attribute/ (26 cases).", ["html5.7"]),
+    "7.4.3": ("user-agent",
+              "Obligations: document-level focus APIs (document.hasFocus, "
+              "document.activeElement) — mapped: html/interaction/focus/"
+              "document-level-focus-apis/ (2 cases).", ["html5.7"]),
+    "7.4.4": ("user-agent",
+              "Obligations: element-level focus APIs (focus()/blur(), the tabindex "
+              "focusability rule) — mapped: html/interaction/focus/processing-model/ (8 "
+              "cases) and focus-management/ (2 cases).", ["html5.7"]),
+    "7.5": ("informative", "Structural introduction to keyboard shortcuts.", []),
+    "7.5.1": ("informative", "Introduction (tutorial).", []),
+    "7.5.2": ("user-agent",
+              "Obligations: the accesskey attribute (accessKeyLabel computation; the "
+              "platform-derived label) — mapped: named reason 'no vendored accesskey "
+              "case; reflection carried at html5.3.2's inventory'.", ["html5.7"]),
+    "7.5.3": ("user-agent",
+              "Obligations: the accesskey processing model (key events run the activation "
+              "behaviour of the focused-vs-inactive-element rules) — mapped: named reason "
+              "'no vendored case; the keyboard route is the testdriver path'.",
+              ["html5.7"]),
+    "7.6": ("informative", "Structural introduction to editing; the execCommand surface is "
+            "the pinned [EDITING] dependency (html5.dependency.html-editing-apis).", []),
+    "7.6.1": ("user-agent",
+              "Obligations: contenteditable — the inherit/true/false/plaintext-only "
+              "states, isContentEditable resolution, the editing host model — mapped: "
+              "html/editing/editing-0/contenteditable/ (7 cases) and unit Lite.Tests/"
+              "EditingTests.cs (contentEditable reflection + isContentEditable).",
+              ["html5.7"]),
+    "7.6.2": ("user-agent",
+              "Obligations: designMode (the getter/setter over the document's editing "
+              "state) — mapped: html/editing/editing-0/making-entire-documents-editable-"
+              "the-designmode-idl-attribute/ (4 cases) and unit Lite.Tests/EditingTests.cs.",
+              ["html5.7"]),
+    "7.6.3": ("informative", "Best practices for in-page editors (informative).", []),
+    "7.6.4": ("user-agent",
+              "Obligations: the editing APIs ([EDITING] — execCommand/queryCommand*; "
+              "required dependency html5.dependency.html-editing-apis per the plan's "
+              "published decision) — mapped: unit Lite.Tests/EditingTests.cs (the "
+              "execCommand command set the reviewed cluster measures) and the editing "
+              "root's reviewed-failing queue.", ["html5.7"]),
+    "7.6.5": ("user-agent",
+              "Obligations: spelling and grammar checking (the spellcheck attribute's "
+              "states and reflection; the checker itself is platform) — mapped: html/"
+              "editing/editing-0/spelling-and-grammar-checking/ (12 cases).", ["html5.7"]),
+})
+
+REQUIREMENTS.update({
+    "html5.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS7 batch). Chapter-level entry covering "
+                 "SS7.1-7.6. Obligations: (1) hidden attribute — mapped: html/editing/"
+                 "the-hidden-attribute/ (25 cases); (2) inert subtrees — mapped: the same "
+                 "family + named reason 'the 2014 inert rules bind through rendering/"
+                 "focus'; (3) activation — mapped: html/editing/activation/ and the "
+                 "testdriver activation fixtures; (4) the focus model incl. tabindex/"
+                 "autofocus/hasFocus/focus() — mapped: html/interaction/focus/ (194 cases) "
+                 "and html/browsers/the-window-object/focus.window.js; (5) accesskey — "
+                 "named reason 'no vendored case; keyboard route is the testdriver path'; "
+                 "(6) contenteditable/designMode — mapped: html/editing/editing-0/ and "
+                 "unit Lite.Tests/EditingTests.cs; (7) editing APIs — the pinned "
+                 "[EDITING] dependency (html5.dependency.html-editing-apis) carries "
+                 "execCommand obligations; (8) spellcheck — mapped: html/editing/editing-0/"
+                 "spelling-and-grammar-checking/. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/editing/the-hidden-attribute/hidden-1a.html",
+             "assertion": "hidden attribute semantics"},
+            {"suite": "wpt", "path": "html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/focus-tabindex-order.html",
+             "assertion": "tabindex sequential focus navigation"},
+            {"suite": "wpt", "path": "html/interaction/focus/document-level-focus-apis/document-has-system-focus.html",
+             "assertion": "document.hasFocus"},
+            {"suite": "unit", "path": "Lite.Tests/EditingTests.cs#ContentEditable_ReflectionAndInheritance",
+             "assertion": "contentEditable reflection and isContentEditable"},
+        ],
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"

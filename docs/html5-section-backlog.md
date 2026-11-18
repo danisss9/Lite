@@ -544,25 +544,25 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 6.6.1.4 | [Manually releasing the storage mutex](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#manually-releasing-the-storage-mutex) | reviewed: 2 obligations — manually releasing the storage mutex (the yield function -> html5.6.6 |
 | 6.6.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#plugins-0) | reviewed: 1 obligations — the navigator plugins (the 2014 PluginArray/MimeTypeArray interface with the navigator.plugins/mimeTypes indexed/named access) — mapped: ... -> html5.6.6 |
 | 6.6.2 | [The External interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-external-interface) | reviewed: 2 obligations — the External interface (window.external — the obsolete surface -> html5.6.6 |
-| 7 | [User interaction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing) | unreviewed |
-| 7.1 | [The hidden attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute) | unreviewed |
-| 7.2 | [Inert subtrees](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees) | unreviewed |
-| 7.3 | [Activation](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#activation) | unreviewed |
-| 7.4 | [Focus](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus) | unreviewed |
-| 7.4.1 | [Sequential focus navigation and the tabindex attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#sequential-focus-navigation-and-the-tabindex-attribute) | unreviewed |
-| 7.4.2 | [Focus management](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus-management) | unreviewed |
-| 7.4.3 | [Document-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#document-level-focus-apis) | unreviewed |
-| 7.4.4 | [Element-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#element-level-focus-apis) | unreviewed |
-| 7.5 | [Assigning keyboard shortcuts](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#assigning-keyboard-shortcuts) | unreviewed |
-| 7.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#introduction-5) | unreviewed |
-| 7.5.2 | [The accesskey attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-accesskey-attribute) | unreviewed |
-| 7.5.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#processing-model-4) | unreviewed |
-| 7.6 | [Editing](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-0) | unreviewed |
-| 7.6.1 | [Making document regions editable: The contenteditable content attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#contenteditable) | unreviewed |
-| 7.6.2 | [Making entire documents editable: The designMode IDL attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#making-entire-documents-editable:-the-designmode-idl-attribute) | unreviewed |
-| 7.6.3 | [Best practices for in-page editors](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#best-practices-for-in-page-editors) | unreviewed |
-| 7.6.4 | [Editing APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-apis) | unreviewed |
-| 7.6.5 | [Spelling and grammar checking](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#spelling-and-grammar-checking) | unreviewed |
+| 7 | [User interaction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing) | informative |
+| 7.1 | [The hidden attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute) | reviewed: 1 obligations — the hidden attribute — hidden elements must not render (the UA stylesheet display:none per SS10.3.1) and HTMLElement.hidden reflects pres... -> html5.7 |
+| 7.2 | [Inert subtrees](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees) | reviewed: 2 obligations — inert subtrees — a subtree made inert (hidden elements, the 2014 inert rules for blocked elements) is untargetable and unfocusable — mapp... -> html5.7 |
+| 7.3 | [Activation](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#activation) | reviewed: 1 obligations — activation — the activation behaviour model (run synthetic click, pre/post-click activation steps, the click event's trusted/disabled rul... -> html5.7 |
+| 7.4 | [Focus](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus) | reviewed: 2 obligations — the focus model — the focusing steps, focus/focusin/blur/focusout firing, document.activeElement and the focusable-area model — mapped: h... -> html5.7 |
+| 7.4.1 | [Sequential focus navigation and the tabindex attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#sequential-focus-navigation-and-the-tabindex-attribute) | reviewed: 1 obligations — sequential focus navigation and tabindex (the sequential-focus-navigation order, tabindex parsing and its states) — mapped: html/interact... -> html5.7 |
+| 7.4.2 | [Focus management](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus-management) | reviewed: 1 obligations — focus management — the autofocus processing (SS4.10.19.7 consumes the focusing steps) — mapped: html/interaction/focus/the-autofocus-attr... -> html5.7 |
+| 7.4.3 | [Document-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#document-level-focus-apis) | reviewed: 1 obligations — document-level focus APIs (document.hasFocus, document.activeElement) — mapped: html/interaction/focus/document-level-focus-apis/ (2 cases). -> html5.7 |
+| 7.4.4 | [Element-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#element-level-focus-apis) | reviewed: 1 obligations — element-level focus APIs (focus()/blur(), the tabindex focusability rule) — mapped: html/interaction/focus/processing-model/ (8 cases) an... -> html5.7 |
+| 7.5 | [Assigning keyboard shortcuts](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#assigning-keyboard-shortcuts) | informative |
+| 7.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#introduction-5) | informative |
+| 7.5.2 | [The accesskey attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-accesskey-attribute) | reviewed: 2 obligations — the accesskey attribute (accessKeyLabel computation -> html5.7 |
+| 7.5.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#processing-model-4) | reviewed: 2 obligations — the accesskey processing model (key events run the activation behaviour of the focused-vs-inactive-element rules) — mapped: named reason ... -> html5.7 |
+| 7.6 | [Editing](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-0) | informative |
+| 7.6.1 | [Making document regions editable: The contenteditable content attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#contenteditable) | reviewed: 1 obligations — contenteditable — the inherit/true/false/plaintext-only states, isContentEditable resolution, the editing host model — mapped: html/editi... -> html5.7 |
+| 7.6.2 | [Making entire documents editable: The designMode IDL attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#making-entire-documents-editable:-the-designmode-idl-attribute) | reviewed: 1 obligations — designMode (the getter/setter over the document's editing state) — mapped: html/editing/editing-0/making-entire-documents-editable-the-de... -> html5.7 |
+| 7.6.3 | [Best practices for in-page editors](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#best-practices-for-in-page-editors) | informative |
+| 7.6.4 | [Editing APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-apis) | reviewed: 1 obligations — the editing APIs ([EDITING] — execCommand/queryCommand* -> html5.7 |
+| 7.6.5 | [Spelling and grammar checking](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#spelling-and-grammar-checking) | reviewed: 1 obligations — spelling and grammar checking (the spellcheck attribute's states and reflection -> html5.7 |
 | 8 | [The HTML syntax](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#syntax) | unreviewed |
 | 8.1 | [Writing HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#writing) | unreviewed |
 | 8.1.1 | [The DOCTYPE](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-doctype) | unreviewed |
