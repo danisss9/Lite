@@ -193,857 +193,952 @@
       "clause": "2",
       "title": "Common infrastructure",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Chapter introduction and shared vocabulary; the normative content is carried by SS2.1-2.8 and the sections consuming their terms; no independently testable user-agent requirement is stated at the chapter level.",
       "requirementIds": []
     },
     {
       "clause": "2.1",
       "title": "Terminology",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Terminology definitions (content vs IDL attributes, document, HTML/XML document modes); carried by the sections that consume the terms.",
       "requirementIds": []
     },
     {
       "clause": "2.1.1",
       "title": "Resources",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resources",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Defines resource, supported, MIME type, HTML MIME type, critical subresources and data: URL; the support and fetch obligations live at the consuming sections (SS4.7, 2.6).",
       "requirementIds": []
     },
     {
       "clause": "2.1.2",
       "title": "XML",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#xml",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) elements in HTML are placed in the http://www.w3.org/1999/xhtml namespace for DOM and CSS purposes; (2) elements and attributes defined by this specification are in the HTML namespace / no namespace unless stated. The XML-compatible attribute-name rule is a definition consumed by parsing (SS8.2).",
+      "requirementIds": [
+        "html5.2.1"
+      ]
     },
     {
       "clause": "2.1.3",
       "title": "DOM trees",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dom-trees",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "DOM tree vocabulary; the DOM dependency is mapped per clause by the plan and the DOM obligations live at the HTML sections that use it.",
       "requirementIds": []
     },
     {
       "clause": "2.1.4",
       "title": "Scripting",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#scripting-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Scripting-flag and processing-model vocabulary; the obligations live at SS4.11 scripting and 6.1.2 enabling and disabling scripting.",
       "requirementIds": []
     },
     {
       "clause": "2.1.5",
       "title": "Plugins",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#plugins",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Defines plugin and plugin content; the processing obligations live at SS4.7.4 (object), 5.6.7 (plugin load model) and 10.4 (embedded rendering).",
       "requirementIds": []
     },
     {
       "clause": "2.1.6",
       "title": "Character encodings",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encoding-terminology",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) surrogate-pair treatment rule — where a requirement is defined in terms of code points, a high+low surrogate pair must be treated as the single code point and isolated surrogates as the individual code units. The encoding vocabulary is the Encoding dependency; the encodings parsing uses are carried at SS8.2.2.3.",
+      "requirementIds": [
+        "html5.2.1"
+      ]
     },
     {
       "clause": "2.2",
       "title": "Conformance requirements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-requirements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "RFC2119 conformance terminology and the imperative-algorithm interpretation rule; boilerplate carried by every normative section.",
       "requirementIds": []
     },
     {
       "clause": "2.2.1",
       "title": "Conformance classes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-classes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Conformance classes (documents vs user agents; interactive, presentation and visual UA categories); the obligations are distributed across the specification rather than stated here.",
       "requirementIds": []
     },
     {
       "clause": "2.2.2",
       "title": "Dependencies",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dependencies",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Dependency list (Unicode, Encoding, XML, URL, Fetch, DOM, Web IDL, UI Events, COOKIES, ...); the plan maps dependencies per clause and the consuming HTML sections carry their obligations.",
       "requirementIds": []
     },
     {
       "clause": "2.2.3",
       "title": "Extensibility",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extensibility-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) user agents must treat elements and attributes they do not understand as semantically neutral — leaving them in the DOM (for DOM processors) and styling them according to CSS (for CSS processors). The extension-mechanism guidance (x-vendor-feature attributes, vendor DOM/event prefixes) is authoring and implementation guidance, not a testable engine obligation.",
+      "requirementIds": [
+        "html5.2.2"
+      ]
     },
     {
       "clause": "2.2.4",
       "title": "Interactions with XPath and XSLT",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#interactions-with-xpath-and-xslt",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "optional",
+      "rationale": "Conditional obligations: they bind only implementations of XPath 1.0 (document.evaluate) and XSLT 1.0 processors, capabilities outside the published engine profile (this engine implements neither); no applicable obligation in this profile today.",
       "requirementIds": []
     },
     {
       "clause": "2.3",
       "title": "Case-sensitivity and string comparison",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#case-sensitivity-and-string-comparison",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the string-comparison vocabulary (exact, ASCII case-insensitive, compatibility caseless, caseless, byte case-insensitive) is the normative comparison semantics every implementation obligation references; there is no dedicated test case because the semantics are exercised by every tokenizer, attribute and DOM test.",
+      "requirementIds": [
+        "html5.2.3"
+      ]
     },
     {
       "clause": "2.4",
       "title": "Common microsyntaxes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-microsyntaxes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to the microsyntaxes; the criteria are defined in the child sections.",
       "requirementIds": []
     },
     {
       "clause": "2.4.1",
       "title": "Common parser idioms",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-parser-idioms",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Parser idiom definitions (space characters, ASCII ranges, collect/skip/strip/split algorithms); consumed throughout; the obligations live at the consuming sections.",
       "requirementIds": []
     },
     {
       "clause": "2.4.2",
       "title": "Boolean attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#boolean-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Boolean-attribute authoring constraint (value must be empty or an ASCII case-insensitive match for the canonical name); the UA-side rule (presence represents the true value) is carried by each element's attribute definition.",
       "requirementIds": []
     },
     {
       "clause": "2.4.3",
       "title": "Keywords and enumerated attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#keywords-and-enumerated-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) enumerated-attribute state selection — a specified value matches a keyword (ASCII case-insensitive, no leading/trailing whitespace) or the attribute represents the invalid value default, else the missing value default; (2) an absent attribute falls to the missing value default when one is defined. Consumed by every enumerated-attribute definition; tested through per-attribute reflection and behaviour tests.",
+      "requirementIds": [
+        "html5.2.4"
+      ]
     },
     {
       "clause": "2.4.4",
       "title": "Numbers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#numbers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Numeric validity microsyntaxes (author constraints); the UA-side parse algorithms are invoked from the consuming attribute definitions, which carry the obligations.",
       "requirementIds": []
     },
     {
       "clause": "2.4.4.1",
       "title": "Signed integers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#signed-integers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Signed-integer validity and parse rules; consumed at the named attributes (e.g. ol start via SS4.4.5).",
       "requirementIds": []
     },
     {
       "clause": "2.4.4.2",
       "title": "Non-negative integers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#non-negative-integers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Non-negative-integer validity and parse rules; consumed at the named attributes (e.g. colspan/rowspan via SS4.9.11).",
       "requirementIds": []
     },
     {
       "clause": "2.4.4.3",
       "title": "Floating-point numbers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-point-numbers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Floating-point validity and parse rules; consumed at SS4.10.5 input min/max/step, SS4.10.14/4.10.15 progress/meter and SS4.11.4 canvas sizes.",
       "requirementIds": []
     },
     {
       "clause": "2.4.4.4",
       "title": "Percentages and lengths",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#percentages-and-dimensions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Percentage and dimension validity; consumed at the dimension attributes (SS4.7.16).",
       "requirementIds": []
     },
     {
       "clause": "2.4.4.5",
       "title": "Lists of integers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-integers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "List-of-integers validity and parse rules; consumed at the named attributes.",
       "requirementIds": []
     },
     {
       "clause": "2.4.4.6",
       "title": "Lists of dimensions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-dimensions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "List-of-dimensions validity and parse rules; consumed at SS4.7.16 dimension attributes and the frameset cols/rows reflection (SS11.3.3).",
       "requirementIds": []
     },
     {
       "clause": "2.4.5",
       "title": "Dates and times",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates-and-times",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Date/time validity microsyntaxes (author constraints); UA-side consumption is carried at SS4.5.11 (time datetime), SS4.10.5.1.7-4.10.5.1.8 (input date/time states) and the media section (SS4.7.10).",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.1",
       "title": "Months",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#months",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Month validity microsyntax; consumed at the input month state (SS4.10.5.1.x) and time.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.2",
       "title": "Dates",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Date validity microsyntax; consumed at the input date state and time.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.3",
       "title": "Yearless dates",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#yearless-dates",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Yearless-date validity microsyntax; consumed at SS4.5.11 time.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.4",
       "title": "Times",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#times",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Time validity microsyntax; consumed at the input time state and time.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.5",
       "title": "Floating dates and times",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-dates-and-times",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Floating date-and-time validity; consumed at time datetime and input datetime-local.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.6",
       "title": "Time zones",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#time-zones",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Time-zone validity microsyntax.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.7",
       "title": "Global dates and times",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#global-dates-and-times",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Global date-and-time validity; consumed where absolute times are reflected.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.8",
       "title": "Weeks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#weeks",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Week validity microsyntax; consumed at the input week state.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.9",
       "title": "Durations",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#durations",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Duration validity microsyntax; consumed at media (SS4.7.10) and time.",
       "requirementIds": []
     },
     {
       "clause": "2.4.5.10",
       "title": "Vaguer moments in time",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#vaguer-moments-in-time",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Vaguer-moment validity microsyntax.",
       "requirementIds": []
     },
     {
       "clause": "2.4.6",
       "title": "Colors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#colors",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Simple-colour validity (author constraint); the UA-side parse-simple-colour algorithm is consumed at the input colour state (SS4.10.5.1.11) and the legacy colour value parsing at SS10 rendering.",
       "requirementIds": []
     },
     {
       "clause": "2.4.7",
       "title": "Space-separated tokens",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#space-separated-tokens",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the split-a-string-on-spaces algorithm (the DOMTokenList base operation per the DOM dependency and the operation HTML consumers name); token-set validity is authoring.",
+      "requirementIds": [
+        "html5.2.4"
+      ]
     },
     {
       "clause": "2.4.8",
       "title": "Comma-separated tokens",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#comma-separated-tokens",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the split-a-string-on-commas algorithm (whitespace-stripped tokens, empty tokens allowed); consumed at the HTML consumers that name it (e.g. the accept attribute's file filter).",
+      "requirementIds": [
+        "html5.2.4"
+      ]
     },
     {
       "clause": "2.4.9",
       "title": "References",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#syntax-references",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the hash-name reference parse rules — content after the first #, matched against the first element of the given type whose id matches case-sensitively or whose name matches compatibility-caseless; consumed by the image-map processing model (SS4.7.13.2).",
+      "requirementIds": [
+        "html5.2.4"
+      ]
     },
     {
       "clause": "2.4.10",
       "title": "Media queries",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#mq",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Media-query validity for the media content attributes (author constraint); the UA-side evaluation is carried at the consuming sections (SS4.2.4 link, 4.2.6 style, 4.7.8 source).",
       "requirementIds": []
     },
     {
       "clause": "2.5",
       "title": "URLs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#urls",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to the URL obligations; the algorithms are in SS2.5.1-2.5.3.",
       "requirementIds": []
     },
     {
       "clause": "2.5.1",
       "title": "Terminology",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) fallback base URL algorithm (srcdoc documents use the container document's base; about:blank documents with a creator use the creator's; otherwise the document's address); (2) document base URL algorithm (frozen base URL of the first base element with an href in tree order, else the fallback); (3) the reserved about: URLs this specification defines (about:srcdoc, about:legacy-compat).",
+      "requirementIds": [
+        "html5.2.5"
+      ]
     },
     {
       "clause": "2.5.2",
       "title": "Resolving URLs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resolving-urls",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) resolve-a-URL algorithm — encoding selection (explicit, script API encoding, or the node's document character encoding), UTF-16 encodings normalised to UTF-8, URL parser then serializer, failure means unresolvable; (2) element base URL per XML Base acting as if all Document objects were XML documents (xml:base honoured).",
+      "requirementIds": [
+        "html5.2.5"
+      ]
     },
     {
       "clause": "2.5.3",
       "title": "Dynamic changes to base URLs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dynamic-changes-to-base-urls",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) base URL change steps — when xml:base or the document base URL changes, hyperlink href values and q/blockquote/ins/del cite values that affect the display are re-resolved; img display is deliberately not affected.",
+      "requirementIds": [
+        "html5.2.5"
+      ]
     },
     {
       "clause": "2.6",
       "title": "Fetching resources",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#fetching-resources",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to fetching; the processing model is SS2.6.1-2.6.7.",
       "requirementIds": []
     },
     {
       "clause": "2.6.1",
       "title": "Terminology",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-1",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Protocol-equivalence terminology (GET method, response codes, headers); the HTTP/TLS protocol internals are the published network-stack profile boundary (html5.profile.network-stack).",
       "requirementIds": []
     },
     {
       "clause": "2.6.2",
       "title": "Processing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#processing-model",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations (HTML-level fetch processing model; HTTP protocol internals stay outside per html5.profile.network-stack): (1) referrer determination — override referrer source, else the active/element document walking out of srcdoc documents, and no Referer from opaque-origin documents; (2) Referer omitted for empty/data:/about:blank referrers and fragments stripped; (3) asynchronous unless the synchronous flag is set, aborting when the task document has no browsing context; (4) unsupported or non-fetchable schemes act as HTTP 204 No Content with no other metadata; (5) about:blank fetches return the empty string immediately with no metadata; (6) redirect handling — force-same-origin mismatches abort as if the host could not be contacted; (7) the post-fetch cookie update step honours the block cookies flag.",
+      "requirementIds": [
+        "html5.2.6"
+      ]
     },
     {
       "clause": "2.6.3",
       "title": "Encrypted HTTP and related security concerns",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encrypted-http-and-related-security-concerns",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "TLS/certificate handling and user-facing certificate warnings sit at the published network-stack and browser-chrome boundaries (html5.profile.network-stack); the section adds no engine-visible obligation beyond SS2.6.2's processing model (https is treated wherever HTTP is referenced).",
+      "requirementIds": [
+        "html5.profile.network-stack"
+      ]
     },
     {
       "clause": "2.6.4",
       "title": "Determining the type of a resource",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#content-type-sniffing",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) Content-Type metadata must be obtained and interpreted consistently with the MIME Sniffing specification; (2) the sniffed type (including the image rules and the text/binary distinction) must be found per that specification — mapped as the mimesniff dependency per clause.",
+      "requirementIds": [
+        "html5.2.6"
+      ]
     },
     {
       "clause": "2.6.5",
       "title": "Extracting character encodings from meta elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extracting-character-encodings-from-meta-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the extract-a-character-encoding-from-a-meta-element algorithm — charset keyword search, space skipping, equals sign, quoted values up to the earliest matching quote, unquoted values up to space/;/end, getting an encoding from the substring.",
+      "requirementIds": [
+        "html5.2.6"
+      ]
     },
     {
       "clause": "2.6.6",
       "title": "CORS settings attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-settings-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) CORS settings attribute state table — anonymous and use-credentials keywords, empty string is Anonymous, invalid value default Anonymous, missing value default No CORS; (2) canonical case for reflection is anonymous.",
+      "requirementIds": [
+        "html5.2.6"
+      ]
     },
     {
       "clause": "2.6.7",
       "title": "CORS-enabled fetch",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-enabled-fetch",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) potentially CORS-enabled fetch — same-origin, data: and about:blank short-circuits, No-CORS mode with the taint/fail default origin behaviour, CORS-same-origin/CORS-cross-origin labelling and the failure modes of the Fetch dependency's CORS algorithm.",
+      "requirementIds": [
+        "html5.2.6"
+      ]
     },
     {
       "clause": "2.7",
       "title": "Common DOM interfaces",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-dom-interfaces",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to the common DOM interfaces; the obligations are SS2.7.1-2.7.7.",
       "requirementIds": []
     },
     {
       "clause": "2.7.1",
       "title": "Reflecting content attributes in IDL attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#reflecting-content-attributes-in-idl-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) reflection rules for IDL attributes — enumerated attributes reflect the canonical keyword of the selected state (empty string when no state), URL attributes reflect the absolute URL on get and parse on set, boolean attributes reflect presence, unsigned/limited-to-non-negative integers with the specified clamping and exception behaviours, and DOMTokenList/DOMSettableTokenList backing attributes. The per-attribute inventories live at the element sections.",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.2",
       "title": "Collections",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#collections",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLCollection semantics — live collections with length, item()/namedItem(), supported property names in document order and legacy platform-object own-property behaviour; (2) HTMLFormControlsCollection namedItem returns the RadioNodeList for radio groups; (3) HTMLOptionsCollection semantics for select.options (length mutation, item, add, selectedIndex).",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.2.1",
       "title": "HTMLAllCollection",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlallcollection",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLAllCollection legacy platform-object behaviour — callable with [[IsHTMLDDA]] truthiness (document.all is undefined-like), named getters, item/namedItem and the collection's supported property names.",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.2.2",
       "title": "HTMLFormControlsCollection",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlformcontrolscollection",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLFormControlsCollection — namedItem on radio groups returns a live RadioNodeList of the group's controls whose value getter/setter reads/writes the checked radio.",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.2.3",
       "title": "HTMLOptionsCollection",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmloptionscollection",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLOptionsCollection — live option list for select.options with length/item/namedItem/add/remove and the selectedIndex setters.",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.3",
       "title": "DOMStringMap",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#domstringmap",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) DOMStringMap — the data-* attribute mapping with supported property names derived per the conversion rules (bare data- attribute and trailing-hyphen forms excluded from enumeration but readable).",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.4",
       "title": "Transferable objects",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#transferable-objects",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the transferable-object list and the transfer semantics (ArrayBuffer and platform objects with a transfer step; transferred objects are neutered at the source and reconstituted at the target). The API surfaces that invoke transfers (postMessage, workers) are mapped per clause — Web Messaging is the published dependency exclusion and workers the scope exclusion.",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.5",
       "title": "Safe passing of structured data",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#safe-passing-of-structured-data",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the structured clone algorithm — typed values with identity (Date, RegExp, Map, Set, ArrayBuffer and views, Error types), index back-references for cycles, materialisation in the target realm, and DataCloneError for uncloneable values (functions, symbols, DOM wrappers).",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.7.6",
       "title": "Callbacks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#callbacks",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Callback vocabulary (callbacks are invoked with the this value the specification that defines them states); the per-callback this obligations live at the defining sections.",
       "requirementIds": []
     },
     {
       "clause": "2.7.7",
       "title": "Garbage collection",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#garbage-collection",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) a user agent must not garbage-collect a Document while it is active or while the user agent has reasons to keep it (registered event listeners, timers, and the other named cases). Non-deterministic by nature; evidence is the named static/manual reason rather than a test case.",
+      "requirementIds": [
+        "html5.2.7"
+      ]
     },
     {
       "clause": "2.8",
       "title": "Namespaces",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#namespaces",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the namespace strings this specification defines (HTML, MathML, SVG, XLink, XML, XMLNS) are exact; (2) in the HTML syntax namespace prefixes and declarations have no XML effect and a colon has no special meaning in HTML element names.",
+      "requirementIds": [
+        "html5.2.8"
+      ]
     },
     {
       "clause": "3",
       "title": "Semantics, structure, and APIs of HTML documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Chapter introduction; the normative content is SS3.1-3.2.",
       "requirementIds": []
     },
     {
       "clause": "3.1",
       "title": "Documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#documents",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to Documents; the obligations are SS3.1.1-3.1.3.",
       "requirementIds": []
     },
     {
       "clause": "3.1.1",
       "title": "The Document object",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-document-object",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the Document interface members this specification extends the DOM with (resource metadata management, DOM tree accessors, dynamic markup insertion, user interaction members, onreadystatechange) — the per-member obligations are carried at the sections that define them (SS3.1.2, 3.1.3, 6.3, 7.4); (2) the overridden reload algorithm — document.open()/write() set the reload override flag and buffer, and performing an overridden reload navigates from the buffer with replacement enabled, reusing the address as the override URL.",
+      "requirementIds": [
+        "html5.3.1"
+      ]
     },
     {
       "clause": "3.1.2",
       "title": "Resource metadata management",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#resource-metadata-management",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) referrer attribute returns the document's referrer (empty when blocked or absent); (2) cookie attribute — cookie-averse Documents (no browsing context, or address without a server-based naming authority) return the empty string and ignore sets; non scheme/host/port origins throw SecurityError; otherwise the RFC 6265 non-HTTP cookie-string read/write applies; (3) lastModified returns the source file's last modification in MM/DD/YYYY hh:mm:ss local-time form, or the current time when unknown; (4) readyState returns loading/interactive/complete per the load pipeline; (5) title and dir management per SS4.2.2/4.2.5 is carried there.",
+      "requirementIds": [
+        "html5.3.1"
+      ]
     },
     {
       "clause": "3.1.3",
       "title": "DOM tree accessors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom-tree-accessors",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the html element of a document (root element when an html element); (2) head getter — the first head element child of the html element, else null; (3) title getter/setter algorithms (SVG documents defer to the SVG interface when supported; getter concatenates the title element's child Text data and strips/collapses whitespace; setter creates the title element in head when missing, replaces children with one Text node, and does nothing with no head element); (4) body getter/setter — first body or frameset child of html, setter throws HierarchyRequestError for other elements and replaces otherwise; (5) the images/embeds/plugins/links/forms/scripts live collections; (6) getElementsByName (document order, name attribute, case-sensitivity rules); (7) getElementsByClassName with the DOM specification's class matching.",
+      "requirementIds": [
+        "html5.3.1"
+      ]
     },
     {
       "clause": "3.2",
       "title": "Elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to elements; the obligations are SS3.2.1-3.2.7.",
       "requirementIds": []
     },
     {
       "clause": "3.2.1",
       "title": "Semantics",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#semantics-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Elements have intrinsic meaning (semantics); authoring guidance about not representing things with the wrong element; no user-agent obligation beyond the per-element definitions.",
       "requirementIds": []
     },
     {
       "clause": "3.2.2",
       "title": "Elements in the DOM",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements-in-the-dom",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTML elements implement and expose to scripts the interfaces listed for them (including HTML elements in XML documents); (2) HTMLElement is the base interface with its listed members (title/lang/translate/dir/dataset/hidden/click/tabIndex/focus/blur/accessKey/accessKeyLabel/contentEditable/isContentEditable/spellcheck plus GlobalEventHandlers); (3) HTMLUnknownElement is the interface for HTML elements this specification does not define.",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.3",
       "title": "Element definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#element-definitions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Element-definition boilerplate (how the sections describe content model, DOM interface, rendering and author constraints); carries no independent obligation.",
       "requirementIds": []
     },
     {
       "clause": "3.2.3.1",
       "title": "Attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#attributes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Attribute-definition boilerplate; carries no independent obligation.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4",
       "title": "Content models",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#content-models",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Content-model authoring rules (what children each element permits); checked by validators, not by user agents.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1",
       "title": "Kinds of content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#kinds-of-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Kinds-of-content classification boilerplate; carried by the per-element content models.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.1",
       "title": "Metadata content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#metadata-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Metadata content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.2",
       "title": "Flow content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#flow-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Flow content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.3",
       "title": "Sectioning content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sectioning-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Sectioning content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.4",
       "title": "Heading content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#heading-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Heading content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.5",
       "title": "Phrasing content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#phrasing-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Phrasing content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.6",
       "title": "Embedded content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedded-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Embedded content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.7",
       "title": "Interactive content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#interactive-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Interactive content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.8",
       "title": "Palpable content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#palpable-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Palpable content definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.1.9",
       "title": "Script-supporting elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#script-supporting-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Script-supporting elements definition.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.2",
       "title": "Transparent content models",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#transparent-content-models",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Transparent content-model authoring rule.",
       "requirementIds": []
     },
     {
       "clause": "3.2.4.3",
       "title": "Paragraphs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#paragraphs",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Paragraph definition used by authoring rules (blockquote/figure citations, p element semantics).",
       "requirementIds": []
     },
     {
       "clause": "3.2.5",
       "title": "Global attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#global-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the global attribute list applies to all HTML elements (even those this specification does not define); (2) elements from other namespaces with same-named attributes are not elements with these attributes — the attribute semantics apply to HTML elements only (the directionality example defines the rule).",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.1",
       "title": "The id attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-id-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the id attribute's value must not contain space characters and must be unique among the tree's ids (authoring), and (2) the identifier is what getElementById and fragment navigation resolve (user-agent).",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.2",
       "title": "The title attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-title-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the title attribute's value contributes the element's advisory information (exposed as the tooltip per the rendering section — UI chrome, not engine-visible); (2) HTMLElement.title reflects the attribute (carried at the reflection inventory SS2.7.1). Author constraints: newlines in titles.",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.3",
       "title": "The lang and xml:lang attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-lang-and-xml:lang-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) lang/xml:lang determine the element's language for CSS :lang matching, platform behaviors (speech, spellcheck) and consumer behaviours; (2) xml:lang takes priority in XML documents; (3) HTMLElement.lang reflects the attribute. The :lang matching rules are the CSS dependency's.",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.4",
       "title": "The translate attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-translate-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the translate attribute selects the element's translation mode (yes/no/inherit per the enumeration rules) and (2) HTMLElement.translate reflects it; (3) the mode is exposed to translation tools (platform behaviour; no engine-visible test).",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.5",
       "title": "The xml:base attribute (XML only)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-xml:base-attribute-(xml-only)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Authoring: xml:base is not allowed in HTML documents; user-agent: honored as the element's base URL per SS2.5.2 (mapped there).",
+      "requirementIds": [
+        "html5.3.2",
+        "html5.2.5"
+      ]
     },
     {
       "clause": "3.2.5.6",
       "title": "The dir attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-dir-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the dir attribute state table (ltr/rtl/auto with the auto-state directionality algorithm on text/input/textarea); (2) the element's directionality feeds CSS 'direction'/'unicode-bidi' via the UA stylesheet rules the rendering section mandates (SS3.2.6.2) and the dirname submission field; (3) HTMLElement.dir reflects the canonical keyword.",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.7",
       "title": "The class attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#classes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Class attribute authoring constraints; token matching is the DOM specification's (getElementsByClassName and DOMTokenList obligations are the DOM dependency's, exercised at SS2.4.7/2.7.x mappings).",
       "requirementIds": []
     },
     {
       "clause": "3.2.5.8",
       "title": "The style attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-style-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Authoring: the style attribute value must match the CSS syntax; user-agent: the value is parsed as a declaration list per the CSSOM/CSS 2.1 dependency and applies to the element — mapped by the css21 track's cascade obligations (css21.13.2.1-style-attribute).",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.5.9",
       "title": "Embedding custom non-visible data with the data-* attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) any attribute whose name starts with data- followed by at least one character not in A-Z is a valid custom data attribute (authoring); (2) the dataset DOMStringMap exposes them with the name conversion rules ((3) supported property names per SS2.7.3).",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.6",
       "title": "Requirements relating to the bidirectional algorithm",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#requirements-relating-to-the-bidirectional-algorithm",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to the bidirectional-algorithm requirements.",
       "requirementIds": []
     },
     {
       "clause": "3.2.6.1",
       "title": "Authoring conformance criteria for bidirectional-algorithm formatting characters",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#authoring-conformance-criteria-for-bidirectional-algorithm-formatting-characters",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Authoring conformance criteria for bidi-algorithm formatting characters (unpaired RLE/RLO/LRE/LRO/RLI/LRI/FSI/PDF/PDI in text content must be accompanied by U+202D/U+202C or escaped as entities); validator material.",
       "requirementIds": []
     },
     {
       "clause": "3.2.6.2",
       "title": "User agent conformance criteria",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#user-agent-conformance-criteria",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) user agents must implement the Unicode bidirectional algorithm for ordering; (2) HTML maps to the UBA through CSS 'unicode-bidi'/'direction'/'content' with the rendering section's UA stylesheet rules (or an equivalent styling language), and the listed elements/attributes (dir, bdi, bdo, br, pre, textarea, wbr) are requirements on all user agents regardless of the suggested default rendering.",
+      "requirementIds": [
+        "html5.3.2"
+      ]
     },
     {
       "clause": "3.2.7",
       "title": "WAI-ARIA",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#wai-aria",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "The WAI-ARIA section's user-agent obligations are the accessibility platform mappings (html5.profile.accessibility-platform); the role/state/property authoring tables are conformance-checker material.",
+      "requirementIds": [
+        "html5.profile.accessibility-platform"
+      ]
     },
     {
       "clause": "3.2.7.1",
       "title": "ARIA Role Attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#aria-role-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "ARIA role attribute authoring table; user-agent side is the excluded accessibility platform mapping.",
+      "requirementIds": [
+        "html5.profile.accessibility-platform"
+      ]
     },
     {
       "clause": "3.2.7.2",
       "title": "State and Property Attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#state-and-property-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "ARIA state/property authoring table; user-agent side is the excluded accessibility platform mapping.",
+      "requirementIds": [
+        "html5.profile.accessibility-platform"
+      ]
     },
     {
       "clause": "3.2.7.3",
       "title": "Strong Native Semantics",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-strong-native-semantics",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "Strong native semantics (implicit ARIA semantics for HTML elements); the mapping obligation is the excluded accessibility platform mapping.",
+      "requirementIds": [
+        "html5.profile.accessibility-platform"
+      ]
     },
     {
       "clause": "3.2.7.4",
       "title": "Implicit ARIA Semantics",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "Implicit ARIA semantics table; user-agent side is the excluded accessibility platform mapping.",
+      "requirementIds": [
+        "html5.profile.accessibility-platform"
+      ]
     },
     {
       "clause": "3.2.7.5",
       "title": "Allowed ARIA roles, states and properties",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "Allowed ARIA roles/states/properties authoring table; user-agent side is the excluded accessibility platform mapping.",
+      "requirementIds": [
+        "html5.profile.accessibility-platform"
+      ]
     },
     {
       "clause": "4",

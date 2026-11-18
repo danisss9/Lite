@@ -31,113 +31,113 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 1.10.2 | [Syntax errors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#syntax-errors) | unreviewed |
 | 1.10.3 | [Restrictions on content models and on attribute values](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#restrictions-on-content-models-and-on-attribute-values) | unreviewed |
 | 1.11 | [Suggested reading](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#suggested-reading) | unreviewed |
-| 2 | [Common infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure) | unreviewed |
-| 2.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology) | unreviewed |
-| 2.1.1 | [Resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resources) | unreviewed |
-| 2.1.2 | [XML](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#xml) | unreviewed |
-| 2.1.3 | [DOM trees](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dom-trees) | unreviewed |
-| 2.1.4 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#scripting-0) | unreviewed |
-| 2.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#plugins) | unreviewed |
-| 2.1.6 | [Character encodings](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encoding-terminology) | unreviewed |
-| 2.2 | [Conformance requirements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-requirements) | unreviewed |
-| 2.2.1 | [Conformance classes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-classes) | unreviewed |
-| 2.2.2 | [Dependencies](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dependencies) | unreviewed |
-| 2.2.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extensibility-0) | unreviewed |
-| 2.2.4 | [Interactions with XPath and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#interactions-with-xpath-and-xslt) | unreviewed |
-| 2.3 | [Case-sensitivity and string comparison](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#case-sensitivity-and-string-comparison) | unreviewed |
-| 2.4 | [Common microsyntaxes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-microsyntaxes) | unreviewed |
-| 2.4.1 | [Common parser idioms](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-parser-idioms) | unreviewed |
-| 2.4.2 | [Boolean attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#boolean-attributes) | unreviewed |
-| 2.4.3 | [Keywords and enumerated attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#keywords-and-enumerated-attributes) | unreviewed |
-| 2.4.4 | [Numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#numbers) | unreviewed |
-| 2.4.4.1 | [Signed integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#signed-integers) | unreviewed |
-| 2.4.4.2 | [Non-negative integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#non-negative-integers) | unreviewed |
-| 2.4.4.3 | [Floating-point numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-point-numbers) | unreviewed |
-| 2.4.4.4 | [Percentages and lengths](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#percentages-and-dimensions) | unreviewed |
-| 2.4.4.5 | [Lists of integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-integers) | unreviewed |
-| 2.4.4.6 | [Lists of dimensions](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-dimensions) | unreviewed |
-| 2.4.5 | [Dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates-and-times) | unreviewed |
-| 2.4.5.1 | [Months](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#months) | unreviewed |
-| 2.4.5.2 | [Dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates) | unreviewed |
-| 2.4.5.3 | [Yearless dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#yearless-dates) | unreviewed |
-| 2.4.5.4 | [Times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#times) | unreviewed |
-| 2.4.5.5 | [Floating dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-dates-and-times) | unreviewed |
-| 2.4.5.6 | [Time zones](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#time-zones) | unreviewed |
-| 2.4.5.7 | [Global dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#global-dates-and-times) | unreviewed |
-| 2.4.5.8 | [Weeks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#weeks) | unreviewed |
-| 2.4.5.9 | [Durations](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#durations) | unreviewed |
-| 2.4.5.10 | [Vaguer moments in time](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#vaguer-moments-in-time) | unreviewed |
-| 2.4.6 | [Colors](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#colors) | unreviewed |
-| 2.4.7 | [Space-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#space-separated-tokens) | unreviewed |
-| 2.4.8 | [Comma-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#comma-separated-tokens) | unreviewed |
-| 2.4.9 | [References](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#syntax-references) | unreviewed |
-| 2.4.10 | [Media queries](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#mq) | unreviewed |
-| 2.5 | [URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#urls) | unreviewed |
-| 2.5.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-0) | unreviewed |
-| 2.5.2 | [Resolving URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resolving-urls) | unreviewed |
-| 2.5.3 | [Dynamic changes to base URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dynamic-changes-to-base-urls) | unreviewed |
-| 2.6 | [Fetching resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#fetching-resources) | unreviewed |
-| 2.6.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-1) | unreviewed |
-| 2.6.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#processing-model) | unreviewed |
-| 2.6.3 | [Encrypted HTTP and related security concerns](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encrypted-http-and-related-security-concerns) | unreviewed |
-| 2.6.4 | [Determining the type of a resource](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#content-type-sniffing) | unreviewed |
-| 2.6.5 | [Extracting character encodings from meta elements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extracting-character-encodings-from-meta-elements) | unreviewed |
-| 2.6.6 | [CORS settings attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-settings-attributes) | unreviewed |
-| 2.6.7 | [CORS-enabled fetch](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-enabled-fetch) | unreviewed |
-| 2.7 | [Common DOM interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-dom-interfaces) | unreviewed |
-| 2.7.1 | [Reflecting content attributes in IDL attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#reflecting-content-attributes-in-idl-attributes) | unreviewed |
-| 2.7.2 | [Collections](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#collections) | unreviewed |
-| 2.7.2.1 | [HTMLAllCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlallcollection) | unreviewed |
-| 2.7.2.2 | [HTMLFormControlsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlformcontrolscollection) | unreviewed |
-| 2.7.2.3 | [HTMLOptionsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmloptionscollection) | unreviewed |
-| 2.7.3 | [DOMStringMap](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#domstringmap) | unreviewed |
-| 2.7.4 | [Transferable objects](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#transferable-objects) | unreviewed |
-| 2.7.5 | [Safe passing of structured data](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#safe-passing-of-structured-data) | unreviewed |
-| 2.7.6 | [Callbacks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#callbacks) | unreviewed |
-| 2.7.7 | [Garbage collection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#garbage-collection) | unreviewed |
-| 2.8 | [Namespaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#namespaces) | unreviewed |
-| 3 | [Semantics, structure, and APIs of HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom) | unreviewed |
-| 3.1 | [Documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#documents) | unreviewed |
-| 3.1.1 | [The Document object](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-document-object) | unreviewed |
-| 3.1.2 | [Resource metadata management](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#resource-metadata-management) | unreviewed |
-| 3.1.3 | [DOM tree accessors](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom-tree-accessors) | unreviewed |
-| 3.2 | [Elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements) | unreviewed |
-| 3.2.1 | [Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#semantics-0) | unreviewed |
-| 3.2.2 | [Elements in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements-in-the-dom) | unreviewed |
-| 3.2.3 | [Element definitions](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#element-definitions) | unreviewed |
-| 3.2.3.1 | [Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#attributes) | unreviewed |
-| 3.2.4 | [Content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#content-models) | unreviewed |
-| 3.2.4.1 | [Kinds of content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#kinds-of-content) | unreviewed |
-| 3.2.4.1.1 | [Metadata content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#metadata-content) | unreviewed |
-| 3.2.4.1.2 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#flow-content) | unreviewed |
-| 3.2.4.1.3 | [Sectioning content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sectioning-content) | unreviewed |
-| 3.2.4.1.4 | [Heading content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#heading-content) | unreviewed |
-| 3.2.4.1.5 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#phrasing-content) | unreviewed |
-| 3.2.4.1.6 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedded-content) | unreviewed |
-| 3.2.4.1.7 | [Interactive content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#interactive-content) | unreviewed |
-| 3.2.4.1.8 | [Palpable content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#palpable-content) | unreviewed |
-| 3.2.4.1.9 | [Script-supporting elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#script-supporting-elements) | unreviewed |
-| 3.2.4.2 | [Transparent content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#transparent-content-models) | unreviewed |
-| 3.2.4.3 | [Paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#paragraphs) | unreviewed |
-| 3.2.5 | [Global attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#global-attributes) | unreviewed |
-| 3.2.5.1 | [The id attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-id-attribute) | unreviewed |
-| 3.2.5.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-title-attribute) | unreviewed |
-| 3.2.5.3 | [The lang and xml:lang attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-lang-and-xml:lang-attributes) | unreviewed |
-| 3.2.5.4 | [The translate attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-translate-attribute) | unreviewed |
-| 3.2.5.5 | [The xml:base attribute (XML only)](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-xml:base-attribute-(xml-only)) | unreviewed |
-| 3.2.5.6 | [The dir attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-dir-attribute) | unreviewed |
-| 3.2.5.7 | [The class attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#classes) | unreviewed |
-| 3.2.5.8 | [The style attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-style-attribute) | unreviewed |
-| 3.2.5.9 | [Embedding custom non-visible data with the data-* attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes) | unreviewed |
-| 3.2.6 | [Requirements relating to the bidirectional algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#requirements-relating-to-the-bidirectional-algorithm) | unreviewed |
-| 3.2.6.1 | [Authoring conformance criteria for bidirectional-algorithm formatting characters](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#authoring-conformance-criteria-for-bidirectional-algorithm-formatting-characters) | unreviewed |
-| 3.2.6.2 | [User agent conformance criteria](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#user-agent-conformance-criteria) | unreviewed |
-| 3.2.7 | [WAI-ARIA](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#wai-aria) | unreviewed |
-| 3.2.7.1 | [ARIA Role Attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#aria-role-attribute) | unreviewed |
-| 3.2.7.2 | [State and Property Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#state-and-property-attributes) | unreviewed |
-| 3.2.7.3 | [Strong Native Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-strong-native-semantics) | unreviewed |
-| 3.2.7.4 | [Implicit ARIA Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics) | unreviewed |
-| 3.2.7.5 | [Allowed ARIA roles, states and properties](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties) | unreviewed |
+| 2 | [Common infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure) | informative |
+| 2.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology) | informative |
+| 2.1.1 | [Resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resources) | informative |
+| 2.1.2 | [XML](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#xml) | reviewed: 2 obligations — elements in HTML are placed in the http://www.w3.org/1999/xhtml namespace for DOM and CSS purposes -> html5.2.1 |
+| 2.1.3 | [DOM trees](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dom-trees) | informative |
+| 2.1.4 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#scripting-0) | informative |
+| 2.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#plugins) | informative |
+| 2.1.6 | [Character encodings](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encoding-terminology) | reviewed: 2 obligations — surrogate-pair treatment rule — where a requirement is defined in terms of code points, a high+low surrogate pair must be treated as the ... -> html5.2.1 |
+| 2.2 | [Conformance requirements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-requirements) | informative |
+| 2.2.1 | [Conformance classes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-classes) | informative |
+| 2.2.2 | [Dependencies](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dependencies) | informative |
+| 2.2.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extensibility-0) | reviewed: 1 obligations — user agents must treat elements and attributes they do not understand as semantically neutral — leaving them in the DOM (for DOM processo... -> html5.2.2 |
+| 2.2.4 | [Interactions with XPath and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#interactions-with-xpath-and-xslt) | optional |
+| 2.3 | [Case-sensitivity and string comparison](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#case-sensitivity-and-string-comparison) | reviewed: 2 obligations — the string-comparison vocabulary (exact, ASCII case-insensitive, compatibility caseless, caseless, byte case-insensitive) is the normativ... -> html5.2.3 |
+| 2.4 | [Common microsyntaxes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-microsyntaxes) | informative |
+| 2.4.1 | [Common parser idioms](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-parser-idioms) | informative |
+| 2.4.2 | [Boolean attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#boolean-attributes) | author |
+| 2.4.3 | [Keywords and enumerated attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#keywords-and-enumerated-attributes) | reviewed: 3 obligations — enumerated-attribute state selection — a specified value matches a keyword (ASCII case-insensitive, no leading/trailing whitespace) or th... -> html5.2.4 |
+| 2.4.4 | [Numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#numbers) | author |
+| 2.4.4.1 | [Signed integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#signed-integers) | author |
+| 2.4.4.2 | [Non-negative integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#non-negative-integers) | author |
+| 2.4.4.3 | [Floating-point numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-point-numbers) | author |
+| 2.4.4.4 | [Percentages and lengths](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#percentages-and-dimensions) | author |
+| 2.4.4.5 | [Lists of integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-integers) | author |
+| 2.4.4.6 | [Lists of dimensions](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-dimensions) | author |
+| 2.4.5 | [Dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates-and-times) | author |
+| 2.4.5.1 | [Months](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#months) | author |
+| 2.4.5.2 | [Dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates) | author |
+| 2.4.5.3 | [Yearless dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#yearless-dates) | author |
+| 2.4.5.4 | [Times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#times) | author |
+| 2.4.5.5 | [Floating dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-dates-and-times) | author |
+| 2.4.5.6 | [Time zones](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#time-zones) | author |
+| 2.4.5.7 | [Global dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#global-dates-and-times) | author |
+| 2.4.5.8 | [Weeks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#weeks) | author |
+| 2.4.5.9 | [Durations](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#durations) | author |
+| 2.4.5.10 | [Vaguer moments in time](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#vaguer-moments-in-time) | author |
+| 2.4.6 | [Colors](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#colors) | author |
+| 2.4.7 | [Space-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#space-separated-tokens) | reviewed: 2 obligations — the split-a-string-on-spaces algorithm (the DOMTokenList base operation per the DOM dependency and the operation HTML consumers name) -> html5.2.4 |
+| 2.4.8 | [Comma-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#comma-separated-tokens) | reviewed: 2 obligations — the split-a-string-on-commas algorithm (whitespace-stripped tokens, empty tokens allowed) -> html5.2.4 |
+| 2.4.9 | [References](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#syntax-references) | reviewed: 2 obligations — the hash-name reference parse rules — content after the first #, matched against the first element of the given type whose id matches cas... -> html5.2.4 |
+| 2.4.10 | [Media queries](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#mq) | author |
+| 2.5 | [URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#urls) | informative |
+| 2.5.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-0) | reviewed: 3 obligations — fallback base URL algorithm (srcdoc documents use the container document's base -> html5.2.5 |
+| 2.5.2 | [Resolving URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resolving-urls) | reviewed: 2 obligations — resolve-a-URL algorithm — encoding selection (explicit, script API encoding, or the node's document character encoding), UTF-16 encodings... -> html5.2.5 |
+| 2.5.3 | [Dynamic changes to base URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dynamic-changes-to-base-urls) | reviewed: 2 obligations — base URL change steps — when xml:base or the document base URL changes, hyperlink href values and q/blockquote/ins/del cite values that a... -> html5.2.5 |
+| 2.6 | [Fetching resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#fetching-resources) | informative |
+| 2.6.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-1) | informative |
+| 2.6.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#processing-model) | mixed |
+| 2.6.3 | [Encrypted HTTP and related security concerns](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encrypted-http-and-related-security-concerns) | browser-chrome |
+| 2.6.4 | [Determining the type of a resource](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#content-type-sniffing) | reviewed: 2 obligations — Content-Type metadata must be obtained and interpreted consistently with the MIME Sniffing specification -> html5.2.6 |
+| 2.6.5 | [Extracting character encodings from meta elements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extracting-character-encodings-from-meta-elements) | reviewed: 2 obligations — the extract-a-character-encoding-from-a-meta-element algorithm — charset keyword search, space skipping, equals sign, quoted values up to... -> html5.2.6 |
+| 2.6.6 | [CORS settings attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-settings-attributes) | reviewed: 2 obligations — CORS settings attribute state table — anonymous and use-credentials keywords, empty string is Anonymous, invalid value default Anonymous,... -> html5.2.6 |
+| 2.6.7 | [CORS-enabled fetch](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-enabled-fetch) | reviewed: 1 obligations — potentially CORS-enabled fetch — same-origin, data: and about:blank short-circuits, No-CORS mode with the taint/fail default origin behav... -> html5.2.6 |
+| 2.7 | [Common DOM interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-dom-interfaces) | informative |
+| 2.7.1 | [Reflecting content attributes in IDL attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#reflecting-content-attributes-in-idl-attributes) | reviewed: 1 obligations — reflection rules for IDL attributes — enumerated attributes reflect the canonical keyword of the selected state (empty string when no sta... -> html5.2.7 |
+| 2.7.2 | [Collections](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#collections) | reviewed: 3 obligations — HTMLCollection semantics — live collections with length, item()/namedItem(), supported property names in document order and legacy platfo... -> html5.2.7 |
+| 2.7.2.1 | [HTMLAllCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlallcollection) | reviewed: 1 obligations — HTMLAllCollection legacy platform-object behaviour — callable with [[IsHTMLDDA]] truthiness (document.all is undefined-like), named gette... -> html5.2.7 |
+| 2.7.2.2 | [HTMLFormControlsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlformcontrolscollection) | reviewed: 1 obligations — HTMLFormControlsCollection — namedItem on radio groups returns a live RadioNodeList of the group's controls whose value getter/setter rea... -> html5.2.7 |
+| 2.7.2.3 | [HTMLOptionsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmloptionscollection) | reviewed: 1 obligations — HTMLOptionsCollection — live option list for select.options with length/item/namedItem/add/remove and the selectedIndex setters. -> html5.2.7 |
+| 2.7.3 | [DOMStringMap](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#domstringmap) | reviewed: 1 obligations — DOMStringMap — the data-* attribute mapping with supported property names derived per the conversion rules (bare data- attribute and trai... -> html5.2.7 |
+| 2.7.4 | [Transferable objects](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#transferable-objects) | reviewed: 1 obligations — the transferable-object list and the transfer semantics (ArrayBuffer and platform objects with a transfer step -> html5.2.7 |
+| 2.7.5 | [Safe passing of structured data](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#safe-passing-of-structured-data) | reviewed: 1 obligations — the structured clone algorithm — typed values with identity (Date, RegExp, Map, Set, ArrayBuffer and views, Error types), index back-refe... -> html5.2.7 |
+| 2.7.6 | [Callbacks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#callbacks) | informative |
+| 2.7.7 | [Garbage collection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#garbage-collection) | reviewed: 2 obligations — a user agent must not garbage-collect a Document while it is active or while the user agent has reasons to keep it (registered event list... -> html5.2.7 |
+| 2.8 | [Namespaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#namespaces) | reviewed: 2 obligations — the namespace strings this specification defines (HTML, MathML, SVG, XLink, XML, XMLNS) are exact -> html5.2.8 |
+| 3 | [Semantics, structure, and APIs of HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom) | informative |
+| 3.1 | [Documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#documents) | informative |
+| 3.1.1 | [The Document object](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-document-object) | reviewed: 2 obligations — the Document interface members this specification extends the DOM with (resource metadata management, DOM tree accessors, dynamic markup ... -> html5.3.1 |
+| 3.1.2 | [Resource metadata management](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#resource-metadata-management) | reviewed: 7 obligations — referrer attribute returns the document's referrer (empty when blocked or absent) -> html5.3.1 |
+| 3.1.3 | [DOM tree accessors](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom-tree-accessors) | reviewed: 7 obligations — the html element of a document (root element when an html element) -> html5.3.1 |
+| 3.2 | [Elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements) | informative |
+| 3.2.1 | [Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#semantics-0) | author |
+| 3.2.2 | [Elements in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements-in-the-dom) | reviewed: 3 obligations — HTML elements implement and expose to scripts the interfaces listed for them (including HTML elements in XML documents) -> html5.3.2 |
+| 3.2.3 | [Element definitions](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#element-definitions) | informative |
+| 3.2.3.1 | [Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#attributes) | informative |
+| 3.2.4 | [Content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#content-models) | author |
+| 3.2.4.1 | [Kinds of content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#kinds-of-content) | author |
+| 3.2.4.1.1 | [Metadata content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#metadata-content) | author |
+| 3.2.4.1.2 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#flow-content) | author |
+| 3.2.4.1.3 | [Sectioning content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sectioning-content) | author |
+| 3.2.4.1.4 | [Heading content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#heading-content) | author |
+| 3.2.4.1.5 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#phrasing-content) | author |
+| 3.2.4.1.6 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedded-content) | author |
+| 3.2.4.1.7 | [Interactive content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#interactive-content) | author |
+| 3.2.4.1.8 | [Palpable content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#palpable-content) | author |
+| 3.2.4.1.9 | [Script-supporting elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#script-supporting-elements) | author |
+| 3.2.4.2 | [Transparent content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#transparent-content-models) | author |
+| 3.2.4.3 | [Paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#paragraphs) | author |
+| 3.2.5 | [Global attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#global-attributes) | reviewed: 2 obligations — the global attribute list applies to all HTML elements (even those this specification does not define) -> html5.3.2 |
+| 3.2.5.1 | [The id attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-id-attribute) | reviewed: 1 obligations — the id attribute's value must not contain space characters and must be unique among the tree's ids (authoring), and (2) the identifier is... -> html5.3.2 |
+| 3.2.5.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-title-attribute) | mixed |
+| 3.2.5.3 | [The lang and xml:lang attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-lang-and-xml:lang-attributes) | reviewed: 3 obligations — lang/xml:lang determine the element's language for CSS :lang matching, platform behaviors (speech, spellcheck) and consumer behaviours -> html5.3.2 |
+| 3.2.5.4 | [The translate attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-translate-attribute) | reviewed: 2 obligations — the translate attribute selects the element's translation mode (yes/no/inherit per the enumeration rules) and (2) HTMLElement.translate r... -> html5.3.2 |
+| 3.2.5.5 | [The xml:base attribute (XML only)](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-xml:base-attribute-(xml-only)) | mixed |
+| 3.2.5.6 | [The dir attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-dir-attribute) | reviewed: 3 obligations — the dir attribute state table (ltr/rtl/auto with the auto-state directionality algorithm on text/input/textarea) -> html5.3.2 |
+| 3.2.5.7 | [The class attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#classes) | author |
+| 3.2.5.8 | [The style attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-style-attribute) | mixed |
+| 3.2.5.9 | [Embedding custom non-visible data with the data-* attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes) | reviewed: 2 obligations — any attribute whose name starts with data- followed by at least one character not in A-Z is a valid custom data attribute (authoring) -> html5.3.2 |
+| 3.2.6 | [Requirements relating to the bidirectional algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#requirements-relating-to-the-bidirectional-algorithm) | informative |
+| 3.2.6.1 | [Authoring conformance criteria for bidirectional-algorithm formatting characters](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#authoring-conformance-criteria-for-bidirectional-algorithm-formatting-characters) | author |
+| 3.2.6.2 | [User agent conformance criteria](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#user-agent-conformance-criteria) | reviewed: 2 obligations — user agents must implement the Unicode bidirectional algorithm for ordering -> html5.3.2 |
+| 3.2.7 | [WAI-ARIA](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#wai-aria) | browser-chrome |
+| 3.2.7.1 | [ARIA Role Attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#aria-role-attribute) | browser-chrome |
+| 3.2.7.2 | [State and Property Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#state-and-property-attributes) | browser-chrome |
+| 3.2.7.3 | [Strong Native Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-strong-native-semantics) | browser-chrome |
+| 3.2.7.4 | [Implicit ARIA Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics) | browser-chrome |
+| 3.2.7.5 | [Allowed ARIA roles, states and properties](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties) | browser-chrome |
 | 4 | [The elements of HTML](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics) | unreviewed |
 | 4.1 | [The root element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element) | unreviewed |
 | 4.1.1 | [The html element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element) | unreviewed |

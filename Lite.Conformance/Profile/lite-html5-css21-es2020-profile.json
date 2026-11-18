@@ -53,7 +53,7 @@
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Section 2 is shared vocabulary; it states no independently testable obligation. Decomposed to html5.2.1-2.8, whose inventories and test mappings carry this requirement; recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.2.1",
@@ -69,7 +69,7 @@
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.1-2.1.6). Obligations: (1) elements in HTML are placed in the http://www.w3.org/1999/xhtml namespace for DOM and CSS purposes (2.1.2) — mapped: parse corpus html/syntax/parsing/resources/tests1.dat (every tree-construction case asserts HTML-namespace element creation through the engine projection) and dom/nodes/Document-createElement.html; (2) elements and attributes defined by the spec are in the HTML namespace/no namespace unless stated (2.1.2) — mapped: same corpus; (3) surrogate-pair treatment rule (2.1.6) — mapped: html/infrastructure/urls/resolving-urls/query-encoding/lone-surrogates.sub.html (isolated surrogates in URL query encoding) and the tokenizer corpus (cases are cited by file in these notes rather than the tests array, because the profile test schema has no corpus suite; the corpus gates at the html5-parse/html5-tokenizer suites measure it). Status stays untested."
     },
     {
       "id": "html5.2.2",
@@ -85,7 +85,7 @@
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.2-2.2.4). Obligations: (1) user agents must treat elements and attributes they do not understand as semantically neutral, leaving them in the DOM and styling them according to CSS (2.2.3) — mapped: html/infrastructure/conformance-requirements/extensibility/foreign.html; (2) conformance-class and dependency vocabulary (2.2.1/2.2.2) — structural; (3) XPath 1.0/XSLT 1.0 interaction rules (2.2.4) bind only implementations exposing those capabilities — recorded as optional scope with named reason 'capability outside the published engine profile; no applicable obligation today'. Status stays untested."
     },
     {
       "id": "html5.2.3",
@@ -95,13 +95,19 @@
       "title": "Case-sensitivity and string comparison",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html",
+          "assertion": "Enumerated attribute values are compared ASCII case-insensitively"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Obligation: (1) the string-comparison vocabulary (exact, ASCII case-insensitive, compatibility caseless, caseless, byte case-insensitive) is the comparison semantics every other obligation references (2.3). Mapped cross-cutting test: html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html (enumerated attribute value comparison); the rest of the semantics have no dedicated case — named reason 'cross-cutting semantics exercised by every tokenizer/DOM/reflection test; no standalone case exists'. Status stays untested."
     },
     {
       "id": "html5.2.4",
@@ -111,13 +117,34 @@
       "title": "Common microsyntaxes",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html",
+          "assertion": "Enumerated attribute state selection with ASCII case-insensitive keywords"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/lists/DOMTokenList-value.html",
+          "assertion": "Space-separated token parsing (split on spaces) via DOMTokenList"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/nodes/getElementsByClassName-whitespace-class-names.html",
+          "assertion": "Class token sets split on space characters"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html",
+          "assertion": "Hash-name reference resolves by id (case-sensitive) or name (compatibility caseless)"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.4-2.4.10). Obligations: (1) enumerated-attribute state selection — keyword match (ASCII case-insensitive, no surrounding whitespace) else invalid value default else missing value default; absent attribute falls to the missing value default (2.4.3) — mapped: html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html; (2) split-a-string-on-spaces algorithm (2.4.7) — mapped: dom/lists/DOMTokenList-value.html and dom/nodes/getElementsByClassName-whitespace-class-names.html (through the DOM dependency's token lists); (3) split-a-string-on-commas algorithm (2.4.8) — mapped: no dedicated vendored case; named reason 'no vendored coverage; obligation recorded'; (4) hash-name reference parse rules (2.4.9) — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html; (5) the numeric/date/colour microsyntaxes (2.4.4-2.4.6, 2.4.10) are authoring validity rules whose UA-side algorithms are invoked at the consuming attribute sections — mapped there (input states, dimension attributes, image maps). Status stays untested."
     },
     {
       "id": "html5.2.5",
@@ -127,13 +154,34 @@
       "title": "URLs",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html",
+          "assertion": "srcdoc documents inherit the container document's base URL"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/terminology-0/multiple-base.sub.html",
+          "assertion": "First base element with href wins; subsequent base elements ignored"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html",
+          "assertion": "URL resolution uses the document character encoding for query escaping"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/dynamic-changes-to-base-urls/dynamic-urls.sub.html",
+          "assertion": "Base URL changes re-resolve affected attributes"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.5-2.5.3). Obligations: (1) fallback base URL (srcdoc inherits the container's; about:blank with a creator inherits the creator's; otherwise the document address) and document base URL (frozen base URL of the first base element with href in tree order) (2.5.1) — mapped: html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html and html/infrastructure/urls/terminology-0/multiple-base.sub.html; (2) resolve-a-URL with document/script encoding selection and UTF-16 to UTF-8 normalisation (2.5.2) — mapped: html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html; (3) element base URL honours xml:base acting as if all Documents were XML documents (2.5.2) — mapped: html/infrastructure/urls/dynamic-changes-to-base-urls/dynamic-urls.sub.html (xml:base changes re-resolve attributes); (4) base URL change steps re-resolve hyperlink href and q/blockquote/ins/del cite, not img display (2.5.3) — mapped: html/infrastructure/urls/dynamic-changes-to-base-urls/dynamic-urls.sub.html. Status stays untested."
     },
     {
       "id": "html5.2.6",
@@ -143,13 +191,29 @@
       "title": "Fetching resources",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent",
+          "assertion": "The meta-charset extraction algorithm drives the encoding prescan"
+        },
+        {
+          "suite": "wpt",
+          "path": "mimesniff/mime-types/parsing.any.js",
+          "assertion": "Content-Type metadata parsing per MIME Sniffing"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html",
+          "assertion": "CORS settings attribute states and reflection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.6-2.6.7). Obligations (HTML-level fetch processing; HTTP protocol internals excluded per html5.profile.network-stack): (1) referrer determination including srcdoc walk-out and opaque-origin omission (2.6.2) — mapped: no dedicated vendored case; named reason 'network-side behaviour; recorded for the Milestone 4/6 evidence runs'; (2) unsupported schemes act as HTTP 204 with no metadata and about:blank fetches return the empty string immediately (2.6.2) — mapped: no dedicated vendored case; named reason 'network-side behaviour recorded for the Milestone 4/6 evidence runs'; (3) Content-Type and sniffed type per MIME Sniffing (2.6.4) — mapped: mimesniff/mime-types/parsing.any.js; (4) extract-a-character-encoding-from-a-meta-element algorithm (2.6.5) — mapped: unit Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent and #MetaPrescan_DecodesWhenTransportIsSilent (the prescan applies this algorithm to meta content); (5) CORS settings attribute state table and reflection canonical case (2.6.6) — mapped: html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html; (6) potentially CORS-enabled fetch modes and labelling (2.6.7) — mapped: the fetch/cors dependency root (mapped per clause, dependency-mapped per the plan). Status stays untested."
     },
     {
       "id": "html5.2.7",
@@ -159,13 +223,64 @@
       "title": "Common DOM interfaces",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#HTMLCollection_OwnPropertyNamesAreIndicesThenSupportedNames",
+          "assertion": "Legacy platform-object own-property semantics of HTMLCollection"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#DOMStringMap_OwnNamesCoverEmptyAndHyphenForms",
+          "assertion": "DOMStringMap supported property name enumeration"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#DOMTokenList_CoverageGatesByInterfaceAndNamespace",
+          "assertion": "DOMTokenList coverage gated by interface and namespace"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/common-dom-interfaces/collections/htmlallcollection.html",
+          "assertion": "HTMLAllCollection named properties and callable undefined-ness"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/common-dom-interfaces/collections/radionodelist.html",
+          "assertion": "HTMLFormControlsCollection namedItem returns the radio group's RadioNodeList"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/common-dom-interfaces/collections/htmloptionscollection.html",
+          "assertion": "HTMLOptionsCollection semantics on select.options"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/collections/domstringmap-supported-property-names.html",
+          "assertion": "DOMStringMap supported property name enumeration"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html",
+          "assertion": "Structured clone algorithm over typed values"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/MessagingTests.cs#StructuredClone_TypedValuesAndCyclesSurvive",
+          "assertion": "Structured clone serialises typed values with identity"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/MessagingTests.cs#StructuredClone_NonClonablesRaiseDataCloneError",
+          "assertion": "Uncloneable values raise DataCloneError"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.7-2.7.7). Obligations: (1) reflection rules for IDL attributes (2.7.1) — carried at the element sections' per-attribute inventories, mapped by their tests (e.g. unit Lite.Tests/ObsoleteTests.cs reflection matrix); (2) HTMLCollection legacy platform-object semantics — own property names exactly the indices then supported names, resisting strict delete/define, 2^32-1 boundary, expandos shadowing named properties, foreign-receiver throws (2.7.2) — mapped: unit Lite.Tests/DomAuthorityTests.cs and wpt html/infrastructure/common-dom-interfaces/collections/htmlallcollection.html + dom/collections/*; (3) HTMLFormControlsCollection radio groups (2.7.2.2) — mapped: html/infrastructure/common-dom-interfaces/collections/radionodelist.html; (4) HTMLOptionsCollection (2.7.2.3) — mapped: html/infrastructure/common-dom-interfaces/collections/htmloptionscollection.html; (5) DOMStringMap supported property names (2.7.3) — mapped: dom/collections/domstringmap-supported-property-names.html and unit Lite.Tests/DomAuthorityTests.cs#DOMStringMap_OwnNamesCoverEmptyAndHyphenForms; (6) transferable objects and the structured clone algorithm (2.7.4/2.7.5) — mapped: html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html and window-postmessage.window.js plus unit Lite.Tests/MessagingTests.cs#StructuredClone_TypedValuesAndCyclesSurvive and #StructuredClone_NonClonablesRaiseDataCloneError; (7) garbage-collection retention rules (2.7.7) — non-deterministic; named reason 'static/manual evidence at Milestone 6'. Status stays untested."
     },
     {
       "id": "html5.2.8",
@@ -175,13 +290,24 @@
       "title": "Namespaces",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing/resources/tests1.dat",
+          "assertion": "Tree construction creates HTML-namespace elements"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/nodes/Document-createElementNS.html",
+          "assertion": "Namespace strings resolve per SS2.8"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Obligations: (1) the exact namespace strings (HTML, MathML, SVG, XLink, XML, XMLNS) (2.8) — mapped: parse corpus html/syntax/parsing/resources/tests1.dat (HTML/MathML/SVG namespaces through the tree construction) and dom/nodes/Document-createElementNS.html; (2) in the HTML syntax a colon has no special meaning in element names (2.8) — mapped: no dedicated vendored case; named reason 'exercised by tree-construction cases with colon tag names; cite the parse corpus root html/syntax/parsing/resources/ and the tokenizer corpus at Milestone 6 evidence'. Status stays untested."
     },
     {
       "id": "html5.3",
@@ -196,7 +322,7 @@
         "Lite/Scripting/Dom",
         "Lite/Models/DocumentState.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS3 batch). Chapter introduction; no independently testable obligation. Decomposed to html5.3.1-3.2; recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.3.1",
@@ -206,12 +332,68 @@
       "title": "Documents",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/CookieTests.cs#Cookie_RoundTripAndJoin",
+          "assertion": "document.cookie reads/writes the session cookie jar per RFC 6265"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/resource-metadata-management/document-cookie.html",
+          "assertion": "cookie attribute get/set semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/resource-metadata-management/document-readyState.html",
+          "assertion": "readyState enumerates loading/interactive/complete"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/resource-metadata-management/document-lastModified.html",
+          "assertion": "lastModified format and fallback"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#Title_FollowsEngineTreeMutations",
+          "assertion": "title getter reads the projected TITLE element through engine mutations"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.title-01.html",
+          "assertion": "title getter/setter algorithms"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/Document.body.html",
+          "assertion": "body getter/setter incl. HierarchyRequestError"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.head-01.html",
+          "assertion": "head getter"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.images.html",
+          "assertion": "images collection is live"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-case.html",
+          "assertion": "getElementsByName case-sensitivity rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.getElementsByClassName-same.html",
+          "assertion": "getElementsByClassName class matching"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting/Dom",
         "Lite/Models/DocumentState.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS3 batch, SS3.1-3.1.3). Obligations: (1) Document interface extension members (3.1.1) — carried at the defining sections and mapped there (SS3.1.2, 3.1.3, 6.3, 7.4); (2) the overridden reload algorithm (3.1.1) — mapped: the frame-level document.open/write/close stream the dynamic-markup package measures — unit Lite.Tests/DocumentWriteTests.cs (frame open/close cases) and wpt html/browsers/browsing-the-web/navigating-across-documents/document-write/ (the dynamic-markup cluster); (3) referrer attribute (3.1.2) — mapped: html/dom/documents/resource-metadata-management/ has no referrer case; named reason 'network-side value; Milestone 4 origins/navigation package records it'; (4) cookie attribute semantics incl. cookie-averse Documents and SecurityError (3.1.2) — mapped: unit Lite.Tests/CookieTests.cs and wpt html/dom/documents/resource-metadata-management/document-cookie.html; (5) lastModified format (3.1.2) — mapped: wpt html/dom/documents/resource-metadata-management/document-lastModified.html; (6) readyState (3.1.2) — mapped: html/dom/documents/resource-metadata-management/document-readyState.html; (7) title getter/setter (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.title-01.html and unit Lite.Tests/DomAuthorityTests.cs#Title_FollowsEngineTreeMutations; (8) body getter/setter (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/Document.body.html; (9) head getter (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.head-01.html; (10) images/embeds/plugins/links/forms/scripts collections (3.1.3) — mapped: document.images.html, document.links.html, document.forms.html, document.scripts.html, document.embeds-document.plugins-01.html; (11) getElementsByName (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-case.html; (12) getElementsByClassName (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.getElementsByClassName-same.html. Status stays untested."
     },
     {
       "id": "html5.3.2",
@@ -221,12 +403,68 @@
       "title": "Elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/WebIdlInterfaceTests.cs#InterfaceObjects_ChainAndIdentity",
+          "assertion": "Interface chain and identity for element interfaces"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/elements-in-the-dom/historical.html",
+          "assertion": "Elements-in-the-DOM historical surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/id-name.html",
+          "assertion": "id attribute value rules and resolution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/the-lang-attribute-001.html",
+          "assertion": "lang attribute language determination"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/lang-xmllang-01.html",
+          "assertion": "xml:lang priority"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/the-translate-attribute-007.html",
+          "assertion": "translate attribute translation-mode inheritance"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/translate-enumerated-ascii-case-insensitive.html",
+          "assertion": "translate enumerated state selection"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/dir-shadow-01.html",
+          "assertion": "dir attribute state table and directionality"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/dataset.html",
+          "assertion": "dataset custom data attribute exposure"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/BidiUbaTests.cs#Reorder_BaseLtr_ArabicIslandReverses",
+          "assertion": "Unicode bidirectional algorithm ordering"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/BidiBoxModelTests.cs#RtlNormal_KeepsSpanPaddingLeftOnPhysicalLeft",
+          "assertion": "Directionality feeds the CSS direction handling in layout"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting/Dom",
         "Lite/Models/DocumentState.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS3 batch, SS3.2-3.2.7). Obligations: (1) HTML elements expose their listed interfaces incl. in XML documents (3.2.2) — mapped: unit Lite.Tests/WebIdlInterfaceTests.cs#InterfaceObjects_ChainAndIdentity; (2) HTMLUnknownElement for undefined HTML elements (3.2.2) — mapped: dom/nodes/Document-createElement.html (unknown-name elements) — the interface chain is asserted through the engine's element interface bootstrap; (3) the global attributes apply to HTML elements only and same-named attributes on foreign-namespace elements are not these attributes (3.2.5) — mapped: html/dom/elements/global-attributes/translate-non-html-translation-mode.html; (4) id uniqueness/resolution (3.2.5.1) — mapped: html/dom/elements/global-attributes/id-name.html; (5) title advisory information (3.2.5.2) — mapped: html/dom/elements/global-attributes/title-manual.html is the manual-evidence row — named reason 'tooltip rendering is UI chrome; manual evidence at Milestone 6'; reflection mapped at SS2.7.1; (6) language determination via lang/xml:lang (3.2.5.3) — mapped: html/dom/elements/global-attributes/the-lang-attribute-001.html through -010 and lang-xmllang-01.html; (7) translation mode (3.2.5.4) — mapped: html/dom/elements/global-attributes/the-translate-attribute-007.html and translate-enumerated-ascii-case-insensitive.html; (8) dir state table and directionality (3.2.5.6) — mapped: html/dom/elements/global-attributes/dir-shadow-01.html family and dir_auto-*; (9) data-* / dataset (3.2.5.9) — mapped: html/dom/elements/global-attributes/dataset.html and the SS2.7.3 mappings; (10) style attribute (3.2.5.8) — the CSS 2.1 dependency carries the cascade mapping (css21.13.2.1-style-attribute); (11) bidi user-agent criteria (3.2.6.2) — mapped: unit Lite.Tests/BidiUbaTests.cs and Lite.Tests/BidiBoxModelTests.cs (UBA ordering and the direction/unicode-bidi UA rules); rendering obligations carried at SS10.3.5; (12) WAI-ARIA mapping obligations (3.2.7.x) are the published accessibility platform exclusion (html5.profile.accessibility-platform). Status stays untested."
     },
     {
       "id": "html5.4",
