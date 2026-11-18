@@ -3405,7 +3405,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Chapter-level entry; decomposed to html5.8.1-8.5. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.8.1",
@@ -3419,7 +3419,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Section 8.1 (Writing HTML documents) is authoring syntax; the parser's tolerance for the same constructs is SS8.2 (mapped by the corpora). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.8.2",
@@ -3429,11 +3429,27 @@
       "title": "Parsing HTML documents",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EncodingSnifferTests.cs#LateMetaDeclaration_RestartsTheDecode",
+          "assertion": "The encoding restart rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing/resources/tests1.dat",
+          "assertion": "Tree construction corpus"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing/resources/foreign-fragment.dat",
+          "assertion": "Foreign content and fragment cases"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch, SS8.2-8.2.8). Obligations: the parsing pipeline — input byte stream/encoding (mapped: unit Lite.Tests/EncodingSnifferTests.cs, Lite.Tests/EncodingTransportTests.cs), parse state, tokenization (68 states), tree construction (the insertion modes + foreign content), the end steps, fragment parsing, and serialization. Machine evidence: the parse corpus html/syntax/parsing/resources/ (all 62 .dat files; tree-construction decided 1,889/1,891 + 2 runner-exclusions at the html5-parse gate: scripted_webkit01.dat cases 0/1 are the pinned streaming-insertion exclusions) and the tokenizer corpus vendor/html5lib-tests/tokenizer/ (15 .test files; decided 7,052/7,052 + 1 runner-exclusion — the U+FFFF EOF-sentinel case — at the html5-tokenizer gate). Known reviewed clusters (the M2/M4 queues): adoption agency, semicolon-less entities, --!> comment ends, foreign-content tr insertion, menuitem, plaintext. Status stays untested; the gates are html5-parse/html5-tokenizer, not the html5 gate."
     },
     {
       "id": "html5.8.3",
@@ -3443,11 +3459,22 @@
       "title": "Serializing HTML fragments",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/syntax/serializing-html-fragments/outerHTML.html",
+          "assertion": "HTML fragment serialization"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing-html-fragments/innerhtml-001.html",
+          "assertion": "HTML fragment parsing (innerHTML setter)"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligations: the HTML fragment serializer — mapped: dom/nodes/ innerHTML/outerHTML cases and the M2 serialization units (engine-origin sheets hidden at every depth; template contents re-cloned deep). Status stays untested."
     },
     {
       "id": "html5.8.4",
@@ -3461,7 +3488,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligations: the fragment parsing algorithm — mapped: the tree-construction corpus's fragment runs (tests_innerHTML_1.dat and every .dat's #script-fragment cases). Status stays untested."
     },
     {
       "id": "html5.8.5",
@@ -3475,7 +3502,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligation: the named character references table — mapped: the parse corpus's named-character-references cases (the recorded page-level timeout is the M2 cluster's known state; the fork's entity patches 015-019 landed against it). Status stays untested."
     },
     {
       "id": "html5.9",
@@ -3489,7 +3516,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Chapter-level entry; decomposed to html5.9.1-9.4. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.9.1",
@@ -3503,7 +3530,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Section 9.1 (Writing XHTML documents) is authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.9.2",
@@ -3513,11 +3540,17 @@
       "title": "Parsing XHTML documents",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/XhtmlTests.cs#XhtmlDocument_ParsesWithXmlCaseSensitivity",
+          "assertion": "XHTML documents parse with XML case sensitivity"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligations: XHTML parsing (XML parser, XHTML namespace, error pages, the XHTML script/noscript variants) — mapped: unit Lite.Tests/XhtmlTests.cs and the .xhtml document tests (dom/nodes, html/semantics). Status stays untested."
     },
     {
       "id": "html5.9.3",
@@ -3527,11 +3560,17 @@
       "title": "Serializing XHTML fragments",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-template-element/additions-to-serializing-xhtml-documents/outerhtml.html",
+          "assertion": "XHTML outerHTML serialization"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligations: XHTML fragment serialization — mapped: html/semantics/scripting-1/the-template-element/additions-to-serializing-xhtml-documents/outerhtml.html. Status stays untested."
     },
     {
       "id": "html5.9.4",
@@ -3545,7 +3584,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligation: XHTML fragment parsing — mapped: named reason 'XML fragment parsing; exercised by the .xhtml fragment cases in dom/nodes'. Status stays untested."
     },
     {
       "id": "html5.10",

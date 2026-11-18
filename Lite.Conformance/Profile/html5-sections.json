@@ -5075,233 +5075,261 @@
       "clause": "8",
       "title": "The HTML syntax",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#syntax",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: the chapter defines the writing rules (authoring) and the parsing/serialization algorithms (user-agent); the split is carried by the child sections.",
+      "requirementIds": [
+        "html5.8"
+      ]
     },
     {
       "clause": "8.1",
       "title": "Writing HTML documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#writing",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Writing HTML documents (the authoring syntax rules); the parser's tolerance for the same constructs is SS8.2.",
       "requirementIds": []
     },
     {
       "clause": "8.1.1",
       "title": "The DOCTYPE",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-doctype",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "The DOCTYPE authoring rules (the html doctype; obsolete doctypes are author-invalid but parser-defined).",
       "requirementIds": []
     },
     {
       "clause": "8.1.2",
       "title": "Elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#elements-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Element authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "8.1.2.1",
       "title": "Start tags",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#start-tags",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Start tag authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "8.1.2.2",
       "title": "End tags",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#end-tags",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "End tag authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "8.1.2.3",
       "title": "Attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attributes-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Attribute authoring rules (syntax; the parser tolerates the quoted/unquoted forms per SS8.2.4.34-8.2.4.42).",
       "requirementIds": []
     },
     {
       "clause": "8.1.2.4",
       "title": "Optional tags",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#optional-tags",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Optional tag omission authoring rules (the parser's implied end tags are SS8.2.5.3).",
       "requirementIds": []
     },
     {
       "clause": "8.1.2.5",
       "title": "Restrictions on content models",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#element-restrictions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Restrictions on content models (authoring).",
       "requirementIds": []
     },
     {
       "clause": "8.1.2.6",
       "title": "Restrictions on the contents of raw text and escapable raw text elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-rcdata-restrictions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Restrictions on the contents of raw text and escapable raw text elements (authoring; the parser side is SS8.2.4.5/8.2.4.6).",
       "requirementIds": []
     },
     {
       "clause": "8.1.3",
       "title": "Text",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#text",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Text authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "8.1.3.1",
       "title": "Newlines",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#newlines",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Newlines authoring rule (CRLF normalisation; the parser normalizes too per SS8.2.2.5).",
       "requirementIds": []
     },
     {
       "clause": "8.1.4",
       "title": "Character references",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-references",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Character reference authoring rules (the parser side is SS8.2.4.69 and SS8.5).",
       "requirementIds": []
     },
     {
       "clause": "8.1.5",
       "title": "CDATA sections",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-sections",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "CDATA section authoring rules (foreign content only; the tokenizer's CDATA state is SS8.2.4.68).",
       "requirementIds": []
     },
     {
       "clause": "8.1.6",
       "title": "Comments",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comments",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Comment authoring rules (the parser tolerates the rest per SS8.2.4.46-8.2.4.51).",
       "requirementIds": []
     },
     {
       "clause": "8.2",
       "title": "Parsing HTML documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing HTML documents — the parsing model, the input byte stream and encoding determination, parse state, tokenization, tree construction, the end steps, fragment parsing, serialization, and the named character references; the machine evidence is the pinned corpora at the html5-parse and html5-tokenizer gates (Milestone 2: tree-construction decided 1,889/1,891 + 2 runner-exclusions, tokenizer decided 7,052/7,052 + 1).",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.1",
       "title": "Overview of the parsing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#overview-of-the-parsing-model",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Overview of the parsing model (implementation guidance recap; no independent obligation).",
       "requirementIds": []
     },
     {
       "clause": "8.2.2",
       "title": "The input byte stream",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-input-byte-stream",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input byte stream — decoding per the encoding determination, the BOM, the change-the-encoding restart, the preprocessing (CRLF/CR normalisation, NUL) — mapped: unit Lite.Tests/EncodingSnifferTests.cs (10 cases) and the parse corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.2.1",
       "title": "Parsing with a known character encoding",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-with-a-known-character-encoding",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing with a known character encoding (decode with the given encoding) — mapped: the EncodingTransportTests transport-decode cases.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.2.2",
       "title": "Determining the character encoding",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#determining-the-character-encoding",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: determining the character encoding (BOM, transport, prescan, meta charset, the UTF-8 fallback and restart) — mapped: unit Lite.Tests/EncodingSnifferTests.cs and Lite.Tests/EncodingTransportTests.cs.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.2.3",
       "title": "Character encodings",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-encodings",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: character encodings (the supported encoding table; UTF-8 required; the label handling) — mapped: the encoding dependency's suite (encoding/ root) per the plan.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.2.4",
       "title": "Changing the encoding while parsing",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#changing-the-encoding-while-parsing",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: changing the encoding while parsing (the restart rules and the abort conditions) — mapped: unit Lite.Tests/EncodingSnifferTests.cs#LateMetaDeclaration_RestartsTheDecode.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.2.5",
       "title": "Preprocessing the input stream",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#preprocessing-the-input-stream",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: preprocessing the input stream (CRLF/CR normalisation, NUL handling) — mapped: the parse corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.3",
       "title": "Parse state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parse-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parse state — the insertion mode, the stack of open elements, the list of active formatting elements, the element pointers and the other parsing state flags; carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.3.1",
       "title": "The insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the insertion mode (the mode switch rules) — carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.3.2",
       "title": "The stack of open elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-stack-of-open-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the stack of open elements (the stack operations, the in-scope checks, the special-element categories) — carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.3.3",
       "title": "The list of active formatting elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-list-of-active-formatting-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the list of active formatting elements (the Noah's Ark clause, the reconstruction, markers) — carried by the tree-construction corpus (adoption agency cases).",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.3.4",
       "title": "The element pointers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-element-pointers",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the element pointers (head/form pointers) — carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.3.5",
       "title": "Other parsing state flags",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#other-parsing-state-flags",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: other parsing state flags (scripting flag, frameset-ok, already-started script, quirks/compatMode) — mapped: the parse corpus's scripting-flag and compatMode cases.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4",
@@ -5315,921 +5343,1133 @@
       "clause": "8.2.4.1",
       "title": "Data state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#data-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Data state (character and EOF emission) of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.2",
       "title": "Character reference in data state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-data-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Character reference in data state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.3",
       "title": "RCDATA state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RCDATA state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.4",
       "title": "Character reference in RCDATA state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-rcdata-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Character reference in RCDATA state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.5",
       "title": "RAWTEXT state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RAWTEXT state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.6",
       "title": "Script data state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.7",
       "title": "PLAINTEXT state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#plaintext-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the PLAINTEXT state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.8",
       "title": "Tag open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tag-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Tag open state (any-other → bogus comment; parse error forms) of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.9",
       "title": "End tag open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#end-tag-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the End tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.10",
       "title": "Tag name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tag-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.11",
       "title": "RCDATA less-than sign state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-less-than-sign-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RCDATA less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.12",
       "title": "RCDATA end tag open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-end-tag-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RCDATA end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.13",
       "title": "RCDATA end tag name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-end-tag-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RCDATA end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.14",
       "title": "RAWTEXT less-than sign state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-less-than-sign-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RAWTEXT less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.15",
       "title": "RAWTEXT end tag open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-end-tag-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RAWTEXT end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.16",
       "title": "RAWTEXT end tag name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-end-tag-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the RAWTEXT end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.17",
       "title": "Script data less-than sign state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-less-than-sign-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.18",
       "title": "Script data end tag open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-end-tag-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.19",
       "title": "Script data end tag name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-end-tag-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.20",
       "title": "Script data escape start state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escape-start-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escape start state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.21",
       "title": "Script data escape start dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escape-start-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escape start dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.22",
       "title": "Script data escaped state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escaped state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.23",
       "title": "Script data escaped dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escaped dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.24",
       "title": "Script data escaped dash dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-dash-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escaped dash dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.25",
       "title": "Script data escaped less-than sign state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-less-than-sign-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escaped less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.26",
       "title": "Script data escaped end tag open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-end-tag-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escaped end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.27",
       "title": "Script data escaped end tag name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-end-tag-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data escaped end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.28",
       "title": "Script data double escape start state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escape-start-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data double escape start state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.29",
       "title": "Script data double escaped state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data double escaped state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.30",
       "title": "Script data double escaped dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data double escaped dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.31",
       "title": "Script data double escaped dash dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-dash-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data double escaped dash dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.32",
       "title": "Script data double escaped less-than sign state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-less-than-sign-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data double escaped less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.33",
       "title": "Script data double escape end state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escape-end-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Script data double escape end state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.34",
       "title": "Before attribute name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-attribute-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Before attribute name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.35",
       "title": "Attribute name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Attribute name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.36",
       "title": "After attribute name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-attribute-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After attribute name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.37",
       "title": "Before attribute value state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-attribute-value-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Before attribute value state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.38",
       "title": "Attribute value (double-quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(double-quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Attribute value (double-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.39",
       "title": "Attribute value (single-quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(single-quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Attribute value (single-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.40",
       "title": "Attribute value (unquoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(unquoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Attribute value (unquoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.41",
       "title": "Character reference in attribute value state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-attribute-value-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Character reference in attribute value state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.42",
       "title": "After attribute value (quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-attribute-value-(quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After attribute value (quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.43",
       "title": "Self-closing start tag state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#self-closing-start-tag-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Self-closing start tag state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.44",
       "title": "Bogus comment state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#bogus-comment-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Bogus comment state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.45",
       "title": "Markup declaration open state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#markup-declaration-open-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Markup declaration open state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.46",
       "title": "Comment start state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-start-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Comment start state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.47",
       "title": "Comment start dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-start-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Comment start dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.48",
       "title": "Comment state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Comment state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.49",
       "title": "Comment end dash state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-dash-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Comment end dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.50",
       "title": "Comment end state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Comment end state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.51",
       "title": "Comment end bang state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-bang-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Comment end bang state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.52",
       "title": "DOCTYPE state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the DOCTYPE state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.53",
       "title": "Before DOCTYPE name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Before DOCTYPE name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.54",
       "title": "DOCTYPE name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the DOCTYPE name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.55",
       "title": "After DOCTYPE name state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-name-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After DOCTYPE name state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.56",
       "title": "After DOCTYPE public keyword state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-public-keyword-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After DOCTYPE public keyword state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.57",
       "title": "Before DOCTYPE public identifier state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-public-identifier-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Before DOCTYPE public identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.58",
       "title": "DOCTYPE public identifier (double-quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-public-identifier-(double-quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the DOCTYPE public identifier (double-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.59",
       "title": "DOCTYPE public identifier (single-quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-public-identifier-(single-quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the DOCTYPE public identifier (single-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.60",
       "title": "After DOCTYPE public identifier state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-public-identifier-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After DOCTYPE public identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.61",
       "title": "Between DOCTYPE public and system identifiers state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#between-doctype-public-and-system-identifiers-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Between DOCTYPE public and system identifiers state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.62",
       "title": "After DOCTYPE system keyword state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-system-keyword-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After DOCTYPE system keyword state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.63",
       "title": "Before DOCTYPE system identifier state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-system-identifier-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Before DOCTYPE system identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.64",
       "title": "DOCTYPE system identifier (double-quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-system-identifier-(double-quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the DOCTYPE system identifier (double-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.65",
       "title": "DOCTYPE system identifier (single-quoted) state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-system-identifier-(single-quoted)-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the DOCTYPE system identifier (single-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.66",
       "title": "After DOCTYPE system identifier state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-system-identifier-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the After DOCTYPE system identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.67",
       "title": "Bogus DOCTYPE state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#bogus-doctype-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Bogus DOCTYPE state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.68",
       "title": "CDATA section state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-section-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the CDATA section state of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.69",
       "title": "Tokenizing character references",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenizing-character-references",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Tokenizing character references of the tokenizer (token emission, error conditions and state transitions per the state's letter); carried by the tokenizer corpus at the html5-tokenizer gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5",
       "title": "Tree construction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tree-construction",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: tree construction — node creation and insertion, the insertion modes, foreign content, and the end steps; the machine evidence is the tree-construction corpus (1,889 decided cases + 2 runner-exclusions at the html5-parse gate).",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.1",
       "title": "Creating and inserting nodes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#creating-and-inserting-nodes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: creating and inserting nodes — createElementNS in the right namespace, the adjusted local names, document.write-time insertion, foster parenting, the form-element pointer association, and the template-contents owner rules — carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.2",
       "title": "Parsing elements that contain only text",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-elements-that-contain-only-text",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing elements that contain only text (title/textarea RCDATA, style/xmp/iframe/noembed/noframes RAWTEXT, script/plaintext handling) — carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.3",
       "title": "Closing elements that have implied end tags",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#closing-elements-that-have-implied-end-tags",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: closing elements that have implied end tags (the generate-implied-end-tags list) — carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4",
       "title": "The rules for parsing tokens in HTML content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inhtml",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the rules for parsing tokens in HTML content — the insertion mode dispatch; the modes are the child sections; carried by the tree-construction corpus.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.1",
       "title": "The \"initial\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-initial-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the initial insertion mode — the DOCTYPE/com-comment/whitespace rules and the quirks switch; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.2",
       "title": "The \"before html\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-before-html-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the before html insertion mode — html element synthesis, the any-other reprocessing; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.3",
       "title": "The \"before head\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-before-head-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the before head insertion mode — head synthesis; head/body pointer rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.4",
       "title": "The \"in head\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inhead",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in head insertion mode — meta/link/style/base/title/script handling and the in-head end rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.5",
       "title": "The \"in head noscript\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inheadnoscript",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in head noscript insertion mode — the scripting-disabled noscript handling; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.6",
       "title": "The \"after head\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-head-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the after head insertion mode — body/frameset synthesis and reprocessing; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.7",
       "title": "The \"in body\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inbody",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in body insertion mode — the largest mode: text, formatting elements, the adoption agency, tables/framesets dispatch, implied end tags, the character handling; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.8",
       "title": "The \"text\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incdata",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the text insertion mode — raw-text/RCDATA element closing; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.9",
       "title": "The \"in table\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intable",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in table insertion mode — table-content dispatch and the foster-parenting fallback; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.10",
       "title": "The \"in table text\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intabletext",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in table text insertion mode — table text buffering and whitespace discrimination; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.11",
       "title": "The \"in caption\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incaption",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in caption insertion mode — caption closing rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.12",
       "title": "The \"in column group\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incolgroup",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in column group insertion mode — col/colgroup handling; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.13",
       "title": "The \"in table body\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intbody",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in table body insertion mode — tbody/tr transitions; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.14",
       "title": "The \"in row\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intr",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in row insertion mode — cell insertion and the cell-end pop rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.15",
       "title": "The \"in cell\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intd",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in cell insertion mode — cell content and cell-end popping; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.16",
       "title": "The \"in select\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inselect",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in select insertion mode — select content handling (the fork's ignore-unlisted rule, patch 012); carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.17",
       "title": "The \"in select in table\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inselectintable",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in select in table insertion mode — table-token dispatch inside select; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.18",
       "title": "The \"in template\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intemplate",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in template insertion mode — template mode dispatch and the template insertion mode stack; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.19",
       "title": "The \"after body\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-afterbody",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the after body insertion mode — the body-end and any-other rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.20",
       "title": "The \"in frameset\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inframeset",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the in frameset insertion mode — frameset/frame content; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.21",
       "title": "The \"after frameset\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-afterframeset",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the after frameset insertion mode — the whitespace filtering (patch 014); carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.22",
       "title": "The \"after after body\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-after-body-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the after after body insertion mode — the trailing comment/DOCTYPE rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.4.23",
       "title": "The \"after after frameset\" insertion mode",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-after-frameset-insertion-mode",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the after after frameset insertion mode — the frameset trailing rules; carried by the tree-construction corpus at the html5-parse gate.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.5.5",
       "title": "The rules for parsing tokens in foreign content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inforeign",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the rules for parsing tokens in foreign content — the MathML/SVG integration points, the breakout/tags-to-adjust tables, and the namespace transitions — carried by the tree-construction corpus (math.dat/svg.dat/foreign-fragment.dat).",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.6",
       "title": "The end",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-end",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the end (the stop-parsing steps: delayed load event, the queue interaction) — mapped: the load-event cases in the browsers family.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.7",
       "title": "Coercing an HTML DOM into an infoset",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#coercing-an-html-dom-into-an-infoset",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: coercing an HTML DOM into an infoset (the rules for XML tool interop: attributes, doctype, text runs) — named reason 'XML-tool interop conditional; no vendored case'.",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.8",
       "title": "An introduction to error handling and strange cases in the parser",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#an-introduction-to-error-handling-and-strange-cases-in-the-parser",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "An introduction to error handling and strange cases in the parser (explanatory discussion; non-normative).",
       "requirementIds": []
     },
     {
       "clause": "8.2.8.1",
       "title": "Misnested tags: <b><i></b></i>",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#misnested-tags:-b-i-/b-/i",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Misnested tags: <b><i></b></i> (explanatory).",
       "requirementIds": []
     },
     {
       "clause": "8.2.8.2",
       "title": "Misnested tags: <b><p></b></p>",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#misnested-tags:-b-p-/b-/p",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Misnested tags: <b><p></b></p> (explanatory).",
       "requirementIds": []
     },
     {
       "clause": "8.2.8.3",
       "title": "Unexpected markup in tables",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#unexpected-markup-in-tables",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Unexpected markup in tables (explanatory).",
       "requirementIds": []
     },
     {
       "clause": "8.2.8.4",
       "title": "Scripts that modify the page as it is being parsed",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#scripts-that-modify-the-page-as-it-is-being-parsed",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Scripts that modify the page as it is being parsed (explanatory).",
       "requirementIds": []
     },
     {
       "clause": "8.2.8.5",
       "title": "The execution of scripts that are moving across multiple documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-execution-of-scripts-that-are-moving-across-multiple-documents",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "The execution of scripts that are moving across multiple documents (explanatory).",
       "requirementIds": []
     },
     {
       "clause": "8.2.8.6",
       "title": "Unclosed formatting elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#unclosed-formatting-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Unclosed formatting elements (explanatory).",
       "requirementIds": []
     },
     {
       "clause": "8.3",
       "title": "Serializing HTML fragments",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#serializing-html-fragments",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: serializing HTML fragments — the serializer algorithm (the escaping rules, the attribute quoting, void/empty elements, the outerHTML/innerHTML surface) — mapped: dom/nodes/ (innerHTML/outerHTML cases) and the M2 serialization work (engine-origin sheets hidden from serialization, unit-tested).",
+      "requirementIds": [
+        "html5.8.3"
+      ]
     },
     {
       "clause": "8.4",
       "title": "Parsing HTML fragments",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-html-fragments",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing HTML fragments — the fragment parsing algorithm, the context element state (the fragment case's stack/reset) and the form pointer — mapped: the tree-construction corpus's fragment cases (tests_innerHTML_1.dat and the fragment runs of every .dat file).",
+      "requirementIds": [
+        "html5.8.4"
+      ]
     },
     {
       "clause": "8.5",
       "title": "Named character references",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#named-character-references",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the named character references table (the entity names and values; consumed by tokenizing character references SS8.2.4.69) — mapped: the tokenizer corpus's namedEntities.test (the entity family ran with a page-level timeout at M2 - the known recorded state) and the fork's entity fixes (patches 015-019).",
+      "requirementIds": [
+        "html5.8.5"
+      ]
     },
     {
       "clause": "9",
       "title": "The XHTML syntax",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#the-xhtml-syntax",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to the XHTML syntax.",
       "requirementIds": []
     },
     {
       "clause": "9.1",
       "title": "Writing XHTML documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#writing-xhtml-documents",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Writing XHTML documents (authoring: well-formedness, the media type rules, the required XML declaration rules).",
       "requirementIds": []
     },
     {
       "clause": "9.2",
       "title": "Parsing XHTML documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-documents",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing XHTML documents — XML documents labelled with an XML MIME type parse with an XML parser, XHTML namespace handling, the error page on non-well-formed input, and the parse rules for the XHTML script/noscript variants — mapped: the XML document tests (dom/nodes .xhtml cases incl. document-compatmode-04.xhtml, title.text-02.xhtml) and unit Lite.Tests/XhtmlTests.cs.",
+      "requirementIds": [
+        "html5.9.2"
+      ]
     },
     {
       "clause": "9.3",
       "title": "Serializing XHTML fragments",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#serializing-xhtml-fragments",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: serializing XHTML fragments — the XML serialization rules (the template/content additions) — mapped: html/semantics/scripting-1/the-template-element/additions-to-serializing-xhtml-documents/outerhtml.html and the .xhtml serialization cases.",
+      "requirementIds": [
+        "html5.9.3"
+      ]
     },
     {
       "clause": "9.4",
       "title": "Parsing XHTML fragments",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-fragments",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing XHTML fragments — the fragment parsing algorithm in XML (context element, the namespace rules) — mapped: named reason 'XML fragment parsing; exercised by the .xhtml fragment cases in dom/nodes'.",
+      "requirementIds": [
+        "html5.9.4"
+      ]
     },
     {
       "clause": "10",

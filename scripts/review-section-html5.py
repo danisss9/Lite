@@ -3750,6 +3750,398 @@ REQUIREMENTS.update({
 })
 
 
+
+
+# ---------------------------------------------------------------------------
+# Batch 11 — chapters 8 (The HTML syntax) + 9 (The XHTML syntax), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+# Tokenizer states (8.2.4.x) and insertion modes (8.2.5.4.x): one-line obligation
+# summaries; the machine evidence is the tokenizer corpus (vendor/html5lib-tests/
+# tokenizer/*.test at the html5-tokenizer gate) and the tree-construction corpus
+# (html/syntax/parsing/resources/*.dat at the html5-parse gate), both decided at
+# Milestone 2. Each state's obligations are named in the rationale; the corpus
+# case mapping is recorded on the chapter requirement html5.8.2/html5.8.
+SECTIONS_REVIEW.update({
+    "8": ("mixed",
+          "Obligations: the chapter defines the writing rules (authoring) and the "
+          "parsing/serialization algorithms (user-agent); the split is carried by the "
+          "child sections.", ["html5.8"]),
+    "8.1": ("informative", "Writing HTML documents (the authoring syntax rules); the "
+            "parser's tolerance for the same constructs is SS8.2.", []),
+    "8.1.1": ("author", "The DOCTYPE authoring rules (the html doctype; obsolete "
+              "doctypes are author-invalid but parser-defined).", []),
+    "8.1.2": ("author", "Element authoring rules.", []),
+    "8.1.2.1": ("author", "Start tag authoring rules.", []),
+    "8.1.2.2": ("author", "End tag authoring rules.", []),
+    "8.1.2.3": ("author", "Attribute authoring rules (syntax; the parser tolerates the "
+                "quoted/unquoted forms per SS8.2.4.34-8.2.4.42).", []),
+    "8.1.2.4": ("author", "Optional tag omission authoring rules (the parser's implied "
+                "end tags are SS8.2.5.3).", []),
+    "8.1.2.5": ("author", "Restrictions on content models (authoring).", []),
+    "8.1.2.6": ("author", "Restrictions on the contents of raw text and escapable raw "
+                "text elements (authoring; the parser side is SS8.2.4.5/8.2.4.6).", []),
+    "8.1.3": ("author", "Text authoring rules.", []),
+    "8.1.3.1": ("author", "Newlines authoring rule (CRLF normalisation; the parser "
+                "normalizes too per SS8.2.2.5).", []),
+    "8.1.4": ("author", "Character reference authoring rules (the parser side is "
+                "SS8.2.4.69 and SS8.5).", []),
+    "8.1.5": ("author", "CDATA section authoring rules (foreign content only; the "
+                "tokenizer's CDATA state is SS8.2.4.68).", []),
+    "8.1.6": ("author", "Comment authoring rules (the parser tolerates the rest per "
+                "SS8.2.4.46-8.2.4.51).", []),
+    "8.2": ("user-agent",
+            "Obligations: parsing HTML documents — the parsing model, the input byte "
+            "stream and encoding determination, parse state, tokenization, tree "
+            "construction, the end steps, fragment parsing, serialization, and the "
+            "named character references; the machine evidence is the pinned corpora at "
+            "the html5-parse and html5-tokenizer gates (Milestone 2: tree-construction "
+            "decided 1,889/1,891 + 2 runner-exclusions, tokenizer decided 7,052/7,052 + "
+            "1).", ["html5.8.2"]),
+    "8.2.1": ("informative", "Overview of the parsing model (implementation guidance "
+              "recap; no independent obligation).", []),
+    "8.2.2": ("user-agent",
+              "Obligations: the input byte stream — decoding per the encoding "
+              "determination, the BOM, the change-the-encoding restart, the preprocessing "
+              "(CRLF/CR normalisation, NUL) — mapped: unit Lite.Tests/EncodingSnifferTests."
+              "cs (10 cases) and the parse corpus.", ["html5.8.2"]),
+    "8.2.2.1": ("user-agent", "Obligations: parsing with a known character encoding "
+                "(decode with the given encoding) — mapped: the EncodingTransportTests "
+                "transport-decode cases.", ["html5.8.2"]),
+    "8.2.2.2": ("user-agent", "Obligations: determining the character encoding (BOM, "
+                "transport, prescan, meta charset, the UTF-8 fallback and restart) — "
+                "mapped: unit Lite.Tests/EncodingSnifferTests.cs and Lite.Tests/"
+                "EncodingTransportTests.cs.", ["html5.8.2"]),
+    "8.2.2.3": ("user-agent", "Obligations: character encodings (the supported encoding "
+                "table; UTF-8 required; the label handling) — mapped: the encoding "
+                "dependency's suite (encoding/ root) per the plan.", ["html5.8.2"]),
+    "8.2.2.4": ("user-agent", "Obligations: changing the encoding while parsing (the "
+                "restart rules and the abort conditions) — mapped: unit Lite.Tests/"
+                "EncodingSnifferTests.cs#LateMetaDeclaration_RestartsTheDecode.",
+                ["html5.8.2"]),
+    "8.2.2.5": ("user-agent", "Obligations: preprocessing the input stream (CRLF/CR "
+                "normalisation, NUL handling) — mapped: the parse corpus.", ["html5.8.2"]),
+    "8.2.3": ("user-agent",
+              "Obligations: parse state — the insertion mode, the stack of open "
+              "elements, the list of active formatting elements, the element pointers "
+              "and the other parsing state flags; carried by the tree-construction "
+              "corpus.", ["html5.8.2"]),
+    "8.2.3.1": ("user-agent", "Obligations: the insertion mode (the mode switch rules) — "
+                "carried by the tree-construction corpus.", ["html5.8.2"]),
+    "8.2.3.2": ("user-agent", "Obligations: the stack of open elements (the stack "
+                "operations, the in-scope checks, the special-element categories) — "
+                "carried by the tree-construction corpus.", ["html5.8.2"]),
+    "8.2.3.3": ("user-agent", "Obligations: the list of active formatting elements (the "
+                "Noah's Ark clause, the reconstruction, markers) — carried by the "
+                "tree-construction corpus (adoption agency cases).", ["html5.8.2"]),
+    "8.2.3.4": ("user-agent", "Obligations: the element pointers (head/form pointers) — "
+                "carried by the tree-construction corpus.", ["html5.8.2"]),
+    "8.2.3.5": ("user-agent", "Obligations: other parsing state flags (scripting flag, "
+                "frameset-ok, already-started script, quirks/compatMode) — mapped: the "
+                "parse corpus's scripting-flag and compatMode cases.", ["html5.8.2"]),
+})
+
+_TOK = [
+    ("8.2.4", "tokenizer (the state machine and its error reporting; the machine "
+     "evidence is the tokenizer corpus — 7,052 decided cases at the html5-tokenizer "
+     "gate)", ["html5.8.2"]),
+    ("8.2.4.1", "Data state (character and EOF emission)", ["html5.8.2"]),
+    ("8.2.4.2", "Character reference in data state", ["html5.8.2"]),
+    ("8.2.4.3", "RCDATA state", ["html5.8.2"]),
+    ("8.2.4.4", "Character reference in RCDATA state", ["html5.8.2"]),
+    ("8.2.4.5", "RAWTEXT state", ["html5.8.2"]),
+    ("8.2.4.6", "Script data state", ["html5.8.2"]),
+    ("8.2.4.7", "PLAINTEXT state", ["html5.8.2"]),
+    ("8.2.4.8", "Tag open state (any-other → bogus comment; parse error forms)", ["html5.8.2"]),
+    ("8.2.4.9", "End tag open state", ["html5.8.2"]),
+    ("8.2.4.10", "Tag name state", ["html5.8.2"]),
+    ("8.2.4.11", "RCDATA less-than sign state", ["html5.8.2"]),
+    ("8.2.4.12", "RCDATA end tag open state", ["html5.8.2"]),
+    ("8.2.4.13", "RCDATA end tag name state", ["html5.8.2"]),
+    ("8.2.4.14", "RAWTEXT less-than sign state", ["html5.8.2"]),
+    ("8.2.4.15", "RAWTEXT end tag open state", ["html5.8.2"]),
+    ("8.2.4.16", "RAWTEXT end tag name state", ["html5.8.2"]),
+    ("8.2.4.17", "Script data less-than sign state", ["html5.8.2"]),
+    ("8.2.4.18", "Script data end tag open state", ["html5.8.2"]),
+    ("8.2.4.19", "Script data end tag name state", ["html5.8.2"]),
+    ("8.2.4.20", "Script data escape start state", ["html5.8.2"]),
+    ("8.2.4.21", "Script data escape start dash state", ["html5.8.2"]),
+    ("8.2.4.22", "Script data escaped state", ["html5.8.2"]),
+    ("8.2.4.23", "Script data escaped dash state", ["html5.8.2"]),
+    ("8.2.4.24", "Script data escaped dash dash state", ["html5.8.2"]),
+    ("8.2.4.25", "Script data escaped less-than sign state", ["html5.8.2"]),
+    ("8.2.4.26", "Script data escaped end tag open state", ["html5.8.2"]),
+    ("8.2.4.27", "Script data escaped end tag name state", ["html5.8.2"]),
+    ("8.2.4.28", "Script data double escape start state", ["html5.8.2"]),
+    ("8.2.4.29", "Script data double escaped state", ["html5.8.2"]),
+    ("8.2.4.30", "Script data double escaped dash state", ["html5.8.2"]),
+    ("8.2.4.31", "Script data double escaped dash dash state", ["html5.8.2"]),
+    ("8.2.4.32", "Script data double escaped less-than sign state", ["html5.8.2"]),
+    ("8.2.4.33", "Script data double escape end state", ["html5.8.2"]),
+    ("8.2.4.34", "Before attribute name state", ["html5.8.2"]),
+    ("8.2.4.35", "Attribute name state", ["html5.8.2"]),
+    ("8.2.4.36", "After attribute name state", ["html5.8.2"]),
+    ("8.2.4.37", "Before attribute value state", ["html5.8.2"]),
+    ("8.2.4.38", "Attribute value (double-quoted) state", ["html5.8.2"]),
+    ("8.2.4.39", "Attribute value (single-quoted) state", ["html5.8.2"]),
+    ("8.2.4.40", "Attribute value (unquoted) state", ["html5.8.2"]),
+    ("8.2.4.41", "Character reference in attribute value state", ["html5.8.2"]),
+    ("8.2.4.42", "After attribute value (quoted) state", ["html5.8.2"]),
+    ("8.2.4.43", "Self-closing start tag state", ["html5.8.2"]),
+    ("8.2.4.44", "Bogus comment state", ["html5.8.2"]),
+    ("8.2.4.45", "Markup declaration open state", ["html5.8.2"]),
+    ("8.2.4.46", "Comment start state", ["html5.8.2"]),
+    ("8.2.4.47", "Comment start dash state", ["html5.8.2"]),
+    ("8.2.4.48", "Comment state", ["html5.8.2"]),
+    ("8.2.4.49", "Comment end dash state", ["html5.8.2"]),
+    ("8.2.4.50", "Comment end state", ["html5.8.2"]),
+    ("8.2.4.51", "Comment end bang state", ["html5.8.2"]),
+    ("8.2.4.52", "DOCTYPE state", ["html5.8.2"]),
+    ("8.2.4.53", "Before DOCTYPE name state", ["html5.8.2"]),
+    ("8.2.4.54", "DOCTYPE name state", ["html5.8.2"]),
+    ("8.2.4.55", "After DOCTYPE name state", ["html5.8.2"]),
+    ("8.2.4.56", "After DOCTYPE public keyword state", ["html5.8.2"]),
+    ("8.2.4.57", "Before DOCTYPE public identifier state", ["html5.8.2"]),
+    ("8.2.4.58", "DOCTYPE public identifier (double-quoted) state", ["html5.8.2"]),
+    ("8.2.4.59", "DOCTYPE public identifier (single-quoted) state", ["html5.8.2"]),
+    ("8.2.4.60", "After DOCTYPE public identifier state", ["html5.8.2"]),
+    ("8.2.4.61", "Between DOCTYPE public and system identifiers state", ["html5.8.2"]),
+    ("8.2.4.62", "After DOCTYPE system keyword state", ["html5.8.2"]),
+    ("8.2.4.63", "Before DOCTYPE system identifier state", ["html5.8.2"]),
+    ("8.2.4.64", "DOCTYPE system identifier (double-quoted) state", ["html5.8.2"]),
+    ("8.2.4.65", "DOCTYPE system identifier (single-quoted) state", ["html5.8.2"]),
+    ("8.2.4.66", "After DOCTYPE system identifier state", ["html5.8.2"]),
+    ("8.2.4.67", "Bogus DOCTYPE state", ["html5.8.2"]),
+    ("8.2.4.68", "CDATA section state", ["html5.8.2"]),
+    ("8.2.4.69", "Tokenizing character references", ["html5.8.2"]),
+]
+for clause, name, reqs in _TOK:
+    if clause == "8.2.4":
+        continue  # already added with full rationale above
+    SECTIONS_REVIEW[clause] = ("user-agent",
+                               f"Obligations: the {name} of the tokenizer (token emission, "
+                               f"error conditions and state transitions per the state's "
+                               f"letter); carried by the tokenizer corpus at the "
+                               f"html5-tokenizer gate.", reqs)
+
+SECTIONS_REVIEW.update({
+    "8.2.5": ("user-agent",
+              "Obligations: tree construction — node creation and insertion, the "
+              "insertion modes, foreign content, and the end steps; the machine "
+              "evidence is the tree-construction corpus (1,889 decided cases + 2 "
+              "runner-exclusions at the html5-parse gate).", ["html5.8.2"]),
+    "8.2.5.1": ("user-agent",
+                "Obligations: creating and inserting nodes — createElementNS in the "
+                "right namespace, the adjusted local names, document.write-time "
+                "insertion, foster parenting, the form-element pointer association, and "
+                "the template-contents owner rules — carried by the tree-construction "
+                "corpus.", ["html5.8.2"]),
+    "8.2.5.2": ("user-agent", "Obligations: parsing elements that contain only text "
+                "(title/textarea RCDATA, style/xmp/iframe/noembed/noframes RAWTEXT, "
+                "script/plaintext handling) — carried by the tree-construction corpus.",
+                ["html5.8.2"]),
+    "8.2.5.3": ("user-agent", "Obligations: closing elements that have implied end tags "
+                "(the generate-implied-end-tags list) — carried by the tree-construction "
+                "corpus.", ["html5.8.2"]),
+    "8.2.5.4": ("user-agent",
+                "Obligations: the rules for parsing tokens in HTML content — the "
+                "insertion mode dispatch; the modes are the child sections; carried by "
+                "the tree-construction corpus.", ["html5.8.2"]),
+})
+
+_MODES = [
+    ("8.2.5.4.1", "initial insertion mode", "the DOCTYPE/com-comment/whitespace rules and the quirks switch"),
+    ("8.2.5.4.2", "before html insertion mode", "html element synthesis, the any-other reprocessing"),
+    ("8.2.5.4.3", "before head insertion mode", "head synthesis; head/body pointer rules"),
+    ("8.2.5.4.4", "in head insertion mode", "meta/link/style/base/title/script handling and the in-head end rules"),
+    ("8.2.5.4.5", "in head noscript insertion mode", "the scripting-disabled noscript handling"),
+    ("8.2.5.4.6", "after head insertion mode", "body/frameset synthesis and reprocessing"),
+    ("8.2.5.4.7", "in body insertion mode", "the largest mode: text, formatting elements, the adoption agency, tables/framesets dispatch, implied end tags, the character handling"),
+    ("8.2.5.4.8", "text insertion mode", "raw-text/RCDATA element closing"),
+    ("8.2.5.4.9", "in table insertion mode", "table-content dispatch and the foster-parenting fallback"),
+    ("8.2.5.4.10", "in table text insertion mode", "table text buffering and whitespace discrimination"),
+    ("8.2.5.4.11", "in caption insertion mode", "caption closing rules"),
+    ("8.2.5.4.12", "in column group insertion mode", "col/colgroup handling"),
+    ("8.2.5.4.13", "in table body insertion mode", "tbody/tr transitions"),
+    ("8.2.5.4.14", "in row insertion mode", "cell insertion and the cell-end pop rules"),
+    ("8.2.5.4.15", "in cell insertion mode", "cell content and cell-end popping"),
+    ("8.2.5.4.16", "in select insertion mode", "select content handling (the fork's ignore-unlisted rule, patch 012)"),
+    ("8.2.5.4.17", "in select in table insertion mode", "table-token dispatch inside select"),
+    ("8.2.5.4.18", "in template insertion mode", "template mode dispatch and the template insertion mode stack"),
+    ("8.2.5.4.19", "after body insertion mode", "the body-end and any-other rules"),
+    ("8.2.5.4.20", "in frameset insertion mode", "frameset/frame content"),
+    ("8.2.5.4.21", "after frameset insertion mode", "the whitespace filtering (patch 014)"),
+    ("8.2.5.4.22", "after after body insertion mode", "the trailing comment/DOCTYPE rules"),
+    ("8.2.5.4.23", "after after frameset insertion mode", "the frameset trailing rules"),
+]
+for clause, name, detail in _MODES:
+    SECTIONS_REVIEW[clause] = ("user-agent",
+                               f"Obligations: the {name} — {detail}; carried by the "
+                               f"tree-construction corpus at the html5-parse gate.",
+                               ["html5.8.2"])
+
+SECTIONS_REVIEW.update({
+    "8.2.5.5": ("user-agent",
+                "Obligations: the rules for parsing tokens in foreign content — the "
+                "MathML/SVG integration points, the breakout/tags-to-adjust tables, and "
+                "the namespace transitions — carried by the tree-construction corpus "
+                "(math.dat/svg.dat/foreign-fragment.dat).", ["html5.8.2"]),
+    "8.2.6": ("user-agent", "Obligations: the end (the stop-parsing steps: delayed "
+              "load event, the queue interaction) — mapped: the load-event cases in the "
+              "browsers family.", ["html5.8.2"]),
+    "8.2.7": ("user-agent", "Obligations: coercing an HTML DOM into an infoset (the "
+              "rules for XML tool interop: attributes, doctype, text runs) — named "
+              "reason 'XML-tool interop conditional; no vendored case'.", ["html5.8.2"]),
+    "8.2.8": ("informative", "An introduction to error handling and strange cases in "
+              "the parser (explanatory discussion; non-normative).", []),
+    "8.2.8.1": ("informative", "Misnested tags: <b><i></b></i> (explanatory).", []),
+    "8.2.8.2": ("informative", "Misnested tags: <b><p></b></p> (explanatory).", []),
+    "8.2.8.3": ("informative", "Unexpected markup in tables (explanatory).", []),
+    "8.2.8.4": ("informative", "Scripts that modify the page as it is being parsed "
+                "(explanatory).", []),
+    "8.2.8.5": ("informative", "The execution of scripts that are moving across "
+                "multiple documents (explanatory).", []),
+    "8.2.8.6": ("informative", "Unclosed formatting elements (explanatory).", []),
+    "8.3": ("user-agent",
+            "Obligations: serializing HTML fragments — the serializer algorithm (the "
+            "escaping rules, the attribute quoting, void/empty elements, the "
+            "outerHTML/innerHTML surface) — mapped: dom/nodes/ (innerHTML/outerHTML "
+            "cases) and the M2 serialization work (engine-origin sheets hidden from "
+            "serialization, unit-tested).", ["html5.8.3"]),
+    "8.4": ("user-agent",
+            "Obligations: parsing HTML fragments — the fragment parsing algorithm, the "
+            "context element state (the fragment case's stack/reset) and the form "
+            "pointer — mapped: the tree-construction corpus's fragment cases "
+            "(tests_innerHTML_1.dat and the fragment runs of every .dat file).",
+            ["html5.8.4"]),
+    "8.5": ("user-agent",
+            "Obligations: the named character references table (the entity names and "
+            "values; consumed by tokenizing character references SS8.2.4.69) — mapped: "
+            "the tokenizer corpus's namedEntities.test (the entity family ran "
+            "with a page-level timeout at M2 - the known recorded state) and "
+            "the fork's entity fixes (patches 015-019).", ["html5.8.5"]),
+    "9": ("informative", "Structural introduction to the XHTML syntax.", []),
+    "9.1": ("author", "Writing XHTML documents (authoring: well-formedness, the media "
+            "type rules, the required XML declaration rules).", []),
+    "9.2": ("user-agent",
+            "Obligations: parsing XHTML documents — XML documents labelled with an XML "
+            "MIME type parse with an XML parser, XHTML namespace handling, the error "
+            "page on non-well-formed input, and the parse rules for the XHTML "
+            "script/noscript variants — mapped: the XML document tests (dom/nodes "
+            ".xhtml cases incl. document-compatmode-04.xhtml, title.text-02.xhtml) and "
+            "unit Lite.Tests/XhtmlTests.cs.", ["html5.9.2"]),
+    "9.3": ("user-agent",
+            "Obligations: serializing XHTML fragments — the XML serialization rules "
+            "(the template/content additions) — mapped: html/semantics/scripting-1/"
+            "the-template-element/additions-to-serializing-xhtml-documents/"
+            "outerhtml.html and the .xhtml serialization cases.", ["html5.9.3"]),
+    "9.4": ("user-agent",
+            "Obligations: parsing XHTML fragments — the fragment parsing algorithm in "
+            "XML (context element, the namespace rules) — mapped: named reason 'XML "
+            "fragment parsing; exercised by the .xhtml fragment cases in dom/nodes'.",
+            ["html5.9.4"]),
+})
+
+REQUIREMENTS.update({
+    "html5.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Chapter-level entry; decomposed "
+                 "to html5.8.1-8.5. Recorded as the mapped justification for its empty "
+                 "test list.",
+    },
+    "html5.8.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Section 8.1 (Writing HTML "
+                 "documents) is authoring syntax; the parser's tolerance for the same "
+                 "constructs is SS8.2 (mapped by the corpora). Recorded as the mapped "
+                 "justification for its empty test list.",
+    },
+    "html5.8.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS8 batch, SS8.2-8.2.8). Obligations: the "
+                 "parsing pipeline — input byte stream/encoding (mapped: unit Lite.Tests/"
+                 "EncodingSnifferTests.cs, Lite.Tests/EncodingTransportTests.cs), parse "
+                 "state, tokenization (68 states), tree construction (the insertion "
+                 "modes + foreign content), the end steps, fragment parsing, and "
+                 "serialization. Machine evidence: the parse corpus html/syntax/parsing/"
+                 "resources/ (all 62 .dat files; tree-construction decided 1,889/1,891 + "
+                 "2 runner-exclusions at the html5-parse gate: scripted_webkit01.dat "
+                 "cases 0/1 are the pinned streaming-insertion exclusions) and the "
+                 "tokenizer corpus vendor/html5lib-tests/tokenizer/ (15 .test files; "
+                 "decided 7,052/7,052 + 1 runner-exclusion — the U+FFFF EOF-sentinel "
+                 "case — at the html5-tokenizer gate). Known reviewed clusters (the "
+                 "M2/M4 queues): adoption agency, semicolon-less entities, --!> comment "
+                 "ends, foreign-content tr insertion, menuitem, plaintext. Status stays "
+                 "untested; the gates are html5-parse/html5-tokenizer, not the html5 "
+                 "gate.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/EncodingSnifferTests.cs#LateMetaDeclaration_RestartsTheDecode",
+             "assertion": "The encoding restart rules"},
+            {"suite": "wpt", "path": "html/syntax/parsing/resources/tests1.dat",
+             "assertion": "Tree construction corpus"},
+            {"suite": "wpt", "path": "html/syntax/parsing/resources/foreign-fragment.dat",
+             "assertion": "Foreign content and fragment cases"},
+        ],
+    },
+    "html5.8.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligations: the HTML fragment "
+                 "serializer — mapped: dom/nodes/ innerHTML/outerHTML cases and the M2 "
+                 "serialization units (engine-origin sheets hidden at every depth; "
+                 "template contents re-cloned deep). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/syntax/serializing-html-fragments/outerHTML.html",
+             "assertion": "HTML fragment serialization"},
+            {"suite": "wpt", "path": "html/syntax/parsing-html-fragments/innerhtml-001.html",
+             "assertion": "HTML fragment parsing (innerHTML setter)"},
+        ],
+    },
+    "html5.8.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligations: the fragment "
+                 "parsing algorithm — mapped: the tree-construction corpus's fragment "
+                 "runs (tests_innerHTML_1.dat and every .dat's #script-fragment cases). "
+                 "Status stays untested.",
+    },
+    "html5.8.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligation: the named character "
+                 "references table — mapped: the parse corpus's named-character-"
+                 "references cases (the recorded page-level timeout is the M2 cluster's "
+                 "known state; the fork's entity patches 015-019 landed against it). "
+                 "Status stays untested.",
+    },
+    "html5.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Chapter-level entry; decomposed "
+                 "to html5.9.1-9.4. Recorded as the mapped justification for its empty "
+                 "test list.",
+    },
+    "html5.9.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Section 9.1 (Writing XHTML "
+                 "documents) is authoring. Recorded as the mapped justification for its "
+                 "empty test list.",
+    },
+    "html5.9.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligations: XHTML parsing (XML "
+                 "parser, XHTML namespace, error pages, the XHTML script/noscript "
+                 "variants) — mapped: unit Lite.Tests/XhtmlTests.cs and the .xhtml "
+                 "document tests (dom/nodes, html/semantics). Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/XhtmlTests.cs#XhtmlDocument_ParsesWithXmlCaseSensitivity",
+             "assertion": "XHTML documents parse with XML case sensitivity"},
+        ],
+    },
+    "html5.9.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligations: XHTML fragment "
+                 "serialization — mapped: html/semantics/scripting-1/the-template-element/"
+                 "additions-to-serializing-xhtml-documents/outerhtml.html. Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-template-element/additions-to-serializing-xhtml-documents/outerhtml.html",
+             "assertion": "XHTML outerHTML serialization"},
+        ],
+    },
+    "html5.9.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligation: XHTML fragment "
+                 "parsing — mapped: named reason 'XML fragment parsing; exercised by "
+                 "the .xhtml fragment cases in dom/nodes'. Status stays untested.",
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"
