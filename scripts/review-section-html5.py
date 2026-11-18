@@ -1911,6 +1911,752 @@ REQUIREMENTS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Batch 6 — chapter 4.7 (Embedded content) + 4.8 (Links) + 4.9 (Tabular data),
+# reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "4.7": ("informative", "Structural introduction to embedded content.", []),
+    "4.7.1": ("user-agent",
+              "Obligations: (1) the image loading processing model — src/srcset sizes decode, "
+              "the available-images state machine, decode/event firing — mapped: html/"
+              "semantics/embedded-content/the-img-element/available-images.html, "
+              "available-images-onload.html, data-url.html, 404-response-with-actual-image-"
+              "data.html; (2) alt text and fallback (broken-image handling; alt contributes "
+              "the accessible label — authoring rules at SS4.7.1.1) — mapped: "
+              "update-the-image-data? (the loading cluster); (3) the Image() constructor and "
+              "HTMLImageElement interface (src/alt/sizes/useMap/ismap/width/height/"
+              "complete/currentSrc/naturalWidth/Height reflection) — mapped: Image-constructor."
+              "html and the reflection cluster; (4) img's dimension attributes — mapped at "
+              "html5.4.7.16.", ["html5.4.7.1"]),
+    "4.7.1.1": ("author", "Requirements for providing text alternatives for images — author "
+                "guidance and conformance-checker material; the UA side is the alt handling "
+                "at html5.4.7.1's inventory.", []),
+    "4.7.1.1.1": ("author", "Examples of scenarios benefiting from text alternatives.", []),
+    "4.7.1.1.2": ("author", "General guidelines for alt text.", []),
+    "4.7.1.1.3": ("author", "A link or button containing nothing but an image.", []),
+    "4.7.1.1.4": ("author", "Graphical representations (charts, diagrams, maps).", []),
+    "4.7.1.1.5": ("author", "Images of text.", []),
+    "4.7.1.1.6": ("author", "Images that include text.", []),
+    "4.7.1.1.7": ("author", "Images that enhance themes or subject matter.", []),
+    "4.7.1.1.8": ("author", "A graphical representation of surrounding text.", []),
+    "4.7.1.1.9": ("author", "Purely decorative images (alt=\"\").", []),
+    "4.7.1.1.10": ("author", "Inline images.", []),
+    "4.7.1.1.11": ("author", "A group of images forming a single larger picture (no links).", []),
+    "4.7.1.1.12": ("author", "Image maps alt guidance.", []),
+    "4.7.1.1.13": ("author", "A group of images forming a single larger picture with links.", []),
+    "4.7.1.1.14": ("author", "Images of pictures.", []),
+    "4.7.1.1.15": ("author", "Webcam images.", []),
+    "4.7.1.1.16": ("author", "When a text alternative is not available at publication.", []),
+    "4.7.1.1.17": ("author", "An image not intended for the user.", []),
+    "4.7.1.1.18": ("author", "Icon images.", []),
+    "4.7.1.1.19": ("author", "Logos, insignia, flags, emblems.", []),
+    "4.7.1.1.20": ("author", "CAPTCHA images.", []),
+    "4.7.1.1.21": ("author", "Guidance for markup generators.", []),
+    "4.7.1.1.22": ("author", "Guidance for conformance checkers.", []),
+    "4.7.2": ("user-agent",
+              "Obligations: (1) nested browsing context creation — the iframe's initial about:"
+              "blank document (the load pipeline and load event) — mapped: html/semantics/"
+              "embedded-content/the-iframe-element/iframe-load-event.html and the curated "
+              "lite/html5/iframe-initial-document.html (html5.4.7.2.iframe-initial-document); "
+              "(2) src/srcdoc processing and the about:srcdoc address — mapped: iframe-"
+              "initially-empty-is-updated.html; (3) name/target, allowfullscreen, sandbox, "
+              "and the HTMLIFrameElement interface (contentDocument/contentWindow when "
+              "same-origin, width/height reflection) — mapped: iframe-load-event.html, "
+              "content_document_changes_only_after_load_matures.html; (4) cross-origin "
+              "contentDocument access returns null — mapped: document-getters-return-null-for-"
+              "cross-origin.html (the origins-and-sandbox package's regressions).",
+              ["html5.4.7.2"]),
+    "4.7.3": ("mixed",
+              "Obligations: (1) HTMLEmbedElement interface (src/type/width/height reflection) "
+              "— mapped: html/semantics/embedded-content/the-embed-element/embed-dimension.html; "
+              "(2) embed content processing (fetch and display the plugin/type-handled "
+              "resource; changed-src refetch) — mapped: embed-change-src.html; (3) embed is "
+              "not fallback-ignoring inside object — mapped: embed-in-object-fallback-2.html; "
+              "(4) plugin rendering itself sits with the plugin content model (SS5.6.7); no "
+              "plugin system exists in this engine — recorded as the published gap.",
+              ["html5.4.7.3"]),
+    "4.7.4": ("user-agent",
+              "Obligations: (1) HTMLObjectElement interface (data/type/name/useMap/width/"
+              "height/contentDocument/contentWindow/validity surface) — mapped: html/"
+              "semantics/embedded-content/the-object-element/object-attributes.html and "
+              "object-constraint-validation.html; (2) object processing — fetch data, type "
+              "determination, nested fallback content when load fails — mapped: "
+              "object-handler.html and embed-in-object-fallback-image.html; (3) object "
+              "document same-origin exposure — mapped: document-getters-return-null-for-cross-"
+              "origin.html; (4) form association and submission of object-as-control — named "
+              "reason 'no vendored case; carried by the forms submission inventory'.",
+              ["html5.4.7.4"]),
+    "4.7.5": ("author",
+              "Obligations: (1) param must be empty and appear as a child of object before "
+              "fallback content (author constraint); (2) HTMLParamElement interface (name/"
+              "value reflection) — named reason 'param has no dedicated vendored case; "
+              "reflection carried at html5.3.2's reflection inventory'. The object "
+              "processing that reads params is mapped at html5.4.7.4.", ["html5.4.7.4"]),
+    "4.7.6": ("user-agent",
+              "Obligations: (1) HTMLVideoElement interface (width/height/videoWidth/"
+              "videoHeight/poster/playsInline? (post-2014) reflection) — mapped: html/"
+              "semantics/embedded-content/the-video-element/ (width/height and videoWidth "
+              "cases); (2) the media element loading/playing model is SS4.7.10 — mapped "
+              "there; (3) poster presentation — named reason 'rendering; manual evidence'.",
+              ["html5.4.7.6"]),
+    "4.7.7": ("user-agent",
+              "Obligations: (1) HTMLAudioElement interface and the Audio() constructor — "
+              "mapped: html/semantics/embedded-content/media-elements/loading-the-media-"
+              "resource/resource-selection-invoke-audio-constructor.html and "
+              "-no-src.html; (2) the media element model is SS4.7.10 — mapped there.",
+              ["html5.4.7.7"]),
+    "4.7.8": ("user-agent",
+              "Obligations: (1) HTMLSourceElement interface (src/type/media/srcset? sizes? "
+              "(post-2014 for img) reflection); (2) source as a media-resource candidate in "
+              "the resource selection algorithm (SS4.7.10.5) — mapped: html/semantics/"
+              "embedded-content/media-elements/loading-the-media-resource/"
+              "resource-selection-candidate-*.html.", ["html5.4.7.8"]),
+    "4.7.9": ("user-agent",
+              "Obligations: (1) HTMLTrackElement interface (kind/src/srclang/label/default "
+              "reflection, readyState, track getter) — mapped: html/semantics/embedded-content/"
+              "media-elements/track/track-element/ (interface and load cases); (2) timed text "
+              "track model (SS4.7.10.12) — mapped at html5.4.7.10.", ["html5.4.7.9"]),
+    "4.7.10": ("user-agent",
+               "Obligations: (1) the resource selection algorithm (await stable state, "
+               "candidate selection, network state machine) — mapped: html/semantics/"
+               "embedded-content/media-elements/loading-the-media-resource/ (resource-selection-"
+               "candidate-*, load-events-networkState.html); (2) the ready states and the "
+               "loadedmetadata/canplay/... event sequence — mapped: media-elements/ (readyState "
+               "and event cases); (3) playback (play/pause/loop/autoplay, timeupdate/seeking/"
+               "seeked/ended) — mapped: media-elements/audio_loop_seek_to_eos.html and the "
+               "readyState/event families; (4) HTMLMediaElement interface (src/currentSrc, "
+               "networkState, buffered, currentTime/duration, seekable/playable ranges, "
+               "volume/muted, error codes) — mapped: media-elements/error-codes/error.html and "
+               "audio_volume_check.html; (5) the MediaController/mediagroup 2014 semantics — "
+               "named reason 'the media 2014-semantics package records the cluster; no "
+               "separate vendored controller case asserted'.", ["html5.4.7.10"]),
+    "4.7.10.1": ("user-agent", "Obligations: the MediaError codes (MEDIA_ERR_ABORTED/"
+                 "NETWORK/DECODE/SRC_NOT_SUPPORTED) and the error getter — mapped: html/"
+                 "semantics/embedded-content/media-elements/error-codes/error.html.",
+                 ["html5.4.7.10"]),
+    "4.7.10.2": ("user-agent", "Obligations: src/currentSrc/sync-with-server semantics — "
+                 "mapped: media-elements/loading-the-media-resource/resource-selection-"
+                 "currentSrc.html.", ["html5.4.7.10"]),
+    "4.7.10.3": ("author", "MIME type definitions for media (author constraints; the sniffing "
+                 "is SS2.6.4).", []),
+    "4.7.10.4": ("user-agent", "Obligations: networkState enumeration and transitions — "
+                 "mapped: media-elements/loading-the-media-resource/load-events-networkState."
+                 "html.", ["html5.4.7.10"]),
+    "4.7.10.5": ("user-agent", "Obligations: the resource selection/load algorithm — mapped: "
+                 "media-elements/loading-the-media-resource/ family.", ["html5.4.7.10"]),
+    "4.7.10.6": ("user-agent", "Obligations: offsets (currentTime/duration/seekable) — "
+                 "mapped: media-elements/ (duration/seek cases); named reason 'media "
+                 "2014-semantics package owns the measured cluster'.", ["html5.4.7.10"]),
+    "4.7.10.7": ("user-agent", "Obligations: ready states (HAVE_NOTHING..HAVE_ENOUGH_DATA) — "
+                 "mapped: media-elements/readyState_during_*.html.",
+                 ["html5.4.7.10"]),
+    "4.7.10.8": ("user-agent", "Obligations: playing (play/pause/loop/autoplay) — mapped: "
+                 "media-elements/ (play cases; autoplay-*-permissions-policy are post-target "
+                 "policy variants).", ["html5.4.7.10"]),
+    "4.7.10.9": ("user-agent", "Obligations: seeking (seek algorithm, seeking/seeked/timeupdate) "
+                 "— mapped: media-elements/ (seek cases).", ["html5.4.7.10"]),
+    "4.7.10.10": ("user-agent", "Obligations: AudioTrackList/VideoTrackList — mapped: named "
+                  "reason 'audio/video track lists have no dedicated vendored 2014 case; "
+                  "media package records them'.", ["html5.4.7.10"]),
+    "4.7.10.10.1": ("user-agent", "Obligations: AudioTrack/VideoTrack interfaces — named "
+                    "reason 'no vendored coverage; media package records'.", ["html5.4.7.10"]),
+    "4.7.10.10.2": ("author", "Selecting tracks declaratively (authoring attributes).", []),
+    "4.7.10.11": ("user-agent", "Obligations: synchronising media via MediaController — named "
+                  "reason 'media 2014-semantics package; no vendored controller case'.",
+                  ["html5.4.7.10"]),
+    "4.7.10.11.1": ("informative", "Introduction to media controllers (tutorial).", []),
+    "4.7.10.11.2": ("user-agent", "Obligations: MediaController interface — named reason 'no "
+                    "vendored coverage; media package records'.", ["html5.4.7.10"]),
+    "4.7.10.11.3": ("user-agent", "Obligations: mediagroup attribute controller assignment — "
+                    "named reason 'no vendored coverage; media package records'.",
+                    ["html5.4.7.10"]),
+    "4.7.10.12": ("user-agent", "Obligations: the timed text track model (track kinds, modes, "
+                  "cues) — mapped: media-elements/track/track-element/ (the 144-case track "
+                  "family).", ["html5.4.7.10"]),
+    "4.7.10.12.1": ("user-agent", "Obligations: text track model (modes/cue lists) — mapped "
+                    "via the track family.", ["html5.4.7.10"]),
+    "4.7.10.12.2": ("user-agent", "Obligations: in-band text track sourcing — named reason "
+                    "'no in-band media backend; recorded'.", ["html5.4.7.10"]),
+    "4.7.10.12.3": ("user-agent", "Obligations: out-of-band track sourcing from track "
+                    "elements — mapped via the track family.", ["html5.4.7.10"]),
+    "4.7.10.12.4": ("informative", "Guidelines for exposing cues (implementation guidance).", []),
+    "4.7.10.12.5": ("user-agent", "Obligations: the text track API (TextTrack, TextTrackCue, "
+                    "TextTrackList) — mapped via the track family.", ["html5.4.7.10"]),
+    "4.7.10.12.6": ("author", "Text tracks describing chapters (authoring).", []),
+    "4.7.10.12.7": ("user-agent", "Obligations: text track event definitions (cuechange etc.) "
+                    "— mapped via the track family.", ["html5.4.7.10"]),
+    "4.7.10.13": ("user-agent", "Obligations: the media element user interface (controls "
+                  "attribute; UI is browser chrome per the profile boundary; the controls "
+                  "IDL and the rendering are SS10.5) — mapped: media-elements/"
+                  "audio_controls_present-manual.html (manual-evidence row).",
+                  ["html5.4.7.10"]),
+    "4.7.10.14": ("user-agent", "Obligations: TimeRanges — mapped: named reason 'no dedicated "
+                  "vendored TimeRanges case; media package records'.", ["html5.4.7.10"]),
+    "4.7.10.15": ("user-agent", "Obligations: the media event definitions (loadstart/"
+                  "progress/suspend/abort/error/emptied/stalled/loadedmetadata/loadeddata/"
+                  "canplay/canplaythrough/playing/waiting/seeking/seeked/ended/durationchange/"
+                  "timeupdate/play/pause/ratechange/volumechange) — mapped: media-elements/ "
+                  "event families.", ["html5.4.7.10"]),
+    "4.7.10.16": ("informative", "Event summary table (non-normative recap).", []),
+    "4.7.10.17": ("user-agent", "Obligations: media security/privacy notes (cross-origin "
+                  "media exposure; the CORS requirement on media resources) — named reason "
+                  "'network-side; recorded'.", ["html5.4.7.10"]),
+    "4.7.10.18": ("informative", "Best practices for authors (informative).", []),
+    "4.7.10.19": ("informative", "Best practices for implementors (informative).", []),
+    "4.7.11": ("user-agent",
+               "Obligations: (1) HTMLMapElement interface (areas collection, name) — mapped: "
+               "named reason 'no dedicated HTMLMapElement case vendored; the map processing "
+               "model cases cover the behaviour'; (2) the map element associates an image map "
+               "with an img/object via usemap (SS4.7.13.2) — mapped: html/semantics/"
+               "embedded-content/image-maps/image-map-processing-model/hash-name-reference.html.",
+               ["html5.4.7.11"]),
+    "4.7.12": ("user-agent",
+               "Obligations: (1) HTMLAreaElement interface (href/target/download/rel/hreflang/"
+               "type reflection with URL decomposition, shape/coords, alt) — mapped: html/"
+               "semantics/embedded-content/the-area-element/area-stringifier.html, area-shape."
+               "html, area-coords.html, area-download-click.html; (2) area activation runs the "
+               "hyperlink/area processing model — mapped: area-processing.html.",
+               ["html5.4.7.12"]),
+    "4.7.13": ("user-agent",
+               "Obligations: image maps processing — usemap resolution (hash-name reference "
+               "per SS2.4.9), area geometry (shape/coords parsing), hit-testing and the "
+               "fallback hyperlinks — mapped: html/semantics/embedded-content/image-maps/"
+               "image-map-processing-model/hash-name-reference.html and -dynamic.html; "
+               "pointer hit-testing itself is the interaction route.", ["html5.4.7.13"]),
+    "4.7.13.1": ("author", "Image map authoring rules (shape/coords syntax constraints).", []),
+    "4.7.13.2": ("user-agent",
+                 "Obligations: the image map processing model — finding the first matching "
+                 "area (hit-testing over the map's areas), the usemap case-sensitivity rules "
+                 "(compatibility caseless name match), and the dynamic re-resolution — "
+                 "mapped: html/semantics/embedded-content/image-maps/image-map-processing-"
+                 "model/hash-name-reference-id-update.html and usemap-casing cases (the-img-"
+                 "element/usemap-casing.html).", ["html5.4.7.13"]),
+    "4.7.14": ("mixed",
+               "Obligations: MathML elements parse in foreign content (SS8.2.5.5 carries the "
+               "parser obligations; the parse corpus's math.dat cases are the evidence) and "
+               "the MathML rendering/interface obligations are the MathML dependency's — "
+               "mapped as the dependency per clause.", ["html5.4.7.14"]),
+    "4.7.15": ("mixed",
+               "Obligations: SVG elements parse in foreign content (SS8.2.5.5; the parse "
+               "corpus's svg.dat cases) and the SVG interface/rendering obligations are the "
+               "SVG dependency's — the svg root's title/interface handling recorded; "
+               "integration-point elements (foreignObject/desc/title) are parser state.",
+               ["html5.4.7.15"]),
+    "4.7.16": ("user-agent",
+               "Obligations: (1) the width/height dimension attributes parse per SS2.4.4.4.6 "
+               "(lists of dimensions; percentages) for img/embed/iframe/object/video/track? "
+               "(the listed elements) — mapped: html/semantics/embedded-content/the-img-"
+               "element/ (dimension reflection cases) and the-embed-element/"
+               "embed-dimension.html; (2) the attributes map to presentational hints "
+               "(SS10.4.3) — mapped at html5.10.4.3.", ["html5.4.7.16"]),
+    "4.8": ("informative", "Structural introduction to links.", []),
+    "4.8.1": ("mixed",
+              "Obligations: (1) a and area create hyperlinks when they have href (processing "
+              "at SS4.8.2); (2) the hyperlink annotation attributes (target/download/rel/"
+              "hreflang/type for a and area) — mapped: html/semantics/embedded-content/"
+              "the-area-element/area-processing.html.", ["html5.4.8"]),
+    "4.8.2": ("user-agent",
+              "Obligations: (1) following hyperlinks — the anchor activation/following "
+              "algorithm (event fires, target resolution, navigate) — mapped: html/browsers/"
+              "browsing-the-web/navigating-across-documents/ (navigation family) and "
+              "html/semantics/embedded-content/the-area-element/area-processing.html; (2) "
+              "target name resolution — mapped: html/browsers/windows/browsing-context-names/.",
+              ["html5.4.8"]),
+    "4.8.3": ("user-agent",
+              "Obligations: (1) the download attribute — downloading resources instead of "
+              "navigating (same-origin gate; the 2014 letter's cross-origin rules) — mapped: "
+              "html/semantics/text-level-semantics/the-a-element/a-download-click.html and "
+              "a-download-click-redirect-to-javascript.html.", ["html5.4.8"]),
+    "4.8.4": ("mixed",
+              "Obligations: (1) the link-type framework (rel attribute token sets, the "
+              "external-resource hyperlinks vs annotations distinction, the link element "
+              "processing for external resources) — mapped: html/semantics/document-metadata/"
+              "the-link-element/ (29 cases); (2) per-type obligations are the child sections "
+              "(icon and stylesheet carry real UA processing).", ["html5.4.8"]),
+    "4.8.4.1": ("mixed", "alternate: alternate stylesheet selection is a UA obligation "
+                "(the preferred/alternate set semantics) — mapped: html/semantics/"
+                "document-metadata/the-link-element/ (stylesheet cases); feed discovery is "
+                "UA-optional (chrome).", ["html5.4.8"]),
+    "4.8.4.2": ("author", "author link type (author metadata; no UA processing).", []),
+    "4.8.4.3": ("author", "bookmark link type (author metadata).", []),
+    "4.8.4.4": ("author", "help link type (author metadata).", []),
+    "4.8.4.5": ("user-agent", "icon: the UA fetches and uses the linked icon (favicon) — "
+                "mapped: html/links/icon/ (3 cases) — the UI display itself is browser "
+                "chrome.", ["html5.4.8"]),
+    "4.8.4.6": ("author", "license link type (author metadata).", []),
+    "4.8.4.7": ("author", "nofollow link type (author metadata).", []),
+    "4.8.4.8": ("user-agent", "noreferrer: the UA must omit the Referer header and set no "
+                "opener when following the link — mapped: named reason 'network-side; "
+                "exercised via the navigation packages' noopener/noreferrer cases (html/"
+                "browsers/the-window-object/window-open-noreferrer.html covers the opener "
+                "half)'.", ["html5.4.8"]),
+    "4.8.4.9": ("user-agent", "prefetch: a UA hint (fetching ahead is UA-optional) — named "
+                "reason 'optional hint; no obligation beyond the fetch hook'.",
+                ["html5.4.8"]),
+    "4.8.4.10": ("author", "search link type (author metadata).", []),
+    "4.8.4.11": ("user-agent", "stylesheet: fetch and apply the linked CSS (the resource "
+                 "metadata processing model; blocking/failed-sheet semantics) — mapped: "
+                 "html/links/stylesheet/ (3 cases) and html/semantics/document-metadata/"
+                 "the-link-element/.", ["html5.4.8"]),
+    "4.8.4.12": ("author", "tag link type (author metadata).", []),
+    "4.8.4.13": ("author", "Sequential link types framework (next/prev authoring).", []),
+    "4.8.4.13.1": ("author", "next link type (author metadata).", []),
+    "4.8.4.13.2": ("author", "prev link type (author metadata).", []),
+    "4.8.4.14": ("author", "Other link types via microformats/rel registries (authoring; "
+                 "the extension rule).", []),
+    "4.9": ("informative", "Structural introduction to tabular data.", []),
+    "4.9.1": ("user-agent",
+              "Obligations: (1) HTMLTableElement interface (caption/tHead/tFoot/tBodies/rows "
+              "collections, createCaption/deleteCaption/createTBody/insertRow/deleteRow/"
+              "createTFoot/deleteTFoot/createTHead/deleteTHead, border/summary (obsolete "
+              "reflection per SS11.3.4), sortable? (post-2014) — mapped: html/semantics/"
+              "tabular-data/the-table-element/ (12 cases); (2) the table model — the element "
+              "must not contain block-level content outside cells (authoring); the table "
+              "formation is SS4.9.12 — mapped there.", ["html5.4.9.1"]),
+    "4.9.1.1": ("author", "Techniques for describing tables (authoring).", []),
+    "4.9.1.2": ("author", "Techniques for table design (authoring).", []),
+    "4.9.2": ("user-agent", "Obligations: HTMLTableCaptionElement interface — mapped: html/"
+              "semantics/tabular-data/the-caption-element/ (1 case); caption rendering is "
+              "SS10.3.9.", ["html5.4.9.2"]),
+    "4.9.3": ("user-agent", "Obligations: HTMLTableColElement interface (span reflection) and "
+              "the colgroup content model — mapped: named reason 'no dedicated colgroup "
+              "interface case vendored; span parsing carried at html5.4.9.4'; rendering at "
+              "SS10.3.9.", ["html5.4.9.3"]),
+    "4.9.4": ("user-agent", "Obligations: col element's span attribute (valid non-negative "
+              "integer > 0) — mapped: html/semantics/tabular-data/processing-model-1/"
+              "col-span-limits.html.", ["html5.4.9.4"]),
+    "4.9.5": ("user-agent", "Obligations: HTMLTableSectionElement interface (rows, "
+              "insertRow/deleteRow) — mapped: html/semantics/tabular-data/the-tbody-element/ "
+              "(3 cases).", ["html5.4.9.5"]),
+    "4.9.6": ("user-agent", "Obligations: thead semantics/interface (same section interface) — "
+              "mapped: html/semantics/tabular-data/the-thead-element/ (1 case).",
+              ["html5.4.9.6"]),
+    "4.9.7": ("user-agent", "Obligations: tfoot semantics/interface — mapped: html/semantics/"
+              "tabular-data/the-tfoot-element/ (1 case).", ["html5.4.9.7"]),
+    "4.9.8": ("user-agent", "Obligations: HTMLTableRowElement interface (rowIndex, "
+              "sectionRowIndex, cells, insertCell/deleteCell) — mapped: html/semantics/"
+              "tabular-data/the-tr-element/ (5 cases).", ["html5.4.9.8"]),
+    "4.9.9": ("user-agent", "Obligations: HTMLTableCellElement interface on td (colSpan/"
+              "rowSpan/cellIndex/headers) — mapped: html/semantics/tabular-data/"
+              "attributes-common-to-td-and-th-elements/cellIndex.html.", ["html5.4.9.9"]),
+    "4.9.10": ("user-agent", "Obligations: th element (scope/abbr/headers; the same table "
+               "cell interface; th's header-cell role) — mapped: named reason 'scope/abbr "
+               "reflection has no dedicated vendored case; recorded'.", ["html5.4.9.10"]),
+    "4.9.11": ("user-agent",
+               "Obligations: (1) colspan/rowspan parsing (valid non-negative integers; "
+               "rowspan 0 means span-to-end-of-section per SS4.9.12) — mapped: html/"
+               "semantics/tabular-data/processing-model-1/span-limits.html, rowspan-0.html, "
+               "rowspan-0-quirks.html, col-span-limits.html; (2) headers attribute and the "
+               "header-cell relationships (SS4.9.12.2) — mapped at html5.4.9.12.",
+               ["html5.4.9.11"]),
+    "4.9.12": ("user-agent",
+               "Obligations: the table processing model — forming a table from the DOM "
+               "(the table model algorithm with the span limits), forming the "
+               "cell/header relationships, and the table's exposed model — mapped: html/"
+               "semantics/tabular-data/processing-model-1/ (4 cases); the layout side is "
+               "SS10.3.9 and the css21 track's table obligations.",
+               ["html5.4.9.12"]),
+    "4.9.12.1": ("user-agent", "Obligations: forming a table — the algorithm's row/colspan "
+                 "slots, spans exceeding limits clamped (colspan cap 1000, rowspan cap "
+                 "65534) — mapped: html/semantics/tabular-data/processing-model-1/"
+                 "span-limits.html.", ["html5.4.9.12"]),
+    "4.9.12.2": ("user-agent", "Obligations: forming relationships between data cells and "
+                 "header cells (headers attribute resolution, the list of header cells) — "
+                 "mapped: named reason 'no dedicated vendored headers-resolution case; "
+                 "recorded'.", ["html5.4.9.12"]),
+})
+
+REQUIREMENTS.update({
+    "html5.4.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Chapter-level entry; decomposed to "
+                 "html5.4.7.1-4.7.16 (including the new 4.7.10 media-elements and 4.7.13 "
+                 "image-maps entries). Recorded as the mapped justification for its empty "
+                 "test list.",
+    },
+    "html5.4.7.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) the image loading "
+                 "processing model and state machine — mapped: html/semantics/embedded-content/"
+                 "the-img-element/available-images.html, available-images-onload.html, "
+                 "data-url.html, 404-response-with-actual-image-data.html; (2) "
+                 "HTMLImageElement interface and the Image() constructor — mapped: "
+                 "Image-constructor.html and the element's reflection cluster; (3) alt/fallback "
+                 "handling — the authoring rules are SS4.7.1.1 (authoring); the UA-side "
+                 "broken-image handling mapped via the loading cluster; (4) lazy loading is "
+                 "post-target (html5.4.7.2.iframe-lazy-loading-distance records the "
+                 "equivalent iframe regression). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-img-element/available-images.html",
+             "assertion": "Image loading state machine (complete/currentSrc)"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-img-element/available-images-onload.html",
+             "assertion": "img load event firing"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-img-element/Image-constructor.html",
+             "assertion": "Image() constructor semantics"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-img-element/data-url.html",
+             "assertion": "data: URL image decoding"},
+        ],
+    },
+    "html5.4.7.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) the initial "
+                 "about:blank document and load pipeline — mapped: html/semantics/"
+                 "embedded-content/the-iframe-element/iframe-load-event.html plus the curated "
+                 "lite/html5/iframe-initial-document.html (the implemented "
+                 "html5.4.7.2.iframe-initial-document requirement); (2) src/srcdoc — mapped: "
+                 "iframe-initially-empty-is-updated.html; (3) contentDocument/contentWindow "
+                 "same-origin rules — mapped: document-getters-return-null-for-cross-origin.html "
+                 "(the origins-and-sandbox package's regressions); (4) nested browsing context "
+                 "model — mapped at html5.5.1. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "lite/html5/iframe-initial-document.html",
+             "assertion": "iframe without src or srcdoc has an initial HTML document"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-iframe-element/iframe-load-event.html",
+             "assertion": "iframe load pipeline and event"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-iframe-element/document-getters-return-null-for-cross-origin.html",
+             "assertion": "Cross-origin contentDocument returns null"},
+        ],
+    },
+    "html5.4.7.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLEmbedElement "
+                 "reflection — mapped: html/semantics/embedded-content/the-embed-element/"
+                 "embed-dimension.html; (2) embed content processing and src-change refetch — "
+                 "mapped: embed-change-src.html; (3) embed inside object fallback — mapped: "
+                 "embed-in-object-fallback-2.html; (4) plugin rendering — the plugin content "
+                 "model is SS5.6.7 (no plugin system in this engine; recorded gap). Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-embed-element/embed-dimension.html",
+             "assertion": "embed dimension attribute reflection"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-embed-element/embed-change-src.html",
+             "assertion": "src change refetches"},
+        ],
+    },
+    "html5.4.7.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLObjectElement "
+                 "reflection — mapped: html/semantics/embedded-content/the-object-element/"
+                 "object-attributes.html; (2) object processing/fallback — mapped: "
+                 "object-handler.html and embed-in-object-fallback-image.html; (3) "
+                 "contentDocument same-origin exposure — mapped: document-getters-return-null-"
+                 "for-cross-origin.html; (4) constraint validation surface — mapped: "
+                 "object-constraint-validation.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-object-element/object-attributes.html",
+             "assertion": "object attribute reflection"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-object-element/object-handler.html",
+             "assertion": "object data handling"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-object-element/document-getters-return-null-for-cross-origin.html",
+             "assertion": "Cross-origin contentDocument returns null"},
+        ],
+    },
+    "html5.4.7.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLVideoElement "
+                 "interface — mapped: html/semantics/embedded-content/the-video-element/ "
+                 "(interface cases); (2) the media processing model is html5.4.7.10's "
+                 "inventory; (3) poster — named reason 'rendering; manual evidence'. Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-video-element/intrinsic_sizes.htm",
+             "assertion": "video intrinsic size semantics"},
+        ],
+    },
+    "html5.4.7.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLAudioElement "
+                 "and the Audio() constructor — mapped: html/semantics/embedded-content/"
+                 "media-elements/loading-the-media-resource/resource-selection-invoke-audio-"
+                 "constructor.html and -no-src.html; (2) the media processing model is "
+                 "html5.4.7.10's inventory. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-audio-constructor.html",
+             "assertion": "Audio() constructor starts resource selection"},
+        ],
+    },
+    "html5.4.7.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLSourceElement "
+                 "reflection; (2) source as a resource-selection candidate — mapped: html/"
+                 "semantics/embedded-content/media-elements/loading-the-media-resource/"
+                 "resource-selection-candidate-insert-before.html and the candidate family. "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-insert-before.html",
+             "assertion": "source elements join the candidate list"},
+        ],
+    },
+    "html5.4.7.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLTrackElement "
+                 "interface (kind/src/srclang/label/default, readyState, track) — mapped: "
+                 "html/semantics/embedded-content/media-elements/track/track-element/"
+                 "track-load-from-src-readyState.html and the 144-case track family; (2) the "
+                 "timed text track model is html5.4.7.10's inventory. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/track/track-element/track-load-from-src-readyState.html",
+             "assertion": "track loading and readyState"},
+        ],
+    },
+    "html5.4.7.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) the map element's "
+                 "image-map association — mapped: html/semantics/embedded-content/image-maps/"
+                 "image-map-processing-model/hash-name-reference.html; (2) HTMLMapElement "
+                 "interface — mapped: named reason 'no dedicated HTMLMapElement case "
+                 "vendored; behaviour covered by the processing model cases'. Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html",
+             "assertion": "usemap resolves the map by hash-name reference"},
+        ],
+    },
+    "html5.4.7.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLAreaElement "
+                 "interface (URL decomposition, shape/coords/alt/download) — mapped: html/"
+                 "semantics/embedded-content/the-area-element/area-stringifier.html, "
+                 "area-shape.html, area-coords.html, area-download-click.html; (2) area "
+                 "activation — mapped: area-processing.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-area-element/area-stringifier.html",
+             "assertion": "area stringifier returns the href"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-area-element/area-shape.html",
+             "assertion": "shape attribute parsing"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-area-element/area-processing.html",
+             "assertion": "area activation processing"},
+        ],
+    },
+    "html5.4.7.15": {
+        "clause": "4.7.15",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg",
+        "title": "SVG",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). "
+                 "Obligations: (1) SVG parses in foreign content with the HTML/SVG "
+                 "integration points — mapped: parse corpus html/syntax/parsing/resources/"
+                 "svg.dat (the M2 corpus work) and foreign-fragment.dat; (2) the SVG DOM/"
+                 "rendering obligations are the SVG dependency's — mapped as the dependency "
+                 "per clause. Status stays untested.",
+    },
+    "html5.4.7.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) param must be empty "
+                 "and appear as a child of object before fallback content (author "
+                 "constraint); (2) HTMLParamElement interface (name/value reflection) — "
+                 "named reason 'param has no dedicated vendored case; reflection carried at "
+                 "html5.3.2's reflection inventory'. The object processing that reads params "
+                 "is mapped at html5.4.7.4. Status stays untested.",
+    },
+    "html5.4.7.16": {
+        "clause": "4.7.16",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes",
+        "title": "Dimension attributes",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). "
+                 "Obligations: (1) dimension attribute "
+                 "parsing (lists of dimensions per SS2.4.4.4.6) on img/embed/iframe/object/"
+                 "video — mapped: html/semantics/embedded-content/the-embed-element/"
+                 "embed-dimension.html and the img reflection cluster; (2) the presentational "
+                 "hint mapping is SS10.4.3 — mapped at html5.10.4.3. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-embed-element/embed-dimension.html",
+             "assertion": "Dimension attribute parsing and reflection"},
+        ],
+    },
+    "html5.4.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.8 batch). Obligations: (1) following "
+                 "hyperlinks (SS4.8.2) — mapped: html/browsers/browsing-the-web/navigating-"
+                 "across-documents/ (navigation family) and html/browsers/windows/"
+                 "browsing-context-names/; (2) downloading resources (SS4.8.3) — mapped: "
+                 "html/semantics/text-level-semantics/the-a-element/a-download-click.html; "
+                 "(3) link types (SS4.8.4) — icon mapped: html/links/icon/; stylesheet "
+                 "mapped: html/links/stylesheet/; noreferrer — named reason 'network-side; "
+                 "opener half mapped at html/browsers/the-window-object/window-open-"
+                 "noreferrer.html'; the annotation-only link types (author/.../tag/next/"
+                 "prev/etc.) are authoring metadata. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/links/stylesheet/quirk-origin-check.html",
+             "assertion": "stylesheet link handling"},
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-link-element/link-load-event.html",
+             "assertion": "link load/error event processing"},
+        ],
+    },
+    "html5.4.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Chapter-level entry; decomposed to "
+                 "html5.4.9.1-4.9.12 (including the new 4.9.11/4.9.12 entries). Recorded as "
+                 "the mapped justification for its empty test list.",
+    },
+    "html5.4.9.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligations: (1) HTMLTableElement "
+                 "interface (caption/tHead/tFoot/tBodies/rows, createCaption/deleteCaption/"
+                 "createTBody/insertRow/deleteRow/createTFoot/deleteTFoot/createTHead/"
+                 "deleteTHead) — mapped: html/semantics/tabular-data/the-table-element/ "
+                 "(caption-methods.html, createTBody.html, insertRow-method-01.html, "
+                 "tBodies.html, table-rows.html); (2) the table model formation is "
+                 "html5.4.9.12; (3) the layout side is html5.10.3.9. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/the-table-element/table-rows.html",
+             "assertion": "rows collection semantics"},
+            {"suite": "wpt", "path": "html/semantics/tabular-data/the-table-element/insertRow-method-01.html",
+             "assertion": "insertRow position semantics"},
+            {"suite": "wpt", "path": "html/semantics/tabular-data/the-table-element/createTBody.html",
+             "assertion": "createTBody semantics"},
+        ],
+    },
+    "html5.4.9.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableSectionElement "
+                 "interface — mapped: html/semantics/tabular-data/the-tbody-element/ (3 "
+                 "cases). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/the-tbody-element/insertRow.html",
+             "assertion": "tbody insertRow semantics"},
+        ],
+    },
+    "html5.4.9.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableRowElement "
+                 "interface (rowIndex/sectionRowIndex/cells/insertCell/deleteCell) — mapped: "
+                 "html/semantics/tabular-data/the-tr-element/ (5 cases). Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/the-tr-element/insertCell.html",
+             "assertion": "tr insertCell semantics"},
+        ],
+    },
+    "html5.4.7.10": {
+        "clause": "4.7.10",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements",
+        "title": "Media elements",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). "
+                 "Obligations: (1) the resource selection algorithm and network state machine "
+                 "— mapped: html/semantics/embedded-content/media-elements/loading-the-media-"
+                 "resource/ (resource-selection-* and load-events-networkState.html); (2) "
+                 "ready states and the load/event sequence — mapped: media-elements/"
+                 "readyState_during_*.html; (3) playback (play/pause/loop/autoplay, seek/"
+                 "timeupdate/ended) — mapped: media-elements/audio_loop_seek_to_eos.html and "
+                 "the event families; (4) HTMLMediaElement interface (src/currentSrc/"
+                 "networkState/buffered/currentTime/duration/volume/muted/error) — mapped: "
+                 "media-elements/error-codes/error.html, audio_volume_check.html; (5) "
+                 "MediaController/mediagroup, audio/video track lists, TimeRanges and "
+                 "in-band tracks — named reasons recorded (no vendored 2014 cases; the "
+                 "media-2014-semantics package owns the cluster). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-currentSrc.html",
+             "assertion": "Resource selection and currentSrc"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/load-events-networkState.html",
+             "assertion": "networkState transitions and load events"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/readyState_during_canplay.html",
+             "assertion": "ready states during canplay"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/media-elements/error-codes/error.html",
+             "assertion": "MediaError codes"},
+        ],
+        "implementationAreas": ["Lite/Media", "Lite/Scripting/Dom/JsElement.cs"],
+    },
+    "html5.4.7.13": {
+        "clause": "4.7.13",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps",
+        "title": "Image maps",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). "
+                 "Obligations: (1) usemap resolution (hash-name reference, compatibility "
+                 "caseless) — mapped: html/semantics/embedded-content/image-maps/"
+                 "image-map-processing-model/hash-name-reference.html and usemap-casing cases "
+                 "(the-img-element/usemap-casing.html); (2) area geometry/hit-testing and "
+                 "dynamic re-resolution — mapped: hash-name-reference-dynamic.html and "
+                 "-id-update.html; the pointer hit-testing route is the interaction route "
+                 "(SS10.4.4 carries the rendering side). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html",
+             "assertion": "Image map resolution"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference-dynamic.html",
+             "assertion": "Dynamic map changes re-resolve"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-img-element/usemap-casing.html",
+             "assertion": "usemap name matching is compatibility caseless"},
+        ],
+        "implementationAreas": ["Lite/Interaction", "Lite/Scripting/Dom/JsElement.cs"],
+    },
+    "html5.4.7.14": {
+        "clause": "4.7.14",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml",
+        "title": "MathML",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). "
+                 "Obligations: (1) MathML parses in foreign content with the annotation-xml/"
+                 "integration points — mapped: parse corpus html/syntax/parsing/resources/"
+                 "math.dat (the M2 corpus work); (2) the MathML DOM/rendering obligations are "
+                 "the MathML dependency's — mapped as the dependency per clause. Status stays "
+                 "untested.",
+    },
+    "html5.4.9.11": {
+        "clause": "4.9.11",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements",
+        "title": "Attributes common to td and th elements",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch; new requirement keyed to the section). "
+                 "Obligations: (1) colspan/rowspan parsing with the span caps — mapped: html/"
+                 "semantics/tabular-data/processing-model-1/span-limits.html and col-span-"
+                 "limits.html; (2) rowspan 0 spans to the end of the section — mapped: "
+                 "rowspan-0.html and rowspan-0-quirks.html; (3) headers attribute resolution "
+                 "— mapped: named reason 'no dedicated vendored headers-resolution case; "
+                 "recorded'. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/processing-model-1/span-limits.html",
+             "assertion": "Span caps"},
+            {"suite": "wpt", "path": "html/semantics/tabular-data/processing-model-1/rowspan-0.html",
+             "assertion": "rowspan 0 semantics"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsElement.cs", "Lite/Layout"],
+    },
+    "html5.4.9.12": {
+        "clause": "4.9.12",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1",
+        "title": "Processing model",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch; new requirement keyed to the section). "
+                 "Obligations: (1) forming a table (the slot/colspan/rowspan algorithm with "
+                 "the caps) — mapped: html/semantics/tabular-data/processing-model-1/ (4 "
+                 "cases); (2) forming the data-cell/header-cell relationships (headers "
+                 "attribute) — mapped: named reason 'no dedicated vendored case; recorded'; "
+                 "(3) the table layout itself is SS10.3.9 carried by the css21 track's table "
+                 "obligations. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/processing-model-1/span-limits.html",
+             "assertion": "Forming a table honours the span caps"},
+        ],
+        "implementationAreas": ["Lite/Layout"],
+    },
+    "html5.4.9.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableCaptionElement "
+                 "— mapped: html/semantics/tabular-data/the-caption-element/ (1 case). Status "
+                 "stays untested.",
+    },
+    "html5.4.9.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableColElement "
+                 "interface (span reflection) — mapped: named reason 'no dedicated colgroup "
+                 "interface case vendored; the col span parsing is covered at html5.4.9.4 "
+                 "and the rendering at html5.10.3.9'. Status stays untested.",
+    },
+    "html5.4.9.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: the col element's span "
+                 "attribute (non-negative integer > 0) — mapped: html/semantics/tabular-data/"
+                 "processing-model-1/col-span-limits.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/processing-model-1/col-span-limits.html",
+             "assertion": "col span parsing and limits"},
+        ],
+    },
+    "html5.4.9.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: thead interface "
+                 "semantics — mapped: html/semantics/tabular-data/the-thead-element/ (1 "
+                 "case). Status stays untested.",
+    },
+    "html5.4.9.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: tfoot interface "
+                 "semantics — mapped: html/semantics/tabular-data/the-tfoot-element/ (1 "
+                 "case). Status stays untested.",
+    },
+    "html5.4.9.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableCellElement on "
+                 "td — mapped: html/semantics/tabular-data/attributes-common-to-td-and-th-"
+                 "elements/cellIndex.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/tabular-data/attributes-common-to-td-and-th-elements/cellIndex.html",
+             "assertion": "cellIndex semantics"},
+        ],
+    },
+    "html5.4.9.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: th element (scope/abbr/"
+                 "headers reflection, header-cell role) — mapped: named reason 'scope/abbr "
+                 "reflection has no dedicated vendored case; recorded'. Status stays "
+                 "untested.",
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"

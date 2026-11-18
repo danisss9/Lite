@@ -223,117 +223,117 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 4.6.4 | [Edits and paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-paragraphs) | author |
 | 4.6.5 | [Edits and lists](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-lists) | author |
 | 4.6.6 | [Edits and tables](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-tables) | author |
-| 4.7 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0) | unreviewed |
-| 4.7.1 | [The img element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-img-element) | unreviewed |
-| 4.7.1.1 | [Requirements for providing text to act as an alternative for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#alt) | unreviewed |
-| 4.7.1.1.1 | [Examples of scenarios where users benefit from text alternatives for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#examples-of-scenarios-where-users-benefit-from-text-alternatives-for-images) | unreviewed |
-| 4.7.1.1.2 | [General guidelines](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#general-guidelines) | unreviewed |
-| 4.7.1.1.3 | [A link or button containing nothing but an image](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-link-or-button-containing-nothing-but-an-image) | unreviewed |
-| 4.7.1.1.4 | [Graphical Representations: Charts, diagrams, graphs, maps, illustrations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#graphical-representations:-charts,-diagrams,-graphs,-maps,-illustrations) | unreviewed |
-| 4.7.1.1.5 | [Images of text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-text) | unreviewed |
-| 4.7.1.1.6 | [Images that include text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-include-text) | unreviewed |
-| 4.7.1.1.7 | [Images that enhance the themes or subject matter of the page content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-enhance-the-themes-or-subject-matter-of-the-page-content) | unreviewed |
-| 4.7.1.1.8 | [A graphical representation of some of the surrounding text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-graphical-representation-of-some-of-the-surrounding-text) | unreviewed |
-| 4.7.1.1.9 | [A purely decorative image that doesn't add any information](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-purely-decorative-image-that-doesn't-add-any-information) | unreviewed |
-| 4.7.1.1.10 | [Inline images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#inline) | unreviewed |
-| 4.7.1.1.11 | [A group of images that form a single larger picture with no links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-no-links) | unreviewed |
-| 4.7.1.1.12 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps-0) | unreviewed |
-| 4.7.1.1.13 | [A group of images that form a single larger picture with links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-links) | unreviewed |
-| 4.7.1.1.14 | [Images of Pictures](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-pictures) | unreviewed |
-| 4.7.1.1.15 | [Webcam images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#webcam-images) | unreviewed |
-| 4.7.1.1.16 | [When a text alternative is not available at the time of publication](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#when-a-text-alternative-is-not-available-at-the-time-of-publication) | unreviewed |
-| 4.7.1.1.17 | [An image not intended for the user](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#an-image-not-intended-for-the-user) | unreviewed |
-| 4.7.1.1.18 | [Icon Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#icon-images) | unreviewed |
-| 4.7.1.1.19 | [Logos, insignia, flags, or emblems](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#logos,-insignia,-flags,-or-emblems) | unreviewed |
-| 4.7.1.1.20 | [CAPTCHA Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#captcha-images) | unreviewed |
-| 4.7.1.1.21 | [Guidance for markup generators](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-markup-generators) | unreviewed |
-| 4.7.1.1.22 | [Guidance for conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-conformance-checkers) | unreviewed |
-| 4.7.2 | [The iframe element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-iframe-element) | unreviewed |
-| 4.7.3 | [The embed element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-embed-element) | unreviewed |
-| 4.7.4 | [The object element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-object-element) | unreviewed |
-| 4.7.5 | [The param element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-param-element) | unreviewed |
-| 4.7.6 | [The video element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-video-element) | unreviewed |
-| 4.7.7 | [The audio element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-audio-element) | unreviewed |
-| 4.7.8 | [The source element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-source-element) | unreviewed |
-| 4.7.9 | [The track element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-track-element) | unreviewed |
-| 4.7.10 | [Media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements) | unreviewed |
-| 4.7.10.1 | [Error codes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#error-codes) | unreviewed |
-| 4.7.10.2 | [Location of the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#location-of-the-media-resource) | unreviewed |
-| 4.7.10.3 | [MIME types](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mime-types) | unreviewed |
-| 4.7.10.4 | [Network states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#network-states) | unreviewed |
-| 4.7.10.5 | [Loading the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#loading-the-media-resource) | unreviewed |
-| 4.7.10.6 | [Offsets into the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#offsets-into-the-media-resource) | unreviewed |
-| 4.7.10.7 | [Ready states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#ready-states) | unreviewed |
-| 4.7.10.8 | [Playing the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#playing-the-media-resource) | unreviewed |
-| 4.7.10.9 | [Seeking](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#seeking) | unreviewed |
-| 4.7.10.10 | [Media resources with multiple media tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-resources-with-multiple-media-tracks) | unreviewed |
-| 4.7.10.10.1 | [AudioTrackList and VideoTrackList objects](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#audiotracklist-and-videotracklist-objects) | unreviewed |
-| 4.7.10.10.2 | [Selecting specific audio and video tracks declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#selecting-specific-audio-and-video-tracks-declaratively) | unreviewed |
-| 4.7.10.11 | [Synchronising multiple media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#synchronising-multiple-media-elements) | unreviewed |
-| 4.7.10.11.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#introduction-0) | unreviewed |
-| 4.7.10.11.2 | [Media controllers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-controllers) | unreviewed |
-| 4.7.10.11.3 | [Assigning a media controller declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#assigning-a-media-controller-declaratively) | unreviewed |
-| 4.7.10.12 | [Timed text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#timed-text-tracks) | unreviewed |
-| 4.7.10.12.1 | [Text track model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-model) | unreviewed |
-| 4.7.10.12.2 | [Sourcing in-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-in-band-text-tracks) | unreviewed |
-| 4.7.10.12.3 | [Sourcing out-of-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-out-of-band-text-tracks) | unreviewed |
-| 4.7.10.12.4 | [Guidelines for exposing cues in various formats as text track cues](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidelines-for-exposing-cues-in-various-formats-as-text-track-cues) | unreviewed |
-| 4.7.10.12.5 | [Text track API](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-api) | unreviewed |
-| 4.7.10.12.6 | [Text tracks describing chapters](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-tracks-describing-chapters) | unreviewed |
-| 4.7.10.12.7 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#cue-events) | unreviewed |
-| 4.7.10.13 | [User interface](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#user-interface) | unreviewed |
-| 4.7.10.14 | [Time ranges](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#time-ranges) | unreviewed |
-| 4.7.10.15 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#event-definitions) | unreviewed |
-| 4.7.10.16 | [Event summary](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mediaevents) | unreviewed |
-| 4.7.10.17 | [Security and privacy considerations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#security-and-privacy-considerations) | unreviewed |
-| 4.7.10.18 | [Best practices for authors using media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-authors-using-media-elements) | unreviewed |
-| 4.7.10.19 | [Best practices for implementors of media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-implementors-of-media-elements) | unreviewed |
-| 4.7.11 | [The map element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-map-element) | unreviewed |
-| 4.7.12 | [The area element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-area-element) | unreviewed |
-| 4.7.13 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps) | unreviewed |
-| 4.7.13.1 | [Authoring](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#authoring) | unreviewed |
-| 4.7.13.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#processing-model-0) | unreviewed |
-| 4.7.14 | [MathML](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml) | unreviewed |
-| 4.7.15 | [SVG](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg) | unreviewed |
-| 4.7.16 | [Dimension attributes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes) | unreviewed |
-| 4.8 | [Links](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links) | unreviewed |
-| 4.8.1 | [Links created by a and area elements](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links-created-by-a-and-area-elements) | unreviewed |
-| 4.8.2 | [Following hyperlinks](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#following-hyperlinks-0) | unreviewed |
-| 4.8.3 | [Downloading resources](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#downloading-resources) | unreviewed |
-| 4.8.4 | [Link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#linkTypes) | unreviewed |
-| 4.8.4.1 | [Link type "alternate"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-alternate) | unreviewed |
-| 4.8.4.2 | [Link type "author"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-author) | unreviewed |
-| 4.8.4.3 | [Link type "bookmark"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-bookmark) | unreviewed |
-| 4.8.4.4 | [Link type "help"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-help) | unreviewed |
-| 4.8.4.5 | [Link type "icon"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-icon) | unreviewed |
-| 4.8.4.6 | [Link type "license"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-license) | unreviewed |
-| 4.8.4.7 | [Link type "nofollow"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-nofollow) | unreviewed |
-| 4.8.4.8 | [Link type "noreferrer"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-noreferrer) | unreviewed |
-| 4.8.4.9 | [Link type "prefetch"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prefetch) | unreviewed |
-| 4.8.4.10 | [Link type "search"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-search) | unreviewed |
-| 4.8.4.11 | [Link type "stylesheet"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-stylesheet) | unreviewed |
-| 4.8.4.12 | [Link type "tag"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-tag) | unreviewed |
-| 4.8.4.13 | [Sequential link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#sequential-link-types) | unreviewed |
-| 4.8.4.13.1 | [Link type "next"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-next) | unreviewed |
-| 4.8.4.13.2 | [Link type "prev"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prev) | unreviewed |
-| 4.8.4.14 | [Other link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#other-link-types) | unreviewed |
-| 4.9 | [Tabular data](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#tabular-data) | unreviewed |
-| 4.9.1 | [The table element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-table-element) | unreviewed |
-| 4.9.1.1 | [Techniques for describing tables](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-descriptions-techniques) | unreviewed |
-| 4.9.1.2 | [Techniques for table design](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-layout-techniques) | unreviewed |
-| 4.9.2 | [The caption element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-caption-element) | unreviewed |
-| 4.9.3 | [The colgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-colgroup-element) | unreviewed |
-| 4.9.4 | [The col element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-col-element) | unreviewed |
-| 4.9.5 | [The tbody element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tbody-element) | unreviewed |
-| 4.9.6 | [The thead element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-thead-element) | unreviewed |
-| 4.9.7 | [The tfoot element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tfoot-element) | unreviewed |
-| 4.9.8 | [The tr element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tr-element) | unreviewed |
-| 4.9.9 | [The td element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-td-element) | unreviewed |
-| 4.9.10 | [The th element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-th-element) | unreviewed |
-| 4.9.11 | [Attributes common to td and th elements](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements) | unreviewed |
-| 4.9.12 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1) | unreviewed |
-| 4.9.12.1 | [Forming a table](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#forming-a-table) | unreviewed |
-| 4.9.12.2 | [Forming relationships between data cells and header cells](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#header-and-data-cell-semantics) | unreviewed |
+| 4.7 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0) | informative |
+| 4.7.1 | [The img element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-img-element) | reviewed: 4 obligations — the image loading processing model — src/srcset sizes decode, the available-images state machine, decode/event firing — mapped: html/sema... -> html5.4.7.1 |
+| 4.7.1.1 | [Requirements for providing text to act as an alternative for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#alt) | author |
+| 4.7.1.1.1 | [Examples of scenarios where users benefit from text alternatives for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#examples-of-scenarios-where-users-benefit-from-text-alternatives-for-images) | author |
+| 4.7.1.1.2 | [General guidelines](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#general-guidelines) | author |
+| 4.7.1.1.3 | [A link or button containing nothing but an image](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-link-or-button-containing-nothing-but-an-image) | author |
+| 4.7.1.1.4 | [Graphical Representations: Charts, diagrams, graphs, maps, illustrations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#graphical-representations:-charts,-diagrams,-graphs,-maps,-illustrations) | author |
+| 4.7.1.1.5 | [Images of text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-text) | author |
+| 4.7.1.1.6 | [Images that include text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-include-text) | author |
+| 4.7.1.1.7 | [Images that enhance the themes or subject matter of the page content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-enhance-the-themes-or-subject-matter-of-the-page-content) | author |
+| 4.7.1.1.8 | [A graphical representation of some of the surrounding text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-graphical-representation-of-some-of-the-surrounding-text) | author |
+| 4.7.1.1.9 | [A purely decorative image that doesn't add any information](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-purely-decorative-image-that-doesn't-add-any-information) | author |
+| 4.7.1.1.10 | [Inline images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#inline) | author |
+| 4.7.1.1.11 | [A group of images that form a single larger picture with no links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-no-links) | author |
+| 4.7.1.1.12 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps-0) | author |
+| 4.7.1.1.13 | [A group of images that form a single larger picture with links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-links) | author |
+| 4.7.1.1.14 | [Images of Pictures](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-pictures) | author |
+| 4.7.1.1.15 | [Webcam images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#webcam-images) | author |
+| 4.7.1.1.16 | [When a text alternative is not available at the time of publication](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#when-a-text-alternative-is-not-available-at-the-time-of-publication) | author |
+| 4.7.1.1.17 | [An image not intended for the user](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#an-image-not-intended-for-the-user) | author |
+| 4.7.1.1.18 | [Icon Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#icon-images) | author |
+| 4.7.1.1.19 | [Logos, insignia, flags, or emblems](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#logos,-insignia,-flags,-or-emblems) | author |
+| 4.7.1.1.20 | [CAPTCHA Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#captcha-images) | author |
+| 4.7.1.1.21 | [Guidance for markup generators](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-markup-generators) | author |
+| 4.7.1.1.22 | [Guidance for conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-conformance-checkers) | author |
+| 4.7.2 | [The iframe element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-iframe-element) | reviewed: 4 obligations — nested browsing context creation — the iframe's initial about:blank document (the load pipeline and load event) — mapped: html/semantics/... -> html5.4.7.2 |
+| 4.7.3 | [The embed element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-embed-element) | mixed |
+| 4.7.4 | [The object element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-object-element) | reviewed: 5 obligations — HTMLObjectElement interface (data/type/name/useMap/width/height/contentDocument/contentWindow/validity surface) — mapped: html/semantics/... -> html5.4.7.4 |
+| 4.7.5 | [The param element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-param-element) | author |
+| 4.7.6 | [The video element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-video-element) | reviewed: 4 obligations — HTMLVideoElement interface (width/height/videoWidth/videoHeight/poster/playsInline? (post-2014) reflection) — mapped: html/semantics/embe... -> html5.4.7.6 |
+| 4.7.7 | [The audio element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-audio-element) | reviewed: 2 obligations — HTMLAudioElement interface and the Audio() constructor — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resourc... -> html5.4.7.7 |
+| 4.7.8 | [The source element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-source-element) | reviewed: 2 obligations — HTMLSourceElement interface (src/type/media/srcset? sizes? (post-2014 for img) reflection) -> html5.4.7.8 |
+| 4.7.9 | [The track element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-track-element) | reviewed: 2 obligations — HTMLTrackElement interface (kind/src/srclang/label/default reflection, readyState, track getter) — mapped: html/semantics/embedded-conten... -> html5.4.7.9 |
+| 4.7.10 | [Media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements) | reviewed: 6 obligations — the resource selection algorithm (await stable state, candidate selection, network state machine) — mapped: html/semantics/embedded-conte... -> html5.4.7.10 |
+| 4.7.10.1 | [Error codes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#error-codes) | reviewed: 1 obligations — the MediaError codes (MEDIA_ERR_ABORTED/NETWORK/DECODE/SRC_NOT_SUPPORTED) and the error getter — mapped: html/semantics/embedded-content/... -> html5.4.7.10 |
+| 4.7.10.2 | [Location of the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#location-of-the-media-resource) | reviewed: 1 obligations — src/currentSrc/sync-with-server semantics — mapped: media-elements/loading-the-media-resource/resource-selection-currentSrc.html. -> html5.4.7.10 |
+| 4.7.10.3 | [MIME types](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mime-types) | author |
+| 4.7.10.4 | [Network states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#network-states) | reviewed: 1 obligations — networkState enumeration and transitions — mapped: media-elements/loading-the-media-resource/load-events-networkState.html. -> html5.4.7.10 |
+| 4.7.10.5 | [Loading the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#loading-the-media-resource) | reviewed: 1 obligations — the resource selection/load algorithm — mapped: media-elements/loading-the-media-resource/ family. -> html5.4.7.10 |
+| 4.7.10.6 | [Offsets into the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#offsets-into-the-media-resource) | reviewed: 2 obligations — offsets (currentTime/duration/seekable) — mapped: media-elements/ (duration/seek cases) -> html5.4.7.10 |
+| 4.7.10.7 | [Ready states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#ready-states) | reviewed: 1 obligations — ready states (HAVE_NOTHING..HAVE_ENOUGH_DATA) — mapped: media-elements/readyState_during_*.html. -> html5.4.7.10 |
+| 4.7.10.8 | [Playing the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#playing-the-media-resource) | reviewed: 1 obligations — playing (play/pause/loop/autoplay) — mapped: media-elements/ (play cases -> html5.4.7.10 |
+| 4.7.10.9 | [Seeking](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#seeking) | reviewed: 1 obligations — seeking (seek algorithm, seeking/seeked/timeupdate) — mapped: media-elements/ (seek cases). -> html5.4.7.10 |
+| 4.7.10.10 | [Media resources with multiple media tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-resources-with-multiple-media-tracks) | reviewed: 2 obligations — AudioTrackList/VideoTrackList — mapped: named reason 'audio/video track lists have no dedicated vendored 2014 case -> html5.4.7.10 |
+| 4.7.10.10.1 | [AudioTrackList and VideoTrackList objects](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#audiotracklist-and-videotracklist-objects) | reviewed: 2 obligations — AudioTrack/VideoTrack interfaces — named reason 'no vendored coverage -> html5.4.7.10 |
+| 4.7.10.10.2 | [Selecting specific audio and video tracks declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#selecting-specific-audio-and-video-tracks-declaratively) | author |
+| 4.7.10.11 | [Synchronising multiple media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#synchronising-multiple-media-elements) | reviewed: 2 obligations — synchronising media via MediaController — named reason 'media 2014-semantics package -> html5.4.7.10 |
+| 4.7.10.11.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#introduction-0) | informative |
+| 4.7.10.11.2 | [Media controllers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-controllers) | reviewed: 2 obligations — MediaController interface — named reason 'no vendored coverage -> html5.4.7.10 |
+| 4.7.10.11.3 | [Assigning a media controller declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#assigning-a-media-controller-declaratively) | reviewed: 2 obligations — mediagroup attribute controller assignment — named reason 'no vendored coverage -> html5.4.7.10 |
+| 4.7.10.12 | [Timed text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#timed-text-tracks) | reviewed: 1 obligations — the timed text track model (track kinds, modes, cues) — mapped: media-elements/track/track-element/ (the 144-case track family). -> html5.4.7.10 |
+| 4.7.10.12.1 | [Text track model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-model) | reviewed: 1 obligations — text track model (modes/cue lists) — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.12.2 | [Sourcing in-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-in-band-text-tracks) | reviewed: 2 obligations — in-band text track sourcing — named reason 'no in-band media backend -> html5.4.7.10 |
+| 4.7.10.12.3 | [Sourcing out-of-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-out-of-band-text-tracks) | reviewed: 1 obligations — out-of-band track sourcing from track elements — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.12.4 | [Guidelines for exposing cues in various formats as text track cues](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidelines-for-exposing-cues-in-various-formats-as-text-track-cues) | informative |
+| 4.7.10.12.5 | [Text track API](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-api) | reviewed: 1 obligations — the text track API (TextTrack, TextTrackCue, TextTrackList) — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.12.6 | [Text tracks describing chapters](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-tracks-describing-chapters) | author |
+| 4.7.10.12.7 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#cue-events) | reviewed: 1 obligations — text track event definitions (cuechange etc.) — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.13 | [User interface](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#user-interface) | reviewed: 1 obligations — the media element user interface (controls attribute -> html5.4.7.10 |
+| 4.7.10.14 | [Time ranges](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#time-ranges) | reviewed: 2 obligations — TimeRanges — mapped: named reason 'no dedicated vendored TimeRanges case -> html5.4.7.10 |
+| 4.7.10.15 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#event-definitions) | reviewed: 1 obligations — the media event definitions (loadstart/progress/suspend/abort/error/emptied/stalled/loadedmetadata/loadeddata/canplay/canplaythrough/play... -> html5.4.7.10 |
+| 4.7.10.16 | [Event summary](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mediaevents) | informative |
+| 4.7.10.17 | [Security and privacy considerations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#security-and-privacy-considerations) | reviewed: 2 obligations — media security/privacy notes (cross-origin media exposure -> html5.4.7.10 |
+| 4.7.10.18 | [Best practices for authors using media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-authors-using-media-elements) | informative |
+| 4.7.10.19 | [Best practices for implementors of media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-implementors-of-media-elements) | informative |
+| 4.7.11 | [The map element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-map-element) | reviewed: 3 obligations — HTMLMapElement interface (areas collection, name) — mapped: named reason 'no dedicated HTMLMapElement case vendored -> html5.4.7.11 |
+| 4.7.12 | [The area element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-area-element) | reviewed: 2 obligations — HTMLAreaElement interface (href/target/download/rel/hreflang/type reflection with URL decomposition, shape/coords, alt) — mapped: html/se... -> html5.4.7.12 |
+| 4.7.13 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps) | reviewed: 2 obligations — image maps processing — usemap resolution (hash-name reference per SS2.4.9), area geometry (shape/coords parsing), hit-testing and the fa... -> html5.4.7.13 |
+| 4.7.13.1 | [Authoring](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#authoring) | author |
+| 4.7.13.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#processing-model-0) | reviewed: 1 obligations — the image map processing model — finding the first matching area (hit-testing over the map's areas), the usemap case-sensitivity rules (c... -> html5.4.7.13 |
+| 4.7.14 | [MathML](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml) | mixed |
+| 4.7.15 | [SVG](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg) | mixed |
+| 4.7.16 | [Dimension attributes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes) | reviewed: 2 obligations — the width/height dimension attributes parse per SS2.4.4.4.6 (lists of dimensions -> html5.4.7.16 |
+| 4.8 | [Links](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links) | informative |
+| 4.8.1 | [Links created by a and area elements](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links-created-by-a-and-area-elements) | mixed |
+| 4.8.2 | [Following hyperlinks](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#following-hyperlinks-0) | reviewed: 2 obligations — following hyperlinks — the anchor activation/following algorithm (event fires, target resolution, navigate) — mapped: html/browsers/brows... -> html5.4.8 |
+| 4.8.3 | [Downloading resources](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#downloading-resources) | reviewed: 1 obligations — the download attribute — downloading resources instead of navigating (same-origin gate -> html5.4.8 |
+| 4.8.4 | [Link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#linkTypes) | mixed |
+| 4.8.4.1 | [Link type "alternate"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-alternate) | mixed |
+| 4.8.4.2 | [Link type "author"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-author) | author |
+| 4.8.4.3 | [Link type "bookmark"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-bookmark) | author |
+| 4.8.4.4 | [Link type "help"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-help) | author |
+| 4.8.4.5 | [Link type "icon"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-icon) | reviewed: 0 obligations — icon: the UA fetches and uses the linked icon (favicon) — mapped: html/links/icon/ (3 cases) — the UI display itself is browser chrome. -> html5.4.8 |
+| 4.8.4.6 | [Link type "license"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-license) | author |
+| 4.8.4.7 | [Link type "nofollow"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-nofollow) | author |
+| 4.8.4.8 | [Link type "noreferrer"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-noreferrer) | reviewed: 0 obligations — noreferrer: the UA must omit the Referer header and set no opener when following the link — mapped: named reason 'network-side; exercised... -> html5.4.8 |
+| 4.8.4.9 | [Link type "prefetch"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prefetch) | reviewed: 0 obligations — prefetch: a UA hint (fetching ahead is UA-optional) — named reason 'optional hint; no obligation beyond the fetch hook'. -> html5.4.8 |
+| 4.8.4.10 | [Link type "search"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-search) | author |
+| 4.8.4.11 | [Link type "stylesheet"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-stylesheet) | reviewed: 0 obligations — stylesheet: fetch and apply the linked CSS (the resource metadata processing model; blocking/failed-sheet semantics) — mapped: html/links... -> html5.4.8 |
+| 4.8.4.12 | [Link type "tag"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-tag) | author |
+| 4.8.4.13 | [Sequential link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#sequential-link-types) | author |
+| 4.8.4.13.1 | [Link type "next"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-next) | author |
+| 4.8.4.13.2 | [Link type "prev"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prev) | author |
+| 4.8.4.14 | [Other link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#other-link-types) | author |
+| 4.9 | [Tabular data](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#tabular-data) | informative |
+| 4.9.1 | [The table element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-table-element) | reviewed: 1 obligations — HTMLTableElement interface (caption/tHead/tFoot/tBodies/rows collections, createCaption/deleteCaption/createTBody/insertRow/deleteRow/cre... -> html5.4.9.1 |
+| 4.9.1.1 | [Techniques for describing tables](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-descriptions-techniques) | author |
+| 4.9.1.2 | [Techniques for table design](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-layout-techniques) | author |
+| 4.9.2 | [The caption element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-caption-element) | reviewed: 2 obligations — HTMLTableCaptionElement interface — mapped: html/semantics/tabular-data/the-caption-element/ (1 case) -> html5.4.9.2 |
+| 4.9.3 | [The colgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-colgroup-element) | reviewed: 3 obligations — HTMLTableColElement interface (span reflection) and the colgroup content model — mapped: named reason 'no dedicated colgroup interface ca... -> html5.4.9.3 |
+| 4.9.4 | [The col element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-col-element) | reviewed: 1 obligations — col element's span attribute (valid non-negative integer > 0) — mapped: html/semantics/tabular-data/processing-model-1/col-span-limits.html. -> html5.4.9.4 |
+| 4.9.5 | [The tbody element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tbody-element) | reviewed: 1 obligations — HTMLTableSectionElement interface (rows, insertRow/deleteRow) — mapped: html/semantics/tabular-data/the-tbody-element/ (3 cases). -> html5.4.9.5 |
+| 4.9.6 | [The thead element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-thead-element) | reviewed: 1 obligations — thead semantics/interface (same section interface) — mapped: html/semantics/tabular-data/the-thead-element/ (1 case). -> html5.4.9.6 |
+| 4.9.7 | [The tfoot element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tfoot-element) | reviewed: 1 obligations — tfoot semantics/interface — mapped: html/semantics/tabular-data/the-tfoot-element/ (1 case). -> html5.4.9.7 |
+| 4.9.8 | [The tr element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tr-element) | reviewed: 1 obligations — HTMLTableRowElement interface (rowIndex, sectionRowIndex, cells, insertCell/deleteCell) — mapped: html/semantics/tabular-data/the-tr-elem... -> html5.4.9.8 |
+| 4.9.9 | [The td element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-td-element) | reviewed: 1 obligations — HTMLTableCellElement interface on td (colSpan/rowSpan/cellIndex/headers) — mapped: html/semantics/tabular-data/attributes-common-to-td-an... -> html5.4.9.9 |
+| 4.9.10 | [The th element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-th-element) | reviewed: 2 obligations — th element (scope/abbr/headers -> html5.4.9.10 |
+| 4.9.11 | [Attributes common to td and th elements](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements) | reviewed: 2 obligations — colspan/rowspan parsing (valid non-negative integers -> html5.4.9.11 |
+| 4.9.12 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1) | reviewed: 2 obligations — the table processing model — forming a table from the DOM (the table model algorithm with the span limits), forming the cell/header relat... -> html5.4.9.12 |
+| 4.9.12.1 | [Forming a table](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#forming-a-table) | reviewed: 1 obligations — forming a table — the algorithm's row/colspan slots, spans exceeding limits clamped (colspan cap 1000, rowspan cap 65534) — mapped: html/... -> html5.4.9.12 |
+| 4.9.12.2 | [Forming relationships between data cells and header cells](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#header-and-data-cell-semantics) | reviewed: 2 obligations — forming relationships between data cells and header cells (headers attribute resolution, the list of header cells) — mapped: named reason... -> html5.4.9.12 |
 | 4.10 | [Forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms) | informative |
 | 4.10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-1) | informative |
 | 4.10.1.1 | [Writing a form's user interface](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#writing-a-form's-user-interface) | informative |

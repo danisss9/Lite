@@ -1842,889 +1842,1015 @@
       "clause": "4.7",
       "title": "Embedded content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to embedded content.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1",
       "title": "The img element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-img-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the image loading processing model — src/srcset sizes decode, the available-images state machine, decode/event firing — mapped: html/semantics/embedded-content/the-img-element/available-images.html, available-images-onload.html, data-url.html, 404-response-with-actual-image-data.html; (2) alt text and fallback (broken-image handling; alt contributes the accessible label — authoring rules at SS4.7.1.1) — mapped: update-the-image-data? (the loading cluster); (3) the Image() constructor and HTMLImageElement interface (src/alt/sizes/useMap/ismap/width/height/complete/currentSrc/naturalWidth/Height reflection) — mapped: Image-constructor.html and the reflection cluster; (4) img's dimension attributes — mapped at html5.4.7.16.",
+      "requirementIds": [
+        "html5.4.7.1"
+      ]
     },
     {
       "clause": "4.7.1.1",
       "title": "Requirements for providing text to act as an alternative for images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#alt",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Requirements for providing text alternatives for images — author guidance and conformance-checker material; the UA side is the alt handling at html5.4.7.1's inventory.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.1",
       "title": "Examples of scenarios where users benefit from text alternatives for images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#examples-of-scenarios-where-users-benefit-from-text-alternatives-for-images",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Examples of scenarios benefiting from text alternatives.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.2",
       "title": "General guidelines",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#general-guidelines",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "General guidelines for alt text.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.3",
       "title": "A link or button containing nothing but an image",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-link-or-button-containing-nothing-but-an-image",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "A link or button containing nothing but an image.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.4",
       "title": "Graphical Representations: Charts, diagrams, graphs, maps, illustrations",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#graphical-representations:-charts,-diagrams,-graphs,-maps,-illustrations",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Graphical representations (charts, diagrams, maps).",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.5",
       "title": "Images of text",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-text",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Images of text.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.6",
       "title": "Images that include text",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-include-text",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Images that include text.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.7",
       "title": "Images that enhance the themes or subject matter of the page content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-enhance-the-themes-or-subject-matter-of-the-page-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Images that enhance themes or subject matter.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.8",
       "title": "A graphical representation of some of the surrounding text",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-graphical-representation-of-some-of-the-surrounding-text",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "A graphical representation of surrounding text.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.9",
       "title": "A purely decorative image that doesn't add any information",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-purely-decorative-image-that-doesn't-add-any-information",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Purely decorative images (alt=\"\").",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.10",
       "title": "Inline images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#inline",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Inline images.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.11",
       "title": "A group of images that form a single larger picture with no links",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-no-links",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "A group of images forming a single larger picture (no links).",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.12",
       "title": "Image maps",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Image maps alt guidance.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.13",
       "title": "A group of images that form a single larger picture with links",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-links",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "A group of images forming a single larger picture with links.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.14",
       "title": "Images of Pictures",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-pictures",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Images of pictures.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.15",
       "title": "Webcam images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#webcam-images",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Webcam images.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.16",
       "title": "When a text alternative is not available at the time of publication",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#when-a-text-alternative-is-not-available-at-the-time-of-publication",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "When a text alternative is not available at publication.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.17",
       "title": "An image not intended for the user",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#an-image-not-intended-for-the-user",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "An image not intended for the user.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.18",
       "title": "Icon Images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#icon-images",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Icon images.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.19",
       "title": "Logos, insignia, flags, or emblems",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#logos,-insignia,-flags,-or-emblems",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Logos, insignia, flags, emblems.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.20",
       "title": "CAPTCHA Images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#captcha-images",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "CAPTCHA images.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.21",
       "title": "Guidance for markup generators",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-markup-generators",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Guidance for markup generators.",
       "requirementIds": []
     },
     {
       "clause": "4.7.1.1.22",
       "title": "Guidance for conformance checkers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-conformance-checkers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Guidance for conformance checkers.",
       "requirementIds": []
     },
     {
       "clause": "4.7.2",
       "title": "The iframe element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-iframe-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) nested browsing context creation — the iframe's initial about:blank document (the load pipeline and load event) — mapped: html/semantics/embedded-content/the-iframe-element/iframe-load-event.html and the curated lite/html5/iframe-initial-document.html (html5.4.7.2.iframe-initial-document); (2) src/srcdoc processing and the about:srcdoc address — mapped: iframe-initially-empty-is-updated.html; (3) name/target, allowfullscreen, sandbox, and the HTMLIFrameElement interface (contentDocument/contentWindow when same-origin, width/height reflection) — mapped: iframe-load-event.html, content_document_changes_only_after_load_matures.html; (4) cross-origin contentDocument access returns null — mapped: document-getters-return-null-for-cross-origin.html (the origins-and-sandbox package's regressions).",
+      "requirementIds": [
+        "html5.4.7.2"
+      ]
     },
     {
       "clause": "4.7.3",
       "title": "The embed element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-embed-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) HTMLEmbedElement interface (src/type/width/height reflection) — mapped: html/semantics/embedded-content/the-embed-element/embed-dimension.html; (2) embed content processing (fetch and display the plugin/type-handled resource; changed-src refetch) — mapped: embed-change-src.html; (3) embed is not fallback-ignoring inside object — mapped: embed-in-object-fallback-2.html; (4) plugin rendering itself sits with the plugin content model (SS5.6.7); no plugin system exists in this engine — recorded as the published gap.",
+      "requirementIds": [
+        "html5.4.7.3"
+      ]
     },
     {
       "clause": "4.7.4",
       "title": "The object element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-object-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLObjectElement interface (data/type/name/useMap/width/height/contentDocument/contentWindow/validity surface) — mapped: html/semantics/embedded-content/the-object-element/object-attributes.html and object-constraint-validation.html; (2) object processing — fetch data, type determination, nested fallback content when load fails — mapped: object-handler.html and embed-in-object-fallback-image.html; (3) object document same-origin exposure — mapped: document-getters-return-null-for-cross-origin.html; (4) form association and submission of object-as-control — named reason 'no vendored case; carried by the forms submission inventory'.",
+      "requirementIds": [
+        "html5.4.7.4"
+      ]
     },
     {
       "clause": "4.7.5",
       "title": "The param element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-param-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Obligations: (1) param must be empty and appear as a child of object before fallback content (author constraint); (2) HTMLParamElement interface (name/value reflection) — named reason 'param has no dedicated vendored case; reflection carried at html5.3.2's reflection inventory'. The object processing that reads params is mapped at html5.4.7.4.",
+      "requirementIds": [
+        "html5.4.7.4"
+      ]
     },
     {
       "clause": "4.7.6",
       "title": "The video element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-video-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLVideoElement interface (width/height/videoWidth/videoHeight/poster/playsInline? (post-2014) reflection) — mapped: html/semantics/embedded-content/the-video-element/ (width/height and videoWidth cases); (2) the media element loading/playing model is SS4.7.10 — mapped there; (3) poster presentation — named reason 'rendering; manual evidence'.",
+      "requirementIds": [
+        "html5.4.7.6"
+      ]
     },
     {
       "clause": "4.7.7",
       "title": "The audio element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-audio-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLAudioElement interface and the Audio() constructor — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-audio-constructor.html and -no-src.html; (2) the media element model is SS4.7.10 — mapped there.",
+      "requirementIds": [
+        "html5.4.7.7"
+      ]
     },
     {
       "clause": "4.7.8",
       "title": "The source element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-source-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLSourceElement interface (src/type/media/srcset? sizes? (post-2014 for img) reflection); (2) source as a media-resource candidate in the resource selection algorithm (SS4.7.10.5) — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-*.html.",
+      "requirementIds": [
+        "html5.4.7.8"
+      ]
     },
     {
       "clause": "4.7.9",
       "title": "The track element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-track-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLTrackElement interface (kind/src/srclang/label/default reflection, readyState, track getter) — mapped: html/semantics/embedded-content/media-elements/track/track-element/ (interface and load cases); (2) timed text track model (SS4.7.10.12) — mapped at html5.4.7.10.",
+      "requirementIds": [
+        "html5.4.7.9"
+      ]
     },
     {
       "clause": "4.7.10",
       "title": "Media elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the resource selection algorithm (await stable state, candidate selection, network state machine) — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resource/ (resource-selection-candidate-*, load-events-networkState.html); (2) the ready states and the loadedmetadata/canplay/... event sequence — mapped: media-elements/ (readyState and event cases); (3) playback (play/pause/loop/autoplay, timeupdate/seeking/seeked/ended) — mapped: media-elements/audio_loop_seek_to_eos.html and the readyState/event families; (4) HTMLMediaElement interface (src/currentSrc, networkState, buffered, currentTime/duration, seekable/playable ranges, volume/muted, error codes) — mapped: media-elements/error-codes/error.html and audio_volume_check.html; (5) the MediaController/mediagroup 2014 semantics — named reason 'the media 2014-semantics package records the cluster; no separate vendored controller case asserted'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.1",
       "title": "Error codes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#error-codes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the MediaError codes (MEDIA_ERR_ABORTED/NETWORK/DECODE/SRC_NOT_SUPPORTED) and the error getter — mapped: html/semantics/embedded-content/media-elements/error-codes/error.html.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.2",
       "title": "Location of the media resource",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#location-of-the-media-resource",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: src/currentSrc/sync-with-server semantics — mapped: media-elements/loading-the-media-resource/resource-selection-currentSrc.html.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.3",
       "title": "MIME types",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mime-types",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "MIME type definitions for media (author constraints; the sniffing is SS2.6.4).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.4",
       "title": "Network states",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#network-states",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: networkState enumeration and transitions — mapped: media-elements/loading-the-media-resource/load-events-networkState.html.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.5",
       "title": "Loading the media resource",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#loading-the-media-resource",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the resource selection/load algorithm — mapped: media-elements/loading-the-media-resource/ family.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.6",
       "title": "Offsets into the media resource",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#offsets-into-the-media-resource",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: offsets (currentTime/duration/seekable) — mapped: media-elements/ (duration/seek cases); named reason 'media 2014-semantics package owns the measured cluster'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.7",
       "title": "Ready states",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#ready-states",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: ready states (HAVE_NOTHING..HAVE_ENOUGH_DATA) — mapped: media-elements/readyState_during_*.html.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.8",
       "title": "Playing the media resource",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#playing-the-media-resource",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: playing (play/pause/loop/autoplay) — mapped: media-elements/ (play cases; autoplay-*-permissions-policy are post-target policy variants).",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.9",
       "title": "Seeking",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#seeking",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: seeking (seek algorithm, seeking/seeked/timeupdate) — mapped: media-elements/ (seek cases).",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.10",
       "title": "Media resources with multiple media tracks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-resources-with-multiple-media-tracks",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: AudioTrackList/VideoTrackList — mapped: named reason 'audio/video track lists have no dedicated vendored 2014 case; media package records them'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.10.1",
       "title": "AudioTrackList and VideoTrackList objects",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#audiotracklist-and-videotracklist-objects",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: AudioTrack/VideoTrack interfaces — named reason 'no vendored coverage; media package records'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.10.2",
       "title": "Selecting specific audio and video tracks declaratively",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#selecting-specific-audio-and-video-tracks-declaratively",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Selecting tracks declaratively (authoring attributes).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.11",
       "title": "Synchronising multiple media elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#synchronising-multiple-media-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: synchronising media via MediaController — named reason 'media 2014-semantics package; no vendored controller case'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.11.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#introduction-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Introduction to media controllers (tutorial).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.11.2",
       "title": "Media controllers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-controllers",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: MediaController interface — named reason 'no vendored coverage; media package records'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.11.3",
       "title": "Assigning a media controller declaratively",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#assigning-a-media-controller-declaratively",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: mediagroup attribute controller assignment — named reason 'no vendored coverage; media package records'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.12",
       "title": "Timed text tracks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#timed-text-tracks",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the timed text track model (track kinds, modes, cues) — mapped: media-elements/track/track-element/ (the 144-case track family).",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.12.1",
       "title": "Text track model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-model",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: text track model (modes/cue lists) — mapped via the track family.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.12.2",
       "title": "Sourcing in-band text tracks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-in-band-text-tracks",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: in-band text track sourcing — named reason 'no in-band media backend; recorded'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.12.3",
       "title": "Sourcing out-of-band text tracks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-out-of-band-text-tracks",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: out-of-band track sourcing from track elements — mapped via the track family.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.12.4",
       "title": "Guidelines for exposing cues in various formats as text track cues",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidelines-for-exposing-cues-in-various-formats-as-text-track-cues",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Guidelines for exposing cues (implementation guidance).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.12.5",
       "title": "Text track API",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-api",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the text track API (TextTrack, TextTrackCue, TextTrackList) — mapped via the track family.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.12.6",
       "title": "Text tracks describing chapters",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-tracks-describing-chapters",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Text tracks describing chapters (authoring).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.12.7",
       "title": "Event definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#cue-events",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: text track event definitions (cuechange etc.) — mapped via the track family.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.13",
       "title": "User interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#user-interface",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the media element user interface (controls attribute; UI is browser chrome per the profile boundary; the controls IDL and the rendering are SS10.5) — mapped: media-elements/audio_controls_present-manual.html (manual-evidence row).",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.14",
       "title": "Time ranges",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#time-ranges",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: TimeRanges — mapped: named reason 'no dedicated vendored TimeRanges case; media package records'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.15",
       "title": "Event definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#event-definitions",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the media event definitions (loadstart/progress/suspend/abort/error/emptied/stalled/loadedmetadata/loadeddata/canplay/canplaythrough/playing/waiting/seeking/seeked/ended/durationchange/timeupdate/play/pause/ratechange/volumechange) — mapped: media-elements/ event families.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.16",
       "title": "Event summary",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mediaevents",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Event summary table (non-normative recap).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.17",
       "title": "Security and privacy considerations",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#security-and-privacy-considerations",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: media security/privacy notes (cross-origin media exposure; the CORS requirement on media resources) — named reason 'network-side; recorded'.",
+      "requirementIds": [
+        "html5.4.7.10"
+      ]
     },
     {
       "clause": "4.7.10.18",
       "title": "Best practices for authors using media elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-authors-using-media-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Best practices for authors (informative).",
       "requirementIds": []
     },
     {
       "clause": "4.7.10.19",
       "title": "Best practices for implementors of media elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-implementors-of-media-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Best practices for implementors (informative).",
       "requirementIds": []
     },
     {
       "clause": "4.7.11",
       "title": "The map element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-map-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLMapElement interface (areas collection, name) — mapped: named reason 'no dedicated HTMLMapElement case vendored; the map processing model cases cover the behaviour'; (2) the map element associates an image map with an img/object via usemap (SS4.7.13.2) — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html.",
+      "requirementIds": [
+        "html5.4.7.11"
+      ]
     },
     {
       "clause": "4.7.12",
       "title": "The area element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-area-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLAreaElement interface (href/target/download/rel/hreflang/type reflection with URL decomposition, shape/coords, alt) — mapped: html/semantics/embedded-content/the-area-element/area-stringifier.html, area-shape.html, area-coords.html, area-download-click.html; (2) area activation runs the hyperlink/area processing model — mapped: area-processing.html.",
+      "requirementIds": [
+        "html5.4.7.12"
+      ]
     },
     {
       "clause": "4.7.13",
       "title": "Image maps",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: image maps processing — usemap resolution (hash-name reference per SS2.4.9), area geometry (shape/coords parsing), hit-testing and the fallback hyperlinks — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html and -dynamic.html; pointer hit-testing itself is the interaction route.",
+      "requirementIds": [
+        "html5.4.7.13"
+      ]
     },
     {
       "clause": "4.7.13.1",
       "title": "Authoring",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#authoring",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Image map authoring rules (shape/coords syntax constraints).",
       "requirementIds": []
     },
     {
       "clause": "4.7.13.2",
       "title": "Processing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#processing-model-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the image map processing model — finding the first matching area (hit-testing over the map's areas), the usemap case-sensitivity rules (compatibility caseless name match), and the dynamic re-resolution — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference-id-update.html and usemap-casing cases (the-img-element/usemap-casing.html).",
+      "requirementIds": [
+        "html5.4.7.13"
+      ]
     },
     {
       "clause": "4.7.14",
       "title": "MathML",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: MathML elements parse in foreign content (SS8.2.5.5 carries the parser obligations; the parse corpus's math.dat cases are the evidence) and the MathML rendering/interface obligations are the MathML dependency's — mapped as the dependency per clause.",
+      "requirementIds": [
+        "html5.4.7.14"
+      ]
     },
     {
       "clause": "4.7.15",
       "title": "SVG",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: SVG elements parse in foreign content (SS8.2.5.5; the parse corpus's svg.dat cases) and the SVG interface/rendering obligations are the SVG dependency's — the svg root's title/interface handling recorded; integration-point elements (foreignObject/desc/title) are parser state.",
+      "requirementIds": [
+        "html5.4.7.15"
+      ]
     },
     {
       "clause": "4.7.16",
       "title": "Dimension attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the width/height dimension attributes parse per SS2.4.4.4.6 (lists of dimensions; percentages) for img/embed/iframe/object/video/track? (the listed elements) — mapped: html/semantics/embedded-content/the-img-element/ (dimension reflection cases) and the-embed-element/embed-dimension.html; (2) the attributes map to presentational hints (SS10.4.3) — mapped at html5.10.4.3.",
+      "requirementIds": [
+        "html5.4.7.16"
+      ]
     },
     {
       "clause": "4.8",
       "title": "Links",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to links.",
       "requirementIds": []
     },
     {
       "clause": "4.8.1",
       "title": "Links created by a and area elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links-created-by-a-and-area-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) a and area create hyperlinks when they have href (processing at SS4.8.2); (2) the hyperlink annotation attributes (target/download/rel/hreflang/type for a and area) — mapped: html/semantics/embedded-content/the-area-element/area-processing.html.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.2",
       "title": "Following hyperlinks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#following-hyperlinks-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) following hyperlinks — the anchor activation/following algorithm (event fires, target resolution, navigate) — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (navigation family) and html/semantics/embedded-content/the-area-element/area-processing.html; (2) target name resolution — mapped: html/browsers/windows/browsing-context-names/.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.3",
       "title": "Downloading resources",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#downloading-resources",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the download attribute — downloading resources instead of navigating (same-origin gate; the 2014 letter's cross-origin rules) — mapped: html/semantics/text-level-semantics/the-a-element/a-download-click.html and a-download-click-redirect-to-javascript.html.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4",
       "title": "Link types",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#linkTypes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the link-type framework (rel attribute token sets, the external-resource hyperlinks vs annotations distinction, the link element processing for external resources) — mapped: html/semantics/document-metadata/the-link-element/ (29 cases); (2) per-type obligations are the child sections (icon and stylesheet carry real UA processing).",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4.1",
       "title": "Link type \"alternate\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-alternate",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "alternate: alternate stylesheet selection is a UA obligation (the preferred/alternate set semantics) — mapped: html/semantics/document-metadata/the-link-element/ (stylesheet cases); feed discovery is UA-optional (chrome).",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4.2",
       "title": "Link type \"author\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-author",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "author link type (author metadata; no UA processing).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.3",
       "title": "Link type \"bookmark\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-bookmark",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "bookmark link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.4",
       "title": "Link type \"help\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-help",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "help link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.5",
       "title": "Link type \"icon\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-icon",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "icon: the UA fetches and uses the linked icon (favicon) — mapped: html/links/icon/ (3 cases) — the UI display itself is browser chrome.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4.6",
       "title": "Link type \"license\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-license",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "license link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.7",
       "title": "Link type \"nofollow\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-nofollow",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "nofollow link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.8",
       "title": "Link type \"noreferrer\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-noreferrer",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "noreferrer: the UA must omit the Referer header and set no opener when following the link — mapped: named reason 'network-side; exercised via the navigation packages' noopener/noreferrer cases (html/browsers/the-window-object/window-open-noreferrer.html covers the opener half)'.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4.9",
       "title": "Link type \"prefetch\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prefetch",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "prefetch: a UA hint (fetching ahead is UA-optional) — named reason 'optional hint; no obligation beyond the fetch hook'.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4.10",
       "title": "Link type \"search\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-search",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "search link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.11",
       "title": "Link type \"stylesheet\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-stylesheet",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "stylesheet: fetch and apply the linked CSS (the resource metadata processing model; blocking/failed-sheet semantics) — mapped: html/links/stylesheet/ (3 cases) and html/semantics/document-metadata/the-link-element/.",
+      "requirementIds": [
+        "html5.4.8"
+      ]
     },
     {
       "clause": "4.8.4.12",
       "title": "Link type \"tag\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-tag",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "tag link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.13",
       "title": "Sequential link types",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#sequential-link-types",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Sequential link types framework (next/prev authoring).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.13.1",
       "title": "Link type \"next\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-next",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "next link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.13.2",
       "title": "Link type \"prev\"",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prev",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "prev link type (author metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.8.4.14",
       "title": "Other link types",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/links.html#other-link-types",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Other link types via microformats/rel registries (authoring; the extension rule).",
       "requirementIds": []
     },
     {
       "clause": "4.9",
       "title": "Tabular data",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#tabular-data",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to tabular data.",
       "requirementIds": []
     },
     {
       "clause": "4.9.1",
       "title": "The table element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-table-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLTableElement interface (caption/tHead/tFoot/tBodies/rows collections, createCaption/deleteCaption/createTBody/insertRow/deleteRow/createTFoot/deleteTFoot/createTHead/deleteTHead, border/summary (obsolete reflection per SS11.3.4), sortable? (post-2014) — mapped: html/semantics/tabular-data/the-table-element/ (12 cases); (2) the table model — the element must not contain block-level content outside cells (authoring); the table formation is SS4.9.12 — mapped there.",
+      "requirementIds": [
+        "html5.4.9.1"
+      ]
     },
     {
       "clause": "4.9.1.1",
       "title": "Techniques for describing tables",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-descriptions-techniques",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Techniques for describing tables (authoring).",
       "requirementIds": []
     },
     {
       "clause": "4.9.1.2",
       "title": "Techniques for table design",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-layout-techniques",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Techniques for table design (authoring).",
       "requirementIds": []
     },
     {
       "clause": "4.9.2",
       "title": "The caption element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-caption-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: HTMLTableCaptionElement interface — mapped: html/semantics/tabular-data/the-caption-element/ (1 case); caption rendering is SS10.3.9.",
+      "requirementIds": [
+        "html5.4.9.2"
+      ]
     },
     {
       "clause": "4.9.3",
       "title": "The colgroup element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-colgroup-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: HTMLTableColElement interface (span reflection) and the colgroup content model — mapped: named reason 'no dedicated colgroup interface case vendored; span parsing carried at html5.4.9.4'; rendering at SS10.3.9.",
+      "requirementIds": [
+        "html5.4.9.3"
+      ]
     },
     {
       "clause": "4.9.4",
       "title": "The col element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-col-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: col element's span attribute (valid non-negative integer > 0) — mapped: html/semantics/tabular-data/processing-model-1/col-span-limits.html.",
+      "requirementIds": [
+        "html5.4.9.4"
+      ]
     },
     {
       "clause": "4.9.5",
       "title": "The tbody element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tbody-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: HTMLTableSectionElement interface (rows, insertRow/deleteRow) — mapped: html/semantics/tabular-data/the-tbody-element/ (3 cases).",
+      "requirementIds": [
+        "html5.4.9.5"
+      ]
     },
     {
       "clause": "4.9.6",
       "title": "The thead element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-thead-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: thead semantics/interface (same section interface) — mapped: html/semantics/tabular-data/the-thead-element/ (1 case).",
+      "requirementIds": [
+        "html5.4.9.6"
+      ]
     },
     {
       "clause": "4.9.7",
       "title": "The tfoot element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tfoot-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: tfoot semantics/interface — mapped: html/semantics/tabular-data/the-tfoot-element/ (1 case).",
+      "requirementIds": [
+        "html5.4.9.7"
+      ]
     },
     {
       "clause": "4.9.8",
       "title": "The tr element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tr-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: HTMLTableRowElement interface (rowIndex, sectionRowIndex, cells, insertCell/deleteCell) — mapped: html/semantics/tabular-data/the-tr-element/ (5 cases).",
+      "requirementIds": [
+        "html5.4.9.8"
+      ]
     },
     {
       "clause": "4.9.9",
       "title": "The td element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-td-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: HTMLTableCellElement interface on td (colSpan/rowSpan/cellIndex/headers) — mapped: html/semantics/tabular-data/attributes-common-to-td-and-th-elements/cellIndex.html.",
+      "requirementIds": [
+        "html5.4.9.9"
+      ]
     },
     {
       "clause": "4.9.10",
       "title": "The th element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-th-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: th element (scope/abbr/headers; the same table cell interface; th's header-cell role) — mapped: named reason 'scope/abbr reflection has no dedicated vendored case; recorded'.",
+      "requirementIds": [
+        "html5.4.9.10"
+      ]
     },
     {
       "clause": "4.9.11",
       "title": "Attributes common to td and th elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) colspan/rowspan parsing (valid non-negative integers; rowspan 0 means span-to-end-of-section per SS4.9.12) — mapped: html/semantics/tabular-data/processing-model-1/span-limits.html, rowspan-0.html, rowspan-0-quirks.html, col-span-limits.html; (2) headers attribute and the header-cell relationships (SS4.9.12.2) — mapped at html5.4.9.12.",
+      "requirementIds": [
+        "html5.4.9.11"
+      ]
     },
     {
       "clause": "4.9.12",
       "title": "Processing model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the table processing model — forming a table from the DOM (the table model algorithm with the span limits), forming the cell/header relationships, and the table's exposed model — mapped: html/semantics/tabular-data/processing-model-1/ (4 cases); the layout side is SS10.3.9 and the css21 track's table obligations.",
+      "requirementIds": [
+        "html5.4.9.12"
+      ]
     },
     {
       "clause": "4.9.12.1",
       "title": "Forming a table",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#forming-a-table",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: forming a table — the algorithm's row/colspan slots, spans exceeding limits clamped (colspan cap 1000, rowspan cap 65534) — mapped: html/semantics/tabular-data/processing-model-1/span-limits.html.",
+      "requirementIds": [
+        "html5.4.9.12"
+      ]
     },
     {
       "clause": "4.9.12.2",
       "title": "Forming relationships between data cells and header cells",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#header-and-data-cell-semantics",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: forming relationships between data cells and header cells (headers attribute resolution, the list of header cells) — mapped: named reason 'no dedicated vendored headers-resolution case; recorded'.",
+      "requirementIds": [
+        "html5.4.9.12"
+      ]
     },
     {
       "clause": "4.10",
