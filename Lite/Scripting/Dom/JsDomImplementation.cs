@@ -24,20 +24,41 @@ public class JsDomImplementation
     /// (DOM §4.5 keeps the method and always returns true).</summary>
     public bool hasFeature(string feature, string version) => true;
 
-    /// <summary>DOM §4.5 createDocumentType: a DocumentType node owned by this document.</summary>
+    /// <summary>DOM §4.5 createDocumentType: a DocumentType node owned by this document, with
+    /// NO qualified-name validation (the DOM4 letter dropped it — ("", "", "") is legal) and
+    /// WebIDL DOMString conversion (null → "null") on every argument.</summary>
     public object? createDocumentType(string qualifiedName, string publicId, string systemId)
     {
         if (_document is not { } document) return null;
-        return Wrap(document.Implementation.CreateDocumentType(qualifiedName, publicId, systemId));
+        return Wrap(document.Implementation.CreateDocumentType(
+            qualifiedName ?? "null", publicId ?? "null", systemId ?? "null"));
     }
 
-    /// <summary>DOM §4.5 createDocument: a new document in the given namespace whose document
-    /// element is <paramref name="qualifiedName"/> (an empty name creates no root).</summary>
-    public object? createDocument(string? namespaceUri, string? qualifiedName, object? doctype = null)
+    /// <summary>DOM §4.5 createDocument: a new XML-typed document in the given namespace whose
+    /// document element is <paramref name="qualifiedName"/> (null or the empty string creates
+    /// no root). The qualified name validates by the createElementNS rules (catchable
+    /// InvalidCharacterError/NamespaceError); a doctype argument is adopted into the created
+    /// document, so the wrapper's ownerDocument (and doc.doctype identity) follow it.</summary>
+    public object? createDocument(string? namespaceUri, string? qualifiedName, JsValue? doctype = null)
     {
         if (_document is not { } document) return null;
-        var created = document.Implementation.CreateDocument(namespaceUri, qualifiedName, doctype as IDocumentType);
+        if (qualifiedName is not null && qualifiedName.Length > 0 && JsEngine.For(_engine) is { } engine)
+            engine.DocumentFacade.ValidateNamespaceQualifiedName(namespaceUri, qualifiedName);
+        var adopted = WebIdlDocumentType(doctype);
+        var created = document.Implementation.CreateDocument(
+            namespaceUri, qualifiedName, adopted as IDocumentType);
         return Facade(created);
+    }
+
+    /// <summary>The WebIDL DocumentType? argument: null/undefined pass through as null; any
+    /// other non-DocumentType value raises the catchable TypeError (createDocument(…, false)
+    /// must throw, not silently drop the doctype).</summary>
+    private object? WebIdlDocumentType(JsValue? value)
+    {
+        if (value is null || value.IsNull() || value.IsUndefined()) return null;
+        if (value.ToObject() is JsElement element && element.Node.TagName == "#document-type")
+            return element.Node.DomNode;
+        throw JsErrors.Dom(_engine, "TypeError", "The doctype argument is not a DocumentType.");
     }
 
     /// <summary>DOM §4.5 createHTMLDocument: an HTML document with a title, head and body.</summary>
@@ -57,7 +78,10 @@ public class JsDomImplementation
         var root = created.DocumentElement is { } element
             ? state.ForDomNode(element)
             : new LayoutNode(null, "HTML", string.Empty, JsEngine.For(_engine)!.DocumentFacade.RootNode.Style);
-        return new JsDocument(_engine, root, created);
+        // The facade registry keeps one JsDocument per created IDocument: a doctype adopted
+        // into the created document and the document facade itself stay identity-stable
+        // across repeated reads (doc.doctype === doctype, element.ownerDocument === doc).
+        return JsEngine.For(_engine)!.RegisterFacade(created, new JsDocument(_engine, root, created));
     }
 
     /// <summary>The `new Document()` factory (DOM §3.5's create-a-Document): an XML document

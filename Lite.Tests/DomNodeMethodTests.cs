@@ -28,11 +28,13 @@ public static class DomNodeMethodTests
             var doc = new Document();
             globalThis.out = [
               doc instanceof Document, doc instanceof Node,
-              Object.getPrototypeOf(doc) === Document.prototype,
+              Object.getPrototypeOf(doc) === XMLDocument.prototype,
               doc.contentType, doc.doctype === null, doc.documentElement === null,
               doc.URL, doc.characterSet
             ].join('|');
             """);
+        // DOM §3.5: new Document() constructs an XMLDocument — still a Document and a Node
+        // through the prototype chain, but the concrete interface is XMLDocument.
         Equal("true|true|true|application/xml|true|true|about:blank|UTF-8", Eval(engine, "out"));
     }
 

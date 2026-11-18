@@ -8,6 +8,11 @@ public class JsEvent
 {
     public JsEvent() { }
 
+    /// <summary>The Web IDL interface this instance presents (MouseEvent, CustomEvent, …).
+    /// Null means the plain Event interface. Feeds the exposure-time branding so instanceof
+    /// and the prototype chain answer the concrete interface (createEvent aliases).</summary>
+    internal string? InterfaceName { get; set; }
+
     /// <summary>new Event(type) / new CustomEvent(type).</summary>
     public JsEvent(string type) => this.type = type;
 

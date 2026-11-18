@@ -55,12 +55,16 @@ internal static class WebIdlInterfaces
 
     public static string? For(object value)
     {
+        if (value is JsEvent evt) return evt.InterfaceName ?? "Event";
         if (value is JsElement element) return ForNode(element.Node);
-        // A document facade that is NOT the page's own document (new Document(),
-        // implementation.createDocument/createHTMLDocument) presents as Document — the living
-        // DOM's interface for every non-browsing-context document. The page document keeps
-        // HTMLDocument, whose prototype chains to Document.prototype either way.
-        if (value is JsDocument document && !document.IsPageDocument) return "Document";
+        // A document facade that is NOT the page's own document presents by its content
+        // type: implementation-created XML documents (createDocument, new Document()) are
+        // XMLDocument (DOMImplementation-createDocument asserts the prototype), HTML-typed
+        // ones (createHTMLDocument) are HTMLDocument. The page document keeps HTMLDocument,
+        // whose prototype chains to Document.prototype either way.
+        if (value is JsDocument document && !document.IsPageDocument)
+            return string.Equals(document.InterfaceContentType, "text/html", StringComparison.OrdinalIgnoreCase)
+                ? "HTMLDocument" : "XMLDocument";
         return TypeMap.TryGetValue(value.GetType(), out var name) ? name : null;
     }
 
@@ -89,7 +93,7 @@ internal static class WebIdlInterfaces
                 foreach (var known in new[]
                 {
                     "Element", "Node", "EventTarget", "HTMLElement", "SVGElement", "Document",
-                    "HTMLDocument", "DocumentFragment", "CharacterData", "Text", "Comment",
+                    "HTMLDocument", "XMLDocument", "DocumentFragment", "CharacterData", "Text", "Comment",
                     "DocumentType", "Window", "Location", "History", "Navigator", "Event",
                     "CustomEvent", "CSSStyleDeclaration", "DOMTokenList", "NodeList",
                     "HTMLCollection", "MediaQueryList", "Selection", "Range", "Attr",

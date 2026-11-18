@@ -58,6 +58,20 @@ internal class JsEngine : IDisposable
     internal AngleSharp.Dom.IDocument? SourceDocument => DocumentState.Document;
     internal string DocumentBaseUrl => DocumentState.BaseUrl;
 
+    // One JsDocument facade per created IDocument (implementation.createDocument/createHTMLDocument,
+    // new Document()): repeated reads and adopted nodes resolve to the SAME facade, so
+    // doc.doctype === doctype and element.ownerDocument === doc hold across the engine.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<AngleSharp.Dom.IDocument, JsDocument> _facades = new();
+
+    /// <summary>Registers <paramref name="facade"/> as the one facade over <paramref name="document"/>
+    /// and returns it; repeated registrations return the existing facade instead (identity wins).</summary>
+    internal JsDocument RegisterFacade(AngleSharp.Dom.IDocument document, JsDocument facade)
+        => _facades.GetValue(document, _ => facade);
+
+    /// <summary>The registered facade over a document the engine created, if any.</summary>
+    internal JsDocument? FacadeFor(AngleSharp.Dom.IDocument document)
+        => _facades.TryGetValue(document, out var facade) ? facade : null;
+
     /// <summary>Set by the host to update the window title bar when document.title changes.</summary>
     internal Action<string>? OnTitleChange { get; set; }
 
@@ -583,6 +597,10 @@ internal class JsEngine : IDisposable
             PopStateEvent: 'Event', PageTransitionEvent: 'Event', BeforeUnloadEvent: 'Event',
             StorageEvent: 'Event', CloseEvent: 'Event', AnimationEvent: 'Event',
             TransitionEvent: 'Event',
+            DragEvent: 'MouseEvent', TextEvent: 'UIEvent',
+            DeviceMotionEvent: 'Event', DeviceOrientationEvent: 'Event',
+            TouchEvent: 'UIEvent',
+            XMLDocument: 'Document',
             NodeList: null, HTMLCollection: null, HTMLAllCollection: 'HTMLCollection',
             NamedNodeMap: null, DOMTokenList: null, DOMStringMap: null,
             TreeWalker: null, NodeIterator: null, NodeFilter: null, Range: null,
