@@ -3599,7 +3599,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Chapter-level entry; decomposed to html5.10.2-10.9. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.10.1",
@@ -3624,12 +3624,23 @@
       "title": "The CSS user agent style sheet and presentational hints",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/pre-margin-block.html",
+          "assertion": "UA stylesheet rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/unmapped-attributes.html",
+          "assertion": "Unmapped presentational attributes"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligations: the UA stylesheet and presentational hints — mapped: html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/ (5 cases) and html/rendering/unmapped-attributes.html; the css21 track carries the CSS-side obligations. Status stays untested."
     },
     {
       "id": "html5.10.3",
@@ -3639,12 +3650,23 @@
       "title": "Non-replaced elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/the-page/body-margin-1a.html",
+          "assertion": "body margin UA rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/lists/li-type-supported.html",
+          "assertion": "List type markers"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.3-10.3.13). Obligations: the non-replaced-element UA stylesheet rules — mapped: html/rendering/non-replaced-elements/ (239 cases: the-page 33, lists 32, tables 37, fieldset/legend 85, hr 7, flow 10, phrasing 8, form-controls 10), html/rendering/the-details-element/ (38), html/rendering/bidi-rendering/ (3) and unit Lite.Tests/BidiBoxModelTests.cs. Status stays untested."
     },
     {
       "id": "html5.10.3.12",
@@ -3654,12 +3676,18 @@
       "title": "The hr element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/the-hr-element-0/hr.html",
+          "assertion": "hr UA rendering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the hr element rendering — mapped: html/rendering/non-replaced-elements/the-hr-element-0/ (7 cases). Status stays untested."
     },
     {
       "id": "html5.10.4",
@@ -3669,12 +3697,23 @@
       "title": "Replaced elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/dimension-attributes.html",
+          "assertion": "Dimension attribute presentational hints"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/replaced-elements/images/img-represents-image-size-before-partially-available.html",
+          "assertion": "Image sizing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.4-10.4.4). Obligations: replaced-element rendering (embedded content, images, the dimension-attribute hints, image maps) — mapped: html/rendering/replaced-elements/ (101 cases), html/rendering/dimension-attributes.html and html/rendering/pixel-length-attributes.html. Status stays untested."
     },
     {
       "id": "html5.10.5",
@@ -3684,12 +3723,23 @@
       "title": "Bindings",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/widgets/button-layout/computed-style.html",
+          "assertion": "button layout"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001.html",
+          "assertion": "select rendering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.5-10.5.15). Obligations: the widget bindings — button layout (mapped: html/rendering/widgets/button-layout/ 17 cases), select (html/rendering/replaced-elements/the-select-element/ 20 + widgets/the-select-element/ 13), textarea (replaced-elements/the-textarea-element/ 6 + bindings/the-textarea-element-0/ 4), meter/progress (the forms appearance cases), text-entry sizing (the Milestone 3 control-height work), and the named reasons recorded for the platform widgets (range/color/file/checkbox-radio/date pickers) and keygen. Status stays untested."
     },
     {
       "id": "html5.10.5.2",
@@ -3704,7 +3754,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the button element binding — mapped: html/rendering/widgets/button-layout/ (17 cases). Status stays untested."
     },
     {
       "id": "html5.10.5.10",
@@ -3714,12 +3764,18 @@
       "title": "The marquee element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+          "assertion": "marquee loop reflection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the marquee binding (movement + overflow clipping) — mapped: the obsolete-rendering package's reftests (marquee-overflow passes; marquee-min-intrinsic-size reviewed-failing) and unit Lite.Tests/ObsoleteTests.cs#Marquee_LoopReflection. Status stays untested."
     },
     {
       "id": "html5.10.5.11",
@@ -3734,7 +3790,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the meter binding — mapped: html/semantics/forms/the-meter-element/ (appearance cases). Status stays untested."
     },
     {
       "id": "html5.10.5.12",
@@ -3749,7 +3805,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the progress binding — mapped: html/semantics/forms/the-progress-element/ (appearance cases). Status stays untested."
     },
     {
       "id": "html5.10.5.13",
@@ -3764,7 +3820,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the select binding — mapped: html/rendering/replaced-elements/the-select-element/ (20 cases) and html/rendering/widgets/the-select-element/ (13 cases). Status stays untested."
     },
     {
       "id": "html5.10.5.14",
@@ -3779,7 +3835,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the textarea binding — mapped: html/rendering/replaced-elements/the-textarea-element/ (6 cases) and html/rendering/bindings/the-textarea-element-0/ (4 cases). Status stays untested."
     },
     {
       "id": "html5.10.5.15",
@@ -3794,7 +3850,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the keygen binding — mapped: named reason 'no vendored keygen case; fixture authored with the forms package per the plan'. Status stays untested."
     },
     {
       "id": "html5.10.6",
@@ -3804,12 +3860,18 @@
       "title": "Frames and framesets",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/the-frameset-and-frame-elements/exceed-then-not-exceed.html",
+          "assertion": "frameset border rendering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: frames and framesets rendering — mapped: html/rendering/non-replaced-elements/the-frameset-and-frame-elements/ (11 cases). Status stays untested."
     },
     {
       "id": "html5.10.7",
@@ -3824,7 +3886,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.7-10.7.4). Obligations: interactive media rendering (links/forms/navigation; the focus ring; editing hosts) — mapped: html/rendering/ families and the anchor-element-focus-ring reftest (reviewed-failing on focus-ring rendering, feeding the obsolete-and-rendering package); the title tooltip is the browser-chrome boundary (html5.profile.browser-chrome); native-UI text — named reason 'platform UI; recorded'. Status stays untested."
     },
     {
       "id": "html5.10.8",
@@ -3839,7 +3901,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Print media rendering is the published screen-only scope boundary (html5.profile.browser-chrome; print is published separately as css21PrintReady). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.10.9",
@@ -3854,7 +3916,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: unstyled XML documents (the XML viewer default styles) — mapped: named reason 'XML viewer styling; recorded'. Status stays untested."
     },
     {
       "id": "html5.11",
@@ -3869,7 +3931,7 @@
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Chapter-level entry; decomposed to html5.11.3 (11.1/11.2 are authoring). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.11.1",
@@ -3909,12 +3971,23 @@
       "title": "Requirements for implementations",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+          "assertion": "Obsolete reflection matrix"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/obsolete/requirements-for-implementations/other-elements-attributes-and-apis/document-color-01.html",
+          "assertion": "Obsolete reflection surface"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch, SS11.3-11.3.4). Obligations: the obsolete-element implementation requirements (the reflection matrix and processing) — mapped: unit Lite.Tests/ObsoleteTests.cs (the marquee/frameset/frame/dir/font/script reflection matrix), Lite.Tests/DocumentColorTests.cs (the body/document legacy IDL) and html/obsolete/requirements-for-implementations/ (26 cases). Status stays untested."
     },
     {
       "id": "html5.11.3.1",
@@ -3929,7 +4002,7 @@
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the applet element interface — mapped: html/obsolete/requirements-for-implementations/ (the applet cases) — the applet IDL surface joins the obsolete-element reflection package. Status stays untested."
     },
     {
       "id": "html5.11.3.2",
@@ -3939,12 +4012,18 @@
       "title": "The marquee element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+          "assertion": "marquee reflection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the marquee element (reflection + movement) — mapped: unit Lite.Tests/ObsoleteTests.cs#Marquee_LoopReflection and the marquee reftest cluster (9/17 measured; marquee-min-intrinsic-size reviewed-failing). Status stays untested."
     },
     {
       "id": "html5.12",
@@ -3959,7 +4038,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). Chapter-level entry; the IANA registrations are registry text whose UA-side obligations live at the consuming sections (SS5.6, 9.2, 4.10.22.6, 5.7, 6.6.1.3). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.1",
@@ -3974,7 +4053,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/html registration — registry text; the processing obligations are SS5.6.2/8.2 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.2",
@@ -3989,7 +4068,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). multipart/x-mixed-replace registration — registry text; the viewer obligation is SS5.6.5 (named reason recorded there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.3",
@@ -4004,7 +4083,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/xhtml+xml registration — registry text; the processing obligation is SS9.2 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.4",
@@ -4019,7 +4098,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/x-www-form-urlencoded registration — registry text; the serialization obligation is SS4.10.22.6 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.5",
@@ -4034,7 +4113,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/cache-manifest registration — registry text; the obligation is SS5.7 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.6",
@@ -4049,7 +4128,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). web+ scheme prefix registration — registry text; the UA-side rule is SS6.6.1.3's registerProtocolHandler validation (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.7.2.iframe-initial-document",

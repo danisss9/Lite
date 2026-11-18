@@ -6475,496 +6475,590 @@
       "clause": "10",
       "title": "Rendering",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#rendering",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to Rendering; the rendering obligations are SS10.2-10.9 (the suggested default rendering; supporting it is optional per SS2.2.1 but this profile's screen-rendering scope includes the UA stylesheet and presentational hints).",
       "requirementIds": []
     },
     {
       "clause": "10.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-6",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Rendering introduction (non-normative recap).",
       "requirementIds": []
     },
     {
       "clause": "10.2",
       "title": "The CSS user agent style sheet and presentational hints",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-css-user-agent-style-sheet-and-presentational-hints",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the CSS user agent style sheet and presentational hints — the UA stylesheet rules and the presentational-hint layer are normative parts of the suggested default rendering — mapped: html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/ (5 cases) and html/rendering/unmapped-attributes.html; the css21 track's UA sheet work carries the CSS-side obligations.",
+      "requirementIds": [
+        "html5.10.2"
+      ]
     },
     {
       "clause": "10.3",
       "title": "Non-replaced elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#non-replaced-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: non-replaced elements — the per-group UA stylesheet rules (hidden elements, the page, flow/phrasing content, bidi, quotes, sections and headings, lists, tables, margin-collapsing quirks, form controls, hr, fieldset/legend) — mapped: html/rendering/non-replaced-elements/ (239 cases) including the-page (33), lists (32), tables (37), the-fieldset-and-legend-elements (85), the-hr-element-0 (7).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.1",
       "title": "Hidden elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#hidden-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: hidden elements (the display:none rules for area/base/colgroup/command/datalist/head/source/track/template and the input type=hidden family; the script/output rules) — mapped: html/rendering/non-replaced-elements/ and html/semantics/document-metadata/the-style-element/ display cases.",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.2",
       "title": "The page",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-page",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the page (body/html display, the margin rules, the onbeforeunload-focused styling) — mapped: html/rendering/non-replaced-elements/the-page/ (33 cases).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.3",
       "title": "Flow content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#flow-content-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: flow content display rules (address/article/aside/.../div block display; the details/summary interactive rules) — mapped: html/rendering/non-replaced-elements/flow-content-0/ (10 cases) and html/rendering/the-details-element/ (38 cases).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.4",
       "title": "Phrasing content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#phrasing-content-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: phrasing content rendering (ruby/wbr/br/nobr? rules; the br line-break and wbr opportunity rules; the hidden-but-flowing details) — mapped: html/rendering/non-replaced-elements/phrasing-content-0/ (8 cases).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.5",
       "title": "Bidirectional text",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bidi-rendering",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: bidirectional text — the dir/bdi/bdo/br/pre/textarea/wbr UA rules with unicode-bidi/direction (requirements on all UAs per SS3.2.6.2) — mapped: html/rendering/bidi-rendering/ (3 cases) and unit Lite.Tests/BidiBoxModelTests.cs.",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.6",
       "title": "Quotes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#quotes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: quotes (the q/blockquote/ins/del quote rules with the content property) — mapped: named reason 'no dedicated quote reftest vendored; the css21 generated-content track carries the content property'.",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.7",
       "title": "Sections and headings",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#sections-and-headings",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: sections and headings (the h1-h6/font-weight/font-size ladder) — mapped: html/rendering/sections/ (1 case) and named reason 'the heading ladder reftests live under html/rendering/non-replaced-elements/'.",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.8",
       "title": "Lists",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#lists",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: lists (ul/ol/li/menu/dir display and the numbering markers) — mapped: html/rendering/non-replaced-elements/lists/ (32 cases).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.9",
       "title": "Tables",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#tables",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: tables (the table model display chain, caption, colgroup, alignment, border rules) — mapped: html/rendering/non-replaced-elements/tables/ (37 cases); the css21 table track carries the CSS-side table layout obligations.",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.10",
       "title": "Margin collapsing quirks",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#margin-collapsing-quirks",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: margin collapsing quirks (the body margin quirk) — mapped: named reason 'quirks-mode margin rules; the css21 track owns margin collapsing'.",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.11",
       "title": "Form controls",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#form-controls",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: form controls (the fieldset/legend select rules) — mapped: html/rendering/non-replaced-elements/form-controls/ (10 cases).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.3.12",
       "title": "The hr element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-hr-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the hr element rendering (the border/margin UA rules) — mapped: html/rendering/non-replaced-elements/the-hr-element-0/ (7 cases).",
+      "requirementIds": [
+        "html5.10.3.12"
+      ]
     },
     {
       "clause": "10.3.13",
       "title": "The fieldset and legend elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-fieldset-and-legend-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the fieldset and legend rendering (the fieldset border and legend positioning) — mapped: html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/ (85 cases).",
+      "requirementIds": [
+        "html5.10.3"
+      ]
     },
     {
       "clause": "10.4",
       "title": "Replaced elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#replaced-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: replaced elements — embedded content sizing, image sizing, the dimension-attribute mapping, and image map hit-testing regions — mapped: html/rendering/replaced-elements/ (101 cases) and html/rendering/dimension-attributes.html.",
+      "requirementIds": [
+        "html5.10.4"
+      ]
     },
     {
       "clause": "10.4.1",
       "title": "Embedded content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#embedded-content-1",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: embedded content rendering (iframe/object/embed/video sizing and content) — mapped: html/rendering/replaced-elements/embedded-content/ (11 cases) and embedded-content-rendering-rules/ (7 cases).",
+      "requirementIds": [
+        "html5.10.4"
+      ]
     },
     {
       "clause": "10.4.2",
       "title": "Images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#images",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: images (img/canvas sizing, the aspect-ratio rules) — mapped: html/rendering/replaced-elements/images/ (10 cases).",
+      "requirementIds": [
+        "html5.10.4"
+      ]
     },
     {
       "clause": "10.4.3",
       "title": "Attributes for embedded content and images",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#attributes-for-embedded-content-and-images",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: attributes for embedded content and images (width/height presentational hints over img/embed/iframe/object/video/input-image) — mapped: html/rendering/replaced-elements/attributes-for-embedded-content-and-images/ (33 cases) and html/rendering/pixel-length-attributes.html.",
+      "requirementIds": [
+        "html5.10.4"
+      ]
     },
     {
       "clause": "10.4.4",
       "title": "Image maps",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#image-maps-1",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: image maps rendering (the pointer-events and hit-testing regions) — mapped: named reason 'hit-testing is the interaction route; the area rendering cases live under html/semantics/embedded-content/image-maps/'.",
+      "requirementIds": [
+        "html5.10.4"
+      ]
     },
     {
       "clause": "10.5",
       "title": "Bindings",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bindings",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to bindings (the platform-appropriate rendering guidance; the widget obligations are the child sections).",
       "requirementIds": []
     },
     {
       "clause": "10.5.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-7",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Bindings introduction (guidance).",
       "requirementIds": []
     },
     {
       "clause": "10.5.2",
       "title": "The button element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-button-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the button element binding (the button-layout rules) — mapped: html/rendering/widgets/button-layout/ (17 cases).",
+      "requirementIds": [
+        "html5.10.5.2"
+      ]
     },
     {
       "clause": "10.5.3",
       "title": "The input element as a text entry widget",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-text-entry-widget",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as a text entry widget — mapped: html/rendering/widgets/ (the text-entry cases; the Milestone 3 work sized text-like controls to the 20px control height).",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.4",
       "title": "The input element as domain-specific widgets",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-domain-specific-widgets",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as domain-specific widgets (date/time pickers etc. — platform widgets) — mapped: named reason 'platform widgets; the native-UI obligation is recorded with the input-element cluster'.",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.5",
       "title": "The input element as a range control",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-range-control",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as a range control — mapped: named reason 'range widget rendering; recorded'.",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.6",
       "title": "The input element as a color well",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-color-well",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as a color well — mapped: named reason 'color well rendering; recorded'.",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.7",
       "title": "The input element as a checkbox and radio button widgets",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-checkbox-and-radio-button-widgets",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as checkbox/radio widgets — mapped: named reason 'checkbox/radio rendering; recorded'.",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.8",
       "title": "The input element as a file upload control",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-file-upload-control",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as a file upload control — mapped: named reason 'file widget rendering; recorded'.",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.9",
       "title": "The input element as a button",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-button",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the input element as a button — mapped: html/rendering/widgets/button-layout/ (17 cases).",
+      "requirementIds": [
+        "html5.10.5"
+      ]
     },
     {
       "clause": "10.5.10",
       "title": "The marquee element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-marquee-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the marquee element binding (the marquee movement and the overflow clipping rules) — mapped: the marquee cluster (the obsolete-rendering package: marquee-overflow, marquee-with-trusted-types pass; marquee-min-intrinsic-size reviewed-failing) — unit Lite.Tests/ObsoleteTests.cs (marquee.loop) and the marquee reftests.",
+      "requirementIds": [
+        "html5.10.5.10"
+      ]
     },
     {
       "clause": "10.5.11",
       "title": "The meter element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-meter-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the meter element binding (the gauge-region rendering) — mapped: html/semantics/forms/the-meter-element/ (appearance cases).",
+      "requirementIds": [
+        "html5.10.5.11"
+      ]
     },
     {
       "clause": "10.5.12",
       "title": "The progress element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-progress-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the progress element binding — mapped: html/semantics/forms/the-progress-element/ (appearance cases).",
+      "requirementIds": [
+        "html5.10.5.12"
+      ]
     },
     {
       "clause": "10.5.13",
       "title": "The select element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-select-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the select element binding (the listbox rendering) — mapped: html/rendering/replaced-elements/the-select-element/ (20 cases) and html/rendering/widgets/the-select-element/ (13 cases).",
+      "requirementIds": [
+        "html5.10.5.13"
+      ]
     },
     {
       "clause": "10.5.14",
       "title": "The textarea element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-textarea-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the textarea element binding — mapped: html/rendering/replaced-elements/the-textarea-element/ (6 cases) and html/rendering/bindings/the-textarea-element-0/ (4 cases).",
+      "requirementIds": [
+        "html5.10.5.14"
+      ]
     },
     {
       "clause": "10.5.15",
       "title": "The keygen element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-keygen-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the keygen element binding — mapped: named reason 'no vendored keygen case; fixture authored with the forms package per the plan'.",
+      "requirementIds": [
+        "html5.10.5.15"
+      ]
     },
     {
       "clause": "10.6",
       "title": "Frames and framesets",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#frames-and-framesets",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: frames and framesets (the frameset/frame rendering rules) — mapped: html/rendering/non-replaced-elements/the-frameset-and-frame-elements/ (11 cases).",
+      "requirementIds": [
+        "html5.10.6"
+      ]
     },
     {
       "clause": "10.7",
       "title": "Interactive media",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#interactive-media",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: interactive media — the focus outline, activation and the rendering of interactive content — mapped: html/rendering/ (the interactive families) and the anchor-element-focus-ring reftest (reviewed-failing on focus-ring rendering).",
+      "requirementIds": [
+        "html5.10.7"
+      ]
     },
     {
       "clause": "10.7.1",
       "title": "Links, forms, and navigation",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#links,-forms,-and-navigation",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: links, forms and navigation rendering — mapped: html/rendering/ (the link/form families).",
+      "requirementIds": [
+        "html5.10.7"
+      ]
     },
     {
       "clause": "10.7.2",
       "title": "The title attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-title-attribute-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: the title attribute tooltip — browser chrome (html5.profile.browser-chrome); the attribute itself is SS3.2.5.2.",
+      "requirementIds": [
+        "html5.profile.browser-chrome"
+      ]
     },
     {
       "clause": "10.7.3",
       "title": "Editing hosts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#editing-hosts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: editing hosts (the caret/selection rendering of contenteditable) — mapped: named reason 'caret rendering; the editing packages record'.",
+      "requirementIds": [
+        "html5.10.7"
+      ]
     },
     {
       "clause": "10.7.4",
       "title": "Text rendered in native user interfaces",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#text-rendered-in-native-user-interfaces",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: text rendered in native user interfaces — mapped: named reason 'platform UI; recorded'.",
+      "requirementIds": [
+        "html5.10.7"
+      ]
     },
     {
       "clause": "10.8",
       "title": "Print media",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#print-media",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "Print media rendering is outside the screen-only scope (the published 9 October decision — print is published separately as css21PrintReady); the HTML print obligations join that boundary.",
+      "requirementIds": [
+        "html5.profile.browser-chrome"
+      ]
     },
     {
       "clause": "10.9",
       "title": "Unstyled XML documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#unstyled-xml-documents",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: unstyled XML documents (the XML viewer default styles for well-formed XML without a stylesheet) — mapped: named reason 'XML viewer styling; recorded'.",
+      "requirementIds": [
+        "html5.10.9"
+      ]
     },
     {
       "clause": "11",
       "title": "Obsolete features",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to obsolete features.",
       "requirementIds": []
     },
     {
       "clause": "11.1",
       "title": "Obsolete but conforming features",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete-but-conforming-features",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Obsolete but conforming features (authoring; the warnings are conformance-checker material).",
       "requirementIds": []
     },
     {
       "clause": "11.1.1",
       "title": "Warnings for obsolete but conforming features",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#warnings-for-obsolete-but-conforming-features",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Warnings for obsolete but conforming features (conformance-checker material).",
       "requirementIds": []
     },
     {
       "clause": "11.2",
       "title": "Non-conforming features",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#non-conforming-features",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Non-conforming features (authoring; the parser tolerates them per SS8.2).",
       "requirementIds": []
     },
     {
       "clause": "11.3",
       "title": "Requirements for implementations",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#requirements-for-implementations",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: requirements for implementations — the obsolete elements' IDL surfaces and processing (applet, marquee, frames, the reflection matrix) — mapped: unit Lite.Tests/ObsoleteTests.cs (the reflection matrix incl. marquee/frameset/frame/dir/font/script.event+htmlFor) and html/obsolete/requirements-for-implementations/ (26 cases).",
+      "requirementIds": [
+        "html5.11.3"
+      ]
     },
     {
       "clause": "11.3.1",
       "title": "The applet element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-applet-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the applet element (HTMLAppletElement interface reflection) — mapped: html/obsolete/requirements-for-implementations/ and named reason 'applet reflection cases in the obsolete family; the engine's applet IDL surface is the obsolete-element reflection package's'.",
+      "requirementIds": [
+        "html5.11.3.1"
+      ]
     },
     {
       "clause": "11.3.2",
       "title": "The marquee element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-marquee-element-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the marquee element (the full marquee reflection + the movement behavior) — mapped: unit Lite.Tests/ObsoleteTests.cs (behavior/direction/scrollAmount/scrollDelay/hspace/vspace/trueSpeed/height/width/bgColor/loop) and the marquee reftests (the rendering cluster 9/17 measured).",
+      "requirementIds": [
+        "html5.11.3.2"
+      ]
     },
     {
       "clause": "11.3.3",
       "title": "Frames",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#frames",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: frames (frameset/frame processing: the parser's frameset modes, the frame element's nested context, the reflection) — mapped: html/rendering/non-replaced-elements/the-frameset-and-frame-elements/ (11 cases) and the parse corpus's frameset cases; unit Lite.Tests/ObsoleteTests.cs (frameset/frame reflection).",
+      "requirementIds": [
+        "html5.11.3"
+      ]
     },
     {
       "clause": "11.3.4",
       "title": "Other elements, attributes and APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#other-elements,-attributes-and-apis",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: other elements, attributes and APIs (the reflection matrix table: the deprecated members across elements, the dir/font elements, the body/document legacy IDL) — mapped: unit Lite.Tests/ObsoleteTests.cs and Lite.Tests/DocumentColorTests.cs and html/obsolete/requirements-for-implementations/ (26 cases).",
+      "requirementIds": [
+        "html5.11.3"
+      ]
     },
     {
       "clause": "12",
       "title": "IANA considerations",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#iana",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to the IANA considerations (the registry registrations; the obligations live at the consuming sections).",
       "requirementIds": []
     },
     {
       "clause": "12.1",
       "title": "text/html",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/html",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "text/html registration (the HTML MIME type definition; the processing obligations are SS5.6.2/8.2).",
       "requirementIds": []
     },
     {
       "clause": "12.2",
       "title": "multipart/x-mixed-replace",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#multipart/x-mixed-replace",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "multipart/x-mixed-replace registration (the viewer obligation is SS5.6.5).",
       "requirementIds": []
     },
     {
       "clause": "12.3",
       "title": "application/xhtml+xml",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/xhtml+xml",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "application/xhtml+xml registration (the processing obligation is SS9.2).",
       "requirementIds": []
     },
     {
       "clause": "12.4",
       "title": "application/x-www-form-urlencoded",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/x-www-form-urlencoded",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "application/x-www-form-urlencoded registration (the serialization obligation is SS4.10.22.6).",
       "requirementIds": []
     },
     {
       "clause": "12.5",
       "title": "text/cache-manifest",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/cache-manifest",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "text/cache-manifest registration (the obligation is SS5.7).",
       "requirementIds": []
     },
     {
       "clause": "12.6",
       "title": "web+ scheme prefix",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#web+-scheme-prefix",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "web+ scheme prefix registration (the UA-side rule is SS6.6.1.3's registerProtocolHandler validation).",
       "requirementIds": []
     }
   ]

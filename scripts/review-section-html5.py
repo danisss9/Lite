@@ -4142,6 +4142,458 @@ REQUIREMENTS.update({
 })
 
 
+
+
+# ---------------------------------------------------------------------------
+# Batch 12 — chapters 10 (Rendering) + 11 (Obsolete) + 12 (IANA), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "10": ("informative", "Structural introduction to Rendering; the rendering "
+           "obligations are SS10.2-10.9 (the suggested default rendering; supporting it "
+           "is optional per SS2.2.1 but this profile's screen-rendering scope includes "
+           "the UA stylesheet and presentational hints).", []),
+    "10.1": ("informative", "Rendering introduction (non-normative recap).", []),
+    "10.2": ("user-agent",
+             "Obligations: the CSS user agent style sheet and presentational hints — the "
+             "UA stylesheet rules and the presentational-hint layer are normative parts "
+             "of the suggested default rendering — mapped: html/rendering/"
+             "the-css-user-agent-style-sheet-and-presentational-hints/ (5 cases) and "
+             "html/rendering/unmapped-attributes.html; the css21 track's UA sheet work "
+             "carries the CSS-side obligations.", ["html5.10.2"]),
+    "10.3": ("user-agent",
+             "Obligations: non-replaced elements — the per-group UA stylesheet rules "
+             "(hidden elements, the page, flow/phrasing content, bidi, quotes, sections "
+             "and headings, lists, tables, margin-collapsing quirks, form controls, hr, "
+             "fieldset/legend) — mapped: html/rendering/non-replaced-elements/ (239 "
+             "cases) including the-page (33), lists (32), tables (37), "
+             "the-fieldset-and-legend-elements (85), the-hr-element-0 (7).",
+             ["html5.10.3"]),
+    "10.3.1": ("user-agent", "Obligations: hidden elements (the display:none rules for "
+               "area/base/colgroup/command/datalist/head/source/track/template and the "
+               "input type=hidden family; the script/output rules) — mapped: html/"
+               "rendering/non-replaced-elements/ and html/semantics/document-metadata/"
+               "the-style-element/ display cases.", ["html5.10.3"]),
+    "10.3.2": ("user-agent", "Obligations: the page (body/html display, the margin "
+               "rules, the onbeforeunload-focused styling) — mapped: html/rendering/"
+               "non-replaced-elements/the-page/ (33 cases).", ["html5.10.3"]),
+    "10.3.3": ("user-agent", "Obligations: flow content display rules (address/article/"
+               "aside/.../div block display; the details/summary interactive rules) — "
+               "mapped: html/rendering/non-replaced-elements/flow-content-0/ (10 cases) "
+               "and html/rendering/the-details-element/ (38 cases).", ["html5.10.3"]),
+    "10.3.4": ("user-agent", "Obligations: phrasing content rendering (ruby/wbr/br/"
+               "nobr? rules; the br line-break and wbr opportunity rules; the "
+               "hidden-but-flowing details) — mapped: html/rendering/non-replaced-"
+               "elements/phrasing-content-0/ (8 cases).", ["html5.10.3"]),
+    "10.3.5": ("user-agent", "Obligations: bidirectional text — the dir/bdi/bdo/br/pre/"
+               "textarea/wbr UA rules with unicode-bidi/direction (requirements on all "
+               "UAs per SS3.2.6.2) — mapped: html/rendering/bidi-rendering/ (3 cases) "
+               "and unit Lite.Tests/BidiBoxModelTests.cs.", ["html5.10.3"]),
+    "10.3.6": ("user-agent", "Obligations: quotes (the q/blockquote/ins/del quote rules "
+               "with the content property) — mapped: named reason 'no dedicated quote "
+               "reftest vendored; the css21 generated-content track carries the content "
+               "property'.", ["html5.10.3"]),
+    "10.3.7": ("user-agent", "Obligations: sections and headings (the h1-h6/font-weight/"
+               "font-size ladder) — mapped: html/rendering/sections/ (1 case) and "
+               "named reason 'the heading ladder reftests live under html/rendering/"
+               "non-replaced-elements/'.", ["html5.10.3"]),
+    "10.3.8": ("user-agent", "Obligations: lists (ul/ol/li/menu/dir display and the "
+               "numbering markers) — mapped: html/rendering/non-replaced-elements/"
+               "lists/ (32 cases).", ["html5.10.3"]),
+    "10.3.9": ("user-agent", "Obligations: tables (the table model display chain, "
+               "caption, colgroup, alignment, border rules) — mapped: html/rendering/"
+               "non-replaced-elements/tables/ (37 cases); the css21 table track "
+               "carries the CSS-side table layout obligations.", ["html5.10.3"]),
+    "10.3.10": ("user-agent", "Obligations: margin collapsing quirks (the body margin "
+                "quirk) — mapped: named reason 'quirks-mode margin rules; the css21 "
+                "track owns margin collapsing'.", ["html5.10.3"]),
+    "10.3.11": ("user-agent", "Obligations: form controls (the fieldset/legend select "
+                "rules) — mapped: html/rendering/non-replaced-elements/form-controls/ "
+                "(10 cases).", ["html5.10.3"]),
+    "10.3.12": ("user-agent", "Obligations: the hr element rendering (the border/"
+                "margin UA rules) — mapped: html/rendering/non-replaced-elements/"
+                "the-hr-element-0/ (7 cases).", ["html5.10.3.12"]),
+    "10.3.13": ("user-agent", "Obligations: the fieldset and legend rendering (the "
+                "fieldset border and legend positioning) — mapped: html/rendering/"
+                "non-replaced-elements/the-fieldset-and-legend-elements/ (85 cases).",
+                ["html5.10.3"]),
+    "10.4": ("user-agent",
+             "Obligations: replaced elements — embedded content sizing, image sizing, "
+             "the dimension-attribute mapping, and image map hit-testing regions — "
+             "mapped: html/rendering/replaced-elements/ (101 cases) and "
+             "html/rendering/dimension-attributes.html.", ["html5.10.4"]),
+    "10.4.1": ("user-agent", "Obligations: embedded content rendering (iframe/object/"
+               "embed/video sizing and content) — mapped: html/rendering/replaced-"
+               "elements/embedded-content/ (11 cases) and embedded-content-rendering-"
+               "rules/ (7 cases).", ["html5.10.4"]),
+    "10.4.2": ("user-agent", "Obligations: images (img/canvas sizing, the aspect-ratio "
+               "rules) — mapped: html/rendering/replaced-elements/images/ (10 cases).",
+               ["html5.10.4"]),
+    "10.4.3": ("user-agent", "Obligations: attributes for embedded content and images "
+               "(width/height presentational hints over img/embed/iframe/object/video/"
+               "input-image) — mapped: html/rendering/replaced-elements/"
+               "attributes-for-embedded-content-and-images/ (33 cases) and html/"
+               "rendering/pixel-length-attributes.html.", ["html5.10.4"]),
+    "10.4.4": ("user-agent", "Obligations: image maps rendering (the pointer-events "
+               "and hit-testing regions) — mapped: named reason 'hit-testing is the "
+               "interaction route; the area rendering cases live under html/semantics/"
+               "embedded-content/image-maps/'.", ["html5.10.4"]),
+    "10.5": ("informative", "Structural introduction to bindings (the "
+             "platform-appropriate rendering guidance; the widget obligations are the "
+             "child sections).", []),
+    "10.5.1": ("informative", "Bindings introduction (guidance).", []),
+    "10.5.2": ("user-agent", "Obligations: the button element binding (the "
+               "button-layout rules) — mapped: html/rendering/widgets/button-layout/ "
+               "(17 cases).", ["html5.10.5.2"]),
+    "10.5.3": ("user-agent", "Obligations: the input element as a text entry widget — "
+               "mapped: html/rendering/widgets/ (the text-entry cases; the "
+               "Milestone 3 work sized text-like controls to the 20px control height).",
+               ["html5.10.5"]),
+    "10.5.4": ("user-agent", "Obligations: the input element as domain-specific widgets "
+               "(date/time pickers etc. — platform widgets) — mapped: named reason "
+               "'platform widgets; the native-UI obligation is recorded with the "
+               "input-element cluster'.", ["html5.10.5"]),
+    "10.5.5": ("user-agent", "Obligations: the input element as a range control — "
+               "mapped: named reason 'range widget rendering; recorded'.",
+               ["html5.10.5"]),
+    "10.5.6": ("user-agent", "Obligations: the input element as a color well — mapped: "
+               "named reason 'color well rendering; recorded'.", ["html5.10.5"]),
+    "10.5.7": ("user-agent", "Obligations: the input element as checkbox/radio widgets "
+               "— mapped: named reason 'checkbox/radio rendering; recorded'.",
+               ["html5.10.5"]),
+    "10.5.8": ("user-agent", "Obligations: the input element as a file upload control — "
+               "mapped: named reason 'file widget rendering; recorded'.",
+               ["html5.10.5"]),
+    "10.5.9": ("user-agent", "Obligations: the input element as a button — mapped: "
+               "html/rendering/widgets/button-layout/ (17 cases).", ["html5.10.5"]),
+    "10.5.10": ("user-agent", "Obligations: the marquee element binding (the marquee "
+                "movement and the overflow clipping rules) — mapped: the marquee "
+                "cluster (the obsolete-rendering package: marquee-overflow, "
+                "marquee-with-trusted-types pass; marquee-min-intrinsic-size "
+                "reviewed-failing) — unit Lite.Tests/ObsoleteTests.cs (marquee.loop) "
+                "and the marquee reftests.", ["html5.10.5.10"]),
+    "10.5.11": ("user-agent", "Obligations: the meter element binding (the "
+                "gauge-region rendering) — mapped: html/semantics/forms/the-meter-"
+                "element/ (appearance cases).", ["html5.10.5.11"]),
+    "10.5.12": ("user-agent", "Obligations: the progress element binding — mapped: "
+                "html/semantics/forms/the-progress-element/ (appearance cases).",
+                ["html5.10.5.12"]),
+    "10.5.13": ("user-agent", "Obligations: the select element binding (the listbox "
+                "rendering) — mapped: html/rendering/replaced-elements/"
+                "the-select-element/ (20 cases) and html/rendering/widgets/"
+                "the-select-element/ (13 cases).", ["html5.10.5.13"]),
+    "10.5.14": ("user-agent", "Obligations: the textarea element binding — mapped: "
+                "html/rendering/replaced-elements/the-textarea-element/ (6 cases) and "
+                "html/rendering/bindings/the-textarea-element-0/ (4 cases).",
+                ["html5.10.5.14"]),
+    "10.5.15": ("user-agent", "Obligations: the keygen element binding — mapped: named "
+                "reason 'no vendored keygen case; fixture authored with the forms "
+                "package per the plan'.", ["html5.10.5.15"]),
+    "10.6": ("user-agent", "Obligations: frames and framesets (the frameset/frame "
+             "rendering rules) — mapped: html/rendering/non-replaced-elements/"
+             "the-frameset-and-frame-elements/ (11 cases).", ["html5.10.6"]),
+    "10.7": ("user-agent", "Obligations: interactive media — the focus outline, "
+             "activation and the rendering of interactive content — mapped: html/"
+             "rendering/ (the interactive families) and the anchor-element-focus-ring "
+             "reftest (reviewed-failing on focus-ring rendering).", ["html5.10.7"]),
+    "10.7.1": ("user-agent", "Obligations: links, forms and navigation rendering — "
+               "mapped: html/rendering/ (the link/form families).", ["html5.10.7"]),
+    "10.7.2": ("mixed", "Obligations: the title attribute tooltip — browser chrome "
+               "(html5.profile.browser-chrome); the attribute itself is SS3.2.5.2.",
+               ["html5.profile.browser-chrome"]),
+    "10.7.3": ("user-agent", "Obligations: editing hosts (the caret/selection "
+               "rendering of contenteditable) — mapped: named reason 'caret rendering; "
+               "the editing packages record'.", ["html5.10.7"]),
+    "10.7.4": ("user-agent", "Obligations: text rendered in native user interfaces — "
+               "mapped: named reason 'platform UI; recorded'.", ["html5.10.7"]),
+    "10.8": ("profile-excluded",
+             "Print media rendering is outside the screen-only scope (the published 9 "
+             "October decision — print is published separately as css21PrintReady); "
+             "the HTML print obligations join that boundary.",
+             ["html5.profile.browser-chrome"]),
+    "10.9": ("user-agent", "Obligations: unstyled XML documents (the XML viewer "
+             "default styles for well-formed XML without a stylesheet) — mapped: "
+             "named reason 'XML viewer styling; recorded'.", ["html5.10.9"]),
+    "11": ("informative", "Structural introduction to obsolete features.", []),
+    "11.1": ("author", "Obsolete but conforming features (authoring; the warnings are "
+             "conformance-checker material).", []),
+    "11.1.1": ("author", "Warnings for obsolete but conforming features "
+               "(conformance-checker material).", []),
+    "11.2": ("author", "Non-conforming features (authoring; the parser tolerates them "
+              "per SS8.2).", []),
+    "11.3": ("user-agent",
+             "Obligations: requirements for implementations — the obsolete elements' "
+             "IDL surfaces and processing (applet, marquee, frames, the reflection "
+             "matrix) — mapped: unit Lite.Tests/ObsoleteTests.cs (the reflection "
+             "matrix incl. marquee/frameset/frame/dir/font/script.event+htmlFor) and "
+             "html/obsolete/requirements-for-implementations/ (26 cases).",
+             ["html5.11.3"]),
+    "11.3.1": ("user-agent", "Obligations: the applet element (HTMLAppletElement "
+               "interface reflection) — mapped: html/obsolete/requirements-for-"
+               "implementations/ and named reason 'applet reflection cases in the "
+               "obsolete family; the engine's applet IDL surface is the "
+               "obsolete-element reflection package's'.", ["html5.11.3.1"]),
+    "11.3.2": ("user-agent", "Obligations: the marquee element (the full marquee "
+               "reflection + the movement behavior) — mapped: unit Lite.Tests/"
+               "ObsoleteTests.cs (behavior/direction/scrollAmount/scrollDelay/hspace/"
+               "vspace/trueSpeed/height/width/bgColor/loop) and the marquee reftests "
+               "(the rendering cluster 9/17 measured).", ["html5.11.3.2"]),
+    "11.3.3": ("user-agent", "Obligations: frames (frameset/frame processing: the "
+               "parser's frameset modes, the frame element's nested context, the "
+               "reflection) — mapped: html/rendering/non-replaced-elements/"
+               "the-frameset-and-frame-elements/ (11 cases) and the parse corpus's "
+               "frameset cases; unit Lite.Tests/ObsoleteTests.cs (frameset/frame "
+               "reflection).", ["html5.11.3"]),
+    "11.3.4": ("user-agent",
+               "Obligations: other elements, attributes and APIs (the reflection "
+               "matrix table: the deprecated members across elements, the dir/font "
+               "elements, the body/document legacy IDL) — mapped: unit Lite.Tests/"
+               "ObsoleteTests.cs and Lite.Tests/DocumentColorTests.cs and html/"
+               "obsolete/requirements-for-implementations/ (26 cases).",
+               ["html5.11.3"]),
+    "12": ("informative", "Structural introduction to the IANA considerations (the "
+           "registry registrations; the obligations live at the consuming "
+           "sections).", []),
+    "12.1": ("informative", "text/html registration (the HTML MIME type definition; "
+             "the processing obligations are SS5.6.2/8.2).", []),
+    "12.2": ("informative", "multipart/x-mixed-replace registration (the viewer "
+             "obligation is SS5.6.5).", []),
+    "12.3": ("informative", "application/xhtml+xml registration (the processing "
+             "obligation is SS9.2).", []),
+    "12.4": ("informative", "application/x-www-form-urlencoded registration (the "
+             "serialization obligation is SS4.10.22.6).", []),
+    "12.5": ("informative", "text/cache-manifest registration (the obligation is "
+             "SS5.7).", []),
+    "12.6": ("informative", "web+ scheme prefix registration (the UA-side rule is "
+             "SS6.6.1.3's registerProtocolHandler validation).", []),
+})
+
+REQUIREMENTS.update({
+    "html5.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Chapter-level entry; decomposed "
+                 "to html5.10.2-10.9. Recorded as the mapped justification for its "
+                 "empty test list.",
+    },
+    "html5.10.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligations: the UA stylesheet "
+                 "and presentational hints — mapped: html/rendering/"
+                 "the-css-user-agent-style-sheet-and-presentational-hints/ (5 cases) "
+                 "and html/rendering/unmapped-attributes.html; the css21 track carries "
+                 "the CSS-side obligations. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/pre-margin-block.html",
+             "assertion": "UA stylesheet rules"},
+            {"suite": "wpt", "path": "html/rendering/unmapped-attributes.html",
+             "assertion": "Unmapped presentational attributes"},
+        ],
+    },
+    "html5.10.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.3-10.3.13). Obligations: "
+                 "the non-replaced-element UA stylesheet rules — mapped: html/rendering/"
+                 "non-replaced-elements/ (239 cases: the-page 33, lists 32, tables 37, "
+                 "fieldset/legend 85, hr 7, flow 10, phrasing 8, form-controls 10), "
+                 "html/rendering/the-details-element/ (38), html/rendering/"
+                 "bidi-rendering/ (3) and unit Lite.Tests/BidiBoxModelTests.cs. Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/rendering/non-replaced-elements/the-page/body-margin-1a.html",
+             "assertion": "body margin UA rules"},
+            {"suite": "wpt", "path": "html/rendering/non-replaced-elements/lists/li-type-supported.html",
+             "assertion": "List type markers"},
+        ],
+    },
+    "html5.10.3.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the hr element "
+                 "rendering — mapped: html/rendering/non-replaced-elements/"
+                 "the-hr-element-0/ (7 cases). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/rendering/non-replaced-elements/the-hr-element-0/hr.html",
+             "assertion": "hr UA rendering"},
+        ],
+    },
+    "html5.10.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.4-10.4.4). Obligations: "
+                 "replaced-element rendering (embedded content, images, the "
+                 "dimension-attribute hints, image maps) — mapped: html/rendering/"
+                 "replaced-elements/ (101 cases), html/rendering/dimension-attributes."
+                 "html and html/rendering/pixel-length-attributes.html. Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/rendering/dimension-attributes.html",
+             "assertion": "Dimension attribute presentational hints"},
+            {"suite": "wpt", "path": "html/rendering/replaced-elements/images/img-represents-image-size-before-partially-available.html",
+             "assertion": "Image sizing"},
+        ],
+    },
+    "html5.10.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.5-10.5.15). Obligations: "
+                 "the widget bindings — button layout (mapped: html/rendering/widgets/"
+                 "button-layout/ 17 cases), select (html/rendering/replaced-elements/"
+                 "the-select-element/ 20 + widgets/the-select-element/ 13), textarea "
+                 "(replaced-elements/the-textarea-element/ 6 + bindings/"
+                 "the-textarea-element-0/ 4), meter/progress (the forms appearance "
+                 "cases), text-entry sizing (the Milestone 3 control-height work), and "
+                 "the named reasons recorded for the platform widgets (range/color/"
+                 "file/checkbox-radio/date pickers) and keygen. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/rendering/widgets/button-layout/computed-style.html",
+             "assertion": "button layout"},
+            {"suite": "wpt", "path": "html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001.html",
+             "assertion": "select rendering"},
+        ],
+    },
+    "html5.10.5.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the button element "
+                 "binding — mapped: html/rendering/widgets/button-layout/ (17 cases). "
+                 "Status stays untested.",
+    },
+    "html5.10.5.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the marquee binding "
+                 "(movement + overflow clipping) — mapped: the obsolete-rendering "
+                 "package's reftests (marquee-overflow passes; "
+                 "marquee-min-intrinsic-size reviewed-failing) and unit Lite.Tests/"
+                 "ObsoleteTests.cs#Marquee_LoopReflection. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+             "assertion": "marquee loop reflection"},
+        ],
+    },
+    "html5.10.5.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the meter binding — "
+                 "mapped: html/semantics/forms/the-meter-element/ (appearance cases). "
+                 "Status stays untested.",
+    },
+    "html5.10.5.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the progress "
+                 "binding — mapped: html/semantics/forms/the-progress-element/ "
+                 "(appearance cases). Status stays untested.",
+    },
+    "html5.10.5.13": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the select binding "
+                 "— mapped: html/rendering/replaced-elements/the-select-element/ (20 "
+                 "cases) and html/rendering/widgets/the-select-element/ (13 cases). "
+                 "Status stays untested.",
+    },
+    "html5.10.5.14": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the textarea "
+                 "binding — mapped: html/rendering/replaced-elements/the-textarea-"
+                 "element/ (6 cases) and html/rendering/bindings/"
+                 "the-textarea-element-0/ (4 cases). Status stays untested.",
+    },
+    "html5.10.5.15": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the keygen binding "
+                 "— mapped: named reason 'no vendored keygen case; fixture authored "
+                 "with the forms package per the plan'. Status stays untested.",
+    },
+    "html5.10.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: frames and "
+                 "framesets rendering — mapped: html/rendering/non-replaced-elements/"
+                 "the-frameset-and-frame-elements/ (11 cases). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/rendering/non-replaced-elements/the-frameset-and-frame-elements/exceed-then-not-exceed.html",
+             "assertion": "frameset border rendering"},
+        ],
+    },
+    "html5.10.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.7-10.7.4). Obligations: "
+                 "interactive media rendering (links/forms/navigation; the focus ring; "
+                 "editing hosts) — mapped: html/rendering/ families and the "
+                 "anchor-element-focus-ring reftest (reviewed-failing on focus-ring "
+                 "rendering, feeding the obsolete-and-rendering package); the title "
+                 "tooltip is the browser-chrome boundary (html5.profile.browser-chrome); "
+                 "native-UI text — named reason 'platform UI; recorded'. Status stays "
+                 "untested.",
+    },
+    "html5.10.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Print media rendering is the "
+                 "published screen-only scope boundary (html5.profile.browser-chrome; "
+                 "print is published separately as css21PrintReady). Recorded as the "
+                 "mapped justification for its empty test list.",
+    },
+    "html5.10.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: unstyled XML "
+                 "documents (the XML viewer default styles) — mapped: named reason 'XML "
+                 "viewer styling; recorded'. Status stays untested.",
+    },
+    "html5.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Chapter-level entry; "
+                 "decomposed to html5.11.3 (11.1/11.2 are authoring). Recorded as the "
+                 "mapped justification for its empty test list.",
+    },
+    "html5.11.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS11 batch, SS11.3-11.3.4). Obligations: the "
+                 "obsolete-element implementation requirements (the reflection matrix "
+                 "and processing) — mapped: unit Lite.Tests/ObsoleteTests.cs (the "
+                 "marquee/frameset/frame/dir/font/script reflection matrix), Lite.Tests/"
+                 "DocumentColorTests.cs (the body/document legacy IDL) and html/obsolete/"
+                 "requirements-for-implementations/ (26 cases). Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+             "assertion": "Obsolete reflection matrix"},
+            {"suite": "wpt", "path": "html/obsolete/requirements-for-implementations/other-elements-attributes-and-apis/document-color-01.html",
+             "assertion": "Obsolete reflection surface"},
+        ],
+    },
+    "html5.11.3.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the applet element "
+                 "interface — mapped: html/obsolete/requirements-for-implementations/ "
+                 "(the applet cases) — the applet IDL surface joins the "
+                 "obsolete-element reflection package. Status stays untested.",
+    },
+    "html5.11.3.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the marquee "
+                 "element (reflection + movement) — mapped: unit Lite.Tests/"
+                 "ObsoleteTests.cs#Marquee_LoopReflection and the marquee reftest "
+                 "cluster (9/17 measured; marquee-min-intrinsic-size reviewed-failing). "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+             "assertion": "marquee reflection"},
+        ],
+    },
+    "html5.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). Chapter-level entry; the IANA "
+                 "registrations are registry text whose UA-side obligations live at the "
+                 "consuming sections (SS5.6, 9.2, 4.10.22.6, 5.7, 6.6.1.3). Recorded as "
+                 "the mapped justification for its empty test list.",
+    },
+    "html5.12.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/html registration — "
+                 "registry text; the processing obligations are SS5.6.2/8.2 (mapped "
+                 "there). Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.12.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). multipart/x-mixed-replace "
+                 "registration — registry text; the viewer obligation is SS5.6.5 (named "
+                 "reason recorded there). Recorded as the mapped justification for its "
+                 "empty test list.",
+    },
+    "html5.12.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/xhtml+xml "
+                 "registration — registry text; the processing obligation is SS9.2 "
+                 "(mapped there). Recorded as the mapped justification for its empty "
+                 "test list.",
+    },
+    "html5.12.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). "
+                 "application/x-www-form-urlencoded registration — registry text; the "
+                 "serialization obligation is SS4.10.22.6 (mapped there). Recorded as "
+                 "the mapped justification for its empty test list.",
+    },
+    "html5.12.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/cache-manifest "
+                 "registration — registry text; the obligation is SS5.7 (mapped there). "
+                 "Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.12.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS12 batch). web+ scheme prefix registration "
+                 "— registry text; the UA-side rule is SS6.6.1.3's "
+                 "registerProtocolHandler validation (mapped there). Recorded as the "
+                 "mapped justification for its empty test list.",
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"

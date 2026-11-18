@@ -708,65 +708,65 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 9.2 | [Parsing XHTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-documents) | reviewed: 1 obligations — parsing XHTML documents — XML documents labelled with an XML MIME type parse with an XML parser, XHTML namespace handling, the error page... -> html5.9.2 |
 | 9.3 | [Serializing XHTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#serializing-xhtml-fragments) | reviewed: 1 obligations — serializing XHTML fragments — the XML serialization rules (the template/content additions) — mapped: html/semantics/scripting-1/the-templ... -> html5.9.3 |
 | 9.4 | [Parsing XHTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-fragments) | reviewed: 2 obligations — parsing XHTML fragments — the fragment parsing algorithm in XML (context element, the namespace rules) — mapped: named reason 'XML fragme... -> html5.9.4 |
-| 10 | [Rendering](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#rendering) | unreviewed |
-| 10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-6) | unreviewed |
-| 10.2 | [The CSS user agent style sheet and presentational hints](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-css-user-agent-style-sheet-and-presentational-hints) | unreviewed |
-| 10.3 | [Non-replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#non-replaced-elements) | unreviewed |
-| 10.3.1 | [Hidden elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#hidden-elements) | unreviewed |
-| 10.3.2 | [The page](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-page) | unreviewed |
-| 10.3.3 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#flow-content-0) | unreviewed |
-| 10.3.4 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#phrasing-content-0) | unreviewed |
-| 10.3.5 | [Bidirectional text](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bidi-rendering) | unreviewed |
-| 10.3.6 | [Quotes](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#quotes) | unreviewed |
-| 10.3.7 | [Sections and headings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#sections-and-headings) | unreviewed |
-| 10.3.8 | [Lists](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#lists) | unreviewed |
-| 10.3.9 | [Tables](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#tables) | unreviewed |
-| 10.3.10 | [Margin collapsing quirks](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#margin-collapsing-quirks) | unreviewed |
-| 10.3.11 | [Form controls](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#form-controls) | unreviewed |
-| 10.3.12 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-hr-element-0) | unreviewed |
-| 10.3.13 | [The fieldset and legend elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-fieldset-and-legend-elements) | unreviewed |
-| 10.4 | [Replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#replaced-elements) | unreviewed |
-| 10.4.1 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#embedded-content-1) | unreviewed |
-| 10.4.2 | [Images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#images) | unreviewed |
-| 10.4.3 | [Attributes for embedded content and images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#attributes-for-embedded-content-and-images) | unreviewed |
-| 10.4.4 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#image-maps-1) | unreviewed |
-| 10.5 | [Bindings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bindings) | unreviewed |
-| 10.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-7) | unreviewed |
-| 10.5.2 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-button-element-0) | unreviewed |
-| 10.5.3 | [The input element as a text entry widget](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-text-entry-widget) | unreviewed |
-| 10.5.4 | [The input element as domain-specific widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-domain-specific-widgets) | unreviewed |
-| 10.5.5 | [The input element as a range control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-range-control) | unreviewed |
-| 10.5.6 | [The input element as a color well](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-color-well) | unreviewed |
-| 10.5.7 | [The input element as a checkbox and radio button widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-checkbox-and-radio-button-widgets) | unreviewed |
-| 10.5.8 | [The input element as a file upload control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-file-upload-control) | unreviewed |
-| 10.5.9 | [The input element as a button](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-button) | unreviewed |
-| 10.5.10 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-marquee-element) | unreviewed |
-| 10.5.11 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-meter-element-0) | unreviewed |
-| 10.5.12 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-progress-element-0) | unreviewed |
-| 10.5.13 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-select-element-0) | unreviewed |
-| 10.5.14 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-textarea-element-0) | unreviewed |
-| 10.5.15 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-keygen-element-0) | unreviewed |
-| 10.6 | [Frames and framesets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#frames-and-framesets) | unreviewed |
-| 10.7 | [Interactive media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#interactive-media) | unreviewed |
-| 10.7.1 | [Links, forms, and navigation](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#links,-forms,-and-navigation) | unreviewed |
-| 10.7.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-title-attribute-0) | unreviewed |
-| 10.7.3 | [Editing hosts](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#editing-hosts) | unreviewed |
-| 10.7.4 | [Text rendered in native user interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#text-rendered-in-native-user-interfaces) | unreviewed |
-| 10.8 | [Print media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#print-media) | unreviewed |
-| 10.9 | [Unstyled XML documents](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#unstyled-xml-documents) | unreviewed |
-| 11 | [Obsolete features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete) | unreviewed |
-| 11.1 | [Obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete-but-conforming-features) | unreviewed |
-| 11.1.1 | [Warnings for obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#warnings-for-obsolete-but-conforming-features) | unreviewed |
-| 11.2 | [Non-conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#non-conforming-features) | unreviewed |
-| 11.3 | [Requirements for implementations](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#requirements-for-implementations) | unreviewed |
-| 11.3.1 | [The applet element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-applet-element) | unreviewed |
-| 11.3.2 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-marquee-element-0) | unreviewed |
-| 11.3.3 | [Frames](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#frames) | unreviewed |
-| 11.3.4 | [Other elements, attributes and APIs](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#other-elements,-attributes-and-apis) | unreviewed |
-| 12 | [IANA considerations](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#iana) | unreviewed |
-| 12.1 | [text/html](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/html) | unreviewed |
-| 12.2 | [multipart/x-mixed-replace](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#multipart/x-mixed-replace) | unreviewed |
-| 12.3 | [application/xhtml+xml](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/xhtml+xml) | unreviewed |
-| 12.4 | [application/x-www-form-urlencoded](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/x-www-form-urlencoded) | unreviewed |
-| 12.5 | [text/cache-manifest](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/cache-manifest) | unreviewed |
-| 12.6 | [web+ scheme prefix](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#web+-scheme-prefix) | unreviewed |
+| 10 | [Rendering](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#rendering) | informative |
+| 10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-6) | informative |
+| 10.2 | [The CSS user agent style sheet and presentational hints](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-css-user-agent-style-sheet-and-presentational-hints) | reviewed: 2 obligations — the CSS user agent style sheet and presentational hints — the UA stylesheet rules and the presentational-hint layer are normative parts o... -> html5.10.2 |
+| 10.3 | [Non-replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#non-replaced-elements) | reviewed: 1 obligations — non-replaced elements — the per-group UA stylesheet rules (hidden elements, the page, flow/phrasing content, bidi, quotes, sections and h... -> html5.10.3 |
+| 10.3.1 | [Hidden elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#hidden-elements) | reviewed: 1 obligations — hidden elements (the display:none rules for area/base/colgroup/command/datalist/head/source/track/template and the input type=hidden family -> html5.10.3 |
+| 10.3.2 | [The page](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-page) | reviewed: 1 obligations — the page (body/html display, the margin rules, the onbeforeunload-focused styling) — mapped: html/rendering/non-replaced-elements/the-pag... -> html5.10.3 |
+| 10.3.3 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#flow-content-0) | reviewed: 1 obligations — flow content display rules (address/article/aside/.../div block display -> html5.10.3 |
+| 10.3.4 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#phrasing-content-0) | reviewed: 1 obligations — phrasing content rendering (ruby/wbr/br/nobr? rules -> html5.10.3 |
+| 10.3.5 | [Bidirectional text](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bidi-rendering) | reviewed: 1 obligations — bidirectional text — the dir/bdi/bdo/br/pre/textarea/wbr UA rules with unicode-bidi/direction (requirements on all UAs per SS3.2.6.2) — m... -> html5.10.3 |
+| 10.3.6 | [Quotes](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#quotes) | reviewed: 2 obligations — quotes (the q/blockquote/ins/del quote rules with the content property) — mapped: named reason 'no dedicated quote reftest vendored -> html5.10.3 |
+| 10.3.7 | [Sections and headings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#sections-and-headings) | reviewed: 1 obligations — sections and headings (the h1-h6/font-weight/font-size ladder) — mapped: html/rendering/sections/ (1 case) and named reason 'the heading ... -> html5.10.3 |
+| 10.3.8 | [Lists](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#lists) | reviewed: 1 obligations — lists (ul/ol/li/menu/dir display and the numbering markers) — mapped: html/rendering/non-replaced-elements/lists/ (32 cases). -> html5.10.3 |
+| 10.3.9 | [Tables](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#tables) | reviewed: 2 obligations — tables (the table model display chain, caption, colgroup, alignment, border rules) — mapped: html/rendering/non-replaced-elements/tables/... -> html5.10.3 |
+| 10.3.10 | [Margin collapsing quirks](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#margin-collapsing-quirks) | reviewed: 2 obligations — margin collapsing quirks (the body margin quirk) — mapped: named reason 'quirks-mode margin rules -> html5.10.3 |
+| 10.3.11 | [Form controls](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#form-controls) | reviewed: 1 obligations — form controls (the fieldset/legend select rules) — mapped: html/rendering/non-replaced-elements/form-controls/ (10 cases). -> html5.10.3 |
+| 10.3.12 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-hr-element-0) | reviewed: 1 obligations — the hr element rendering (the border/margin UA rules) — mapped: html/rendering/non-replaced-elements/the-hr-element-0/ (7 cases). -> html5.10.3.12 |
+| 10.3.13 | [The fieldset and legend elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-fieldset-and-legend-elements) | reviewed: 1 obligations — the fieldset and legend rendering (the fieldset border and legend positioning) — mapped: html/rendering/non-replaced-elements/the-fieldse... -> html5.10.3 |
+| 10.4 | [Replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#replaced-elements) | reviewed: 1 obligations — replaced elements — embedded content sizing, image sizing, the dimension-attribute mapping, and image map hit-testing regions — mapped: h... -> html5.10.4 |
+| 10.4.1 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#embedded-content-1) | reviewed: 1 obligations — embedded content rendering (iframe/object/embed/video sizing and content) — mapped: html/rendering/replaced-elements/embedded-content/ (1... -> html5.10.4 |
+| 10.4.2 | [Images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#images) | reviewed: 1 obligations — images (img/canvas sizing, the aspect-ratio rules) — mapped: html/rendering/replaced-elements/images/ (10 cases). -> html5.10.4 |
+| 10.4.3 | [Attributes for embedded content and images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#attributes-for-embedded-content-and-images) | reviewed: 1 obligations — attributes for embedded content and images (width/height presentational hints over img/embed/iframe/object/video/input-image) — mapped: h... -> html5.10.4 |
+| 10.4.4 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#image-maps-1) | reviewed: 2 obligations — image maps rendering (the pointer-events and hit-testing regions) — mapped: named reason 'hit-testing is the interaction route -> html5.10.4 |
+| 10.5 | [Bindings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bindings) | informative |
+| 10.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-7) | informative |
+| 10.5.2 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-button-element-0) | reviewed: 1 obligations — the button element binding (the button-layout rules) — mapped: html/rendering/widgets/button-layout/ (17 cases). -> html5.10.5.2 |
+| 10.5.3 | [The input element as a text entry widget](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-text-entry-widget) | reviewed: 1 obligations — the input element as a text entry widget — mapped: html/rendering/widgets/ (the text-entry cases -> html5.10.5 |
+| 10.5.4 | [The input element as domain-specific widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-domain-specific-widgets) | reviewed: 2 obligations — the input element as domain-specific widgets (date/time pickers etc -> html5.10.5 |
+| 10.5.5 | [The input element as a range control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-range-control) | reviewed: 2 obligations — the input element as a range control — mapped: named reason 'range widget rendering -> html5.10.5 |
+| 10.5.6 | [The input element as a color well](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-color-well) | reviewed: 2 obligations — the input element as a color well — mapped: named reason 'color well rendering -> html5.10.5 |
+| 10.5.7 | [The input element as a checkbox and radio button widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-checkbox-and-radio-button-widgets) | reviewed: 2 obligations — the input element as checkbox/radio widgets — mapped: named reason 'checkbox/radio rendering -> html5.10.5 |
+| 10.5.8 | [The input element as a file upload control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-file-upload-control) | reviewed: 2 obligations — the input element as a file upload control — mapped: named reason 'file widget rendering -> html5.10.5 |
+| 10.5.9 | [The input element as a button](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-button) | reviewed: 1 obligations — the input element as a button — mapped: html/rendering/widgets/button-layout/ (17 cases). -> html5.10.5 |
+| 10.5.10 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-marquee-element) | reviewed: 1 obligations — the marquee element binding (the marquee movement and the overflow clipping rules) — mapped: the marquee cluster (the obsolete-rendering ... -> html5.10.5.10 |
+| 10.5.11 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-meter-element-0) | reviewed: 1 obligations — the meter element binding (the gauge-region rendering) — mapped: html/semantics/forms/the-meter-element/ (appearance cases). -> html5.10.5.11 |
+| 10.5.12 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-progress-element-0) | reviewed: 1 obligations — the progress element binding — mapped: html/semantics/forms/the-progress-element/ (appearance cases). -> html5.10.5.12 |
+| 10.5.13 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-select-element-0) | reviewed: 1 obligations — the select element binding (the listbox rendering) — mapped: html/rendering/replaced-elements/the-select-element/ (20 cases) and html/ren... -> html5.10.5.13 |
+| 10.5.14 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-textarea-element-0) | reviewed: 1 obligations — the textarea element binding — mapped: html/rendering/replaced-elements/the-textarea-element/ (6 cases) and html/rendering/bindings/the-t... -> html5.10.5.14 |
+| 10.5.15 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-keygen-element-0) | reviewed: 2 obligations — the keygen element binding — mapped: named reason 'no vendored keygen case -> html5.10.5.15 |
+| 10.6 | [Frames and framesets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#frames-and-framesets) | reviewed: 1 obligations — frames and framesets (the frameset/frame rendering rules) — mapped: html/rendering/non-replaced-elements/the-frameset-and-frame-elements/... -> html5.10.6 |
+| 10.7 | [Interactive media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#interactive-media) | reviewed: 1 obligations — interactive media — the focus outline, activation and the rendering of interactive content — mapped: html/rendering/ (the interactive fam... -> html5.10.7 |
+| 10.7.1 | [Links, forms, and navigation](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#links,-forms,-and-navigation) | reviewed: 1 obligations — links, forms and navigation rendering — mapped: html/rendering/ (the link/form families). -> html5.10.7 |
+| 10.7.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-title-attribute-0) | mixed |
+| 10.7.3 | [Editing hosts](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#editing-hosts) | reviewed: 2 obligations — editing hosts (the caret/selection rendering of contenteditable) — mapped: named reason 'caret rendering -> html5.10.7 |
+| 10.7.4 | [Text rendered in native user interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#text-rendered-in-native-user-interfaces) | reviewed: 2 obligations — text rendered in native user interfaces — mapped: named reason 'platform UI -> html5.10.7 |
+| 10.8 | [Print media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#print-media) | browser-chrome |
+| 10.9 | [Unstyled XML documents](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#unstyled-xml-documents) | reviewed: 2 obligations — unstyled XML documents (the XML viewer default styles for well-formed XML without a stylesheet) — mapped: named reason 'XML viewer styling -> html5.10.9 |
+| 11 | [Obsolete features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete) | informative |
+| 11.1 | [Obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete-but-conforming-features) | author |
+| 11.1.1 | [Warnings for obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#warnings-for-obsolete-but-conforming-features) | author |
+| 11.2 | [Non-conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#non-conforming-features) | author |
+| 11.3 | [Requirements for implementations](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#requirements-for-implementations) | reviewed: 1 obligations — requirements for implementations — the obsolete elements' IDL surfaces and processing (applet, marquee, frames, the reflection matrix) — ... -> html5.11.3 |
+| 11.3.1 | [The applet element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-applet-element) | reviewed: 2 obligations — the applet element (HTMLAppletElement interface reflection) — mapped: html/obsolete/requirements-for-implementations/ and named reason 'a... -> html5.11.3.1 |
+| 11.3.2 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-marquee-element-0) | reviewed: 1 obligations — the marquee element (the full marquee reflection + the movement behavior) — mapped: unit Lite.Tests/ObsoleteTests.cs (behavior/direction/... -> html5.11.3.2 |
+| 11.3.3 | [Frames](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#frames) | reviewed: 2 obligations — frames (frameset/frame processing: the parser's frameset modes, the frame element's nested context, the reflection) — mapped: html/render... -> html5.11.3 |
+| 11.3.4 | [Other elements, attributes and APIs](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#other-elements,-attributes-and-apis) | reviewed: 1 obligations — other elements, attributes and APIs (the reflection matrix table: the deprecated members across elements, the dir/font elements, the body... -> html5.11.3 |
+| 12 | [IANA considerations](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#iana) | informative |
+| 12.1 | [text/html](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/html) | informative |
+| 12.2 | [multipart/x-mixed-replace](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#multipart/x-mixed-replace) | informative |
+| 12.3 | [application/xhtml+xml](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/xhtml+xml) | informative |
+| 12.4 | [application/x-www-form-urlencoded](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/x-www-form-urlencoded) | informative |
+| 12.5 | [text/cache-manifest](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/cache-manifest) | informative |
+| 12.6 | [web+ scheme prefix](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#web+-scheme-prefix) | informative |
