@@ -811,6 +811,1106 @@ REQUIREMENTS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Batch 3 — chapter 4.10 (Forms), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "4.10": ("informative",
+             "Structural introduction to forms; the obligations are SS4.10.1-4.10.23.", []),
+    "4.10.1": ("informative",
+               "Tutorial introduction (writing a form's user interface, server-side "
+               "processing, client-side validation overview); authoring material; SS4.10.1.4 "
+               "and 4.10.1.5 preview obligations carried at SS4.10.21/4.10.5.", []),
+    "4.10.1.1": ("informative", "Tutorial: writing a form's user interface.", []),
+    "4.10.1.2": ("informative", "Tutorial: implementing server-side processing.", []),
+    "4.10.1.3": ("informative", "Tutorial: configuring a form to communicate with a server.", []),
+    "4.10.1.4": ("informative", "Tutorial: client-side form validation overview; the "
+                 "constraint-validation obligations are SS4.10.21.", []),
+    "4.10.1.5": ("informative", "Tutorial: date, time and number formats; the localisation "
+                 "leeway is a UA guidance note, obligations carried at SS4.10.5.", []),
+    "4.10.2": ("author",
+               "Form-associated custom element category definitions and the listed control "
+               "categories (submittable, labelable, etc.); the categories are definitions "
+               "consumed by SS4.10.18/4.10.22/4.10.4 (authoring-facing).", []),
+    "4.10.3": ("user-agent",
+               "Obligations: (1) the form element's DOM interface (HTMLFormElement: acceptCharset, "
+               "action, autocomplete, enctype, encoding, method, name, noValidate, target; "
+               "elements getter (HTMLFormControlsCollection), length, submit(), requestSubmit(), "
+               "reset(), checkValidity(), reportValidity() and the form-submission behaviour); "
+               "(2) autocomplete attribute processing; (3) the name/content attribute reflection "
+               "and the [OverrideBuiltins] named/indexed element access; (4) URL-decomposed "
+               "action/method/target reflection rules (formAction etc. reflect per the URL "
+               "reflection rules).", ["html5.4.10.3"]),
+    "4.10.4": ("user-agent",
+               "Obligations: (1) labelable element list; (2) the label element's labeled "
+               "control algorithm (for attribute hash-reference or first labelable descendant); "
+               "(3) activation forwarding — clicking a label runs synthetic click on the "
+               "labeled control (unless interactive content inside); (4) focus forwarding to "
+               "the control; (5) HTMLLabelElement interface (form, htmlFor reflection, control "
+               "getter).", ["html5.4.10.4"]),
+    "4.10.5": ("user-agent",
+               "Obligations: (1) the input element's per-state value sanitization algorithms; "
+               "(2) per-state validity constraints; (3) activation behaviour per state "
+               "(checkbox/radio space/click toggling, submit/image/reset/button); (4) the "
+               "value/checked IDL semantics including dirty flags; (5) common APIs — "
+               "valueAsNumber/valueAsDate, stepUp/stepDown, select/setSelectionRange/"
+               "setRangeText for text-like states, files/FileList for file state; (6) cloning "
+               "steps; (7) the disabled/readonly/required/multiple/pattern/min/max/step/list/"
+               "placeholder/maxlength/minlength/size attributes' behaviour per "
+               "SS4.10.5.3/4.10.19; (8) autocomplete; (9) common event behaviours "
+               "(input/change events per SS4.10.5.5).", ["html5.4.10.5"]),
+    "4.10.5.1": ("author",
+                 "State table boilerplate mapping type keywords to the defined states; the "
+                 "per-state obligations are the child sections.", []),
+    "4.10.5.1.1": ("author", "Hidden state: value sanitization (strip newlines) is a UA rule "
+                   "carried by html5.4.10.5's inventory; author constraints trivial.", ["html5.4.10.5"]),
+    "4.10.5.1.2": ("author", "Text/Search states; value sanitization (strip newlines) carried "
+                   "by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.3": ("author", "Telephone state; value sanitization carried by html5.4.10.5.",
+                   ["html5.4.10.5"]),
+    "4.10.5.1.4": ("author", "URL state: value sanitization (strip newlines) and the validity "
+                   "rule (absolute URL) carried by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.5": ("author", "E-mail state: value sanitization, multiple-mode comma-separated "
+                   "validity and IDN rules carried by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.6": ("author", "Password state: sanitization carried by html5.4.10.5.",
+                   ["html5.4.10.5"]),
+    "4.10.5.1.7": ("author", "Date state: value sanitization (date validity) carried by "
+                   "html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.8": ("author", "Month/Week/Time/Local Date-and-Time states: sanitization carried "
+                   "by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.9": ("author", "Number state: floating-point validity and sanitization carried "
+                   "by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.10": ("author", "Range state: sanitization (clamp to max, default 50) carried by "
+                    "html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.11": ("author", "Color state: sanitization (lowercase simple colour, default "
+                    "#000000) carried by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.12": ("author", "Checkbox state: value default 'on', checkedness, activation "
+                    "carried by html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.13": ("author", "Radio Button state: group checkedness semantics carried by "
+                    "html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.14": ("author", "File Upload state: FileList/files/value semantics carried by "
+                    "html5.4.10.5.", ["html5.4.10.5"]),
+    "4.10.5.1.15": ("author", "Submit Button state: activation and form submission carried by "
+                    "html5.4.10.5/4.10.22.", ["html5.4.10.5", "html5.4.10.22"]),
+    "4.10.5.1.16": ("author", "Image Button state: activation, coordinate submission carried "
+                    "by html5.4.10.5/4.10.22.", ["html5.4.10.5", "html5.4.10.22"]),
+    "4.10.5.1.17": ("author", "Reset Button state: activation resets the form owner carried by "
+                    "html5.4.10.5/4.10.23.", ["html5.4.10.5", "html5.4.10.23"]),
+    "4.10.5.1.18": ("author", "Button state: inert activation carried by html5.4.10.5.",
+                    ["html5.4.10.5"]),
+    "4.10.5.2": ("informative",
+                 "Implementation notes on localisation (guidance, not normative obligations).", []),
+    "4.10.5.3": ("informative", "Introduction to the common input attributes; obligations are "
+                 "the child sections plus SS4.10.19.", []),
+    "4.10.5.3.1": ("user-agent", "Obligations: (1) maxlength/minlength are mutable strings "
+                   "limiting value length for text-like states with code-point semantics and "
+                   "the tooLong/tooShort constraints; (2) parsing/validation rules per "
+                   "SS4.10.19.3/4.10.19.4.", ["html5.4.10.5"]),
+    "4.10.5.3.2": ("user-agent", "Obligations: (1) size is a valid non-negative integer "
+                   "setting the rendered width hint for text-like states; (2) reflection "
+                   "defaults (20) and per-state presence.", ["html5.4.10.5"]),
+    "4.10.5.3.3": ("user-agent", "Obligations: (1) readonly applies only to text-like states; "
+                   "constraint validation exempt; value setter unaffected; (2) reflection.",
+                   ["html5.4.10.5"]),
+    "4.10.5.3.4": ("user-agent", "Obligations: (1) required applies to the specified states; "
+                   "(2) valueMissing constraint per state (checked for checkbox/radio/file, "
+                   "non-empty value for text-like/date-time).", ["html5.4.10.5"]),
+    "4.10.5.3.5": ("user-agent", "Obligations: (1) multiple applies to email/file states; "
+                   "(2) comma-separated email validity in multiple mode.", ["html5.4.10.5"]),
+    "4.10.5.3.6": ("user-agent", "Obligations: (1) pattern applies to text/search/tel/url/"
+                   "email states; compiled as a JavaScript regular expression with the 'v' "
+                   "flag (2014 letter: per the RegExp grammar); (2) patternMismatch constraint "
+                   "on the value.", ["html5.4.10.5"]),
+    "4.10.5.3.7": ("user-agent", "Obligations: (1) min/max apply to the date-time/number/range "
+                   "states with per-state parsing; (2) rangeOverflow/rangeUnderflow "
+                   "constraints.", ["html5.4.10.5"]),
+    "4.10.5.3.8": ("user-agent", "Obligations: (1) step applies to date-time/number/range "
+                   "states; (2) stepMismatch constraint and the allowed-step algorithm.",
+                   ["html5.4.10.5"]),
+    "4.10.5.3.9": ("user-agent", "Obligations: (1) list references a datalist by id; "
+                   "(2) the suggestions source list semantics.", ["html5.4.10.5"]),
+    "4.10.5.3.10": ("user-agent", "Obligations: (1) placeholder applies to text-like states "
+                    "with author constraints; (2) rendering is SS10.5.3.", ["html5.4.10.5"]),
+    "4.10.5.4": ("user-agent",
+                 "Obligations: (1) valueAsNumber/valueAsDate getters/setters with "
+                 "InvalidStateError outside the numeric/date-time states; (2) stepUp/stepDown "
+                 "with the allowed-value-step algorithm and step mismatch errors; (3) the "
+                 "2014 letter's valueAsDate per-state semantics.",
+                 ["html5.4.10.5"]),
+    "4.10.5.5": ("user-agent",
+                 "Obligations: (1) the input and change event firing rules (input on value "
+                 "changes; change on commit; the activation state firing order); (2) the "
+                 "input event's non-cancelable form for the defined states.",
+                 ["html5.4.10.5"]),
+    "4.10.6": ("user-agent",
+               "Obligations: (1) HTMLButtonElement interface (autofocus, disabled, form, "
+               "formAction/formEnctype/formMethod/formNoValidate/formTarget with URL-decomposed "
+               "reflection, name, type (submit default), value); (2) the type state table "
+               "(submit/reset/button) with submit activation running the form-submission "
+               "algorithm; (3) constraint validation exemption for type=submit/reset/button.",
+               ["html5.4.10.6"]),
+    "4.10.7": ("user-agent",
+               "Obligations: (1) HTMLSelectElement interface (autocomplete, autofocus, "
+               "disabled, form, multiple, name, required, size, type, options "
+               "(HTMLOptionsCollection), length, item, namedItem, add, remove, selectedOptions, "
+               "selectedIndex, selectedOptions liveness, value); (2) the selectedness and "
+               "display-size processing; (3) option element creation during parsing; (4) "
+               "constraint validation (suffering from being missing when required and no "
+               "selected option).", ["html5.4.10.7"]),
+    "4.10.8": ("user-agent",
+               "Obligations: (1) HTMLDataListElement interface; (2) the datalist's option "
+               "children are the suggestions for inputs with matching list attribute; (3) "
+               "datalist content is not rendered.",
+               ["html5.4.10.8"]),
+    "4.10.9": ("user-agent",
+               "Obligations: (1) HTMLOptGroupElement interface (disabled, label); (2) optgroup "
+               "grouping of options in select's options list.", ["html5.4.10.9"]),
+    "4.10.10": ("user-agent",
+                "Obligations: (1) HTMLOptionElement interface (disabled, form, label, "
+                "defaultSelected/selected, selectedness, value/text with the text "
+                "normalisation rules, index); (2) the Option() constructor (Option(text, value, "
+                "defaultSelected, selected)); (3) option selectedness/group semantics.",
+                ["html5.4.10.10"]),
+    "4.10.11": ("user-agent",
+                "Obligations: (1) HTMLTextAreaElement interface (autocomplete, cols, "
+                "dirname, disabled, form, maxLength, minLength, name, placeholder, readOnly, "
+                "required, rows, wrap, type, defaultValue, value with raw-value/dirty-flag "
+                "semantics, textLength, willValidate, validity, validationMessage, "
+                "checkValidity, reportValidity, setCustomValidity, select/"
+                "selectionStart/End/Direction, setSelectionRange, setRangeText); (2) the value "
+                "sanitization (strip newlines); (3) the tooLong/tooShort constraints.",
+                ["html5.4.10.11"]),
+    "4.10.12": ("user-agent",
+                "Obligations: (1) HTMLKeygenElement interface (autofocus, challenge, disabled, "
+                "form, keytype, name, type); (2) keygen is a form-associated, submittable "
+                "element whose submission adds the generated key pair (the 2014 REC keeps "
+                "keygen in the forms chapter); (3) no vendored upstream test exists — the "
+                "fixture is authored with the forms package at Milestone 4 (plan's published "
+                "decision).", ["html5.4.10.12"]),
+    "4.10.13": ("user-agent",
+                "Obligations: (1) HTMLOutputElement interface (htmlFor (DOMSettableTokenList), "
+                "form, name, type, defaultValue, value, willValidate (false), validity, "
+                "validationMessage, checkValidity, reportValidity, setCustomValidity); (2) "
+                "output is not submittable.", ["html5.4.10.13"]),
+    "4.10.14": ("user-agent",
+                "Obligations: (1) HTMLProgressElement interface (value, max, position "
+                "(indeterminate when no value), labels); (2) the max attribute is a float "
+                "> 0 with default 1; (3) clamping of value into [0, max].",
+                ["html5.4.10.14"]),
+    "4.10.15": ("user-agent",
+                "Obligations: (1) HTMLMeterElement interface (value, min, max, low, high, "
+                "optimum with the clamping and gauge-region semantics, labels); (2) the "
+                "default/invalid values (min 0, max 1, others follow).", ["html5.4.10.15"]),
+    "4.10.16": ("user-agent",
+                "Obligations: (1) HTMLFieldSetElement interface (disabled, form, name, type, "
+                "elements (HTMLFormControlsCollection of its form-associated descendants), "
+                "willValidate (false), validity, checkValidity, reportValidity, "
+                "setCustomValidity, validationMessage); (2) the disabled semantics — the "
+                "fieldset's disabled state blocks its descendant controls' constraint "
+                "validation and interactivity (first legend child exempt).",
+                ["html5.4.10.16"]),
+    "4.10.17": ("user-agent",
+                "Obligations: (1) HTMLLegendElement interface (form); (2) legend's role inside "
+                "fieldset is rendering material (SS10.3.13).", ["html5.4.10.17"]),
+    "4.10.18": ("user-agent",
+                "Obligations: (1) a form control's value (the value definition per control); "
+                "(2) mutability (mutable definition; readonly/disabled exemption in "
+                "constraint validation); (3) association of controls and forms — the form "
+                "owner algorithm (form attribute wins; else nearest ancestor form; reset "
+                "reassociation), the elements collection membership and the "
+                "reset/listed/labelable/submittable category tables.",
+                ["html5.4.10.18"]),
+    "4.10.18.1": ("user-agent", "Obligations: (1) the per-control 'value' definition consumed "
+                  "by submission/validation; carried in each control's inventory.",
+                  ["html5.4.10.18"]),
+    "4.10.18.2": ("user-agent", "Obligations: (1) the mutable definition — a control is NOT "
+                  "mutable when readonly or disabled or a hidden/checkbox/radio/button state — "
+                  "consumed by the input/textarea setters and the editing behaviour.",
+                  ["html5.4.10.18"]),
+    "4.10.18.3": ("user-agent", "Obligations: (1) the form-owner algorithm (form attribute "
+                  "reference; else nearest ancestor form; reset of the tree changes "
+                  "reassociation); (2) the elements collection lists the owner's listed "
+                  "controls in tree order.", ["html5.4.10.18"]),
+    "4.10.19": ("informative", "Structural introduction; obligations are SS4.10.19.1-4.10.19.8.",
+                []),
+    "4.10.19.1": ("user-agent", "Obligations: (1) the name attribute's value participates in "
+                  "the form data set and named access (no constraint beyond non-empty); "
+                  "(2) reflection.", ["html5.4.10.19"]),
+    "4.10.19.2": ("user-agent", "Obligations: (1) dirname contributes the element's "
+                  "directionality as a submission field for input/textarea when the attribute "
+                  "is present and the control's directionality applies.",
+                  ["html5.4.10.19"]),
+    "4.10.19.3": ("user-agent", "Obligations: (1) maxlength parsing (valid non-negative "
+                  "integer) and the tooLong constraint semantics for input/textarea.",
+                  ["html5.4.10.19"]),
+    "4.10.19.4": ("user-agent", "Obligations: (1) minlength parsing and the tooShort "
+                  "constraint semantics.", ["html5.4.10.19"]),
+    "4.10.19.5": ("user-agent", "Obligations: (1) the disabled attribute's boolean semantics; "
+                  "(2) disabled controls are barred from constraint validation, do not fire "
+                  "click-derived activation, and are excluded from the form data set "
+                  "(via SS4.10.22.4).", ["html5.4.10.19"]),
+    "4.10.19.6": ("user-agent", "Obligations: (1) form attribute association overriding the "
+                  "ancestor rule (mapped at SS4.10.18.3); (2) formaction/formenctype/"
+                  "formmethod/formnovalidate/formtarget on submit buttons mirror the form "
+                  "element's attributes for that submission.",
+                  ["html5.4.10.19"]),
+    "4.10.19.7": ("user-agent", "Obligations: (1) autofocus — on element insertion into a "
+                  "document, run the focusing steps when the document is still loading and no "
+                  "higher-priority autofocus candidate exists.", ["html5.4.10.19"]),
+    "4.10.19.8": ("user-agent", "Obligations: (1) the autocomplete attribute state table "
+                  "(on/off + autofill detail tokens) with the invalid-value-default 'default' "
+                  "and the per-control autofill processing; (2) the attribute applies to "
+                  "text-like inputs, select and textarea.",
+                  ["html5.4.10.19"]),
+    "4.10.20": ("user-agent",
+                "Obligations: (1) the select()/selectionStart/selectionEnd/selectionDirection "
+                "IDL for text-like controls with the exact text-control selection semantics; "
+                "(2) setSelectionRange() (index clamping, direction argument); (3) setRangeText "
+                "(replacement mode argument); (4) the select event firing; (5) the exceptions "
+                "for non-text-like controls (InvalidStateError).", ["html5.4.10.20"]),
+    "4.10.21": ("informative", "Structural introduction to constraints; obligations are "
+                "SS4.10.21.1-4.10.21.3 (4.10.21.4 is a security note).", []),
+    "4.10.21.1": ("user-agent", "Obligations: (1) the constraint-validation model definitions "
+                  "(barred from constraint validation, suffering from being missing/type "
+                  "mismatch/pattern mismatch/too long/too short/range underflow/overflow/step "
+                  "mismatch/bad input/incomplete).", ["html5.4.10.21"]),
+    "4.10.21.2": ("user-agent", "Obligations: (1) constraint validation runs when the user "
+                  "agent is asked to validate (per form submission and the API); (2) the "
+                  "validation bubbles per form and per element.", ["html5.4.10.21"]),
+    "4.10.21.3": ("user-agent", "Obligations: (1) the constraint validation API — willValidate, "
+                  "validity (ValidityState with the eleven flags + validationMessage), "
+                  "checkValidity() (firing invalid events and the form's cancellation), "
+                  "reportValidity() (firing invalid + reporting to the user), "
+                  "setCustomValidity(); (2) ValidityState is immutable.", ["html5.4.10.21"]),
+    "4.10.21.4": ("informative", "Security note on client-side validation (no UA "
+                  "obligation).", []),
+    "4.10.22": ("informative", "Structural introduction to form submission; obligations are "
+                "SS4.10.22.2-4.10.22.8.", []),
+    "4.10.22.1": ("informative", "Tutorial introduction to form submission.", []),
+    "4.10.22.2": ("user-agent", "Obligations: (1) implicit submission — pressing Enter in a "
+                  "text-like control submits the form's default button or the first submit "
+                  "button; multi-line controls excluded.", ["html5.4.10.22"]),
+    "4.10.22.3": ("user-agent", "Obligations: (1) the form submission algorithm — validate, "
+                  "fire submit/SubmitEvent, build and mutate the form data set, resolve the "
+                  "action, apply method/target/enctype, and navigate; (2) formnovalidate/"
+                  "formtarget/formmethod/formaction overrides.", ["html5.4.10.22"]),
+    "4.10.22.4": ("user-agent", "Obligations: (1) constructing the form data set — entry "
+                  "ordering, disabled/no-name/file/checkbox-radio/hidden/submitter entries, "
+                  "the charset and submit entries, and the dirname field.",
+                  ["html5.4.10.22"]),
+    "4.10.22.5": ("user-agent", "Obligations: (1) selecting a form submission encoding "
+                  "(application/x-www-form-urlencoded default, multipart/form-data for file "
+                  "entries with POST, text/plain) and the _charset_ field.",
+                  ["html5.4.10.22"]),
+    "4.10.22.6": ("user-agent", "Obligations: (1) the urlencoded serialization algorithm "
+                  "(percent-encoding per the 2014 letter, space to '+', name/value ordering).",
+                  ["html5.4.10.22"]),
+    "4.10.22.7": ("user-agent", "Obligations: (1) the multipart/form-data serialization "
+                  "(boundary generation, content-disposition parts, _charset_ handling).",
+                  ["html5.4.10.22"]),
+    "4.10.22.8": ("user-agent", "Obligations: (1) the text/plain serialization (raw name="
+                  "value pairs).", ["html5.4.10.22"]),
+    "4.10.23": ("user-agent", "Obligations: (1) the reset algorithm — resettable controls "
+                  "return to their default (dirty flags cleared, value from the content "
+                  "attribute, checkedness restored), the reset event fires cancelably; (2) "
+                  "input type=reset/button activation resets the form owner.",
+                  ["html5.4.10.23"]),
+})
+
+REQUIREMENTS.update({
+    "html5.4.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Chapter-level entry; decomposed to "
+                 "html5.4.10.3-4.10.23 (including the new 4.10.18-4.10.23 entries). Recorded as "
+                 "the mapped justification for its empty test list.",
+    },
+    "html5.4.10.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLFormElement "
+                 "reflection (action/enctype/method/target/name/acceptCharset/autocomplete/"
+                 "noValidate with URL-decomposed reflection) — mapped: html/semantics/forms/"
+                 "the-form-element/form-action-reflection.html and form-action-reflection-with-"
+                 "base-url.html; (2) elements collection (HTMLFormControlsCollection with "
+                 "named/indexed access) — mapped: form-elements-nameditem-01.html, "
+                 "form-elements-sameobject.html, form-indexed-element.html; (3) submit()/"
+                 "requestSubmit()/reset()/checkValidity()/reportValidity() — mapped: "
+                 "form-requestsubmit.html, form-checkvalidity.html; (4) autocomplete — mapped: "
+                 "form-autocomplete.html; (5) form owner association — mapped: html/semantics/"
+                 "forms/form-control-infrastructure/form_attribute.html and association.window.js. "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-form-element/form-action-reflection.html",
+             "assertion": "Form attribute reflection incl. URL decomposition"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-form-element/form-elements-sameobject.html",
+             "assertion": "elements collection named access"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-form-element/form-requestsubmit.html",
+             "assertion": "requestSubmit() runs the submission algorithm"},
+            {"suite": "wpt", "path": "html/semantics/forms/form-control-infrastructure/form_attribute.html",
+             "assertion": "form attribute association"},
+        ],
+    },
+    "html5.4.10.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) labeled control "
+                 "algorithm — mapped: html/semantics/forms/the-label-element/labelable-elements."
+                 "html and label-attributes.sub.html; (2) activation forwarding — mapped: "
+                 "proxy-click-to-associated-element.html and clicking-interactive-content.html; "
+                 "(3) focus forwarding — mapped: forward-focus-to-associated-element.html. "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-label-element/labelable-elements.html",
+             "assertion": "Labelable element list"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-label-element/proxy-click-to-associated-element.html",
+             "assertion": "Label click forwards to the labeled control"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-label-element/forward-focus-to-associated-element.html",
+             "assertion": "Label focus forwards to the labeled control"},
+        ],
+    },
+    "html5.4.10.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) per-state value "
+                 "sanitization — mapped: html/semantics/forms/the-input-element/input-value.html "
+                 "(if vendored) else the measured per-state cluster html/semantics/forms/"
+                 "the-input-element/ (date.html, email.html, color.html, number/valueAsNumber "
+                 "cases); (2) per-state validity — mapped: html/semantics/forms/constraints/"
+                 "form-validation-validity-*.html; (3) activation per state — mapped: "
+                 "checkbox.html, radio.html? (the-input-element/activation cases), "
+                 "button.html; (4) value/checked dirty-flag semantics — mapped: "
+                 "defaultValue-clobbering.html and dynamic-value-update.html; (5) "
+                 "valueAsNumber/stepUp/stepDown — mapped: input-stepup.html, input-stepdown.html; "
+                 "(6) cloning steps — mapped: cloning-steps.html; (7) files/FileList — mapped: "
+                 "files.html; (8) list attribute — mapped: input-list.html; (9) maxlength "
+                 "constraints — mapped: constraints/input-maxlength-emoji.html; (10) pattern — "
+                 "mapped: constraints/input-pattern-dynamic-value.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/checkbox.html",
+             "assertion": "Checkbox state value/checkedness semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/email.html",
+             "assertion": "Email state validity and sanitization"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/color.html",
+             "assertion": "Color state sanitization and validity"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/date.html",
+             "assertion": "Date state value semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/input-stepup.html",
+             "assertion": "stepUp uses the allowed-value-step algorithm"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/input-stepdown.html",
+             "assertion": "stepDown uses the allowed-value-step algorithm"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/cloning-steps.html",
+             "assertion": "Input cloning steps carry value and checkedness"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/files.html",
+             "assertion": "File state files/FileList semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/input-list.html",
+             "assertion": "list attribute resolves the datalist"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/input-maxlength-emoji.html",
+             "assertion": "maxlength counts code points"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/input-pattern-dynamic-value.html",
+             "assertion": "pattern constraint applies to the current value"},
+        ],
+    },
+    "html5.4.10.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLButtonElement "
+                 "reflection and the type state table — mapped: html/semantics/forms/"
+                 "the-button-element/button-type.html and button-type-enumerated-ascii-case-"
+                 "insensitive.html; (2) submit activation — mapped: button-click-submits.html; "
+                 "(3) constraint validation interface — mapped: button-validity.html, "
+                 "button-checkvalidity.html? (button-setcustomvalidity.html), "
+                 "button-willvalidate.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-button-element/button-type.html",
+             "assertion": "type attribute states and reflection"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-button-element/button-click-submits.html",
+             "assertion": "Submit button activation submits the form"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-button-element/button-validity.html",
+             "assertion": "Button validity API surface"},
+        ],
+    },
+    "html5.4.10.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLSelectElement "
+                 "interface and options collection — mapped: html/semantics/forms/"
+                 "the-select-element/common-HTMLOptionsCollection.html, "
+                 "common-HTMLOptionsCollection-add.html, common-HTMLOptionsCollection-namedItem.html; "
+                 "(2) selectedness/value/selectedIndex/selectedOptions — mapped: the-select-"
+                 "element/ (selectedOptions and value cases); (3) required valueMissing — "
+                 "mapped: html/semantics/forms/constraints/form-validation-validity-valueMissing.html. "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-select-element/common-HTMLOptionsCollection.html",
+             "assertion": "select.options HTMLOptionsCollection semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/form-validation-validity-valueMissing.html",
+             "assertion": "required select valueMissing"},
+        ],
+    },
+    "html5.4.10.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) datalist options as "
+                 "suggestions for the list attribute — mapped: html/semantics/forms/"
+                 "the-datalist-element/datalistoptions.html; (2) datalist content not rendered "
+                 "— mapped: input-text-datalist-appearance.html (rendering-level; the "
+                 "display:none UA rule is SS10.3.1). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-datalist-element/datalistoptions.html",
+             "assertion": "datalist option suggestions"},
+        ],
+    },
+    "html5.4.10.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLOptGroupElement "
+                 "reflection (disabled/label) and grouping in the options list — mapped: "
+                 "html/semantics/forms/the-optgroup-element/optgroup-removal.window.js and the "
+                 "select-element options ordering cases; no dedicated optgroup reflection case "
+                 "vendored — named reason 'no vendored coverage; obligation recorded'. Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-optgroup-element/optgroup-removal.window.js",
+             "assertion": "optgroup removal updates the options collection"},
+        ],
+    },
+    "html5.4.10.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLOptionElement "
+                 "interface (value/text/label/selected/index with text normalisation) — mapped: "
+                 "html/semantics/forms/the-option-element/option-value.html, option-text-"
+                 "setter.html, option-text-label.html, option-label.html, option-index.html, "
+                 "option-selected.html; (2) the Option() constructor — mapped: option-element-"
+                 "constructor.html; (3) option form association — mapped: option-form.html. "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-option-element/option-value.html",
+             "assertion": "option value semantics (value attribute else text)"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-option-element/option-text-setter.html",
+             "assertion": "text setter replaces children with one Text node"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-option-element/option-element-constructor.html",
+             "assertion": "Option() constructor"},
+        ],
+    },
+    "html5.4.10.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLTextAreaElement "
+                 "interface incl. value dirty-flag and defaultValue — mapped: html/semantics/"
+                 "forms/the-textarea-element/ (defaultValue and value cases); (2) value "
+                 "sanitization (strip newlines) — mapped: the-textarea-element/ value cases; "
+                 "(3) constraints — mapped: html/semantics/forms/constraints/"
+                 "form-validation-validity-tooLong.html (textarea case). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-textarea-element/cloning-steps.html",
+             "assertion": "textarea interface and cloning surface"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html",
+             "assertion": "textarea defaultValue interaction with validity"},
+        ],
+    },
+    "html5.4.10.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLKeygenElement "
+                 "interface and keygen's form association; (2) keygen participates in form "
+                 "submission with the generated key. No vendored upstream test exists (upstream "
+                 "removed keygen) — named reason 'no vendored coverage; fixture authored with "
+                 "the Milestone 4 forms package per the plan's published decision'. Status "
+                 "stays untested.",
+    },
+    "html5.4.10.13": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLOutputElement "
+                 "interface (htmlFor DOMSettableTokenList, value/defaultValue, willValidate "
+                 "false) — mapped: html/semantics/forms/the-output-element/output.html and "
+                 "output-validity.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-output-element/output.html",
+             "assertion": "output interface surface"},
+        ],
+    },
+    "html5.4.10.14": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLProgressElement "
+                 "interface (value/max/position with indeterminate semantics) — mapped: "
+                 "html/semantics/forms/the-progress-element/progress.html and "
+                 "progress-max-setting.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-progress-element/progress.html",
+             "assertion": "progress interface and clamping"},
+        ],
+    },
+    "html5.4.10.15": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLMeterElement "
+                 "interface (value/min/max/low/high/optimum clamping) — mapped: html/semantics/"
+                 "forms/the-meter-element/meter.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-meter-element/meter.html",
+             "assertion": "meter interface and gauge-region semantics"},
+        ],
+    },
+    "html5.4.10.16": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLFieldSetElement "
+                 "interface (elements collection, willValidate false) — mapped: html/semantics/"
+                 "forms/the-fieldset-element/HTMLFieldSetElement.html; (2) the disabled "
+                 "semantics over descendants — mapped: disabled-001.html. Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-fieldset-element/HTMLFieldSetElement.html",
+             "assertion": "fieldset interface surface"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-fieldset-element/disabled-001.html",
+             "assertion": "fieldset disabled blocks descendant controls"},
+        ],
+    },
+    "html5.4.10.17": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLLegendElement "
+                 "interface (form) — mapped: html/semantics/forms/the-legend-element/"
+                 "legend-form.html and HTMLLegendElement.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/the-legend-element/legend-form.html",
+             "assertion": "legend.form resolves the fieldset's owner"},
+        ],
+    },
+    "html5.4.10.18": {
+        "clause": "4.10.18",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure",
+        "title": "Form control infrastructure",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). "
+                 "Obligations: (1) form owner algorithm (form attribute; else nearest ancestor "
+                 "form; reassociation on reset) — mapped: html/semantics/forms/form-control-"
+                 "infrastructure/form_owner_and_table.html and association.window.js; (2) the "
+                 "elements collection membership and tree order — mapped: html/semantics/forms/"
+                 "the-form-element/form-elements-filter.html; (3) mutability definition "
+                 "consumed by the value setters and constraint validation — carried by "
+                 "html5.4.10.5's mappings. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/form-control-infrastructure/form_owner_and_table.html",
+             "assertion": "form owner resolution around table restructuring"},
+            {"suite": "wpt", "path": "html/semantics/forms/form-control-infrastructure/association.window.js",
+             "assertion": "form association mutations"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-form-element/form-elements-filter.html",
+             "assertion": "elements collection lists the owner's listed controls"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsElement.cs", "Lite/Scripting/Dom/JsFormData.cs"],
+    },
+    "html5.4.10.19": {
+        "clause": "4.10.19",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls",
+        "title": "Attributes common to form controls",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). "
+                 "Obligations: (1) name reflection and form-data-set participation — mapped: "
+                 "html/semantics/forms/attributes-common-to-form-controls/ (named controls); "
+                 "(2) dirname — mapped: dirname-ltr.html and dirname-rtl-auto.html; (3) "
+                 "maxlength/minlength constraints — mapped: html/semantics/forms/constraints/"
+                 "form-validation-validity-tooLong.html and -tooShort.html; (4) disabled "
+                 "semantics — mapped: disabled-elements-01.html; (5) form* submit-button "
+                 "attributes — mapped: formaction.html and formAction_document_address.html; "
+                 "(6) autofocus focusing steps — mapped: named reason 'no vendored 2014 case; "
+                 "the autofocus focus tests live under html/interaction/focus/'; (7) "
+                 "autocomplete state table — mapped: html/semantics/forms/the-form-element/"
+                 "form-autocomplete.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/attributes-common-to-form-controls/dirname-ltr.html",
+             "assertion": "dirname submits the control's directionality"},
+            {"suite": "wpt", "path": "html/semantics/forms/attributes-common-to-form-controls/disabled-elements-01.html",
+             "assertion": "disabled attribute semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/attributes-common-to-form-controls/formaction.html",
+             "assertion": "submit-button formaction override"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/form-validation-validity-tooLong.html",
+             "assertion": "maxlength tooLong constraint"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-form-element/form-autocomplete.html",
+             "assertion": "autocomplete attribute processing"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsElement.cs", "Lite/Interaction"],
+    },
+    "html5.4.10.20": {
+        "clause": "4.10.20",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection",
+        "title": "APIs for the text field selections",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). "
+                 "Obligations: (1) select()/selectionStart/selectionEnd/selectionDirection "
+                 "semantics — mapped: html/semantics/forms/textfieldselection/selection.html and "
+                 "selection-start-end.html; (2) setSelectionRange — mapped: setSelectionRange.html "
+                 "and textfieldselection-setSelectionRange.html; (3) setRangeText — mapped: "
+                 "textfieldselection-setRangeText.html; (4) select event — mapped: select-event."
+                 "html; (5) InvalidStateError for non-text-like controls — mapped: selection-not-"
+                 "application.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/textfieldselection/selection-start-end.html",
+             "assertion": "selectionStart/End semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/textfieldselection/setSelectionRange.html",
+             "assertion": "setSelectionRange clamping and direction"},
+            {"suite": "wpt", "path": "html/semantics/forms/textfieldselection/textfieldselection-setRangeText.html",
+             "assertion": "setRangeText replacement modes"},
+            {"suite": "wpt", "path": "html/semantics/forms/textfieldselection/selection-not-application.html",
+             "assertion": "Non-text-like controls raise InvalidStateError"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsElement.cs", "Lite/Interaction"],
+    },
+    "html5.4.10.21": {
+        "clause": "4.10.21",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints",
+        "title": "Constraints",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). "
+                 "Obligations: (1) the constraint definitions (valueMissing, typeMismatch, "
+                 "patternMismatch, tooLong, tooShort, rangeUnderflow/Overflow, stepMismatch, "
+                 "badInput) — mapped: html/semantics/forms/constraints/form-validation-validity-"
+                 "*.html family; (2) the constraint validation API (willValidate/validity/"
+                 "validationMessage/checkValidity/reportValidity/setCustomValidity) — mapped: "
+                 "form-validation-checkValidity.html, form-validation-reportValidity.html, "
+                 "form-validation-willValidate.html, the-input-element/input-setcustomvalidity."
+                 "html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/form-validation-checkValidity.html",
+             "assertion": "checkValidity fires invalid and returns the validation result"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/form-validation-reportValidity.html",
+             "assertion": "reportValidity reports and fires invalid"},
+            {"suite": "wpt", "path": "html/semantics/forms/constraints/form-validation-willValidate.html",
+             "assertion": "willValidate semantics"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-input-element/input-setcustomvalidity.html",
+             "assertion": "setCustomValidity drives customError"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsElement.cs", "Lite/Scripting/Dom/JsFormData.cs"],
+    },
+    "html5.4.10.22": {
+        "clause": "4.10.22",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0",
+        "title": "Form submission",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). "
+                 "Obligations: (1) implicit submission — mapped: html/semantics/forms/"
+                 "form-submission-0/SubmitEvent.window.js and form-double-submit-default-action.html (the "
+                 "submit-path tests; no dedicated Enter-key case vendored — the keyboard path is the "
+                 "testdriver route); (2) the form submission algorithm "
+                 "and the submit/SubmitEvent dispatch — mapped: form-submission-algorithm.html, "
+                 "SubmitEvent.window.js, form-double-submit-preventdefault.html; (3) "
+                 "constructing the form data set — mapped: constructing-form-data-set.html; "
+                 "(4) encodings — mapped: action-encoding.html and the FileAPI "
+                 "send-file-form*.html multipart cases; (5) form data set entries (charset/"
+                 "submitter/dirname) — mapped: form-data-set-usv.html and the SS4.10.19.2 "
+                 "dirname cases. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/form-submission-0/form-submission-algorithm.html",
+             "assertion": "The form submission algorithm"},
+            {"suite": "wpt", "path": "html/semantics/forms/form-submission-0/constructing-form-data-set.html",
+             "assertion": "Form data set construction"},
+            {"suite": "wpt", "path": "html/semantics/forms/form-submission-0/action-encoding.html",
+             "assertion": "Submission encodings"},
+            {"suite": "wpt", "path": "FileAPI/file/send-file-form.html",
+             "assertion": "multipart/form-data file submission"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsFormData.cs", "Lite/Network", "Lite/Scripting/Dom/JsElement.cs"],
+    },
+    "html5.4.10.23": {
+        "clause": "4.10.23",
+        "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form",
+        "title": "Resetting a form",
+        "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). "
+                 "Obligations: (1) the reset algorithm (dirty flags cleared, defaults restored, "
+                 "cancelable reset event) — mapped: html/semantics/forms/resetting-a-form/"
+                 "reset-form.html and reset-event.html; (2) reset-button activation — mapped: "
+                 "reset-form-2.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/resetting-a-form/reset-form.html",
+             "assertion": "reset() restores defaults"},
+            {"suite": "wpt", "path": "html/semantics/forms/resetting-a-form/reset-event.html",
+             "assertion": "cancelable reset event"},
+        ],
+        "implementationAreas": ["Lite/Scripting/Dom/JsElement.cs", "Lite/Scripting/Dom/JsFormData.cs"],
+    },
+})
+
+# ---------------------------------------------------------------------------
+# Batch 4 — chapter 4.11 (Scripting) + 4.12-4.14, reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "4.11": ("informative", "Structural introduction to scripting; the obligations are "
+             "SS4.11.1-4.11.4.", []),
+    "4.11.1": ("user-agent",
+               "Obligations: (1) HTMLScriptElement interface (src/type/charset/async/defer/"
+               "crossOrigin/text reflection) — mapped through the script-element test family "
+               "and the unit script tests; (2) type semantics — empty or absent type is "
+               "text/javascript; unknown-type content is a data block that is not executed; "
+               "(3) script execution modes — in-position (parser-blocking), defer (after "
+               "parsing, in order), async (as available); (4) src fetch uses the potentially "
+               "CORS-enabled fetch with crossorigin; (5) script content restrictions and "
+               "script documentation are authoring material (SS4.11.1.2/4.11.1.3).",
+               ["html5.4.11.1"]),
+    "4.11.1.1": ("informative", "Scripting-language vocabulary ('text/javascript' is the "
+                 "default; other types are data blocks unless an applicable specification "
+                 "defines them); authoring guidance.", []),
+    "4.11.1.2": ("author", "Script content restrictions (comment-like syntax, escaping script "
+                 "data); validator material; the parser-side raw-text handling is SS8.2.5.2.",
+                 []),
+    "4.11.1.3": ("author", "Inline documentation for external scripts (script documentation "
+                 "block authoring rules).", []),
+    "4.11.1.4": ("informative", "Interaction of script elements and XSLT (conditional on XSLT "
+                 "support; no applicable obligation in this profile — SS2.2.4).", []),
+    "4.11.2": ("user-agent",
+               "Obligations: (1) in HTML documents with scripting DISABLED the noscript "
+               "element's content is parsed and rendered; with scripting ENABLED it is parsed "
+               "as raw text that is not rendered (SS8.2.5.2 parser handling); (2) in XHTML, "
+               "noscript has no special handling.", ["html5.4.11.2"]),
+    "4.11.3": ("user-agent",
+               "Obligations: (1) template contents are owned by a separate template-contents-"
+               "owner document (inert: scripts do not run, media does not load); (2) parsing "
+               "places content in a DocumentFragment (content attribute); (3) cloning steps "
+               "copy the contents; (4) the UA stylesheet hides template (display:none); "
+               "(5) serialization additions for XHTML.", ["html5.4.11.3"]),
+    "4.11.3.1": ("informative", "Interaction of template elements with XSLT and XPath "
+                 "(conditional on XSLT/XPath support; no applicable obligation in this "
+                 "profile).", []),
+    "4.11.4": ("mixed",
+               "Obligations: (1) the canvas element's size attributes (width 300/height 150 "
+               "defaults, parsing, reflection) and the bitmap; (2) getContext context modes — "
+               "'2d' per the Canvas 2D Context dependency (html5.profile.dependency.canvas-2d-"
+               "context), unknown/invalid context ids return null; (3) toDataURL/toBlob "
+               "serialization and the origin-clean flag; (4) canvas fallback content is not "
+               "rendered or focusable.", ["html5.4.11.4"]),
+    "4.11.4.1": ("informative", "Colour spaces and colour correction notes for canvas "
+                 "bitmaps; the 2D-context drawing obligations are the excluded Canvas 2D "
+                 "dependency.", []),
+    "4.11.4.2": ("informative", "Serializing bitmaps to a file (toDataURL/toBlob note; the "
+                 "obligation is carried at SS4.11.4's inventory).", []),
+    "4.11.4.3": ("user-agent",
+                 "Obligations: (1) the origin-clean flag — reading pixels or serialising a "
+                 "tainted canvas throws SecurityError — named reason 'canvas 2D context "
+                 "dependency excluded; the element-level flag recorded for the engine track'.",
+                 ["html5.4.11.4"]),
+    "4.12": ("author", "Common idioms without dedicated elements (subheadings, breadcrumbs, "
+             "tag clouds, conversations, footnotes) — authoring patterns with examples; no "
+             "user-agent obligation.", []),
+    "4.12.1": ("author", "Subheadings/subtitles/alternative titles pattern (hgroup idiom).", []),
+    "4.12.2": ("author", "Bread crumb navigation pattern.", []),
+    "4.12.3": ("author", "Tag cloud pattern.", []),
+    "4.12.4": ("author", "Conversations pattern (dt/dd idiom).", []),
+    "4.12.5": ("author", "Footnotes pattern.", []),
+    "4.13": ("user-agent",
+             "Obligations: (1) a form control that is disabled must prevent any click events "
+             "queued on the user interaction task source from being dispatched on the element; "
+             "(2) disabled form-associated elements are barred from constraint validation, "
+             "excluded from the form data set and not focusable; (3) elements disabled by a "
+             "fieldset's disabled state behave the same.", ["html5.4.13"]),
+    "4.14": ("user-agent",
+             "Obligations: (1) the selector-matching definitions for HTML elements — the "
+             "pseudo-classes :link, :visited, :active, :hover, :focus, :enabled, :disabled, "
+             ":checked, :indeterminate, :default, :valid, :invalid, :in-range, :out-of-range, "
+             ":required, :optional, :read-only, :read-write, :dir(), :lang() bind per the "
+             "state tables here (the selector engine itself is the CSS dependency).",
+             ["html5.4.14"]),
+    "4.14.1": ("user-agent",
+               "Obligations: (1) attribute selectors on HTML documents match ASCII case-"
+               "insensitively for the listed attributes — named reason 'selector engine "
+               "surface; exercised via the css21 dependency's selector tests'.",
+               ["html5.4.14"]),
+    "4.14.2": ("user-agent",
+               "Obligations: (1) the defined pseudo-class bindings for HTML elements — :"
+               "checked/:default/:dir() and the form-state pseudo-classes; :link/:visited — "
+               "named reason 'the visited/unvisited distinction is outside the headless scope "
+               "(published decision); :link matches hyperlinks'.", ["html5.4.14"]),
+})
+
+REQUIREMENTS.update({
+    "html5.4.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Chapter-level entry; decomposed to "
+                 "html5.4.11.1-4.11.4. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.11.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) HTMLScriptElement "
+                 "reflection — mapped: html/semantics/scripting-1/the-script-element/ "
+                 "reflection cases (script-defer.html covers defer reflection; src/type/async "
+                 "reflection via the execution-timing family); unit Lite.Tests/WebApiTests.cs"
+                 "#ScriptElements_AreDomReachableAndHeadExists; (2) type data-block semantics — "
+                 "mapped: html/semantics/scripting-1/the-script-element/script-type-and-"
+                 "language-js.html (js executes; non-JS types are data blocks) and "
+                 "script-for-event.html (the for/event legacy attributes); (3) execution "
+                 "modes — mapped: script-defer.html, html/semantics/scripting-1/the-script-"
+                 "element/async_001.htm and the execution-timing/001.html family; (4) src "
+                 "fetch incl. data: URLs — mapped: data-url.html; (5) emptyish script "
+                 "elements — mapped: emptyish-script-elements.html. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/WebApiTests.cs#ScriptElements_AreDomReachableAndHeadExists",
+             "assertion": "Script elements are DOM-reachable and execute in position"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-script-element/script-defer.html",
+             "assertion": "defer scripts run after parsing in document order"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-script-element/async_001.htm",
+             "assertion": "async scripts execute as available"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-script-element/script-type-and-language-js.html",
+             "assertion": "type/language semantics for JavaScript"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-script-element/data-url.html",
+             "assertion": "src fetch handles data: URLs"},
+        ],
+    },
+    "html5.4.11.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) noscript rendering "
+                 "vs scripting-flag parsing — mapped: html/semantics/scripting-1/"
+                 "the-noscript-element/non-html-noscript.html (XHTML: no special handling) and "
+                 "the parse corpus (html/syntax/parsing/resources/ noscript cases, incl. the "
+                 "documented AngleSharp noscript scripting-flag deviation recorded in "
+                 "html5-conformance.md). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-noscript-element/non-html-noscript.html",
+             "assertion": "noscript outside HTML documents has no special handling"},
+        ],
+    },
+    "html5.4.11.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) template contents "
+                 "owner document (inert contents) — mapped: html/semantics/scripting-1/"
+                 "the-template-element/definitions/template-contents-owner-document-type.html; "
+                 "(2) parsing into content fragment — mapped: additions-to-parsing-xhtml-"
+                 "documents/tag-name.xhtml and template-child-nodes.html; (3) cloning — "
+                 "mapped: additions-to-the-steps-to-clone-a-node/template-clone-children.html "
+                 "and templates-copy-document-owner.html; (4) UA stylesheet display:none — "
+                 "mapped: additions-to-the-css-user-agent-style-sheet/"
+                 "css-user-agent-style-sheet-test-001.html; (5) serialization — mapped: "
+                 "additions-to-serializing-xhtml-documents/outerhtml.html. Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-template-element/definitions/template-contents-owner-document-type.html",
+             "assertion": "Template contents owner document type"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-template-element/additions-to-the-steps-to-clone-a-node/template-clone-children.html",
+             "assertion": "Template cloning copies contents"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-template-element/additions-to-the-css-user-agent-style-sheet/css-user-agent-style-sheet-test-001.html",
+             "assertion": "template is display:none in the UA sheet"},
+        ],
+    },
+    "html5.4.11.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) canvas size "
+                 "attributes and bitmap — mapped: html/semantics/embedded-content/"
+                 "the-canvas-element/ (size/reflection cases); (2) getContext context modes "
+                 "(unknown ids return null; case-sensitive '2d') — mapped: context.casesensitive."
+                 "html, context.unrecognised.badname.html; the 2D-context surface itself is "
+                 "the excluded Canvas 2D dependency (html5.profile.dependency.canvas-2d-"
+                 "context; Lite implements it as a later-era extension measured by the "
+                 "canvas-2D package's regressions); (3) toDataURL/toBlob serialization — "
+                 "mapped: the-canvas-element/ toDataURL cases; (4) origin-clean SecurityError "
+                 "— named reason 'canvas 2D dependency excluded; flag recorded for the engine "
+                 "track'. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-canvas-element/context.casesensitive.html",
+             "assertion": "getContext id matching is case-sensitive"},
+            {"suite": "wpt", "path": "html/semantics/embedded-content/the-canvas-element/context.unrecognised.badname.html",
+             "assertion": "Unrecognised context ids return null"},
+            {"suite": "unit", "path": "Lite.Tests/CanvasContextTests.cs#SaveRestore_CarriesStylesNotJustTheTransform",
+             "assertion": "Canvas 2D state semantics (later-era extension coverage)"},
+        ],
+    },
+    "html5.4.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Section 4.12 common idioms are "
+                 "authoring patterns; no user-agent obligation. Recorded as the mapped "
+                 "justification for its empty test list.",
+    },
+    "html5.4.13": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) disabled elements "
+                 "block click dispatch — mapped: html/semantics/forms/attributes-common-to-form-"
+                 "controls/disabled-elements-01.html; (2) fieldset-disabled descendants — "
+                 "mapped: html/semantics/forms/the-fieldset-element/disabled-001.html. Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/forms/attributes-common-to-form-controls/disabled-elements-01.html",
+             "assertion": "Disabled elements block clicks and interaction"},
+            {"suite": "wpt", "path": "html/semantics/forms/the-fieldset-element/disabled-001.html",
+             "assertion": "Fieldset-disabled descendants behave as disabled"},
+        ],
+    },
+    "html5.4.14": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) the HTML pseudo-"
+                 "class bindings — mapped: html/semantics/selectors/pseudo-classes/checked.html, "
+                 "default.html, dir.html, active-disabled.html; (2) :enabled/:disabled/:"
+                 "required/:optional/:valid/:invalid/:in-range/:out-of-range bind to the form-"
+                 "control state — mapped through the same family (the selector engine is the "
+                 "CSS dependency; the css21 track measures selector matching); (3) :link/:"
+                 "visited — named reason 'the visited/unvisited distinction is outside the "
+                 "headless scope per the published decision; :link matching is exercised by "
+                 "the link-colour hint work'. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/selectors/pseudo-classes/checked.html",
+             "assertion": ":checked binds to checkedness"},
+            {"suite": "wpt", "path": "html/semantics/selectors/pseudo-classes/default.html",
+             "assertion": ":default binds to default controls"},
+            {"suite": "wpt", "path": "html/semantics/selectors/pseudo-classes/dir.html",
+             "assertion": ":dir() binds to directionality"},
+        ],
+    },
+})
+
+
+# ---------------------------------------------------------------------------
+# Batch 5 — chapter 4.5 (Text-level semantics) + 4.6 (Edits), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "4.5": ("informative", "Structural introduction to text-level semantics.", []),
+    "4.5.1": ("user-agent",
+              "Obligations: (1) an a element with an href is a hyperlink whose processing is "
+              "SS4.8.1-4.8.2 (download, target, rel, hreflang, type attributes on the "
+              "hyperlink); (2) HTMLAnchorElement interface — href with URL decomposition, "
+              "target, download, rel/hreflang/type reflection, text getter/setter, the "
+              "stringifier, and the legacy reflected members (charset/coords/shape/name "
+              "per SS11.3.4); (3) the download attribute's download-the-hyperlink semantics.",
+              ["html5.4.5.1"]),
+    "4.5.2": ("author", "em element semantics (stress emphasis); no user-agent obligation "
+              "beyond phrasing.", []),
+    "4.5.3": ("author", "strong element semantics (importance).", []),
+    "4.5.4": ("author", "small element semantics (side comments).", []),
+    "4.5.5": ("author", "s element semantics (inaccurate text).", []),
+    "4.5.6": ("author", "cite element semantics (title of a work).", []),
+    "4.5.7": ("mixed",
+              "Obligations: (1) the q element's cite content attribute is a URL pointing to a "
+              "source document (author constraint; UA-side re-resolution per SS2.5.3 base "
+              "URL change steps); (2) HTMLQuoteElement interface (cite reflection) — carried "
+              "at html5.3.2's reflection inventory; the quotation marks are rendering "
+              "(SS10.3.6).", ["html5.4.5.7"]),
+    "4.5.8": ("author", "dfn element semantics (defining instance).", []),
+    "4.5.9": ("author", "abbr element semantics (abbreviation; title expands).", []),
+    "4.5.10": ("mixed",
+               "Obligations: (1) the data element's value attribute is the machine-readable "
+               "form (author constraint); (2) HTMLDataElement interface (value reflection) — "
+               "carried at html5.3.2's reflection inventory.", ["html5.4.5.10"]),
+    "4.5.11": ("mixed",
+               "Obligations: (1) the datetime attribute's validity per SS2.4.5 (author "
+               "constraint); (2) HTMLTimeElement interface — dateTime reflection and "
+               "valueAsDate (null when the datetime attribute is absent or invalid).",
+               ["html5.4.5.11"]),
+    "4.5.12": ("author", "code element semantics.", []),
+    "4.5.13": ("author", "var element semantics.", []),
+    "4.5.14": ("author", "samp element semantics.", []),
+    "4.5.15": ("author", "kbd element semantics.", []),
+    "4.5.16": ("author", "sub/sup element semantics (subscripts/superscripts).", []),
+    "4.5.17": ("author", "i element semantics (alternate voice).", []),
+    "4.5.18": ("author", "b element semantics (stylistically offset text).", []),
+    "4.5.19": ("author", "u element semantics (unarticulated annotation).", []),
+    "4.5.20": ("author", "mark element semantics (relevance highlight).", []),
+    "4.5.21": ("author",
+               "Ruby annotation authoring structure (ruby/rt/rp semantics); the rendering "
+               "obligations are SS10.3.4/10.4 and the parse corpus's ruby cases carry the "
+               "parser handling.", []),
+    "4.5.22": ("author", "rb element authoring rules.", []),
+    "4.5.23": ("author", "rt element authoring rules.", []),
+    "4.5.24": ("author", "rtc element authoring rules.", []),
+    "4.5.25": ("author", "rp element authoring rules.", []),
+    "4.5.26": ("user-agent",
+               "Obligations: (1) the bdi element isolates its contents for the bidirectional "
+               "algorithm (UA must treat it as an isolate per SS3.2.6.2) and its auto-"
+               "directionality is computed from the content per the directionality algorithm.",
+               ["html5.4.5.26"]),
+    "4.5.27": ("user-agent",
+               "Obligations: (1) the bdo element overrides directionality per its dir "
+               "attribute (explicit directionality override; the attribute is required for "
+               "conformance on bdo).", ["html5.4.5.27"]),
+    "4.5.28": ("author", "span element semantics (generic container).", []),
+    "4.5.29": ("user-agent",
+               "Obligations: (1) the br element represents a line break (rendering per "
+               "SS10.3.4) and participates in the bidirectional algorithm per SS3.2.6.2.",
+               ["html5.4.5.29"]),
+    "4.5.30": ("author", "wbr element semantics (line-breaking opportunity); rendering per "
+               "SS10.3.4.", []),
+    "4.5.31": ("informative", "Usage summary table (authoring).", []),
+    "4.6": ("informative", "Structural introduction to edits.", []),
+    "4.6.1": ("mixed",
+              "Obligations: (1) HTMLModElement interface (cite, datetime reflection) on ins "
+              "— carried at html5.3.2's reflection inventory; (2) the cite attribute is a "
+              "URL and datetime is a global date-and-time string (author constraints).",
+              ["html5.4.6.1"]),
+    "4.6.2": ("mixed",
+              "Obligations: (1) HTMLModElement interface on del (same members) — carried at "
+              "html5.3.2's reflection inventory; (2) del semantics (removed text) are "
+              "authoring.", ["html5.4.6.2"]),
+    "4.6.3": ("author", "cite/datetime author constraints common to ins and del.", []),
+    "4.6.4": ("author", "Edits and paragraphs authoring rules.", []),
+    "4.6.5": ("author", "Edits and lists authoring rules.", []),
+    "4.6.6": ("author", "Edits and tables authoring rules.", []),
+})
+
+REQUIREMENTS.update({
+    "html5.4.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Chapter-level entry; decomposed to "
+                 "html5.4.5.1-4.5.30. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.5.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) hyperlink "
+                 "processing — carried at html5.4.8's inventory (SS4.8.1-4.8.2); (2) "
+                 "HTMLAnchorElement interface (URL decomposition, text, stringifier) — mapped: "
+                 "html/semantics/text-level-semantics/the-a-element/a-stringifier.html, "
+                 "a.text-getter-01.html, a.text-setter-01.html, a-type.historical.html; "
+                 "(3) download attribute — mapped: a-download-click.html. Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-a-element/a-stringifier.html",
+             "assertion": "a element stringifier returns the href"},
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-a-element/a.text-getter-01.html",
+             "assertion": "text getter semantics"},
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-a-element/a.text-setter-01.html",
+             "assertion": "text setter semantics"},
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-a-element/a-download-click.html",
+             "assertion": "download attribute click handling"},
+        ],
+    },
+    "html5.4.5.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) the q element's cite "
+                 "attribute reflection and base-URL re-resolution — mapped: named reason 'no "
+                 "dedicated vendored q case; the cite reflection is carried at html5.3.2's "
+                 "reflection inventory and the base URL change steps at html5.2.5'. Status "
+                 "stays untested.",
+    },
+    "html5.4.5.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) HTMLDataElement "
+                 "value reflection — mapped: named reason 'no dedicated vendored data-element "
+                 "case; reflection carried at html5.3.2's reflection inventory'. Status stays "
+                 "untested.",
+    },
+    "html5.4.5.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) HTMLTimeElement "
+                 "interface (dateTime reflection, valueAsDate null for absent/invalid) — "
+                 "mapped: html/semantics/text-level-semantics/the-time-element/001.html; "
+                 "(2) datetime validity per SS2.4.5 (author constraint). Status stays "
+                 "untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-time-element/001.html",
+             "assertion": "time element datetime/valueAsDate semantics"},
+        ],
+    },
+    "html5.4.5.26": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) bdi isolation and "
+                 "auto-directionality — mapped: html/semantics/text-level-semantics/"
+                 "the-bdi-element/bdi-auto-dir-default.html and the bdi-neutral-* family. "
+                 "Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-bdi-element/bdi-auto-dir-default.html",
+             "assertion": "bdi auto-directionality default"},
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-1.html",
+             "assertion": "bdi neutral characters resolve against the isolate"},
+        ],
+    },
+    "html5.4.5.27": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) bdo directionality "
+                 "override — mapped: html/semantics/text-level-semantics/the-bdo-element/"
+                 "bdo-override.html and bdo-ltr.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-bdo-element/bdo-override.html",
+             "assertion": "bdo overrides directionality per dir"},
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-bdo-element/bdo-ltr.html",
+             "assertion": "bdo ltr override"},
+        ],
+    },
+    "html5.4.5.29": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) br line-break "
+                 "rendering — carried at html5.10.3's inventory (SS10.3.4); (2) br bidi "
+                 "handling — mapped: html/semantics/text-level-semantics/the-br-element/"
+                 "br-bidi.html and br-bidi-in-inline-ancestors.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-br-element/br-bidi.html",
+             "assertion": "br participates in the bidirectional algorithm"},
+        ],
+    },
+    "html5.4.5.30": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) wbr "
+                 "line-breaking-opportunity semantics — mapped: html/semantics/text-level-"
+                 "semantics/the-wbr-element/wbr-element.html; rendering carried at "
+                 "html5.10.3. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/text-level-semantics/the-wbr-element/wbr-element.html",
+             "assertion": "wbr element semantics"},
+        ],
+    },
+    "html5.4.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Chapter-level entry; decomposed to "
+                 "html5.4.6.1-4.6.2. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.6.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Obligations: (1) HTMLModElement "
+                 "cite/datetime reflection on ins — mapped: named reason 'no dedicated "
+                 "vendored ins case; reflection carried at html5.3.2's reflection inventory'; "
+                 "(2) cite/datetime validity (author constraints). Status stays untested.",
+    },
+    "html5.4.6.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Obligations: (1) HTMLModElement "
+                 "cite/datetime reflection on del — mapped: named reason 'no dedicated "
+                 "vendored del case; reflection carried at html5.3.2's reflection inventory'. "
+                 "Status stays untested.",
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"
@@ -910,6 +2010,15 @@ def apply_sections():
     by_clause = {s["clause"]: s for s in sections}
     profile, praw = load_json(PROFILE)
     requirements = [r for r in profile["requirements"] if r["id"].startswith("html5.")]
+    # requirements this review adds (html5.<clause> entries keyed to the index)
+    section_lookup = {s["clause"]: s for s in sections}
+    existing_ids = {r["id"] for r in requirements}
+    for req_id, update in REQUIREMENTS.items():
+        if req_id.startswith("html5.") and req_id not in existing_ids:
+            clause = req_id[len("html5."):]
+            if clause in section_lookup:
+                requirements.append({"id": req_id,
+                                     "applicability": update.get("applicability", "included")})
     changed = []
     for clause, decision in SECTIONS_REVIEW.items():
         classification, rationale, req_ids = decision
@@ -969,10 +2078,38 @@ def apply_profile():
     profile, raw = load_json(PROFILE)
     requirements = profile["requirements"]
     changed = []
-    req_ids = {r["id"] for r in requirements}
+    by_id = {r["id"]: r for r in requirements}
+    section_index = {s["clause"]: s for s in load_json(SECTIONS)[0]["sections"]}
+    # new requirements: html5.<section> entries keyed to the section index
+    additions = []
     for req_id, update in REQUIREMENTS.items():
-        if req_id not in req_ids:
-            raise SystemExit(f"Unknown profile requirement: {req_id}")
+        if req_id in by_id or not req_id.startswith("html5."):
+            continue
+        clause = req_id[len("html5."):]
+        section = section_index.get(clause)
+        if section is None:
+            raise SystemExit(f"New requirement {req_id} does not name a REC section clause")
+        if update.get("clause") != clause or update.get("url") != section["url"]:
+            raise SystemExit(f"New requirement {req_id} must carry the section index clause/url")
+        additions.append((req_id, update))
+    if additions:
+        first_non_html5 = next((i for i, r in enumerate(requirements)
+                                if not r["id"].startswith("html5.")), len(requirements))
+        for offset, (req_id, update) in enumerate(additions):
+            ordered = {"id": req_id, "specification": "html5"}
+            for key in ("clause", "url", "title", "applicability", "status", "tests",
+                        "implementationAreas", "notes"):
+                if key in update:
+                    ordered[key] = update[key]
+            # schema-required defaults
+            ordered.setdefault("applicability", "included")
+            ordered.setdefault("status", "untested")
+            ordered.setdefault("tests", [])
+            ordered.setdefault("implementationAreas", [])
+            ordered.setdefault("notes", "")
+            requirements.insert(first_non_html5 + offset, ordered)
+            by_id[req_id] = requirements[first_non_html5 + offset]
+            changed.append(req_id)
     for requirement in requirements:
         update = REQUIREMENTS.get(requirement["id"])
         if update is None or not requirement["id"].startswith("html5."):
@@ -985,7 +2122,8 @@ def apply_profile():
         ordered = {k: requirement[k] for k in list(requirement)}
         requirement.clear()
         requirement.update(ordered)
-        changed.append(requirement["id"])
+        if requirement["id"] not in changed:
+            changed.append(requirement["id"])
     if changed:
         PROFILE.write_bytes(dump_json(profile, raw))
     return changed
@@ -1007,9 +2145,12 @@ def main():
     if unknown:
         raise SystemExit(f"Unknown clauses: {unknown}")
     req_ids = {r["id"] for r in profile["requirements"]}
-    unknown = [r for r in REQUIREMENTS if r not in req_ids]
-    if unknown:
-        raise SystemExit(f"Unknown profile requirements: {unknown}")
+    section_index = {s["clause"]: s for s in data["sections"]}
+    for req_id in REQUIREMENTS:
+        if req_id.startswith("html5.") and req_id not in req_ids:
+            clause = req_id[len("html5."):]
+            if clause not in section_index:
+                raise SystemExit(f"Unknown profile requirements: [{req_id}]")
     for req_id, update in REQUIREMENTS.items():
         if not req_id.startswith("html5."):
             raise SystemExit(f"Refusing to write non-html5 requirement: {req_id}")

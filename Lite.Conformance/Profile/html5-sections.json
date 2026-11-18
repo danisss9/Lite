@@ -1512,312 +1512,330 @@
       "clause": "4.5",
       "title": "Text-level semantics",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to text-level semantics.",
       "requirementIds": []
     },
     {
       "clause": "4.5.1",
       "title": "The a element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-a-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) an a element with an href is a hyperlink whose processing is SS4.8.1-4.8.2 (download, target, rel, hreflang, type attributes on the hyperlink); (2) HTMLAnchorElement interface — href with URL decomposition, target, download, rel/hreflang/type reflection, text getter/setter, the stringifier, and the legacy reflected members (charset/coords/shape/name per SS11.3.4); (3) the download attribute's download-the-hyperlink semantics.",
+      "requirementIds": [
+        "html5.4.5.1"
+      ]
     },
     {
       "clause": "4.5.2",
       "title": "The em element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "em element semantics (stress emphasis); no user-agent obligation beyond phrasing.",
       "requirementIds": []
     },
     {
       "clause": "4.5.3",
       "title": "The strong element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-strong-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "strong element semantics (importance).",
       "requirementIds": []
     },
     {
       "clause": "4.5.4",
       "title": "The small element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-small-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "small element semantics (side comments).",
       "requirementIds": []
     },
     {
       "clause": "4.5.5",
       "title": "The s element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-s-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "s element semantics (inaccurate text).",
       "requirementIds": []
     },
     {
       "clause": "4.5.6",
       "title": "The cite element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-cite-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "cite element semantics (title of a work).",
       "requirementIds": []
     },
     {
       "clause": "4.5.7",
       "title": "The q element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-q-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the q element's cite content attribute is a URL pointing to a source document (author constraint; UA-side re-resolution per SS2.5.3 base URL change steps); (2) HTMLQuoteElement interface (cite reflection) — carried at html5.3.2's reflection inventory; the quotation marks are rendering (SS10.3.6).",
+      "requirementIds": [
+        "html5.4.5.7"
+      ]
     },
     {
       "clause": "4.5.8",
       "title": "The dfn element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-dfn-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "dfn element semantics (defining instance).",
       "requirementIds": []
     },
     {
       "clause": "4.5.9",
       "title": "The abbr element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-abbr-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "abbr element semantics (abbreviation; title expands).",
       "requirementIds": []
     },
     {
       "clause": "4.5.10",
       "title": "The data element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-data-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the data element's value attribute is the machine-readable form (author constraint); (2) HTMLDataElement interface (value reflection) — carried at html5.3.2's reflection inventory.",
+      "requirementIds": [
+        "html5.4.5.10"
+      ]
     },
     {
       "clause": "4.5.11",
       "title": "The time element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-time-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the datetime attribute's validity per SS2.4.5 (author constraint); (2) HTMLTimeElement interface — dateTime reflection and valueAsDate (null when the datetime attribute is absent or invalid).",
+      "requirementIds": [
+        "html5.4.5.11"
+      ]
     },
     {
       "clause": "4.5.12",
       "title": "The code element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-code-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "code element semantics.",
       "requirementIds": []
     },
     {
       "clause": "4.5.13",
       "title": "The var element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-var-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "var element semantics.",
       "requirementIds": []
     },
     {
       "clause": "4.5.14",
       "title": "The samp element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-samp-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "samp element semantics.",
       "requirementIds": []
     },
     {
       "clause": "4.5.15",
       "title": "The kbd element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-kbd-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "kbd element semantics.",
       "requirementIds": []
     },
     {
       "clause": "4.5.16",
       "title": "The sub and sup elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-sub-and-sup-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "sub/sup element semantics (subscripts/superscripts).",
       "requirementIds": []
     },
     {
       "clause": "4.5.17",
       "title": "The i element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-i-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "i element semantics (alternate voice).",
       "requirementIds": []
     },
     {
       "clause": "4.5.18",
       "title": "The b element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-b-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "b element semantics (stylistically offset text).",
       "requirementIds": []
     },
     {
       "clause": "4.5.19",
       "title": "The u element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-u-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "u element semantics (unarticulated annotation).",
       "requirementIds": []
     },
     {
       "clause": "4.5.20",
       "title": "The mark element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-mark-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "mark element semantics (relevance highlight).",
       "requirementIds": []
     },
     {
       "clause": "4.5.21",
       "title": "The ruby element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-ruby-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Ruby annotation authoring structure (ruby/rt/rp semantics); the rendering obligations are SS10.3.4/10.4 and the parse corpus's ruby cases carry the parser handling.",
       "requirementIds": []
     },
     {
       "clause": "4.5.22",
       "title": "The rb element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rb-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "rb element authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "4.5.23",
       "title": "The rt element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rt-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "rt element authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "4.5.24",
       "title": "The rtc element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rtc-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "rtc element authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "4.5.25",
       "title": "The rp element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rp-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "rp element authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "4.5.26",
       "title": "The bdi element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdi-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the bdi element isolates its contents for the bidirectional algorithm (UA must treat it as an isolate per SS3.2.6.2) and its auto-directionality is computed from the content per the directionality algorithm.",
+      "requirementIds": [
+        "html5.4.5.26"
+      ]
     },
     {
       "clause": "4.5.27",
       "title": "The bdo element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdo-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the bdo element overrides directionality per its dir attribute (explicit directionality override; the attribute is required for conformance on bdo).",
+      "requirementIds": [
+        "html5.4.5.27"
+      ]
     },
     {
       "clause": "4.5.28",
       "title": "The span element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-span-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "span element semantics (generic container).",
       "requirementIds": []
     },
     {
       "clause": "4.5.29",
       "title": "The br element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-br-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the br element represents a line break (rendering per SS10.3.4) and participates in the bidirectional algorithm per SS3.2.6.2.",
+      "requirementIds": [
+        "html5.4.5.29"
+      ]
     },
     {
       "clause": "4.5.30",
       "title": "The wbr element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-wbr-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "wbr element semantics (line-breaking opportunity); rendering per SS10.3.4.",
       "requirementIds": []
     },
     {
       "clause": "4.5.31",
       "title": "Usage summary",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#usage-summary",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Usage summary table (authoring).",
       "requirementIds": []
     },
     {
       "clause": "4.6",
       "title": "Edits",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to edits.",
       "requirementIds": []
     },
     {
       "clause": "4.6.1",
       "title": "The ins element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-ins-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) HTMLModElement interface (cite, datetime reflection) on ins — carried at html5.3.2's reflection inventory; (2) the cite attribute is a URL and datetime is a global date-and-time string (author constraints).",
+      "requirementIds": [
+        "html5.4.6.1"
+      ]
     },
     {
       "clause": "4.6.2",
       "title": "The del element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-del-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) HTMLModElement interface on del (same members) — carried at html5.3.2's reflection inventory; (2) del semantics (removed text) are authoring.",
+      "requirementIds": [
+        "html5.4.6.2"
+      ]
     },
     {
       "clause": "4.6.3",
       "title": "Attributes common to ins and del elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#attributes-common-to-ins-and-del-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "cite/datetime author constraints common to ins and del.",
       "requirementIds": []
     },
     {
       "clause": "4.6.4",
       "title": "Edits and paragraphs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-paragraphs",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Edits and paragraphs authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "4.6.5",
       "title": "Edits and lists",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-lists",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Edits and lists authoring rules.",
       "requirementIds": []
     },
     {
       "clause": "4.6.6",
       "title": "Edits and tables",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-tables",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Edits and tables authoring rules.",
       "requirementIds": []
     },
     {
@@ -2712,865 +2730,1024 @@
       "clause": "4.10",
       "title": "Forms",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to forms; the obligations are SS4.10.1-4.10.23.",
       "requirementIds": []
     },
     {
       "clause": "4.10.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-1",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial introduction (writing a form's user interface, server-side processing, client-side validation overview); authoring material; SS4.10.1.4 and 4.10.1.5 preview obligations carried at SS4.10.21/4.10.5.",
       "requirementIds": []
     },
     {
       "clause": "4.10.1.1",
       "title": "Writing a form's user interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#writing-a-form's-user-interface",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial: writing a form's user interface.",
       "requirementIds": []
     },
     {
       "clause": "4.10.1.2",
       "title": "Implementing the server-side processing for a form",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implementing-the-server-side-processing-for-a-form",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial: implementing server-side processing.",
       "requirementIds": []
     },
     {
       "clause": "4.10.1.3",
       "title": "Configuring a form to communicate with a server",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#configuring-a-form-to-communicate-with-a-server",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial: configuring a form to communicate with a server.",
       "requirementIds": []
     },
     {
       "clause": "4.10.1.4",
       "title": "Client-side form validation",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#client-side-form-validation",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial: client-side form validation overview; the constraint-validation obligations are SS4.10.21.",
       "requirementIds": []
     },
     {
       "clause": "4.10.1.5",
       "title": "Date, time, and number formats",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-author-notes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial: date, time and number formats; the localisation leeway is a UA guidance note, obligations carried at SS4.10.5.",
       "requirementIds": []
     },
     {
       "clause": "4.10.2",
       "title": "Categories",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#categories",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Form-associated custom element category definitions and the listed control categories (submittable, labelable, etc.); the categories are definitions consumed by SS4.10.18/4.10.22/4.10.4 (authoring-facing).",
       "requirementIds": []
     },
     {
       "clause": "4.10.3",
       "title": "The form element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-form-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the form element's DOM interface (HTMLFormElement: acceptCharset, action, autocomplete, enctype, encoding, method, name, noValidate, target; elements getter (HTMLFormControlsCollection), length, submit(), requestSubmit(), reset(), checkValidity(), reportValidity() and the form-submission behaviour); (2) autocomplete attribute processing; (3) the name/content attribute reflection and the [OverrideBuiltins] named/indexed element access; (4) URL-decomposed action/method/target reflection rules (formAction etc. reflect per the URL reflection rules).",
+      "requirementIds": [
+        "html5.4.10.3"
+      ]
     },
     {
       "clause": "4.10.4",
       "title": "The label element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-label-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) labelable element list; (2) the label element's labeled control algorithm (for attribute hash-reference or first labelable descendant); (3) activation forwarding — clicking a label runs synthetic click on the labeled control (unless interactive content inside); (4) focus forwarding to the control; (5) HTMLLabelElement interface (form, htmlFor reflection, control getter).",
+      "requirementIds": [
+        "html5.4.10.4"
+      ]
     },
     {
       "clause": "4.10.5",
       "title": "The input element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-input-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the input element's per-state value sanitization algorithms; (2) per-state validity constraints; (3) activation behaviour per state (checkbox/radio space/click toggling, submit/image/reset/button); (4) the value/checked IDL semantics including dirty flags; (5) common APIs — valueAsNumber/valueAsDate, stepUp/stepDown, select/setSelectionRange/setRangeText for text-like states, files/FileList for file state; (6) cloning steps; (7) the disabled/readonly/required/multiple/pattern/min/max/step/list/placeholder/maxlength/minlength/size attributes' behaviour per SS4.10.5.3/4.10.19; (8) autocomplete; (9) common event behaviours (input/change events per SS4.10.5.5).",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1",
       "title": "States of the type attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#states-of-the-type-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "State table boilerplate mapping type keywords to the defined states; the per-state obligations are the child sections.",
       "requirementIds": []
     },
     {
       "clause": "4.10.5.1.1",
       "title": "Hidden state (type=hidden)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#hidden-state-(type=hidden)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Hidden state: value sanitization (strip newlines) is a UA rule carried by html5.4.10.5's inventory; author constraints trivial.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.2",
       "title": "Text (type=text) state and Search state (type=search)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#text-(type=text)-state-and-search-state-(type=search)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Text/Search states; value sanitization (strip newlines) carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.3",
       "title": "Telephone state (type=tel)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#telephone-state-(type=tel)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Telephone state; value sanitization carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.4",
       "title": "URL state (type=url)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-state-(type=url)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "URL state: value sanitization (strip newlines) and the validity rule (absolute URL) carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.5",
       "title": "E-mail state (type=email)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#e-mail-state-(type=email)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "E-mail state: value sanitization, multiple-mode comma-separated validity and IDN rules carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.6",
       "title": "Password state (type=password)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#password-state-(type=password)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Password state: sanitization carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.7",
       "title": "Date state (type=date)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#date-state-(type=date)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Date state: value sanitization (date validity) carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.8",
       "title": "Time state (type=time)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#time-state-(type=time)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Month/Week/Time/Local Date-and-Time states: sanitization carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.9",
       "title": "Number state (type=number)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#number-state-(type=number)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Number state: floating-point validity and sanitization carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.10",
       "title": "Range state (type=range)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#range-state-(type=range)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Range state: sanitization (clamp to max, default 50) carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.11",
       "title": "Color state (type=color)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#color-state-(type=color)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Color state: sanitization (lowercase simple colour, default #000000) carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.12",
       "title": "Checkbox state (type=checkbox)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#checkbox-state-(type=checkbox)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Checkbox state: value default 'on', checkedness, activation carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.13",
       "title": "Radio Button state (type=radio)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#radio-button-state-(type=radio)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Radio Button state: group checkedness semantics carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.14",
       "title": "File Upload state (type=file)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#file-upload-state-(type=file)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "File Upload state: FileList/files/value semantics carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.1.15",
       "title": "Submit Button state (type=submit)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submit-button-state-(type=submit)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Submit Button state: activation and form submission carried by html5.4.10.5/4.10.22.",
+      "requirementIds": [
+        "html5.4.10.5",
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.5.1.16",
       "title": "Image Button state (type=image)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#image-button-state-(type=image)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Image Button state: activation, coordinate submission carried by html5.4.10.5/4.10.22.",
+      "requirementIds": [
+        "html5.4.10.5",
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.5.1.17",
       "title": "Reset Button state (type=reset)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#reset-button-state-(type=reset)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Reset Button state: activation resets the form owner carried by html5.4.10.5/4.10.23.",
+      "requirementIds": [
+        "html5.4.10.5",
+        "html5.4.10.23"
+      ]
     },
     {
       "clause": "4.10.5.1.18",
       "title": "Button state (type=button)",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#button-state-(type=button)",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "authoring",
+      "rationale": "Button state: inert activation carried by html5.4.10.5.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.2",
       "title": "Implemention notes regarding localization of form controls",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-impl-notes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Implementation notes on localisation (guidance, not normative obligations).",
       "requirementIds": []
     },
     {
       "clause": "4.10.5.3",
       "title": "Common input element attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Introduction to the common input attributes; obligations are the child sections plus SS4.10.19.",
       "requirementIds": []
     },
     {
       "clause": "4.10.5.3.1",
       "title": "The maxlength and minlength attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-maxlength-and-minlength-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) maxlength/minlength are mutable strings limiting value length for text-like states with code-point semantics and the tooLong/tooShort constraints; (2) parsing/validation rules per SS4.10.19.3/4.10.19.4.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.2",
       "title": "The size attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-size-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) size is a valid non-negative integer setting the rendered width hint for text-like states; (2) reflection defaults (20) and per-state presence.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.3",
       "title": "The readonly attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-readonly-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) readonly applies only to text-like states; constraint validation exempt; value setter unaffected; (2) reflection.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.4",
       "title": "The required attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-required-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) required applies to the specified states; (2) valueMissing constraint per state (checked for checkbox/radio/file, non-empty value for text-like/date-time).",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.5",
       "title": "The multiple attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-multiple-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) multiple applies to email/file states; (2) comma-separated email validity in multiple mode.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.6",
       "title": "The pattern attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-pattern-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) pattern applies to text/search/tel/url/email states; compiled as a JavaScript regular expression with the 'v' flag (2014 letter: per the RegExp grammar); (2) patternMismatch constraint on the value.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.7",
       "title": "The min and max attributes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-min-and-max-attributes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) min/max apply to the date-time/number/range states with per-state parsing; (2) rangeOverflow/rangeUnderflow constraints.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.8",
       "title": "The step attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-step-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) step applies to date-time/number/range states; (2) stepMismatch constraint and the allowed-step algorithm.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.9",
       "title": "The list attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-list-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) list references a datalist by id; (2) the suggestions source list semantics.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.3.10",
       "title": "The placeholder attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-placeholder-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) placeholder applies to text-like states with author constraints; (2) rendering is SS10.5.3.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.4",
       "title": "Common input element APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-apis",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) valueAsNumber/valueAsDate getters/setters with InvalidStateError outside the numeric/date-time states; (2) stepUp/stepDown with the allowed-value-step algorithm and step mismatch errors; (3) the 2014 letter's valueAsDate per-state semantics.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.5.5",
       "title": "Common event behaviors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-events",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the input and change event firing rules (input on value changes; change on commit; the activation state firing order); (2) the input event's non-cancelable form for the defined states.",
+      "requirementIds": [
+        "html5.4.10.5"
+      ]
     },
     {
       "clause": "4.10.6",
       "title": "The button element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-button-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLButtonElement interface (autofocus, disabled, form, formAction/formEnctype/formMethod/formNoValidate/formTarget with URL-decomposed reflection, name, type (submit default), value); (2) the type state table (submit/reset/button) with submit activation running the form-submission algorithm; (3) constraint validation exemption for type=submit/reset/button.",
+      "requirementIds": [
+        "html5.4.10.6"
+      ]
     },
     {
       "clause": "4.10.7",
       "title": "The select element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-select-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLSelectElement interface (autocomplete, autofocus, disabled, form, multiple, name, required, size, type, options (HTMLOptionsCollection), length, item, namedItem, add, remove, selectedOptions, selectedIndex, selectedOptions liveness, value); (2) the selectedness and display-size processing; (3) option element creation during parsing; (4) constraint validation (suffering from being missing when required and no selected option).",
+      "requirementIds": [
+        "html5.4.10.7"
+      ]
     },
     {
       "clause": "4.10.8",
       "title": "The datalist element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-datalist-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLDataListElement interface; (2) the datalist's option children are the suggestions for inputs with matching list attribute; (3) datalist content is not rendered.",
+      "requirementIds": [
+        "html5.4.10.8"
+      ]
     },
     {
       "clause": "4.10.9",
       "title": "The optgroup element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-optgroup-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLOptGroupElement interface (disabled, label); (2) optgroup grouping of options in select's options list.",
+      "requirementIds": [
+        "html5.4.10.9"
+      ]
     },
     {
       "clause": "4.10.10",
       "title": "The option element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-option-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLOptionElement interface (disabled, form, label, defaultSelected/selected, selectedness, value/text with the text normalisation rules, index); (2) the Option() constructor (Option(text, value, defaultSelected, selected)); (3) option selectedness/group semantics.",
+      "requirementIds": [
+        "html5.4.10.10"
+      ]
     },
     {
       "clause": "4.10.11",
       "title": "The textarea element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-textarea-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLTextAreaElement interface (autocomplete, cols, dirname, disabled, form, maxLength, minLength, name, placeholder, readOnly, required, rows, wrap, type, defaultValue, value with raw-value/dirty-flag semantics, textLength, willValidate, validity, validationMessage, checkValidity, reportValidity, setCustomValidity, select/selectionStart/End/Direction, setSelectionRange, setRangeText); (2) the value sanitization (strip newlines); (3) the tooLong/tooShort constraints.",
+      "requirementIds": [
+        "html5.4.10.11"
+      ]
     },
     {
       "clause": "4.10.12",
       "title": "The keygen element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-keygen-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLKeygenElement interface (autofocus, challenge, disabled, form, keytype, name, type); (2) keygen is a form-associated, submittable element whose submission adds the generated key pair (the 2014 REC keeps keygen in the forms chapter); (3) no vendored upstream test exists — the fixture is authored with the forms package at Milestone 4 (plan's published decision).",
+      "requirementIds": [
+        "html5.4.10.12"
+      ]
     },
     {
       "clause": "4.10.13",
       "title": "The output element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-output-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLOutputElement interface (htmlFor (DOMSettableTokenList), form, name, type, defaultValue, value, willValidate (false), validity, validationMessage, checkValidity, reportValidity, setCustomValidity); (2) output is not submittable.",
+      "requirementIds": [
+        "html5.4.10.13"
+      ]
     },
     {
       "clause": "4.10.14",
       "title": "The progress element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-progress-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLProgressElement interface (value, max, position (indeterminate when no value), labels); (2) the max attribute is a float > 0 with default 1; (3) clamping of value into [0, max].",
+      "requirementIds": [
+        "html5.4.10.14"
+      ]
     },
     {
       "clause": "4.10.15",
       "title": "The meter element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-meter-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLMeterElement interface (value, min, max, low, high, optimum with the clamping and gauge-region semantics, labels); (2) the default/invalid values (min 0, max 1, others follow).",
+      "requirementIds": [
+        "html5.4.10.15"
+      ]
     },
     {
       "clause": "4.10.16",
       "title": "The fieldset element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-fieldset-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLFieldSetElement interface (disabled, form, name, type, elements (HTMLFormControlsCollection of its form-associated descendants), willValidate (false), validity, checkValidity, reportValidity, setCustomValidity, validationMessage); (2) the disabled semantics — the fieldset's disabled state blocks its descendant controls' constraint validation and interactivity (first legend child exempt).",
+      "requirementIds": [
+        "html5.4.10.16"
+      ]
     },
     {
       "clause": "4.10.17",
       "title": "The legend element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-legend-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLLegendElement interface (form); (2) legend's role inside fieldset is rendering material (SS10.3.13).",
+      "requirementIds": [
+        "html5.4.10.17"
+      ]
     },
     {
       "clause": "4.10.18",
       "title": "Form control infrastructure",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) a form control's value (the value definition per control); (2) mutability (mutable definition; readonly/disabled exemption in constraint validation); (3) association of controls and forms — the form owner algorithm (form attribute wins; else nearest ancestor form; reset reassociation), the elements collection membership and the reset/listed/labelable/submittable category tables.",
+      "requirementIds": [
+        "html5.4.10.18"
+      ]
     },
     {
       "clause": "4.10.18.1",
       "title": "A form control's value",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#a-form-control's-value",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the per-control 'value' definition consumed by submission/validation; carried in each control's inventory.",
+      "requirementIds": [
+        "html5.4.10.18"
+      ]
     },
     {
       "clause": "4.10.18.2",
       "title": "Mutability",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#mutability",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the mutable definition — a control is NOT mutable when readonly or disabled or a hidden/checkbox/radio/button state — consumed by the input/textarea setters and the editing behaviour.",
+      "requirementIds": [
+        "html5.4.10.18"
+      ]
     },
     {
       "clause": "4.10.18.3",
       "title": "Association of controls and forms",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#association-of-controls-and-forms",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the form-owner algorithm (form attribute reference; else nearest ancestor form; reset of the tree changes reassociation); (2) the elements collection lists the owner's listed controls in tree order.",
+      "requirementIds": [
+        "html5.4.10.18"
+      ]
     },
     {
       "clause": "4.10.19",
       "title": "Attributes common to form controls",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction; obligations are SS4.10.19.1-4.10.19.8.",
       "requirementIds": []
     },
     {
       "clause": "4.10.19.1",
       "title": "Naming form controls: the name attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#naming-form-controls:-the-name-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the name attribute's value participates in the form data set and named access (no constraint beyond non-empty); (2) reflection.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.2",
       "title": "Submitting element directionality: the dirname attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submitting-element-directionality:-the-dirname-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) dirname contributes the element's directionality as a submission field for input/textarea when the attribute is present and the control's directionality applies.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.3",
       "title": "Limiting user input length: the maxlength attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#limiting-user-input-length:-the-maxlength-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) maxlength parsing (valid non-negative integer) and the tooLong constraint semantics for input/textarea.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.4",
       "title": "Setting minimum input length requirements: the minlength attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#setting-minimum-input-length-requirements:-the-minlength-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) minlength parsing and the tooShort constraint semantics.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.5",
       "title": "Enabling and disabling form controls: the disabled attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#enabling-and-disabling-form-controls:-the-disabled-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the disabled attribute's boolean semantics; (2) disabled controls are barred from constraint validation, do not fire click-derived activation, and are excluded from the form data set (via SS4.10.22.4).",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.6",
       "title": "Form submission",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) form attribute association overriding the ancestor rule (mapped at SS4.10.18.3); (2) formaction/formenctype/formmethod/formnovalidate/formtarget on submit buttons mirror the form element's attributes for that submission.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.7",
       "title": "Autofocusing a form control: the autofocus attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofocusing-a-form-control:-the-autofocus-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) autofocus — on element insertion into a document, run the focusing steps when the document is still loading and no higher-priority autofocus candidate exists.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.19.8",
       "title": "Autofilling form controls: the autocomplete attribute",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofilling-form-controls:-the-autocomplete-attribute",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the autocomplete attribute state table (on/off + autofill detail tokens) with the invalid-value-default 'default' and the per-control autofill processing; (2) the attribute applies to text-like inputs, select and textarea.",
+      "requirementIds": [
+        "html5.4.10.19"
+      ]
     },
     {
       "clause": "4.10.20",
       "title": "APIs for the text field selections",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the select()/selectionStart/selectionEnd/selectionDirection IDL for text-like controls with the exact text-control selection semantics; (2) setSelectionRange() (index clamping, direction argument); (3) setRangeText (replacement mode argument); (4) the select event firing; (5) the exceptions for non-text-like controls (InvalidStateError).",
+      "requirementIds": [
+        "html5.4.10.20"
+      ]
     },
     {
       "clause": "4.10.21",
       "title": "Constraints",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to constraints; obligations are SS4.10.21.1-4.10.21.3 (4.10.21.4 is a security note).",
       "requirementIds": []
     },
     {
       "clause": "4.10.21.1",
       "title": "Definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#definitions",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the constraint-validation model definitions (barred from constraint validation, suffering from being missing/type mismatch/pattern mismatch/too long/too short/range underflow/overflow/step mismatch/bad input/incomplete).",
+      "requirementIds": [
+        "html5.4.10.21"
+      ]
     },
     {
       "clause": "4.10.21.2",
       "title": "Constraint validation",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraint-validation",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) constraint validation runs when the user agent is asked to validate (per form submission and the API); (2) the validation bubbles per form and per element.",
+      "requirementIds": [
+        "html5.4.10.21"
+      ]
     },
     {
       "clause": "4.10.21.3",
       "title": "The constraint validation API",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-constraint-validation-api",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the constraint validation API — willValidate, validity (ValidityState with the eleven flags + validationMessage), checkValidity() (firing invalid events and the form's cancellation), reportValidity() (firing invalid + reporting to the user), setCustomValidity(); (2) ValidityState is immutable.",
+      "requirementIds": [
+        "html5.4.10.21"
+      ]
     },
     {
       "clause": "4.10.21.4",
       "title": "Security",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#security-forms",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Security note on client-side validation (no UA obligation).",
       "requirementIds": []
     },
     {
       "clause": "4.10.22",
       "title": "Form submission",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to form submission; obligations are SS4.10.22.2-4.10.22.8.",
       "requirementIds": []
     },
     {
       "clause": "4.10.22.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-2",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Tutorial introduction to form submission.",
       "requirementIds": []
     },
     {
       "clause": "4.10.22.2",
       "title": "Implicit submission",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implicit-submission",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) implicit submission — pressing Enter in a text-like control submits the form's default button or the first submit button; multi-line controls excluded.",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.22.3",
       "title": "Form submission algorithm",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-algorithm",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the form submission algorithm — validate, fire submit/SubmitEvent, build and mutate the form data set, resolve the action, apply method/target/enctype, and navigate; (2) formnovalidate/formtarget/formmethod/formaction overrides.",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.22.4",
       "title": "Constructing the form data set",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constructing-form-data-set",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) constructing the form data set — entry ordering, disabled/no-name/file/checkbox-radio/hidden/submitter entries, the charset and submit entries, and the dirname field.",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.22.5",
       "title": "Selecting a form submission encoding",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#selecting-a-form-submission-encoding",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) selecting a form submission encoding (application/x-www-form-urlencoded default, multipart/form-data for file entries with POST, text/plain) and the _charset_ field.",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.22.6",
       "title": "URL-encoded form data",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-encoded-form-data",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the urlencoded serialization algorithm (percent-encoding per the 2014 letter, space to '+', name/value ordering).",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.22.7",
       "title": "Multipart form data",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#multipart-form-data",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the multipart/form-data serialization (boundary generation, content-disposition parts, _charset_ handling).",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.22.8",
       "title": "Plain text form data",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#plain-text-form-data",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the text/plain serialization (raw name=value pairs).",
+      "requirementIds": [
+        "html5.4.10.22"
+      ]
     },
     {
       "clause": "4.10.23",
       "title": "Resetting a form",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the reset algorithm — resettable controls return to their default (dirty flags cleared, value from the content attribute, checkedness restored), the reset event fires cancelably; (2) input type=reset/button activation resets the form owner.",
+      "requirementIds": [
+        "html5.4.10.23"
+      ]
     },
     {
       "clause": "4.11",
       "title": "Scripting",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scripting-1",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to scripting; the obligations are SS4.11.1-4.11.4.",
       "requirementIds": []
     },
     {
       "clause": "4.11.1",
       "title": "The script element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-script-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLScriptElement interface (src/type/charset/async/defer/crossOrigin/text reflection) — mapped through the script-element test family and the unit script tests; (2) type semantics — empty or absent type is text/javascript; unknown-type content is a data block that is not executed; (3) script execution modes — in-position (parser-blocking), defer (after parsing, in order), async (as available); (4) src fetch uses the potentially CORS-enabled fetch with crossorigin; (5) script content restrictions and script documentation are authoring material (SS4.11.1.2/4.11.1.3).",
+      "requirementIds": [
+        "html5.4.11.1"
+      ]
     },
     {
       "clause": "4.11.1.1",
       "title": "Scripting languages",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptingLanguages",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Scripting-language vocabulary ('text/javascript' is the default; other types are data blocks unless an applicable specification defines them); authoring guidance.",
       "requirementIds": []
     },
     {
       "clause": "4.11.1.2",
       "title": "Restrictions for contents of script elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#restrictions-for-contents-of-script-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Script content restrictions (comment-like syntax, escaping script data); validator material; the parser-side raw-text handling is SS8.2.5.2.",
       "requirementIds": []
     },
     {
       "clause": "4.11.1.3",
       "title": "Inline documentation for external scripts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#inline-documentation-for-external-scripts",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Inline documentation for external scripts (script documentation block authoring rules).",
       "requirementIds": []
     },
     {
       "clause": "4.11.1.4",
       "title": "Interaction of script elements and XSLT",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptTagXSLT",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Interaction of script elements and XSLT (conditional on XSLT support; no applicable obligation in this profile — SS2.2.4).",
       "requirementIds": []
     },
     {
       "clause": "4.11.2",
       "title": "The noscript element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-noscript-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) in HTML documents with scripting DISABLED the noscript element's content is parsed and rendered; with scripting ENABLED it is parsed as raw text that is not rendered (SS8.2.5.2 parser handling); (2) in XHTML, noscript has no special handling.",
+      "requirementIds": [
+        "html5.4.11.2"
+      ]
     },
     {
       "clause": "4.11.3",
       "title": "The template element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-template-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) template contents are owned by a separate template-contents-owner document (inert: scripts do not run, media does not load); (2) parsing places content in a DocumentFragment (content attribute); (3) cloning steps copy the contents; (4) the UA stylesheet hides template (display:none); (5) serialization additions for XHTML.",
+      "requirementIds": [
+        "html5.4.11.3"
+      ]
     },
     {
       "clause": "4.11.3.1",
       "title": "Interaction of template elements with XSLT and XPath",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#template-XSLT-XPath",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Interaction of template elements with XSLT and XPath (conditional on XSLT/XPath support; no applicable obligation in this profile).",
       "requirementIds": []
     },
     {
       "clause": "4.11.4",
       "title": "The canvas element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-canvas-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the canvas element's size attributes (width 300/height 150 defaults, parsing, reflection) and the bitmap; (2) getContext context modes — '2d' per the Canvas 2D Context dependency (html5.profile.dependency.canvas-2d-context), unknown/invalid context ids return null; (3) toDataURL/toBlob serialization and the origin-clean flag; (4) canvas fallback content is not rendered or focusable.",
+      "requirementIds": [
+        "html5.4.11.4"
+      ]
     },
     {
       "clause": "4.11.4.1",
       "title": "Color spaces and color correction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#color-spaces-and-color-correction",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Colour spaces and colour correction notes for canvas bitmaps; the 2D-context drawing obligations are the excluded Canvas 2D dependency.",
       "requirementIds": []
     },
     {
       "clause": "4.11.4.2",
       "title": "Serializing bitmaps to a file",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#serializing-bitmaps-to-a-file",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Serializing bitmaps to a file (toDataURL/toBlob note; the obligation is carried at SS4.11.4's inventory).",
       "requirementIds": []
     },
     {
       "clause": "4.11.4.3",
       "title": "Security with canvas elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#security-with-canvas-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the origin-clean flag — reading pixels or serialising a tainted canvas throws SecurityError — named reason 'canvas 2D context dependency excluded; the element-level flag recorded for the engine track'.",
+      "requirementIds": [
+        "html5.4.11.4"
+      ]
     },
     {
       "clause": "4.12",
       "title": "Common idioms without dedicated elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#common-idioms",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Common idioms without dedicated elements (subheadings, breadcrumbs, tag clouds, conversations, footnotes) — authoring patterns with examples; no user-agent obligation.",
       "requirementIds": []
     },
     {
       "clause": "4.12.1",
       "title": "Subheadings, subtitles, alternative titles and taglines",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#sub-head",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Subheadings/subtitles/alternative titles pattern (hgroup idiom).",
       "requirementIds": []
     },
     {
       "clause": "4.12.2",
       "title": "Bread crumb navigation",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#rel-up",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Bread crumb navigation pattern.",
       "requirementIds": []
     },
     {
       "clause": "4.12.3",
       "title": "Tag clouds",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#tag-clouds",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Tag cloud pattern.",
       "requirementIds": []
     },
     {
       "clause": "4.12.4",
       "title": "Conversations",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#conversations",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Conversations pattern (dt/dd idiom).",
       "requirementIds": []
     },
     {
       "clause": "4.12.5",
       "title": "Footnotes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#footnotes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Footnotes pattern.",
       "requirementIds": []
     },
     {
       "clause": "4.13",
       "title": "Disabled elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#disabled-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) a form control that is disabled must prevent any click events queued on the user interaction task source from being dispatched on the element; (2) disabled form-associated elements are barred from constraint validation, excluded from the form data set and not focusable; (3) elements disabled by a fieldset's disabled state behave the same.",
+      "requirementIds": [
+        "html5.4.13"
+      ]
     },
     {
       "clause": "4.14",
       "title": "Matching HTML elements using selectors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#selectors",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the selector-matching definitions for HTML elements — the pseudo-classes :link, :visited, :active, :hover, :focus, :enabled, :disabled, :checked, :indeterminate, :default, :valid, :invalid, :in-range, :out-of-range, :required, :optional, :read-only, :read-write, :dir(), :lang() bind per the state tables here (the selector engine itself is the CSS dependency).",
+      "requirementIds": [
+        "html5.4.14"
+      ]
     },
     {
       "clause": "4.14.1",
       "title": "Case-sensitivity",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#case-sensitivity",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) attribute selectors on HTML documents match ASCII case-insensitively for the listed attributes — named reason 'selector engine surface; exercised via the css21 dependency's selector tests'.",
+      "requirementIds": [
+        "html5.4.14"
+      ]
     },
     {
       "clause": "4.14.2",
       "title": "Pseudo-classes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#pseudo-classes",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the defined pseudo-class bindings for HTML elements — :checked/:default/:dir() and the form-state pseudo-classes; :link/:visited — named reason 'the visited/unvisited distinction is outside the headless scope (published decision); :link matches hyperlinks'.",
+      "requirementIds": [
+        "html5.4.14"
+      ]
     },
     {
       "clause": "5",

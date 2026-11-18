@@ -184,45 +184,45 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 4.4.12 | [The figcaption element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element) | unreviewed |
 | 4.4.13 | [The div element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element) | unreviewed |
 | 4.4.14 | [The main element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element) | unreviewed |
-| 4.5 | [Text-level semantics](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics) | unreviewed |
-| 4.5.1 | [The a element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-a-element) | unreviewed |
-| 4.5.2 | [The em element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element) | unreviewed |
-| 4.5.3 | [The strong element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-strong-element) | unreviewed |
-| 4.5.4 | [The small element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-small-element) | unreviewed |
-| 4.5.5 | [The s element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-s-element) | unreviewed |
-| 4.5.6 | [The cite element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-cite-element) | unreviewed |
-| 4.5.7 | [The q element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-q-element) | unreviewed |
-| 4.5.8 | [The dfn element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-dfn-element) | unreviewed |
-| 4.5.9 | [The abbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-abbr-element) | unreviewed |
-| 4.5.10 | [The data element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-data-element) | unreviewed |
-| 4.5.11 | [The time element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-time-element) | unreviewed |
-| 4.5.12 | [The code element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-code-element) | unreviewed |
-| 4.5.13 | [The var element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-var-element) | unreviewed |
-| 4.5.14 | [The samp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-samp-element) | unreviewed |
-| 4.5.15 | [The kbd element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-kbd-element) | unreviewed |
-| 4.5.16 | [The sub and sup elements](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-sub-and-sup-elements) | unreviewed |
-| 4.5.17 | [The i element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-i-element) | unreviewed |
-| 4.5.18 | [The b element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-b-element) | unreviewed |
-| 4.5.19 | [The u element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-u-element) | unreviewed |
-| 4.5.20 | [The mark element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-mark-element) | unreviewed |
-| 4.5.21 | [The ruby element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-ruby-element) | unreviewed |
-| 4.5.22 | [The rb element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rb-element) | unreviewed |
-| 4.5.23 | [The rt element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rt-element) | unreviewed |
-| 4.5.24 | [The rtc element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rtc-element) | unreviewed |
-| 4.5.25 | [The rp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rp-element) | unreviewed |
-| 4.5.26 | [The bdi element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdi-element) | unreviewed |
-| 4.5.27 | [The bdo element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdo-element) | unreviewed |
-| 4.5.28 | [The span element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-span-element) | unreviewed |
-| 4.5.29 | [The br element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-br-element) | unreviewed |
-| 4.5.30 | [The wbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-wbr-element) | unreviewed |
-| 4.5.31 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#usage-summary) | unreviewed |
-| 4.6 | [Edits](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits) | unreviewed |
-| 4.6.1 | [The ins element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-ins-element) | unreviewed |
-| 4.6.2 | [The del element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-del-element) | unreviewed |
-| 4.6.3 | [Attributes common to ins and del elements](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#attributes-common-to-ins-and-del-elements) | unreviewed |
-| 4.6.4 | [Edits and paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-paragraphs) | unreviewed |
-| 4.6.5 | [Edits and lists](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-lists) | unreviewed |
-| 4.6.6 | [Edits and tables](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-tables) | unreviewed |
+| 4.5 | [Text-level semantics](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics) | informative |
+| 4.5.1 | [The a element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-a-element) | reviewed: 3 obligations — an a element with an href is a hyperlink whose processing is SS4.8.1-4.8.2 (download, target, rel, hreflang, type attributes on the hyper... -> html5.4.5.1 |
+| 4.5.2 | [The em element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element) | author |
+| 4.5.3 | [The strong element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-strong-element) | author |
+| 4.5.4 | [The small element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-small-element) | author |
+| 4.5.5 | [The s element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-s-element) | author |
+| 4.5.6 | [The cite element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-cite-element) | author |
+| 4.5.7 | [The q element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-q-element) | mixed |
+| 4.5.8 | [The dfn element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-dfn-element) | author |
+| 4.5.9 | [The abbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-abbr-element) | author |
+| 4.5.10 | [The data element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-data-element) | mixed |
+| 4.5.11 | [The time element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-time-element) | mixed |
+| 4.5.12 | [The code element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-code-element) | author |
+| 4.5.13 | [The var element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-var-element) | author |
+| 4.5.14 | [The samp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-samp-element) | author |
+| 4.5.15 | [The kbd element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-kbd-element) | author |
+| 4.5.16 | [The sub and sup elements](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-sub-and-sup-elements) | author |
+| 4.5.17 | [The i element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-i-element) | author |
+| 4.5.18 | [The b element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-b-element) | author |
+| 4.5.19 | [The u element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-u-element) | author |
+| 4.5.20 | [The mark element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-mark-element) | author |
+| 4.5.21 | [The ruby element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-ruby-element) | author |
+| 4.5.22 | [The rb element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rb-element) | author |
+| 4.5.23 | [The rt element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rt-element) | author |
+| 4.5.24 | [The rtc element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rtc-element) | author |
+| 4.5.25 | [The rp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rp-element) | author |
+| 4.5.26 | [The bdi element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdi-element) | reviewed: 1 obligations — the bdi element isolates its contents for the bidirectional algorithm (UA must treat it as an isolate per SS3.2.6.2) and its auto-directi... -> html5.4.5.26 |
+| 4.5.27 | [The bdo element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdo-element) | reviewed: 1 obligations — the bdo element overrides directionality per its dir attribute (explicit directionality override -> html5.4.5.27 |
+| 4.5.28 | [The span element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-span-element) | author |
+| 4.5.29 | [The br element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-br-element) | reviewed: 1 obligations — the br element represents a line break (rendering per SS10.3.4) and participates in the bidirectional algorithm per SS3.2.6.2. -> html5.4.5.29 |
+| 4.5.30 | [The wbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-wbr-element) | author |
+| 4.5.31 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#usage-summary) | informative |
+| 4.6 | [Edits](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits) | informative |
+| 4.6.1 | [The ins element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-ins-element) | mixed |
+| 4.6.2 | [The del element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-del-element) | mixed |
+| 4.6.3 | [Attributes common to ins and del elements](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#attributes-common-to-ins-and-del-elements) | author |
+| 4.6.4 | [Edits and paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-paragraphs) | author |
+| 4.6.5 | [Edits and lists](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-lists) | author |
+| 4.6.6 | [Edits and tables](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-tables) | author |
 | 4.7 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0) | unreviewed |
 | 4.7.1 | [The img element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-img-element) | unreviewed |
 | 4.7.1.1 | [Requirements for providing text to act as an alternative for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#alt) | unreviewed |
@@ -334,114 +334,114 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 4.9.12 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1) | unreviewed |
 | 4.9.12.1 | [Forming a table](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#forming-a-table) | unreviewed |
 | 4.9.12.2 | [Forming relationships between data cells and header cells](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#header-and-data-cell-semantics) | unreviewed |
-| 4.10 | [Forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms) | unreviewed |
-| 4.10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-1) | unreviewed |
-| 4.10.1.1 | [Writing a form's user interface](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#writing-a-form's-user-interface) | unreviewed |
-| 4.10.1.2 | [Implementing the server-side processing for a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implementing-the-server-side-processing-for-a-form) | unreviewed |
-| 4.10.1.3 | [Configuring a form to communicate with a server](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#configuring-a-form-to-communicate-with-a-server) | unreviewed |
-| 4.10.1.4 | [Client-side form validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#client-side-form-validation) | unreviewed |
-| 4.10.1.5 | [Date, time, and number formats](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-author-notes) | unreviewed |
-| 4.10.2 | [Categories](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#categories) | unreviewed |
-| 4.10.3 | [The form element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-form-element) | unreviewed |
-| 4.10.4 | [The label element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-label-element) | unreviewed |
-| 4.10.5 | [The input element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-input-element) | unreviewed |
-| 4.10.5.1 | [States of the type attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#states-of-the-type-attribute) | unreviewed |
-| 4.10.5.1.1 | [Hidden state (type=hidden)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#hidden-state-(type=hidden)) | unreviewed |
-| 4.10.5.1.2 | [Text (type=text) state and Search state (type=search)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#text-(type=text)-state-and-search-state-(type=search)) | unreviewed |
-| 4.10.5.1.3 | [Telephone state (type=tel)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#telephone-state-(type=tel)) | unreviewed |
-| 4.10.5.1.4 | [URL state (type=url)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-state-(type=url)) | unreviewed |
-| 4.10.5.1.5 | [E-mail state (type=email)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#e-mail-state-(type=email)) | unreviewed |
-| 4.10.5.1.6 | [Password state (type=password)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#password-state-(type=password)) | unreviewed |
-| 4.10.5.1.7 | [Date state (type=date)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#date-state-(type=date)) | unreviewed |
-| 4.10.5.1.8 | [Time state (type=time)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#time-state-(type=time)) | unreviewed |
-| 4.10.5.1.9 | [Number state (type=number)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#number-state-(type=number)) | unreviewed |
-| 4.10.5.1.10 | [Range state (type=range)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#range-state-(type=range)) | unreviewed |
-| 4.10.5.1.11 | [Color state (type=color)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#color-state-(type=color)) | unreviewed |
-| 4.10.5.1.12 | [Checkbox state (type=checkbox)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#checkbox-state-(type=checkbox)) | unreviewed |
-| 4.10.5.1.13 | [Radio Button state (type=radio)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#radio-button-state-(type=radio)) | unreviewed |
-| 4.10.5.1.14 | [File Upload state (type=file)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#file-upload-state-(type=file)) | unreviewed |
-| 4.10.5.1.15 | [Submit Button state (type=submit)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submit-button-state-(type=submit)) | unreviewed |
-| 4.10.5.1.16 | [Image Button state (type=image)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#image-button-state-(type=image)) | unreviewed |
-| 4.10.5.1.17 | [Reset Button state (type=reset)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#reset-button-state-(type=reset)) | unreviewed |
-| 4.10.5.1.18 | [Button state (type=button)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#button-state-(type=button)) | unreviewed |
-| 4.10.5.2 | [Implemention notes regarding localization of form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-impl-notes) | unreviewed |
-| 4.10.5.3 | [Common input element attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-attributes) | unreviewed |
-| 4.10.5.3.1 | [The maxlength and minlength attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-maxlength-and-minlength-attributes) | unreviewed |
-| 4.10.5.3.2 | [The size attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-size-attribute) | unreviewed |
-| 4.10.5.3.3 | [The readonly attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-readonly-attribute) | unreviewed |
-| 4.10.5.3.4 | [The required attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-required-attribute) | unreviewed |
-| 4.10.5.3.5 | [The multiple attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-multiple-attribute) | unreviewed |
-| 4.10.5.3.6 | [The pattern attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-pattern-attribute) | unreviewed |
-| 4.10.5.3.7 | [The min and max attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-min-and-max-attributes) | unreviewed |
-| 4.10.5.3.8 | [The step attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-step-attribute) | unreviewed |
-| 4.10.5.3.9 | [The list attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-list-attribute) | unreviewed |
-| 4.10.5.3.10 | [The placeholder attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-placeholder-attribute) | unreviewed |
-| 4.10.5.4 | [Common input element APIs](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-apis) | unreviewed |
-| 4.10.5.5 | [Common event behaviors](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-events) | unreviewed |
-| 4.10.6 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-button-element) | unreviewed |
-| 4.10.7 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-select-element) | unreviewed |
-| 4.10.8 | [The datalist element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-datalist-element) | unreviewed |
-| 4.10.9 | [The optgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-optgroup-element) | unreviewed |
-| 4.10.10 | [The option element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-option-element) | unreviewed |
-| 4.10.11 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-textarea-element) | unreviewed |
-| 4.10.12 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-keygen-element) | unreviewed |
-| 4.10.13 | [The output element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-output-element) | unreviewed |
-| 4.10.14 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-progress-element) | unreviewed |
-| 4.10.15 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-meter-element) | unreviewed |
-| 4.10.16 | [The fieldset element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-fieldset-element) | unreviewed |
-| 4.10.17 | [The legend element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-legend-element) | unreviewed |
-| 4.10.18 | [Form control infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure) | unreviewed |
-| 4.10.18.1 | [A form control's value](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#a-form-control's-value) | unreviewed |
-| 4.10.18.2 | [Mutability](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#mutability) | unreviewed |
-| 4.10.18.3 | [Association of controls and forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#association-of-controls-and-forms) | unreviewed |
-| 4.10.19 | [Attributes common to form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls) | unreviewed |
-| 4.10.19.1 | [Naming form controls: the name attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#naming-form-controls:-the-name-attribute) | unreviewed |
-| 4.10.19.2 | [Submitting element directionality: the dirname attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submitting-element-directionality:-the-dirname-attribute) | unreviewed |
-| 4.10.19.3 | [Limiting user input length: the maxlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#limiting-user-input-length:-the-maxlength-attribute) | unreviewed |
-| 4.10.19.4 | [Setting minimum input length requirements: the minlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#setting-minimum-input-length-requirements:-the-minlength-attribute) | unreviewed |
-| 4.10.19.5 | [Enabling and disabling form controls: the disabled attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#enabling-and-disabling-form-controls:-the-disabled-attribute) | unreviewed |
-| 4.10.19.6 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission) | unreviewed |
-| 4.10.19.7 | [Autofocusing a form control: the autofocus attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofocusing-a-form-control:-the-autofocus-attribute) | unreviewed |
-| 4.10.19.8 | [Autofilling form controls: the autocomplete attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofilling-form-controls:-the-autocomplete-attribute) | unreviewed |
-| 4.10.20 | [APIs for the text field selections](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection) | unreviewed |
-| 4.10.21 | [Constraints](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints) | unreviewed |
-| 4.10.21.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#definitions) | unreviewed |
-| 4.10.21.2 | [Constraint validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraint-validation) | unreviewed |
-| 4.10.21.3 | [The constraint validation API](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-constraint-validation-api) | unreviewed |
-| 4.10.21.4 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#security-forms) | unreviewed |
-| 4.10.22 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0) | unreviewed |
-| 4.10.22.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-2) | unreviewed |
-| 4.10.22.2 | [Implicit submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implicit-submission) | unreviewed |
-| 4.10.22.3 | [Form submission algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-algorithm) | unreviewed |
-| 4.10.22.4 | [Constructing the form data set](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constructing-form-data-set) | unreviewed |
-| 4.10.22.5 | [Selecting a form submission encoding](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#selecting-a-form-submission-encoding) | unreviewed |
-| 4.10.22.6 | [URL-encoded form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-encoded-form-data) | unreviewed |
-| 4.10.22.7 | [Multipart form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#multipart-form-data) | unreviewed |
-| 4.10.22.8 | [Plain text form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#plain-text-form-data) | unreviewed |
-| 4.10.23 | [Resetting a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form) | unreviewed |
-| 4.11 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scripting-1) | unreviewed |
-| 4.11.1 | [The script element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-script-element) | unreviewed |
-| 4.11.1.1 | [Scripting languages](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptingLanguages) | unreviewed |
-| 4.11.1.2 | [Restrictions for contents of script elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#restrictions-for-contents-of-script-elements) | unreviewed |
-| 4.11.1.3 | [Inline documentation for external scripts](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#inline-documentation-for-external-scripts) | unreviewed |
-| 4.11.1.4 | [Interaction of script elements and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptTagXSLT) | unreviewed |
-| 4.11.2 | [The noscript element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-noscript-element) | unreviewed |
-| 4.11.3 | [The template element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-template-element) | unreviewed |
-| 4.11.3.1 | [Interaction of template elements with XSLT and XPath](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#template-XSLT-XPath) | unreviewed |
-| 4.11.4 | [The canvas element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-canvas-element) | unreviewed |
-| 4.11.4.1 | [Color spaces and color correction](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#color-spaces-and-color-correction) | unreviewed |
-| 4.11.4.2 | [Serializing bitmaps to a file](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#serializing-bitmaps-to-a-file) | unreviewed |
-| 4.11.4.3 | [Security with canvas elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#security-with-canvas-elements) | unreviewed |
-| 4.12 | [Common idioms without dedicated elements](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#common-idioms) | unreviewed |
-| 4.12.1 | [Subheadings, subtitles, alternative titles and taglines](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#sub-head) | unreviewed |
-| 4.12.2 | [Bread crumb navigation](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#rel-up) | unreviewed |
-| 4.12.3 | [Tag clouds](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#tag-clouds) | unreviewed |
-| 4.12.4 | [Conversations](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#conversations) | unreviewed |
-| 4.12.5 | [Footnotes](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#footnotes) | unreviewed |
-| 4.13 | [Disabled elements](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#disabled-elements) | unreviewed |
-| 4.14 | [Matching HTML elements using selectors](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#selectors) | unreviewed |
-| 4.14.1 | [Case-sensitivity](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#case-sensitivity) | unreviewed |
-| 4.14.2 | [Pseudo-classes](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#pseudo-classes) | unreviewed |
+| 4.10 | [Forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms) | informative |
+| 4.10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-1) | informative |
+| 4.10.1.1 | [Writing a form's user interface](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#writing-a-form's-user-interface) | informative |
+| 4.10.1.2 | [Implementing the server-side processing for a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implementing-the-server-side-processing-for-a-form) | informative |
+| 4.10.1.3 | [Configuring a form to communicate with a server](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#configuring-a-form-to-communicate-with-a-server) | informative |
+| 4.10.1.4 | [Client-side form validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#client-side-form-validation) | informative |
+| 4.10.1.5 | [Date, time, and number formats](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-author-notes) | informative |
+| 4.10.2 | [Categories](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#categories) | author |
+| 4.10.3 | [The form element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-form-element) | reviewed: 4 obligations — the form element's DOM interface (HTMLFormElement: acceptCharset, action, autocomplete, enctype, encoding, method, name, noValidate, target -> html5.4.10.3 |
+| 4.10.4 | [The label element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-label-element) | reviewed: 5 obligations — labelable element list -> html5.4.10.4 |
+| 4.10.5 | [The input element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-input-element) | reviewed: 9 obligations — the input element's per-state value sanitization algorithms -> html5.4.10.5 |
+| 4.10.5.1 | [States of the type attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#states-of-the-type-attribute) | author |
+| 4.10.5.1.1 | [Hidden state (type=hidden)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#hidden-state-(type=hidden)) | author |
+| 4.10.5.1.2 | [Text (type=text) state and Search state (type=search)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#text-(type=text)-state-and-search-state-(type=search)) | author |
+| 4.10.5.1.3 | [Telephone state (type=tel)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#telephone-state-(type=tel)) | author |
+| 4.10.5.1.4 | [URL state (type=url)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-state-(type=url)) | author |
+| 4.10.5.1.5 | [E-mail state (type=email)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#e-mail-state-(type=email)) | author |
+| 4.10.5.1.6 | [Password state (type=password)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#password-state-(type=password)) | author |
+| 4.10.5.1.7 | [Date state (type=date)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#date-state-(type=date)) | author |
+| 4.10.5.1.8 | [Time state (type=time)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#time-state-(type=time)) | author |
+| 4.10.5.1.9 | [Number state (type=number)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#number-state-(type=number)) | author |
+| 4.10.5.1.10 | [Range state (type=range)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#range-state-(type=range)) | author |
+| 4.10.5.1.11 | [Color state (type=color)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#color-state-(type=color)) | author |
+| 4.10.5.1.12 | [Checkbox state (type=checkbox)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#checkbox-state-(type=checkbox)) | author |
+| 4.10.5.1.13 | [Radio Button state (type=radio)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#radio-button-state-(type=radio)) | author |
+| 4.10.5.1.14 | [File Upload state (type=file)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#file-upload-state-(type=file)) | author |
+| 4.10.5.1.15 | [Submit Button state (type=submit)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submit-button-state-(type=submit)) | author |
+| 4.10.5.1.16 | [Image Button state (type=image)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#image-button-state-(type=image)) | author |
+| 4.10.5.1.17 | [Reset Button state (type=reset)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#reset-button-state-(type=reset)) | author |
+| 4.10.5.1.18 | [Button state (type=button)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#button-state-(type=button)) | author |
+| 4.10.5.2 | [Implemention notes regarding localization of form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-impl-notes) | informative |
+| 4.10.5.3 | [Common input element attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-attributes) | informative |
+| 4.10.5.3.1 | [The maxlength and minlength attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-maxlength-and-minlength-attributes) | reviewed: 2 obligations — maxlength/minlength are mutable strings limiting value length for text-like states with code-point semantics and the tooLong/tooShort con... -> html5.4.10.5 |
+| 4.10.5.3.2 | [The size attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-size-attribute) | reviewed: 2 obligations — size is a valid non-negative integer setting the rendered width hint for text-like states -> html5.4.10.5 |
+| 4.10.5.3.3 | [The readonly attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-readonly-attribute) | reviewed: 4 obligations — readonly applies only to text-like states -> html5.4.10.5 |
+| 4.10.5.3.4 | [The required attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-required-attribute) | reviewed: 2 obligations — required applies to the specified states -> html5.4.10.5 |
+| 4.10.5.3.5 | [The multiple attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-multiple-attribute) | reviewed: 2 obligations — multiple applies to email/file states -> html5.4.10.5 |
+| 4.10.5.3.6 | [The pattern attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-pattern-attribute) | reviewed: 3 obligations — pattern applies to text/search/tel/url/email states -> html5.4.10.5 |
+| 4.10.5.3.7 | [The min and max attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-min-and-max-attributes) | reviewed: 2 obligations — min/max apply to the date-time/number/range states with per-state parsing -> html5.4.10.5 |
+| 4.10.5.3.8 | [The step attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-step-attribute) | reviewed: 2 obligations — step applies to date-time/number/range states -> html5.4.10.5 |
+| 4.10.5.3.9 | [The list attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-list-attribute) | reviewed: 2 obligations — list references a datalist by id -> html5.4.10.5 |
+| 4.10.5.3.10 | [The placeholder attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-placeholder-attribute) | reviewed: 2 obligations — placeholder applies to text-like states with author constraints -> html5.4.10.5 |
+| 4.10.5.4 | [Common input element APIs](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-apis) | reviewed: 3 obligations — valueAsNumber/valueAsDate getters/setters with InvalidStateError outside the numeric/date-time states -> html5.4.10.5 |
+| 4.10.5.5 | [Common event behaviors](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-events) | reviewed: 2 obligations — the input and change event firing rules (input on value changes -> html5.4.10.5 |
+| 4.10.6 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-button-element) | reviewed: 3 obligations — HTMLButtonElement interface (autofocus, disabled, form, formAction/formEnctype/formMethod/formNoValidate/formTarget with URL-decomposed r... -> html5.4.10.6 |
+| 4.10.7 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-select-element) | reviewed: 4 obligations — HTMLSelectElement interface (autocomplete, autofocus, disabled, form, multiple, name, required, size, type, options (HTMLOptionsCollectio... -> html5.4.10.7 |
+| 4.10.8 | [The datalist element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-datalist-element) | reviewed: 3 obligations — HTMLDataListElement interface -> html5.4.10.8 |
+| 4.10.9 | [The optgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-optgroup-element) | reviewed: 2 obligations — HTMLOptGroupElement interface (disabled, label) -> html5.4.10.9 |
+| 4.10.10 | [The option element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-option-element) | reviewed: 3 obligations — HTMLOptionElement interface (disabled, form, label, defaultSelected/selected, selectedness, value/text with the text normalisation rules,... -> html5.4.10.10 |
+| 4.10.11 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-textarea-element) | reviewed: 3 obligations — HTMLTextAreaElement interface (autocomplete, cols, dirname, disabled, form, maxLength, minLength, name, placeholder, readOnly, required, ... -> html5.4.10.11 |
+| 4.10.12 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-keygen-element) | reviewed: 3 obligations — HTMLKeygenElement interface (autofocus, challenge, disabled, form, keytype, name, type) -> html5.4.10.12 |
+| 4.10.13 | [The output element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-output-element) | reviewed: 2 obligations — HTMLOutputElement interface (htmlFor (DOMSettableTokenList), form, name, type, defaultValue, value, willValidate (false), validity, valid... -> html5.4.10.13 |
+| 4.10.14 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-progress-element) | reviewed: 3 obligations — HTMLProgressElement interface (value, max, position (indeterminate when no value), labels) -> html5.4.10.14 |
+| 4.10.15 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-meter-element) | reviewed: 2 obligations — HTMLMeterElement interface (value, min, max, low, high, optimum with the clamping and gauge-region semantics, labels) -> html5.4.10.15 |
+| 4.10.16 | [The fieldset element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-fieldset-element) | reviewed: 2 obligations — HTMLFieldSetElement interface (disabled, form, name, type, elements (HTMLFormControlsCollection of its form-associated descendants), will... -> html5.4.10.16 |
+| 4.10.17 | [The legend element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-legend-element) | reviewed: 2 obligations — HTMLLegendElement interface (form) -> html5.4.10.17 |
+| 4.10.18 | [Form control infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure) | reviewed: 3 obligations — a form control's value (the value definition per control) -> html5.4.10.18 |
+| 4.10.18.1 | [A form control's value](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#a-form-control's-value) | reviewed: 2 obligations — the per-control 'value' definition consumed by submission/validation -> html5.4.10.18 |
+| 4.10.18.2 | [Mutability](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#mutability) | reviewed: 1 obligations — the mutable definition — a control is NOT mutable when readonly or disabled or a hidden/checkbox/radio/button state — consumed by the inp... -> html5.4.10.18 |
+| 4.10.18.3 | [Association of controls and forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#association-of-controls-and-forms) | reviewed: 2 obligations — the form-owner algorithm (form attribute reference -> html5.4.10.18 |
+| 4.10.19 | [Attributes common to form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls) | informative |
+| 4.10.19.1 | [Naming form controls: the name attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#naming-form-controls:-the-name-attribute) | reviewed: 2 obligations — the name attribute's value participates in the form data set and named access (no constraint beyond non-empty) -> html5.4.10.19 |
+| 4.10.19.2 | [Submitting element directionality: the dirname attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submitting-element-directionality:-the-dirname-attribute) | reviewed: 1 obligations — dirname contributes the element's directionality as a submission field for input/textarea when the attribute is present and the control's... -> html5.4.10.19 |
+| 4.10.19.3 | [Limiting user input length: the maxlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#limiting-user-input-length:-the-maxlength-attribute) | reviewed: 1 obligations — maxlength parsing (valid non-negative integer) and the tooLong constraint semantics for input/textarea. -> html5.4.10.19 |
+| 4.10.19.4 | [Setting minimum input length requirements: the minlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#setting-minimum-input-length-requirements:-the-minlength-attribute) | reviewed: 1 obligations — minlength parsing and the tooShort constraint semantics. -> html5.4.10.19 |
+| 4.10.19.5 | [Enabling and disabling form controls: the disabled attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#enabling-and-disabling-form-controls:-the-disabled-attribute) | reviewed: 2 obligations — the disabled attribute's boolean semantics -> html5.4.10.19 |
+| 4.10.19.6 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission) | reviewed: 2 obligations — form attribute association overriding the ancestor rule (mapped at SS4.10.18.3) -> html5.4.10.19 |
+| 4.10.19.7 | [Autofocusing a form control: the autofocus attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofocusing-a-form-control:-the-autofocus-attribute) | reviewed: 1 obligations — autofocus — on element insertion into a document, run the focusing steps when the document is still loading and no higher-priority autofo... -> html5.4.10.19 |
+| 4.10.19.8 | [Autofilling form controls: the autocomplete attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofilling-form-controls:-the-autocomplete-attribute) | reviewed: 2 obligations — the autocomplete attribute state table (on/off + autofill detail tokens) with the invalid-value-default 'default' and the per-control aut... -> html5.4.10.19 |
+| 4.10.20 | [APIs for the text field selections](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection) | reviewed: 5 obligations — the select()/selectionStart/selectionEnd/selectionDirection IDL for text-like controls with the exact text-control selection semantics -> html5.4.10.20 |
+| 4.10.21 | [Constraints](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints) | informative |
+| 4.10.21.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#definitions) | reviewed: 1 obligations — the constraint-validation model definitions (barred from constraint validation, suffering from being missing/type mismatch/pattern mismat... -> html5.4.10.21 |
+| 4.10.21.2 | [Constraint validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraint-validation) | reviewed: 2 obligations — constraint validation runs when the user agent is asked to validate (per form submission and the API) -> html5.4.10.21 |
+| 4.10.21.3 | [The constraint validation API](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-constraint-validation-api) | reviewed: 2 obligations — the constraint validation API — willValidate, validity (ValidityState with the eleven flags + validationMessage), checkValidity() (firing... -> html5.4.10.21 |
+| 4.10.21.4 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#security-forms) | informative |
+| 4.10.22 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0) | informative |
+| 4.10.22.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-2) | informative |
+| 4.10.22.2 | [Implicit submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implicit-submission) | reviewed: 2 obligations — implicit submission — pressing Enter in a text-like control submits the form's default button or the first submit button -> html5.4.10.22 |
+| 4.10.22.3 | [Form submission algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-algorithm) | reviewed: 2 obligations — the form submission algorithm — validate, fire submit/SubmitEvent, build and mutate the form data set, resolve the action, apply method/t... -> html5.4.10.22 |
+| 4.10.22.4 | [Constructing the form data set](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constructing-form-data-set) | reviewed: 1 obligations — constructing the form data set — entry ordering, disabled/no-name/file/checkbox-radio/hidden/submitter entries, the charset and submit en... -> html5.4.10.22 |
+| 4.10.22.5 | [Selecting a form submission encoding](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#selecting-a-form-submission-encoding) | reviewed: 1 obligations — selecting a form submission encoding (application/x-www-form-urlencoded default, multipart/form-data for file entries with POST, text/pla... -> html5.4.10.22 |
+| 4.10.22.6 | [URL-encoded form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-encoded-form-data) | reviewed: 1 obligations — the urlencoded serialization algorithm (percent-encoding per the 2014 letter, space to '+', name/value ordering). -> html5.4.10.22 |
+| 4.10.22.7 | [Multipart form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#multipart-form-data) | reviewed: 1 obligations — the multipart/form-data serialization (boundary generation, content-disposition parts, _charset_ handling). -> html5.4.10.22 |
+| 4.10.22.8 | [Plain text form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#plain-text-form-data) | reviewed: 1 obligations — the text/plain serialization (raw name=value pairs). -> html5.4.10.22 |
+| 4.10.23 | [Resetting a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form) | reviewed: 2 obligations — the reset algorithm — resettable controls return to their default (dirty flags cleared, value from the content attribute, checkedness res... -> html5.4.10.23 |
+| 4.11 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scripting-1) | informative |
+| 4.11.1 | [The script element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-script-element) | reviewed: 6 obligations — HTMLScriptElement interface (src/type/charset/async/defer/crossOrigin/text reflection) — mapped through the script-element test family an... -> html5.4.11.1 |
+| 4.11.1.1 | [Scripting languages](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptingLanguages) | informative |
+| 4.11.1.2 | [Restrictions for contents of script elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#restrictions-for-contents-of-script-elements) | author |
+| 4.11.1.3 | [Inline documentation for external scripts](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#inline-documentation-for-external-scripts) | author |
+| 4.11.1.4 | [Interaction of script elements and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptTagXSLT) | informative |
+| 4.11.2 | [The noscript element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-noscript-element) | reviewed: 3 obligations — in HTML documents with scripting DISABLED the noscript element's content is parsed and rendered -> html5.4.11.2 |
+| 4.11.3 | [The template element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-template-element) | reviewed: 5 obligations — template contents are owned by a separate template-contents-owner document (inert: scripts do not run, media does not load) -> html5.4.11.3 |
+| 4.11.3.1 | [Interaction of template elements with XSLT and XPath](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#template-XSLT-XPath) | informative |
+| 4.11.4 | [The canvas element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-canvas-element) | mixed |
+| 4.11.4.1 | [Color spaces and color correction](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#color-spaces-and-color-correction) | informative |
+| 4.11.4.2 | [Serializing bitmaps to a file](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#serializing-bitmaps-to-a-file) | informative |
+| 4.11.4.3 | [Security with canvas elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#security-with-canvas-elements) | reviewed: 2 obligations — the origin-clean flag — reading pixels or serialising a tainted canvas throws SecurityError — named reason 'canvas 2D context dependency ... -> html5.4.11.4 |
+| 4.12 | [Common idioms without dedicated elements](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#common-idioms) | author |
+| 4.12.1 | [Subheadings, subtitles, alternative titles and taglines](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#sub-head) | author |
+| 4.12.2 | [Bread crumb navigation](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#rel-up) | author |
+| 4.12.3 | [Tag clouds](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#tag-clouds) | author |
+| 4.12.4 | [Conversations](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#conversations) | author |
+| 4.12.5 | [Footnotes](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#footnotes) | author |
+| 4.13 | [Disabled elements](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#disabled-elements) | reviewed: 3 obligations — a form control that is disabled must prevent any click events queued on the user interaction task source from being dispatched on the ele... -> html5.4.13 |
+| 4.14 | [Matching HTML elements using selectors](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#selectors) | reviewed: 1 obligations — the selector-matching definitions for HTML elements — the pseudo-classes :link, :visited, :active, :hover, :focus, :enabled, :disabled, :... -> html5.4.14 |
+| 4.14.1 | [Case-sensitivity](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#case-sensitivity) | reviewed: 2 obligations — attribute selectors on HTML documents match ASCII case-insensitively for the listed attributes — named reason 'selector engine surface -> html5.4.14 |
+| 4.14.2 | [Pseudo-classes](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#pseudo-classes) | reviewed: 3 obligations — the defined pseudo-class bindings for HTML elements — :checked/:default/:dir() and the form-state pseudo-classes -> html5.4.14 |
 | 5 | [Loading Web pages](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsers) | unreviewed |
 | 5.1 | [Browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#windows) | unreviewed |
 | 5.1.1 | [Nested browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#nested-browsing-contexts) | unreviewed |
