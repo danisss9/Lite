@@ -2995,6 +2995,379 @@ REQUIREMENTS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Batch 8 — chapter 5 (Loading Web pages), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "5": ("informative", "Structural introduction to Loading Web pages; the obligations are "
+          "SS5.1-5.7 (mapped to the chapter-level html5.5.x requirements).", []),
+    "5.1": ("user-agent",
+            "Obligations: (1) the browsing context model — a browsing context's active "
+            "document, its Window, the related browsing contexts, the view, the session "
+            "history; (2) creation of browsing contexts (iframe/embed/object/nested; "
+            "window.open); (3) the events-fire rules on the active document.",
+            ["html5.5.1"]),
+    "5.1.1": ("user-agent",
+              "Obligations: (1) nested browsing contexts — an iframe/embed/object creates a "
+              "nested context with its own Document; (2) the iframe element's nested context "
+              "creation and load — mapped: html/semantics/embedded-content/the-iframe-element/ "
+              "(164 cases); (3) contentDocument same-origin gate — mapped: document-getters-"
+              "return-null-for-cross-origin.html.", ["html5.5.1"]),
+    "5.1.1.1": ("user-agent", "Obligations: navigating nested browsing contexts in the DOM — "
+                "the frameElement/parent/top chain and the window's proxy identity — mapped: "
+                "html/browsers/the-window-object/window-aliases.html and window-properties."
+                "https.html.", ["html5.5.1"]),
+    "5.1.2": ("user-agent",
+              "Obligations: auxiliary browsing contexts — window.open creates an auxiliary "
+              "context with the opener relationship — mapped: html/browsers/the-window-object/"
+              "open-close/ (30 cases) and window-open-popup-behavior.html.",
+              ["html5.5.1"]),
+    "5.1.2.1": ("user-agent", "Obligations: navigating auxiliary browsing contexts in the DOM "
+                "— opener/WindowProxy semantics — mapped: html/browsers/the-window-object/"
+                "open-close/ and noopener-noreferrer-BarProp.window.js.", ["html5.5.1"]),
+    "5.1.3": ("user-agent", "Obligations: secondary browsing contexts — a context opened with "
+              "noopener has no opener — mapped: html/browsers/the-window-object/"
+              "window-open-noopener.html and window-open-noreferrer.html.", ["html5.5.1"]),
+    "5.1.4": ("user-agent",
+              "Obligations: the security model of browsing contexts — cross-origin access to "
+              "Window/Location members is restricted to the defined safe list, and "
+              "document.domain relaxation applies — mapped: html/browsers/the-window-object/"
+              "security-window.html and html/browsers/origin/.", ["html5.5.1"]),
+    "5.1.5": ("user-agent", "Obligations: groupings of browsing contexts (the 2014 "
+              "top-level/auxiliary grouping rules for script access) — mapped: named reason "
+              "'2014 grouping semantics; the modern COOP/COEP cases are post-target; "
+              "recorded'.", ["html5.5.1"]),
+    "5.1.6": ("user-agent", "Obligations: browsing context names (the name rules, invalid "
+              "names starting with '_', the name<->WindowProxy lookup) — mapped: html/"
+              "browsers/windows/browsing-context-names/ (16 cases).", ["html5.5.1"]),
+    "5.2": ("user-agent",
+            "Obligations: (1) the Window object — the global scope proxy, the window "
+            "property, document/defaultView identity, stop(), close(), closed, "
+            "window.frames/self/parent/top/length/opener; (2) the WindowProxy exotic object "
+            "(SS5.2.8); (3) the user interface elements (SS5.2.7) are the browser-chrome "
+            "boundary (html5.profile.browser-chrome) — mapped: html/browsers/the-window-"
+            "object/ (82 cases) and window-aliases.html, self-et-al.window.js.",
+            ["html5.5.2"]),
+    "5.2.1": ("user-agent",
+              "Obligations: security of the Window object — cross-origin Window and "
+              "Location expose only the safe members (closed/frames/length/location/"
+              "opener/parent/self/top/window/postMessage/close/focus/blur) — mapped: html/"
+              "browsers/origin/cross-origin-objects/ (8 cases) and the-window-object/"
+              "security-window.html.", ["html5.5.2"]),
+    "5.2.2": ("user-agent",
+              "Obligations: window.open — the browsing-context creation/navigating-by-name "
+              "API (URL parsing, name, features, noopener, the popup behaviours) — mapped: "
+              "html/browsers/the-window-object/window-open-invalid-url.html, "
+              "window-open-defaults.window.js, window-open-popup-behavior.html; the "
+              "published engine gap: window.open does not exist (M1 static review) — the "
+              "Milestone 4 navigator/window packages own it.", ["html5.5.2"]),
+    "5.2.3": ("user-agent",
+              "Obligations: accessing other browsing contexts — frames/self/parent/top, the "
+              "length attribute and indexed access, the document-attribute identity — "
+              "mapped: html/browsers/the-window-object/window-indexed-properties.html, "
+              "window-indexed-properties-strict.html, length-attribute.window.js, "
+              "window-aliases.html.", ["html5.5.2"]),
+    "5.2.4": ("user-agent",
+              "Obligations: named access on the Window object — the supported property names "
+              "rules (name/id of embed/form/iframe/img/object) and shadowing rules — mapped: "
+              "html/browsers/the-window-object/named-access-on-the-window-object/ (16 cases).",
+              ["html5.5.2"]),
+    "5.2.5": ("user-agent", "Obligations: GC and browsing contexts — a user agent must not "
+              "collect a browsing context whose Window is reachable (opener/frames) — "
+              "mapped: html/browsers/the-window-object/garbage-collection-and-browsing-"
+              "contexts/ (6 cases).", ["html5.5.2"]),
+    "5.2.6": ("user-agent", "Obligations: closing browsing contexts — close() only scripts-"
+              "opened contexts, closed attribute, the closing steps — mapped: html/browsers/"
+              "the-window-object/close-method.window.js and closed-attribute.window.js.",
+              ["html5.5.2"]),
+    "5.2.7": ("profile-excluded",
+              "BarProp and the browser interface elements (menubar/toolbar/locationbar/"
+              "personalbar/scrollbars/statusbar) are browser chrome — the published profile "
+              "boundary (html5.profile.browser-chrome); the historical window.status/"
+              "defaultstatus members are non-normative residue.", ["html5.profile.browser-chrome"]),
+    "5.2.8": ("user-agent",
+              "Obligations: the WindowProxy exotic object — [[GetPrototypeOf]]/[[DefineOwn"
+              "Property]]/prototype-setting behaviours, same-origin vs cross-origin "
+              "distinctions, identity across navigations — mapped: html/browsers/"
+              "the-windowproxy-exotic-object/ (8 cases).", ["html5.5.2"]),
+    "5.3": ("user-agent",
+            "Obligations: the origin model — scheme/host/port tuples, opaque origins, the "
+            "origin of a Document/URL, and the origin-checking hooks — mapped: html/browsers/"
+            "origin/ (api 14 cases) and the origins-and-sandbox package's regressions.",
+            ["html5.5.3"]),
+    "5.3.1": ("user-agent",
+              "Obligations: relaxing the same-origin restriction — document.domain's "
+              "getter/setter semantics (the sandbox and opaque-origin gates) — mapped: html/"
+              "browsers/origin/relaxing-the-same-origin-restriction/ (5 cases); the "
+              "sandbox package records the SecurityError path.", ["html5.5.3"]),
+    "5.4": ("user-agent",
+            "Obligations: the sandboxing model — the iframe sandbox attribute parses the "
+            "token set (allow-forms, allow-pointer-lock, allow-popups, allow-same-origin, "
+            "allow-scripts, allow-top-navigation), flags inherit into nested contexts, and "
+            "each flag gates the listed behaviours (script execution, same-origin, forms, "
+            "popups, top navigation) — mapped: html/browsers/sandboxing/ (the 20-case "
+            "family) and unit Lite.Tests/SandboxTests.cs (8 tests from the origins-and-"
+            "sandbox package).", ["html5.5.4"]),
+    "5.5": ("user-agent",
+            "Obligations: the session history model — the joint session history, entries "
+            "(same-document/cross-document), the current entry, and traversal — mapped: "
+            "html/browsers/history/the-session-history-of-browsing-contexts/ and "
+            "html/browsers/history/joint-session-history/; the history-and-navigation "
+            "package's regressions (Lite.Tests/HistoryTests.cs) pin the shared session "
+            "history.", ["html5.5.5"]),
+    "5.5.1": ("user-agent",
+              "Obligations: the session history of browsing contexts — entry kinds, the "
+              "document state object, traversal state (the restored-document rules) — "
+              "mapped: html/browsers/history/the-session-history-of-browsing-contexts/ "
+              "(1 case) and the history-and-navigation package's HistoryTests.", ["html5.5.5"]),
+    "5.5.2": ("user-agent",
+              "Obligations: the History interface — length/state/go/back/forward/"
+              "pushState/replaceState (the same-document entry creation, popstate firing, "
+              "the state serialization per SS2.7.5) — mapped: html/browsers/history/"
+              "the-history-interface/ (74 cases) and unit Lite.Tests/HistoryTests.cs.",
+              ["html5.5.5"]),
+    "5.5.3": ("user-agent",
+              "Obligations: the Location interface — href/assign/replace/reload, the URL "
+              "reflection, the [OverrideBuiltins] named access removal, and the "
+              "document-identity rules — mapped: html/browsers/history/the-location-interface/ "
+              "(67 cases).", ["html5.5.5"]),
+    "5.5.3.1": ("user-agent",
+                "Obligations: security of the Location interface — cross-origin access "
+                "restricted to href/replace — mapped: html/browsers/history/the-location-"
+                "interface/ security cases and html/browsers/origin/cross-origin-objects/.",
+                ["html5.5.5"]),
+    "5.5.4": ("informative", "Implementation notes for session history "
+              "(non-normative implementation guidance).", []),
+    "5.6": ("informative", "Structural introduction to Browsing the Web.", []),
+    "5.6.1": ("user-agent",
+              "Obligations: navigating across documents — the navigate algorithm "
+              "(early aborts, the about:blank/srcdoc handling, redirect handling, the load "
+              "event, the browsing context's document replacement, the hash-only navigation "
+              "path) — mapped: html/browsers/browsing-the-web/navigating-across-documents/ "
+              "(133 cases); the history-and-navigation package owns the measured cluster.",
+              ["html5.5.6"]),
+    "5.6.2": ("user-agent",
+              "Obligations: page load processing model for HTML files — parse per SS8.2, "
+              "deferred scripts before load, the load event, and the encoding decision — "
+              "mapped: html/browsers/browsing-the-web/navigating-across-documents/ "
+              "(load-event and encoding cases).", ["html5.5.6"]),
+    "5.6.3": ("user-agent", "Obligations: page load processing model for XML files — parse "
+              "as XML (an XML parse error renders the error page), load event — mapped: "
+              "named reason 'XML load model; exercised by the XML document tests (XhtmlTests/"
+              "DocumentContentType cases)'.", ["html5.5.6"]),
+    "5.6.4": ("user-agent", "Obligations: page load processing model for text files — render "
+              "the text with the UA stylesheet — mapped: html/browsers/browsing-the-web/"
+              "read-text/ (1 case).", ["html5.5.6"]),
+    "5.6.5": ("user-agent", "Obligations: multipart/x-mixed-replace processing — mapped: "
+              "named reason 'no multipart viewer backend; recorded'.", ["html5.5.6"]),
+    "5.6.6": ("user-agent", "Obligations: page load processing model for media — mapped: "
+              "named reason 'media viewer; the media package records'.", ["html5.5.6"]),
+    "5.6.7": ("user-agent", "Obligations: page load processing model for plugin content — "
+              "named reason 'no plugin system; recorded gap'.", ["html5.5.6"]),
+    "5.6.8": ("user-agent", "Obligations: inline content without a DOM (e.g. text/plain "
+              "resources rendered via the viewer) — mapped: html/infrastructure/terminology/"
+              "plugins/text-plain.html.", ["html5.5.6"]),
+    "5.6.9": ("user-agent",
+              "Obligations: navigating to a fragment identifier — the scroll-to-fragment "
+              "steps, the :target semantics, and the same-document fragment navigation — "
+              "mapped: html/browsers/browsing-the-web/scroll-to-fragid/ (23 cases).",
+              ["html5.5.6"]),
+    "5.6.10": ("user-agent",
+               "Obligations: history traversal — the traversal algorithm (same-document vs "
+               "cross-document entries, popstate/pageshow/hashchange firing, the pending "
+               "traversal queue) — mapped: html/browsers/browsing-the-web/history-traversal/ "
+               "(61 cases) and unit Lite.Tests/HistoryTests.cs.", ["html5.5.6"]),
+    "5.6.10.1": ("user-agent", "Obligations: the popstate/pageshow/hashchange event "
+                 "definitions — mapped: html/browsers/browsing-the-web/history-traversal/.",
+                 ["html5.5.6"]),
+    "5.6.11": ("user-agent",
+               "Obligations: unloading documents — the unload steps (beforeunload prompt "
+               "with the allow-unloaders rules, unload event, the pagehide ordering) — "
+               "mapped: html/browsers/browsing-the-web/unloading-documents/ (32 cases).",
+               ["html5.5.6"]),
+    "5.6.11.1": ("user-agent", "Obligations: the pagehide event definition — mapped via the "
+                 "unloading family.", ["html5.5.6"]),
+    "5.6.12": ("user-agent", "Obligations: aborting a document load (the abort algorithm and "
+               "the navigate re-entrancy rules) — mapped: named reason 'navigation-side; "
+               "the navigate family records'.", ["html5.5.6"]),
+    "5.7": ("user-agent",
+            "Obligations: the offline web applications model — application caches, the "
+            "cache manifest format and parsing, the download/update algorithm, the "
+            "selection algorithm, the networking model changes, expiry, the API and browser "
+            "state — mapped: html/browsers/offline/ (the family; the 8 manual-kind files "
+            "classified by static review) — named reason 'no applicationCache implementation "
+            "exists (M1 static review); the fixtures and implementation join the Milestone "
+            "4/6 queue per the plan's published decision'.", ["html5.5.7"]),
+    "5.7.1": ("informative", "Offline web applications introduction (tutorial).", []),
+    "5.7.1.1": ("user-agent", "Obligations: supporting offline caching for legacy "
+                "applications (the obsolete attribute handling) — mapped via the offline "
+                "family.", ["html5.5.7"]),
+    "5.7.1.2": ("informative", "Event summary for application caches (recap).", []),
+    "5.7.2": ("user-agent", "Obligations: application caches (the cache group semantics, "
+              "the ABSENT/etc status lifecycle) — mapped: html/browsers/offline/"
+              "application-cache-api/ (5 cases).", ["html5.5.7"]),
+    "5.7.3": ("user-agent", "Obligations: the cache manifest syntax — mapped: html/browsers/"
+              "offline/introduction-4/ (5 cases).", ["html5.5.7"]),
+    "5.7.3.1": ("informative", "Sample manifests (non-normative examples).", []),
+    "5.7.3.2": ("author", "Writing cache manifests (authoring rules).", []),
+    "5.7.3.3": ("user-agent", "Obligations: parsing cache manifests — mapped: the offline "
+                "family's parsing cases.", ["html5.5.7"]),
+    "5.7.4": ("user-agent", "Obligations: the download/update algorithm — mapped: the "
+              "offline family; manual-evidence rows recorded.", ["html5.5.7"]),
+    "5.7.5": ("user-agent", "Obligations: the application cache selection algorithm — "
+              "mapped: the offline family.", ["html5.5.7"]),
+    "5.7.6": ("user-agent", "Obligations: changes to the networking model — mapped: the "
+              "offline family; the serving-side behaviour needs the wptserve route.",
+              ["html5.5.7"]),
+    "5.7.7": ("user-agent", "Obligations: expiring application caches — mapped: the offline "
+              "family.", ["html5.5.7"]),
+    "5.7.8": ("informative", "Disk space (implementation-defined; no testable obligation).", []),
+    "5.7.9": ("user-agent", "Obligations: the application cache API (ApplicationCache "
+              "interface) — mapped: html/browsers/offline/application-cache-api/ (5 cases).",
+              ["html5.5.7"]),
+    "5.7.10": ("user-agent", "Obligations: browser state (the online/offline events and "
+               "navigator.onLine) — mapped: html/browsers/offline/browser-state/ (2 cases); "
+               "the M1 static review recorded the fixed navigator.onLine gap.",
+               ["html5.5.7"]),
+})
+
+REQUIREMENTS.update({
+    "html5.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Chapter-level entry; decomposed to "
+                 "html5.5.1-5.7. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.5.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.1-5.1.6). Obligations: (1) the "
+                 "browsing context model and nested contexts — mapped: html/semantics/"
+                 "embedded-content/the-iframe-element/ (164 cases) and document-getters-"
+                 "return-null-for-cross-origin.html; (2) auxiliary/secondary contexts and "
+                 "the opener model — mapped: html/browsers/the-window-object/open-close/ "
+                 "(30 cases), window-open-noopener.html, window-open-noreferrer.html; "
+                 "(3) browsing context names — mapped: html/browsers/windows/browsing-"
+                 "context-names/ (16 cases); (4) the security model — mapped: html/browsers/"
+                 "the-window-object/security-window.html; (5) 2014 groupings — named reason "
+                 "'no 2014-specific vendored case; post-target COOP/COEP excluded'. Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "lite/html5/iframe-initial-document.html",
+             "assertion": "Nested browsing context creation with an initial document"},
+            {"suite": "wpt", "path": "html/browsers/windows/browsing-context-names/choose-_blank-001.html",
+             "assertion": "Browsing context name resolution"},
+            {"suite": "wpt", "path": "html/browsers/the-window-object/window-open-noopener.html",
+             "assertion": "noopener creates a secondary browsing context"},
+        ],
+    },
+    "html5.5.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.2-5.2.8). Obligations: (1) the "
+                 "Window object surface — mapped: html/browsers/the-window-object/ (82 "
+                 "cases): window-aliases.html, self-et-al.window.js, window-indexed-"
+                 "properties.html, length-attribute.window.js, document-attribute.window.js; "
+                 "(2) named access — mapped: named-access-on-the-window-object/ (16 cases); "
+                 "(3) close/closed — mapped: close-method.window.js, closed-attribute."
+                 "window.js; (4) GC retention — mapped: garbage-collection-and-browsing-"
+                 "contexts/ (6 cases); (5) window.open — mapped: window-open-invalid-url.html "
+                 "and window-open-popup-behavior.html (the engine gap: no window.open, M1 "
+                 "static review, Milestone 4 queue); (6) WindowProxy exotic object — mapped: "
+                 "html/browsers/the-windowproxy-exotic-object/ (8 cases); (7) cross-origin "
+                 "security — mapped: html/browsers/origin/cross-origin-objects/ (8 cases); "
+                 "(8) browser interface elements — profile-excluded "
+                 "(html5.profile.browser-chrome). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/browsers/the-window-object/window-aliases.html",
+             "assertion": "window/self/parent/top identity"},
+            {"suite": "wpt", "path": "html/browsers/the-window-object/window-indexed-properties.html",
+             "assertion": "Indexed access over frames"},
+            {"suite": "wpt", "path": "html/browsers/the-window-object/named-access-on-the-window-object/named-objects.html",
+             "assertion": "Named access on window"},
+            {"suite": "wpt", "path": "html/browsers/the-windowproxy-exotic-object/windowproxy-define-own-property-unforgeable-same-origin.html",
+             "assertion": "WindowProxy exotic behaviour"},
+        ],
+    },
+    "html5.5.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.3-5.3.1). Obligations: (1) the "
+                 "origin model — mapped: html/browsers/origin/api/ (14 cases) and the "
+                 "origins-and-sandbox package's regressions (unit Lite.Tests/SandboxTests.cs "
+                 "opaque-origin cases); (2) document.domain relaxation — mapped: html/"
+                 "browsers/origin/relaxing-the-same-origin-restriction/ (5 cases) and the "
+                 "sandbox package's SecurityError case. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/SandboxTests.cs#Sandbox_WithoutSameOrigin_IsOpaqueToTheParent",
+             "assertion": "Opaque origins read as null"},
+        ],
+    },
+    "html5.5.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Obligations: the sandbox model (token "
+                 "parsing, inheritance, per-flag gates) — mapped: html/browsers/sandboxing/ "
+                 "(the 20-case family) and unit Lite.Tests/SandboxTests.cs (8 tests). Status "
+                 "stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/SandboxTests.cs#Sandbox_FlagsInheritIntoNestedFrames",
+             "assertion": "sandbox token parsing and inheritance"},
+            {"suite": "wpt", "path": "html/browsers/sandboxing/sandbox-allow-scripts.html",
+             "assertion": "allow-scripts gates execution"},
+            {"suite": "wpt", "path": "html/browsers/sandboxing/sandbox-allow-same-origin.html",
+             "assertion": "allow-same-origin gates the same-origin flag"},
+        ],
+    },
+    "html5.5.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.5-5.5.4). Obligations: (1) the "
+                 "session history model — mapped: html/browsers/history/the-session-history-"
+                 "of-browsing-contexts/ and unit Lite.Tests/HistoryTests.cs (5 tests: the "
+                 "shared session history, traversal kinds, popstate); (2) the History "
+                 "interface — mapped: html/browsers/history/the-history-interface/ (74 "
+                 "cases); (3) the Location interface — mapped: html/browsers/history/"
+                 "the-location-interface/ (67 cases); (4) Location security — mapped: "
+                 "html/browsers/origin/cross-origin-objects/. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/HistoryTests.cs#History_CrossDocumentTraversalRequestsTheTargetUrl",
+             "assertion": "Cross-document traversal reloads"},
+            {"suite": "wpt", "path": "html/browsers/history/the-history-interface/001.html",
+             "assertion": "History API surface"},
+            {"suite": "wpt", "path": "html/browsers/history/the-location-interface/assign_after_load.html",
+             "assertion": "Location assign"},
+        ],
+    },
+    "html5.5.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.6-5.6.12). Obligations: (1) the "
+                 "navigate algorithm and load pipeline — mapped: html/browsers/browsing-the-"
+                 "web/navigating-across-documents/ (133 cases; the history-and-navigation "
+                 "package owns the measured cluster); (2) fragment navigation — mapped: "
+                 "html/browsers/browsing-the-web/scroll-to-fragid/ (23 cases); (3) history "
+                 "traversal and popstate/pageshow — mapped: html/browsers/browsing-the-web/"
+                 "history-traversal/ (61 cases); (4) unloading documents — mapped: html/"
+                 "browsers/browsing-the-web/unloading-documents/ (32 cases); (5) the "
+                 "text/plain load model — mapped: html/browsers/browsing-the-web/read-text/; "
+                 "(6) XML/multipart/media/plugin load models — named reasons recorded (XML "
+                 "via the XML document tests; multipart/plugin have no backend; recorded "
+                 "gaps); (7) aborting a document load — named reason 'navigation-side; "
+                 "recorded'. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/browsers/browsing-the-web/scroll-to-fragid/001.html",
+             "assertion": "Fragment navigation scrolling"},
+            {"suite": "wpt", "path": "html/browsers/browsing-the-web/history-traversal/browsing_context_name.html",
+             "assertion": "popstate during traversal"},
+            {"suite": "wpt", "path": "html/browsers/browsing-the-web/unloading-documents/beforeunload-canceling.html",
+             "assertion": "beforeunload cancellation"},
+        ],
+    },
+    "html5.5.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.7-5.7.10). Obligations: the "
+                 "offline web applications model (application caches, manifest parsing, the "
+                 "download/update algorithm, cache selection, networking changes, expiry, "
+                 "the ApplicationCache API, browser state) — mapped: html/browsers/offline/ "
+                 "(the family; the 8 manual-kind files are static reviewed) — named reason "
+                 "'no applicationCache implementation exists (M1 static review); fixtures "
+                 "and implementation join the Milestone 4/6 queue per the plan's published "
+                 "decision'. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/browsers/offline/application-cache-api/api_status_checking-manual.html",
+             "assertion": "ApplicationCache status checking (manual-evidence row)"},
+        ],
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"

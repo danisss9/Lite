@@ -3903,473 +3903,575 @@
       "clause": "5",
       "title": "Loading Web pages",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to Loading Web pages; the obligations are SS5.1-5.7 (mapped to the chapter-level html5.5.x requirements).",
       "requirementIds": []
     },
     {
       "clause": "5.1",
       "title": "Browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#windows",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the browsing context model — a browsing context's active document, its Window, the related browsing contexts, the view, the session history; (2) creation of browsing contexts (iframe/embed/object/nested; window.open); (3) the events-fire rules on the active document.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.1",
       "title": "Nested browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#nested-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) nested browsing contexts — an iframe/embed/object creates a nested context with its own Document; (2) the iframe element's nested context creation and load — mapped: html/semantics/embedded-content/the-iframe-element/ (164 cases); (3) contentDocument same-origin gate — mapped: document-getters-return-null-for-cross-origin.html.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.1.1",
       "title": "Navigating nested browsing contexts in the DOM",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-nested-browsing-contexts-in-the-dom",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: navigating nested browsing contexts in the DOM — the frameElement/parent/top chain and the window's proxy identity — mapped: html/browsers/the-window-object/window-aliases.html and window-properties.https.html.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.2",
       "title": "Auxiliary browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#auxiliary-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: auxiliary browsing contexts — window.open creates an auxiliary context with the opener relationship — mapped: html/browsers/the-window-object/open-close/ (30 cases) and window-open-popup-behavior.html.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.2.1",
       "title": "Navigating auxiliary browsing contexts in the DOM",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-auxiliary-browsing-contexts-in-the-dom",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: navigating auxiliary browsing contexts in the DOM — opener/WindowProxy semantics — mapped: html/browsers/the-window-object/open-close/ and noopener-noreferrer-BarProp.window.js.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.3",
       "title": "Secondary browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#secondary-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: secondary browsing contexts — a context opened with noopener has no opener — mapped: html/browsers/the-window-object/window-open-noopener.html and window-open-noreferrer.html.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.4",
       "title": "Security",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-nav",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the security model of browsing contexts — cross-origin access to Window/Location members is restricted to the defined safe list, and document.domain relaxation applies — mapped: html/browsers/the-window-object/security-window.html and html/browsers/origin/.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.5",
       "title": "Groupings of browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#groupings-of-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: groupings of browsing contexts (the 2014 top-level/auxiliary grouping rules for script access) — mapped: named reason '2014 grouping semantics; the modern COOP/COEP cases are post-target; recorded'.",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.1.6",
       "title": "Browsing context names",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsing-context-names",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: browsing context names (the name rules, invalid names starting with '_', the name<->WindowProxy lookup) — mapped: html/browsers/windows/browsing-context-names/ (16 cases).",
+      "requirementIds": [
+        "html5.5.1"
+      ]
     },
     {
       "clause": "5.2",
       "title": "The Window object",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-window-object",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the Window object — the global scope proxy, the window property, document/defaultView identity, stop(), close(), closed, window.frames/self/parent/top/length/opener; (2) the WindowProxy exotic object (SS5.2.8); (3) the user interface elements (SS5.2.7) are the browser-chrome boundary (html5.profile.browser-chrome) — mapped: html/browsers/the-window-object/ (82 cases) and window-aliases.html, self-et-al.window.js.",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.1",
       "title": "Security",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-window",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: security of the Window object — cross-origin Window and Location expose only the safe members (closed/frames/length/location/opener/parent/self/top/window/postMessage/close/focus/blur) — mapped: html/browsers/origin/cross-origin-objects/ (8 cases) and the-window-object/security-window.html.",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.2",
       "title": "APIs for creating and navigating browsing contexts by name",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#apis-for-creating-and-navigating-browsing-contexts-by-name",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: window.open — the browsing-context creation/navigating-by-name API (URL parsing, name, features, noopener, the popup behaviours) — mapped: html/browsers/the-window-object/window-open-invalid-url.html, window-open-defaults.window.js, window-open-popup-behavior.html; the published engine gap: window.open does not exist (M1 static review) — the Milestone 4 navigator/window packages own it.",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.3",
       "title": "Accessing other browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#accessing-other-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: accessing other browsing contexts — frames/self/parent/top, the length attribute and indexed access, the document-attribute identity — mapped: html/browsers/the-window-object/window-indexed-properties.html, window-indexed-properties-strict.html, length-attribute.window.js, window-aliases.html.",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.4",
       "title": "Named access on the Window object",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#named-access-on-the-window-object",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: named access on the Window object — the supported property names rules (name/id of embed/form/iframe/img/object) and shadowing rules — mapped: html/browsers/the-window-object/named-access-on-the-window-object/ (16 cases).",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.5",
       "title": "Garbage collection and browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#garbage-collection-and-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: GC and browsing contexts — a user agent must not collect a browsing context whose Window is reachable (opener/frames) — mapped: html/browsers/the-window-object/garbage-collection-and-browsing-contexts/ (6 cases).",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.6",
       "title": "Closing browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#closing-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: closing browsing contexts — close() only scripts-opened contexts, closed attribute, the closing steps — mapped: html/browsers/the-window-object/close-method.window.js and closed-attribute.window.js.",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.2.7",
       "title": "Browser interface elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-interface-elements",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "profile-excluded",
+      "rationale": "BarProp and the browser interface elements (menubar/toolbar/locationbar/personalbar/scrollbars/statusbar) are browser chrome — the published profile boundary (html5.profile.browser-chrome); the historical window.status/defaultstatus members are non-normative residue.",
+      "requirementIds": [
+        "html5.profile.browser-chrome"
+      ]
     },
     {
       "clause": "5.2.8",
       "title": "The WindowProxy object",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-windowproxy-object",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the WindowProxy exotic object — [[GetPrototypeOf]]/[[DefineOwnProperty]]/prototype-setting behaviours, same-origin vs cross-origin distinctions, identity across navigations — mapped: html/browsers/the-windowproxy-exotic-object/ (8 cases).",
+      "requirementIds": [
+        "html5.5.2"
+      ]
     },
     {
       "clause": "5.3",
       "title": "Origin",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#origin",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the origin model — scheme/host/port tuples, opaque origins, the origin of a Document/URL, and the origin-checking hooks — mapped: html/browsers/origin/ (api 14 cases) and the origins-and-sandbox package's regressions.",
+      "requirementIds": [
+        "html5.5.3"
+      ]
     },
     {
       "clause": "5.3.1",
       "title": "Relaxing the same-origin restriction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#relaxing-the-same-origin-restriction",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: relaxing the same-origin restriction — document.domain's getter/setter semantics (the sandbox and opaque-origin gates) — mapped: html/browsers/origin/relaxing-the-same-origin-restriction/ (5 cases); the sandbox package records the SecurityError path.",
+      "requirementIds": [
+        "html5.5.3"
+      ]
     },
     {
       "clause": "5.4",
       "title": "Sandboxing",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#sandboxing",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the sandboxing model — the iframe sandbox attribute parses the token set (allow-forms, allow-pointer-lock, allow-popups, allow-same-origin, allow-scripts, allow-top-navigation), flags inherit into nested contexts, and each flag gates the listed behaviours (script execution, same-origin, forms, popups, top navigation) — mapped: html/browsers/sandboxing/ (the 20-case family) and unit Lite.Tests/SandboxTests.cs (8 tests from the origins-and-sandbox package).",
+      "requirementIds": [
+        "html5.5.4"
+      ]
     },
     {
       "clause": "5.5",
       "title": "Session history and navigation",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the session history model — the joint session history, entries (same-document/cross-document), the current entry, and traversal — mapped: html/browsers/history/the-session-history-of-browsing-contexts/ and html/browsers/history/joint-session-history/; the history-and-navigation package's regressions (Lite.Tests/HistoryTests.cs) pin the shared session history.",
+      "requirementIds": [
+        "html5.5.5"
+      ]
     },
     {
       "clause": "5.5.1",
       "title": "The session history of browsing contexts",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-session-history-of-browsing-contexts",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the session history of browsing contexts — entry kinds, the document state object, traversal state (the restored-document rules) — mapped: html/browsers/history/the-session-history-of-browsing-contexts/ (1 case) and the history-and-navigation package's HistoryTests.",
+      "requirementIds": [
+        "html5.5.5"
+      ]
     },
     {
       "clause": "5.5.2",
       "title": "The History interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-history-interface",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the History interface — length/state/go/back/forward/pushState/replaceState (the same-document entry creation, popstate firing, the state serialization per SS2.7.5) — mapped: html/browsers/history/the-history-interface/ (74 cases) and unit Lite.Tests/HistoryTests.cs.",
+      "requirementIds": [
+        "html5.5.5"
+      ]
     },
     {
       "clause": "5.5.3",
       "title": "The Location interface",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-location-interface",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the Location interface — href/assign/replace/reload, the URL reflection, the [OverrideBuiltins] named access removal, and the document-identity rules — mapped: html/browsers/history/the-location-interface/ (67 cases).",
+      "requirementIds": [
+        "html5.5.5"
+      ]
     },
     {
       "clause": "5.5.3.1",
       "title": "Security",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-location",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: security of the Location interface — cross-origin access restricted to href/replace — mapped: html/browsers/history/the-location-interface/ security cases and html/browsers/origin/cross-origin-objects/.",
+      "requirementIds": [
+        "html5.5.5"
+      ]
     },
     {
       "clause": "5.5.4",
       "title": "Implementation notes for session history",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history-notes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Implementation notes for session history (non-normative implementation guidance).",
       "requirementIds": []
     },
     {
       "clause": "5.6",
       "title": "Browsing the Web",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsing-the-web",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction to Browsing the Web.",
       "requirementIds": []
     },
     {
       "clause": "5.6.1",
       "title": "Navigating across documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-across-documents",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: navigating across documents — the navigate algorithm (early aborts, the about:blank/srcdoc handling, redirect handling, the load event, the browsing context's document replacement, the hash-only navigation path) — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (133 cases); the history-and-navigation package owns the measured cluster.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.2",
       "title": "Page load processing model for HTML files",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-html",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: page load processing model for HTML files — parse per SS8.2, deferred scripts before load, the load event, and the encoding decision — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (load-event and encoding cases).",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.3",
       "title": "Page load processing model for XML files",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-xml",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: page load processing model for XML files — parse as XML (an XML parse error renders the error page), load event — mapped: named reason 'XML load model; exercised by the XML document tests (XhtmlTests/DocumentContentType cases)'.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.4",
       "title": "Page load processing model for text files",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-text",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: page load processing model for text files — render the text with the UA stylesheet — mapped: html/browsers/browsing-the-web/read-text/ (1 case).",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.5",
       "title": "Page load processing model for multipart/x-mixed-replace resources",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-multipart-x-mixed-replace",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: multipart/x-mixed-replace processing — mapped: named reason 'no multipart viewer backend; recorded'.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.6",
       "title": "Page load processing model for media",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-media",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: page load processing model for media — mapped: named reason 'media viewer; the media package records'.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.7",
       "title": "Page load processing model for content that uses plugins",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-plugin",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: page load processing model for plugin content — named reason 'no plugin system; recorded gap'.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.8",
       "title": "Page load processing model for inline content that doesn't have a DOM",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-ua-inline",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: inline content without a DOM (e.g. text/plain resources rendered via the viewer) — mapped: html/infrastructure/terminology/plugins/text-plain.html.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.9",
       "title": "Navigating to a fragment identifier",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#scroll-to-fragid",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: navigating to a fragment identifier — the scroll-to-fragment steps, the :target semantics, and the same-document fragment navigation — mapped: html/browsers/browsing-the-web/scroll-to-fragid/ (23 cases).",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.10",
       "title": "History traversal",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history-traversal",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: history traversal — the traversal algorithm (same-document vs cross-document entries, popstate/pageshow/hashchange firing, the pending traversal queue) — mapped: html/browsers/browsing-the-web/history-traversal/ (61 cases) and unit Lite.Tests/HistoryTests.cs.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.10.1",
       "title": "Event definitions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#event-definitions-0",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the popstate/pageshow/hashchange event definitions — mapped: html/browsers/browsing-the-web/history-traversal/.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.11",
       "title": "Unloading documents",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#unloading-documents",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: unloading documents — the unload steps (beforeunload prompt with the allow-unloaders rules, unload event, the pagehide ordering) — mapped: html/browsers/browsing-the-web/unloading-documents/ (32 cases).",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.11.1",
       "title": "Event definition",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#event-definition",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the pagehide event definition — mapped via the unloading family.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.6.12",
       "title": "Aborting a document load",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#aborting-a-document-load",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: aborting a document load (the abort algorithm and the navigate re-entrancy rules) — mapped: named reason 'navigation-side; the navigate family records'.",
+      "requirementIds": [
+        "html5.5.6"
+      ]
     },
     {
       "clause": "5.7",
       "title": "Offline Web applications",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#offline",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the offline web applications model — application caches, the cache manifest format and parsing, the download/update algorithm, the selection algorithm, the networking model changes, expiry, the API and browser state — mapped: html/browsers/offline/ (the family; the 8 manual-kind files classified by static review) — named reason 'no applicationCache implementation exists (M1 static review); the fixtures and implementation join the Milestone 4/6 queue per the plan's published decision'.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#introduction-3",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Offline web applications introduction (tutorial).",
       "requirementIds": []
     },
     {
       "clause": "5.7.1.1",
       "title": "Supporting offline caching for legacy applications",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#supporting-offline-caching-for-legacy-applications",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: supporting offline caching for legacy applications (the obsolete attribute handling) — mapped via the offline family.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.1.2",
       "title": "Event summary",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#appcacheevents",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Event summary for application caches (recap).",
       "requirementIds": []
     },
     {
       "clause": "5.7.2",
       "title": "Application caches",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#appcache",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: application caches (the cache group semantics, the ABSENT/etc status lifecycle) — mapped: html/browsers/offline/application-cache-api/ (5 cases).",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.3",
       "title": "The cache manifest syntax",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#manifests",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the cache manifest syntax — mapped: html/browsers/offline/introduction-4/ (5 cases).",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.3.1",
       "title": "Some sample manifests",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#some-sample-manifests",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Sample manifests (non-normative examples).",
       "requirementIds": []
     },
     {
       "clause": "5.7.3.2",
       "title": "Writing cache manifests",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#writing-cache-manifests",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Writing cache manifests (authoring rules).",
       "requirementIds": []
     },
     {
       "clause": "5.7.3.3",
       "title": "Parsing cache manifests",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#parsing-cache-manifests",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: parsing cache manifests — mapped: the offline family's parsing cases.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.4",
       "title": "Downloading or updating an application cache",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#downloading-or-updating-an-application-cache",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the download/update algorithm — mapped: the offline family; manual-evidence rows recorded.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.5",
       "title": "The application cache selection algorithm",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-application-cache-selection-algorithm",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the application cache selection algorithm — mapped: the offline family.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.6",
       "title": "Changes to the networking model",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#changesToNetworkingModel",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: changes to the networking model — mapped: the offline family; the serving-side behaviour needs the wptserve route.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.7",
       "title": "Expiring application caches",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#expiring-application-caches",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: expiring application caches — mapped: the offline family.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.8",
       "title": "Disk space",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#disk-space",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Disk space (implementation-defined; no testable obligation).",
       "requirementIds": []
     },
     {
       "clause": "5.7.9",
       "title": "Application cache API",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#application-cache-api",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: the application cache API (ApplicationCache interface) — mapped: html/browsers/offline/application-cache-api/ (5 cases).",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "5.7.10",
       "title": "Browser state",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-state",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: browser state (the online/offline events and navigator.onLine) — mapped: html/browsers/offline/browser-state/ (2 cases); the M1 static review recorded the fixed navigator.onLine gap.",
+      "requirementIds": [
+        "html5.5.7"
+      ]
     },
     {
       "clause": "6",

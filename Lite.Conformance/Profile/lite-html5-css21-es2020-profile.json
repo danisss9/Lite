@@ -2894,7 +2894,7 @@
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Chapter-level entry; decomposed to html5.5.1-5.7. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.5.1",
@@ -2904,12 +2904,28 @@
       "title": "Browsing contexts",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "lite/html5/iframe-initial-document.html",
+          "assertion": "Nested browsing context creation with an initial document"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/windows/browsing-context-names/choose-_blank-001.html",
+          "assertion": "Browsing context name resolution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/window-open-noopener.html",
+          "assertion": "noopener creates a secondary browsing context"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.1-5.1.6). Obligations: (1) the browsing context model and nested contexts — mapped: html/semantics/embedded-content/the-iframe-element/ (164 cases) and document-getters-return-null-for-cross-origin.html; (2) auxiliary/secondary contexts and the opener model — mapped: html/browsers/the-window-object/open-close/ (30 cases), window-open-noopener.html, window-open-noreferrer.html; (3) browsing context names — mapped: html/browsers/windows/browsing-context-names/ (16 cases); (4) the security model — mapped: html/browsers/the-window-object/security-window.html; (5) 2014 groupings — named reason 'no 2014-specific vendored case; post-target COOP/COEP excluded'. Status stays untested."
     },
     {
       "id": "html5.5.2",
@@ -2919,12 +2935,33 @@
       "title": "The Window object",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/window-aliases.html",
+          "assertion": "window/self/parent/top identity"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/window-indexed-properties.html",
+          "assertion": "Indexed access over frames"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/named-access-on-the-window-object/named-objects.html",
+          "assertion": "Named access on window"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-windowproxy-exotic-object/windowproxy-define-own-property-unforgeable-same-origin.html",
+          "assertion": "WindowProxy exotic behaviour"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.2-5.2.8). Obligations: (1) the Window object surface — mapped: html/browsers/the-window-object/ (82 cases): window-aliases.html, self-et-al.window.js, window-indexed-properties.html, length-attribute.window.js, document-attribute.window.js; (2) named access — mapped: named-access-on-the-window-object/ (16 cases); (3) close/closed — mapped: close-method.window.js, closed-attribute.window.js; (4) GC retention — mapped: garbage-collection-and-browsing-contexts/ (6 cases); (5) window.open — mapped: window-open-invalid-url.html and window-open-popup-behavior.html (the engine gap: no window.open, M1 static review, Milestone 4 queue); (6) WindowProxy exotic object — mapped: html/browsers/the-windowproxy-exotic-object/ (8 cases); (7) cross-origin security — mapped: html/browsers/origin/cross-origin-objects/ (8 cases); (8) browser interface elements — profile-excluded (html5.profile.browser-chrome). Status stays untested."
     },
     {
       "id": "html5.5.3",
@@ -2934,12 +2971,18 @@
       "title": "Origin",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/SandboxTests.cs#Sandbox_WithoutSameOrigin_IsOpaqueToTheParent",
+          "assertion": "Opaque origins read as null"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.3-5.3.1). Obligations: (1) the origin model — mapped: html/browsers/origin/api/ (14 cases) and the origins-and-sandbox package's regressions (unit Lite.Tests/SandboxTests.cs opaque-origin cases); (2) document.domain relaxation — mapped: html/browsers/origin/relaxing-the-same-origin-restriction/ (5 cases) and the sandbox package's SecurityError case. Status stays untested."
     },
     {
       "id": "html5.5.4",
@@ -2949,12 +2992,28 @@
       "title": "Sandboxing",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/SandboxTests.cs#Sandbox_FlagsInheritIntoNestedFrames",
+          "assertion": "sandbox token parsing and inheritance"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/sandboxing/sandbox-allow-scripts.html",
+          "assertion": "allow-scripts gates execution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/sandboxing/sandbox-allow-same-origin.html",
+          "assertion": "allow-same-origin gates the same-origin flag"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Obligations: the sandbox model (token parsing, inheritance, per-flag gates) — mapped: html/browsers/sandboxing/ (the 20-case family) and unit Lite.Tests/SandboxTests.cs (8 tests). Status stays untested."
     },
     {
       "id": "html5.5.5",
@@ -2964,12 +3023,28 @@
       "title": "Session history and navigation",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/HistoryTests.cs#History_CrossDocumentTraversalRequestsTheTargetUrl",
+          "assertion": "Cross-document traversal reloads"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/history/the-history-interface/001.html",
+          "assertion": "History API surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/history/the-location-interface/assign_after_load.html",
+          "assertion": "Location assign"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.5-5.5.4). Obligations: (1) the session history model — mapped: html/browsers/history/the-session-history-of-browsing-contexts/ and unit Lite.Tests/HistoryTests.cs (5 tests: the shared session history, traversal kinds, popstate); (2) the History interface — mapped: html/browsers/history/the-history-interface/ (74 cases); (3) the Location interface — mapped: html/browsers/history/the-location-interface/ (67 cases); (4) Location security — mapped: html/browsers/origin/cross-origin-objects/. Status stays untested."
     },
     {
       "id": "html5.5.6",
@@ -2979,12 +3054,28 @@
       "title": "Browsing the Web",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/browsers/browsing-the-web/scroll-to-fragid/001.html",
+          "assertion": "Fragment navigation scrolling"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/browsing-the-web/history-traversal/browsing_context_name.html",
+          "assertion": "popstate during traversal"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/browsing-the-web/unloading-documents/beforeunload-canceling.html",
+          "assertion": "beforeunload cancellation"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.6-5.6.12). Obligations: (1) the navigate algorithm and load pipeline — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (133 cases; the history-and-navigation package owns the measured cluster); (2) fragment navigation — mapped: html/browsers/browsing-the-web/scroll-to-fragid/ (23 cases); (3) history traversal and popstate/pageshow — mapped: html/browsers/browsing-the-web/history-traversal/ (61 cases); (4) unloading documents — mapped: html/browsers/browsing-the-web/unloading-documents/ (32 cases); (5) the text/plain load model — mapped: html/browsers/browsing-the-web/read-text/; (6) XML/multipart/media/plugin load models — named reasons recorded (XML via the XML document tests; multipart/plugin have no backend; recorded gaps); (7) aborting a document load — named reason 'navigation-side; recorded'. Status stays untested."
     },
     {
       "id": "html5.5.7",
@@ -2994,12 +3085,18 @@
       "title": "Offline Web applications",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/browsers/offline/application-cache-api/api_status_checking-manual.html",
+          "assertion": "ApplicationCache status checking (manual-evidence row)"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.7-5.7.10). Obligations: the offline web applications model (application caches, manifest parsing, the download/update algorithm, cache selection, networking changes, expiry, the ApplicationCache API, browser state) — mapped: html/browsers/offline/ (the family; the 8 manual-kind files are static reviewed) — named reason 'no applicationCache implementation exists (M1 static review); fixtures and implementation join the Milestone 4/6 queue per the plan's published decision'. Status stays untested."
     },
     {
       "id": "html5.6",
