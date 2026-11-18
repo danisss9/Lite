@@ -379,7 +379,11 @@ public class JsRange
         {
             var child = a.Node;
             while (!ReferenceEquals(child.Parent, b.Node)) child = child.Parent!;
-            return b.Offset.CompareTo(IndexOfDom(b.Node, child)) < 0 ? 1 : -1;
+            // Reversing the spec's position((ancestor, offset) rel (descendant, any)):
+            // (child's index < offset) places the ancestor boundary AFTER the descendant
+            // point, so the descendant point reads after whenever the offset does not
+            // exceed the child's index (equality is the boundary right at the child).
+            return b.Offset.CompareTo(IndexOfDom(b.Node, child)) > 0 ? -1 : 1;
         }
         var aChain = new List<INode>();
         for (var p = (INode?)a.Node; p != null; p = p.Parent) aChain.Add(p);

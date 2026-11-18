@@ -7,9 +7,9 @@ namespace Lite.Scripting.Dom;
 /// <summary>Full document proxy exposed to JavaScript.</summary>
 public class JsDocument
 {
-    private readonly Engine _engine;
-    private readonly LayoutNode _root;
-    private readonly AngleSharp.Dom.IDocument? _document;
+    private Engine _engine;
+    private LayoutNode _root;
+    private AngleSharp.Dom.IDocument? _document;
     // Title store for facades over a synthetic root (no authoritative DOM): the root is not
     // bound to the source document's element, so there is no <title> element to reflect.
     private string? _title;
@@ -22,7 +22,7 @@ public class JsDocument
 
     private DocumentState? State => JsEngine.For(_engine)?.DocumentState;
     private JsElement Wrap(INode node) => JsElement.For(_engine, State!.ForDomNode(node));
-    private readonly JsHtmlAllCollection _all;
+    private JsHtmlAllCollection _all;
 
     public JsDocument(Engine engine, LayoutNode root) : this(engine, root, null) { }
 
@@ -30,6 +30,19 @@ public class JsDocument
     /// createHTMLDocument/createDocument produce a detached document whose document element is
     /// that document's root, so the authority is supplied instead of discovered.</summary>
     internal JsDocument(Engine engine, LayoutNode root, IDocument? document)
+    {
+        _engine = engine;
+        _root = root;
+        var source = document ?? JsEngine.For(engine)?.SourceDocument;
+        _document = ReferenceEquals(root.DomNode, source?.DocumentElement) ? source : null;
+        _all = new JsHtmlAllCollection(engine, root);
+    }
+
+    /// <summary>The frame-document identity contract (HTML §8.5.1): open()/write()/close() on
+    /// an iframe's document keeps the SAME Document object — the facade a script captured
+    /// before the stream began persists, with its backing (engine, root, source document)
+    /// rebound to the parsed stream so post-close reads serve the written content.</summary>
+    internal void RebindFrameDocument(Engine engine, LayoutNode root, IDocument? document)
     {
         _engine = engine;
         _root = root;
@@ -1079,6 +1092,9 @@ public class JsDocument
             engine.FrameElementWrapper is not JsElement frame) return;
         var frameNode = frame.Node;
         var navigationVersion = ++frameNode.FrameNavigationVersion;
+        // HTML §8.5.1: the same Document object persists across the open/write/close stream —
+        // a facade captured before the stream began keeps serving the frame document.
+        var persistedFacade = frameNode.CachedFrameDocument;
         try
         {
             // close() closes the parser: the written stream is parsed now, before control
@@ -1088,6 +1104,16 @@ public class JsDocument
             var child = Parser.ParseChildPage(markup, isSrcdoc: true, parent.DocumentBaseUrl,
                 width, height, parent.DocumentState.Session, parent, frameNode, frameNode.ChildPage.SandboxFlags);
             frameNode.ChildPage = child;
+            if (persistedFacade is not null && child.Engine is not null)
+            {
+                // Rebind the persisted facade onto the new parse and make it THE engine's
+                // facade, so both the captured reference and future contentDocument reads
+                // resolve to one document object.
+                persistedFacade.RebindFrameDocument(child.Engine.RawEngine, child.Engine.DocumentFacade.RootNode,
+                    child.Engine.SourceDocument);
+                child.Engine.SetDocumentFacade(persistedFacade);
+                frameNode.CachedFrameDocument = persistedFacade;
+            }
             // The load event is a task, not a synchronous side effect of close().
             parent.EnqueueMacrotask(() =>
             {

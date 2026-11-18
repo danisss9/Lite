@@ -53,7 +53,11 @@ internal class JsEngine : IDisposable
     public string CurrentUrl { get => DocumentState.Url; private set => DocumentState.Url = value; }
     public Dom.JsHistory History { get; }
     public Dom.JsLocation Location { get; }
-    internal JsDocument DocumentFacade { get; }
+    internal JsDocument DocumentFacade { get; private set; }
+
+    /// <summary>The frame open()/write/close() identity: a persisted facade rebinding to the
+    /// re-parsed stream becomes this engine's one document facade.</summary>
+    internal void SetDocumentFacade(JsDocument facade) => DocumentFacade = facade;
     internal DocumentState DocumentState { get; }
     internal AngleSharp.Dom.IDocument? SourceDocument => DocumentState.Document;
     internal string DocumentBaseUrl => DocumentState.BaseUrl;

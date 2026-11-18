@@ -945,7 +945,11 @@ public class JsElement
     /// genuinely cross-origin frame reads null (HTML §6.5.2, §4.8.5).</summary>
     public JsDocument? contentDocument =>
         Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng && eng.IsSameOriginAs(p.Engine)
-            ? p.Engine.DocumentFacade : null;
+            // The facade is cached on the frame element so a script's captured reference
+            // stays THE frame document across the open/write/close stream (HTML §8.5.1);
+            // frame loads install each new document's facade into the same slot.
+            ? Node.CachedFrameDocument ??= p.Engine.DocumentFacade
+            : null;
 
     /// <summary>HTMLImageElement.src / HTMLSourceElement.src — reflects the <c>src</c> attribute.</summary>
     public string src
