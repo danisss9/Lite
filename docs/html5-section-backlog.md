@@ -8,29 +8,29 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 
 | Section | Feature / specification topic | Review |
 | --- | --- | --- |
-| 1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#introduction) | unreviewed |
-| 1.1 | [Background](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#background) | unreviewed |
-| 1.2 | [Audience](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#audience) | unreviewed |
-| 1.3 | [Scope](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#scope) | unreviewed |
-| 1.4 | [History](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#history-0) | unreviewed |
-| 1.5 | [Design notes](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#design-notes) | unreviewed |
-| 1.5.1 | [Serializability of script execution](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#serializability-of-script-execution) | unreviewed |
-| 1.5.2 | [Compliance with other specifications](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#compliance-with-other-specifications) | unreviewed |
-| 1.5.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#extensibility) | unreviewed |
-| 1.6 | [HTML vs XHTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#html-vs-xhtml) | unreviewed |
-| 1.7 | [Structure of this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#structure-of-this-specification) | unreviewed |
-| 1.7.1 | [How to read this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-read-this-specification) | unreviewed |
-| 1.7.2 | [Typographic conventions](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#typographic-conventions) | unreviewed |
-| 1.8 | [Privacy concerns](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#fingerprint) | unreviewed |
-| 1.9 | [A quick introduction to HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#a-quick-introduction-to-html) | unreviewed |
-| 1.9.1 | [Writing secure applications with HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#writing-secure-applications-with-html) | unreviewed |
-| 1.9.2 | [Common pitfalls to avoid when using the scripting APIs](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#common-pitfalls-to-avoid-when-using-the-scripting-apis) | unreviewed |
-| 1.9.3 | [How to catch mistakes when writing HTML: validators and conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-catch-mistakes-when-writing-html:-validators-and-conformance-checkers) | unreviewed |
-| 1.10 | [Conformance requirements for authors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#conformance-requirements-for-authors) | unreviewed |
-| 1.10.1 | [Presentational markup](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#presentational-markup) | unreviewed |
-| 1.10.2 | [Syntax errors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#syntax-errors) | unreviewed |
-| 1.10.3 | [Restrictions on content models and on attribute values](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#restrictions-on-content-models-and-on-attribute-values) | unreviewed |
-| 1.11 | [Suggested reading](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#suggested-reading) | unreviewed |
+| 1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#introduction) | informative |
+| 1.1 | [Background](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#background) | informative |
+| 1.2 | [Audience](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#audience) | informative |
+| 1.3 | [Scope](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#scope) | informative |
+| 1.4 | [History](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#history-0) | informative |
+| 1.5 | [Design notes](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#design-notes) | informative |
+| 1.5.1 | [Serializability of script execution](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#serializability-of-script-execution) | informative |
+| 1.5.2 | [Compliance with other specifications](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#compliance-with-other-specifications) | informative |
+| 1.5.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#extensibility) | informative |
+| 1.6 | [HTML vs XHTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#html-vs-xhtml) | informative |
+| 1.7 | [Structure of this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#structure-of-this-specification) | informative |
+| 1.7.1 | [How to read this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-read-this-specification) | informative |
+| 1.7.2 | [Typographic conventions](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#typographic-conventions) | informative |
+| 1.8 | [Privacy concerns](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#fingerprint) | informative |
+| 1.9 | [A quick introduction to HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#a-quick-introduction-to-html) | informative |
+| 1.9.1 | [Writing secure applications with HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#writing-secure-applications-with-html) | informative |
+| 1.9.2 | [Common pitfalls to avoid when using the scripting APIs](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#common-pitfalls-to-avoid-when-using-the-scripting-apis) | informative |
+| 1.9.3 | [How to catch mistakes when writing HTML: validators and conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-catch-mistakes-when-writing-html:-validators-and-conformance-checkers) | author |
+| 1.10 | [Conformance requirements for authors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#conformance-requirements-for-authors) | author |
+| 1.10.1 | [Presentational markup](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#presentational-markup) | author |
+| 1.10.2 | [Syntax errors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#syntax-errors) | author |
+| 1.10.3 | [Restrictions on content models and on attribute values](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#restrictions-on-content-models-and-on-attribute-values) | author |
+| 1.11 | [Suggested reading](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#suggested-reading) | informative |
 | 2 | [Common infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure) | informative |
 | 2.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology) | informative |
 | 2.1.1 | [Resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resources) | informative |
@@ -138,7 +138,7 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 3.2.7.3 | [Strong Native Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-strong-native-semantics) | browser-chrome |
 | 3.2.7.4 | [Implicit ARIA Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics) | browser-chrome |
 | 3.2.7.5 | [Allowed ARIA roles, states and properties](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties) | browser-chrome |
-| 4 | [The elements of HTML](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics) | unreviewed |
+| 4 | [The elements of HTML](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics) | informative |
 | 4.1 | [The root element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element) | informative |
 | 4.1.1 | [The html element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element) | reviewed: 3 obligations — the html element is the document's root element -> html5.4.1.1 |
 | 4.2 | [Document metadata](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata) | informative |
@@ -592,7 +592,7 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 8.2.3.3 | [The list of active formatting elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-list-of-active-formatting-elements) | reviewed: 1 obligations — the list of active formatting elements (the Noah's Ark clause, the reconstruction, markers) — carried by the tree-construction corpus (ad... -> html5.8.2 |
 | 8.2.3.4 | [The element pointers](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-element-pointers) | reviewed: 1 obligations — the element pointers (head/form pointers) — carried by the tree-construction corpus. -> html5.8.2 |
 | 8.2.3.5 | [Other parsing state flags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#other-parsing-state-flags) | reviewed: 1 obligations — other parsing state flags (scripting flag, frameset-ok, already-started script, quirks/compatMode) — mapped: the parse corpus's scripting... -> html5.8.2 |
-| 8.2.4 | [Tokenization](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenization) | unreviewed |
+| 8.2.4 | [Tokenization](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenization) | reviewed: 2 obligations — tokenization — the tokenizer state machine (68 states) and its error reporting -> html5.8.2 |
 | 8.2.4.1 | [Data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#data-state) | reviewed: 2 obligations — the Data state (character and EOF emission) of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
 | 8.2.4.2 | [Character reference in data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-data-state) | reviewed: 2 obligations — the Character reference in data state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
 | 8.2.4.3 | [RCDATA state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-state) | reviewed: 2 obligations — the RCDATA state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |

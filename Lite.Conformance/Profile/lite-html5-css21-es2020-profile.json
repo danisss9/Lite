@@ -3467,8 +3467,8 @@
         },
         {
           "suite": "wpt",
-          "path": "html/syntax/parsing-html-fragments/innerhtml-001.html",
-          "assertion": "HTML fragment parsing (innerHTML setter)"
+          "path": "html/semantics/scripting-1/the-template-element/innerhtml-on-templates/innerhtml.html",
+          "assertion": "innerHTML parsing and serialization on templates"
         }
       ],
       "implementationAreas": [

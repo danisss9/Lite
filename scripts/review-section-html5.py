@@ -3915,8 +3915,6 @@ _TOK = [
     ("8.2.4.69", "Tokenizing character references", ["html5.8.2"]),
 ]
 for clause, name, reqs in _TOK:
-    if clause == "8.2.4":
-        continue  # already added with full rationale above
     SECTIONS_REVIEW[clause] = ("user-agent",
                                f"Obligations: the {name} of the tokenizer (token emission, "
                                f"error conditions and state transitions per the state's "
@@ -4087,8 +4085,8 @@ REQUIREMENTS.update({
         "tests": [
             {"suite": "wpt", "path": "html/syntax/serializing-html-fragments/outerHTML.html",
              "assertion": "HTML fragment serialization"},
-            {"suite": "wpt", "path": "html/syntax/parsing-html-fragments/innerhtml-001.html",
-             "assertion": "HTML fragment parsing (innerHTML setter)"},
+            {"suite": "wpt", "path": "html/semantics/scripting-1/the-template-element/innerhtml-on-templates/innerhtml.html",
+             "assertion": "innerHTML parsing and serialization on templates"},
         ],
     },
     "html5.8.4": {
@@ -4591,6 +4589,57 @@ REQUIREMENTS.update({
                  "registerProtocolHandler validation (mapped there). Recorded as the "
                  "mapped justification for its empty test list.",
     },
+})
+
+
+# ---------------------------------------------------------------------------
+# Batch 13 — chapter 1 (Introduction), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "1": ("informative", "Chapter 1 is the Recommendation's introduction; it states no "
+          "independently testable user-agent requirement.", []),
+    "1.1": ("informative", "Background (history of HTML; tutorial context).", []),
+    "1.2": ("informative", "Audience (who the specification addresses).", []),
+    "1.3": ("informative", "Scope (what the specification covers and does not).", []),
+    "1.4": ("informative", "History (draft history).", []),
+    "1.5": ("informative", "Design notes (rationale; tutorial).", []),
+    "1.5.1": ("informative", "Serializability of script execution (design rationale; the "
+              "normative surface is SS6.1's event loop).", []),
+    "1.5.2": ("informative", "Compliance with other specifications (design guidance on "
+              "willful violations; the specific ones carry their clauses).", []),
+    "1.5.3": ("informative", "Extensibility (design guidance; the normative rules are "
+              "SS2.2.3).", []),
+    "1.6": ("informative", "HTML vs XHTML (tutorial comparison; the normative rules are "
+            "SS8/9).", []),
+    "1.7": ("informative", "Structure of this specification (reading guide).", []),
+    "1.7.1": ("informative", "How to read this specification.", []),
+    "1.7.2": ("informative", "Typographic conventions.", []),
+    "1.8": ("informative", "Privacy concerns (design guidance; the specific privacy "
+            "obligations carry their clauses).", []),
+    "1.9": ("informative", "A quick introduction to HTML (tutorial).", []),
+    "1.9.1": ("informative", "Writing secure applications with HTML (author guidance).", []),
+    "1.9.2": ("informative", "Common pitfalls to avoid when using the scripting APIs "
+              "(author guidance).", []),
+    "1.9.3": ("author", "How to catch mistakes when writing HTML: validators and "
+              "conformance checkers (conformance-checker material; Lite's profile work "
+              "is checker-side material).", []),
+    "1.10": ("author", "Conformance requirements for authors (the author-facing "
+             "restrictions summaries).", []),
+    "1.10.1": ("author", "Presentational markup (author guidance).", []),
+    "1.10.2": ("author", "Syntax errors (author guidance).", []),
+    "1.10.3": ("author", "Restrictions on content models and on attribute values "
+               "(author guidance).", []),
+    "1.11": ("informative", "Suggested reading.", []),
+})
+
+SECTIONS_REVIEW.update({
+    "4": ("informative",
+          "Chapter heading for The elements of HTML; the per-element obligations are "
+          "SS4.1-4.14 (mapped to their per-section requirements).", []),
+    "8.2.4": ("user-agent",
+              "Obligations: tokenization — the tokenizer state machine (68 states) and "
+              "its error reporting; the machine evidence is the tokenizer corpus (7,052 "
+              "decided cases at the html5-tokenizer gate).", ["html5.8.2"]),
 })
 
 

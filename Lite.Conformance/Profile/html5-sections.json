@@ -9,184 +9,184 @@
       "clause": "1",
       "title": "Introduction",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#introduction",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Chapter 1 is the Recommendation's introduction; it states no independently testable user-agent requirement.",
       "requirementIds": []
     },
     {
       "clause": "1.1",
       "title": "Background",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#background",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Background (history of HTML; tutorial context).",
       "requirementIds": []
     },
     {
       "clause": "1.2",
       "title": "Audience",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#audience",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Audience (who the specification addresses).",
       "requirementIds": []
     },
     {
       "clause": "1.3",
       "title": "Scope",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#scope",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Scope (what the specification covers and does not).",
       "requirementIds": []
     },
     {
       "clause": "1.4",
       "title": "History",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#history-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "History (draft history).",
       "requirementIds": []
     },
     {
       "clause": "1.5",
       "title": "Design notes",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#design-notes",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Design notes (rationale; tutorial).",
       "requirementIds": []
     },
     {
       "clause": "1.5.1",
       "title": "Serializability of script execution",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#serializability-of-script-execution",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Serializability of script execution (design rationale; the normative surface is SS6.1's event loop).",
       "requirementIds": []
     },
     {
       "clause": "1.5.2",
       "title": "Compliance with other specifications",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#compliance-with-other-specifications",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Compliance with other specifications (design guidance on willful violations; the specific ones carry their clauses).",
       "requirementIds": []
     },
     {
       "clause": "1.5.3",
       "title": "Extensibility",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#extensibility",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Extensibility (design guidance; the normative rules are SS2.2.3).",
       "requirementIds": []
     },
     {
       "clause": "1.6",
       "title": "HTML vs XHTML",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#html-vs-xhtml",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "HTML vs XHTML (tutorial comparison; the normative rules are SS8/9).",
       "requirementIds": []
     },
     {
       "clause": "1.7",
       "title": "Structure of this specification",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#structure-of-this-specification",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structure of this specification (reading guide).",
       "requirementIds": []
     },
     {
       "clause": "1.7.1",
       "title": "How to read this specification",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-read-this-specification",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "How to read this specification.",
       "requirementIds": []
     },
     {
       "clause": "1.7.2",
       "title": "Typographic conventions",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#typographic-conventions",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Typographic conventions.",
       "requirementIds": []
     },
     {
       "clause": "1.8",
       "title": "Privacy concerns",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#fingerprint",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Privacy concerns (design guidance; the specific privacy obligations carry their clauses).",
       "requirementIds": []
     },
     {
       "clause": "1.9",
       "title": "A quick introduction to HTML",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#a-quick-introduction-to-html",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "A quick introduction to HTML (tutorial).",
       "requirementIds": []
     },
     {
       "clause": "1.9.1",
       "title": "Writing secure applications with HTML",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#writing-secure-applications-with-html",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Writing secure applications with HTML (author guidance).",
       "requirementIds": []
     },
     {
       "clause": "1.9.2",
       "title": "Common pitfalls to avoid when using the scripting APIs",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#common-pitfalls-to-avoid-when-using-the-scripting-apis",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Common pitfalls to avoid when using the scripting APIs (author guidance).",
       "requirementIds": []
     },
     {
       "clause": "1.9.3",
       "title": "How to catch mistakes when writing HTML: validators and conformance checkers",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-catch-mistakes-when-writing-html:-validators-and-conformance-checkers",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "How to catch mistakes when writing HTML: validators and conformance checkers (conformance-checker material; Lite's profile work is checker-side material).",
       "requirementIds": []
     },
     {
       "clause": "1.10",
       "title": "Conformance requirements for authors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#conformance-requirements-for-authors",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Conformance requirements for authors (the author-facing restrictions summaries).",
       "requirementIds": []
     },
     {
       "clause": "1.10.1",
       "title": "Presentational markup",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#presentational-markup",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Presentational markup (author guidance).",
       "requirementIds": []
     },
     {
       "clause": "1.10.2",
       "title": "Syntax errors",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#syntax-errors",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Syntax errors (author guidance).",
       "requirementIds": []
     },
     {
       "clause": "1.10.3",
       "title": "Restrictions on content models and on attribute values",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#restrictions-on-content-models-and-on-attribute-values",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Restrictions on content models and on attribute values (author guidance).",
       "requirementIds": []
     },
     {
       "clause": "1.11",
       "title": "Suggested reading",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#suggested-reading",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Suggested reading.",
       "requirementIds": []
     },
     {
@@ -1144,8 +1144,8 @@
       "clause": "4",
       "title": "The elements of HTML",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Chapter heading for The elements of HTML; the per-element obligations are SS4.1-4.14 (mapped to their per-section requirements).",
       "requirementIds": []
     },
     {
@@ -5335,9 +5335,11 @@
       "clause": "8.2.4",
       "title": "Tokenization",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenization",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: tokenization — the tokenizer state machine (68 states) and its error reporting; the machine evidence is the tokenizer corpus (7,052 decided cases at the html5-tokenizer gate).",
+      "requirementIds": [
+        "html5.8.2"
+      ]
     },
     {
       "clause": "8.2.4.1",
