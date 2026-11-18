@@ -2657,6 +2657,344 @@ REQUIREMENTS.update({
 })
 
 
+# ---------------------------------------------------------------------------
+# Batch 7 — chapter 4.1-4.4 (root, metadata, sections, grouping), reviewed 2026-11-18
+# ---------------------------------------------------------------------------
+SECTIONS_REVIEW.update({
+    "4.1": ("informative", "Structural introduction (the root element).", []),
+    "4.1.1": ("user-agent",
+              "Obligations: (1) the html element is the document's root element; (2) the "
+              "lang/xml:lang global attributes carry the document's default language; "
+              "(3) HTMLHtmlElement interface (the obsolete version member per SS11.3.4).",
+              ["html5.4.1.1"]),
+    "4.2": ("informative", "Structural introduction (document metadata).", []),
+    "4.2.1": ("author", "The head element's content model (metadata content; the title "
+              "requirement is authoring); the parser's in-head handling is SS8.2.5.4.4.", []),
+    "4.2.2": ("user-agent",
+              "Obligations: (1) the title element's text is the concatenation of its child "
+              "Text nodes' data (markup inside is not text); (2) document.title per "
+              "SS3.1.3 — mapped: html/semantics/document-metadata/the-title-element/"
+              "title.text-01.html and title-multiple-elements.html; (3) RCDATA parsing "
+              "(SS8.2.5.2) — mapped by the parse corpus's title cases.",
+              ["html5.4.2.2"]),
+    "4.2.3": ("user-agent",
+              "Obligations: (1) base contributes the document base URL (first base with "
+              "href in tree order, frozen per SS2.5.1) — mapped: html/semantics/"
+              "document-metadata/the-base-element/base_multiple.html, base_href_specified."
+              "html, base_srcdoc.html; (2) base's target attribute sets the default browsing "
+              "context for hyperlinks and form submission — mapped: base_target_does_not_"
+              "affect_iframe_src_navigation.html; (3) invalid/empty href handling — mapped: "
+              "base_href_invalid.html, base_href_empty.html.", ["html5.4.2.3"]),
+    "4.2.4": ("user-agent",
+              "Obligations: (1) the link element's resource metadata processing model — "
+              "fetching and applying stylesheets, load/error events, the relList (DOMTokenList "
+              "per rel), hreflang/type/sizes/media reflection — mapped: html/semantics/"
+              "document-metadata/the-link-element/link-load-event.html, link-load-error-"
+              "events.html; (2) the link-type obligations are SS4.8.4 (icon/stylesheet/"
+              "alternate processing) — mapped at html5.4.8.", ["html5.4.2.4"]),
+    "4.2.5": ("user-agent",
+              "Obligations: (1) meta charset/http-equiv processing — the encoding declaration "
+              "(SS4.2.5.5/8.2.2.2) and pragma directives (SS4.2.5.3); (2) name/content "
+              "reflection; (3) the meta element parsing model (SS8.2.5.4.4) — mapped: html/"
+              "semantics/document-metadata/the-meta-element/ (21 cases).", ["html5.4.2.5"]),
+    "4.2.5.1": ("author", "Standard metadata names (authoring table).", []),
+    "4.2.5.2": ("author", "Other metadata names (extension rules for pragmas).", []),
+    "4.2.5.3": ("user-agent",
+                "Obligations: (1) the pragma directive processing — charset (encoding "
+                "declaration; must occur within the first 1024 bytes for the prescan), "
+                "default-style (selecting the preferred stylesheet set), content-language, "
+                "and http-equiv=refresh (the refresher: the UA navigates to the specified URL "
+                "after the delay with the documented clamping) — mapped: html/semantics/"
+                "document-metadata/the-meta-element/ (charset and pragma cases); refresh "
+                "navigation named reason 'navigation-side; exercised by the navigation "
+                "family'.", ["html5.4.2.5"]),
+    "4.2.5.4": ("author", "Other pragma directives (authoring rules).", []),
+    "4.2.5.5": ("user-agent",
+                "Obligations: (1) the character encoding declaration — the charset state "
+                "feeds SS8.2.2.2's encoding determination (prescan and restart) — mapped: "
+                "unit Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent "
+                "and the-meta-element/ charset cases.", ["html5.4.2.5"]),
+    "4.2.6": ("user-agent",
+              "Obligations: (1) the style element's processing — the element's children are a "
+              "CSS sheet applied to the document (media attribute, type attribute, "
+              "blocking/inline handling, scoped per the 2014 letter) — mapped: html/semantics/"
+              "document-metadata/the-style-element/ (29 cases); the CSS cascade itself is "
+              "the css21 dependency.", ["html5.4.2.6"]),
+    "4.2.7": ("informative",
+              "Styling: the styling processing model recap; obligations carried at SS4.2.6 "
+              "and the CSS dependency.", []),
+    "4.3": ("informative", "Structural introduction (sections).", []),
+    "4.3.1": ("user-agent",
+              "Obligations: (1) HTMLBodyElement interface (bgColor/link/vLink/aLink/text "
+              "obsolete reflection per SS11.3.4/SS10.3.1 presentational hints; onafterprint/"
+              "onbeforeprint/ononline/onoffline/onbeforeunload/onunload/onhashchange/"
+              "onpopstate/onresize event handlers via WindowEventHandlers on body) — mapped: "
+              "unit Lite.Tests/DocumentColorTests.cs and the event-handler work; (2) body as "
+              "the default event-handler target (body mirrors window handlers) — mapped: "
+              "html/browsers/ event handler cases.", ["html5.4.3.1"]),
+    "4.3.2": ("author", "article element semantics (independent, self-contained content).", []),
+    "4.3.3": ("author", "section element semantics (generic document section).", []),
+    "4.3.4": ("author", "nav element semantics (navigation links).", []),
+    "4.3.5": ("author", "aside element semantics (tangentially related content).", []),
+    "4.3.6": ("author", "h1-h6 semantics (headings, ranking); rendering per SS10.3.7.", []),
+    "4.3.7": ("author", "header element semantics (introductory content).", []),
+    "4.3.8": ("author", "footer element semantics (footer for its nearest ancestor "
+              "sectioning content).", []),
+    "4.3.9": ("author", "address element semantics (contact information).", []),
+    "4.3.10": ("author", "Headings and sections (the document outline authoring rules).", []),
+    "4.3.10.1": ("author", "Creating an outline (the outline algorithm as authoring "
+                 "material; no UA-exposed API exists).", []),
+    "4.3.10.2": ("informative", "Sample outlines (non-normative examples).", []),
+    "4.3.11": ("informative", "Usage summary table (authoring).", []),
+    "4.3.11.1": ("informative", "Article or section? (authoring guidance).", []),
+    "4.4": ("informative", "Structural introduction (grouping content).", []),
+    "4.4.1": ("author", "p element semantics (paragraph); the paragraph definition is "
+              "SS3.2.4.3; the parser's p-implied end tags are SS8.2.5.4.7.", []),
+    "4.4.2": ("author", "hr element semantics (thematic break); rendering per SS10.3.12 "
+              "(html5.10.3.12).", []),
+    "4.4.3": ("author", "pre element semantics (preformatted text; the leading-newline "
+              "authoring rule; rendering per SS10.3.4).", []),
+    "4.4.4": ("mixed", "Obligations: (1) the blockquote element's cite attribute is a URL "
+              "(author constraint; UA-side re-resolution per SS2.5.3); (2) HTMLQuoteElement "
+              "interface (cite reflection) — carried at html5.3.2's reflection inventory.",
+              ["html5.4.4.4"]),
+    "4.4.5": ("user-agent",
+              "Obligations: (1) HTMLOListElement interface (reversed/start/type reflection "
+              "with start parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/"
+              "the-ol-element/ol.start-reflection-1.html; (2) list numbering semantics "
+              "(start/reversed/type feeding the item numbering) — mapped: grouping-ol.html "
+              "and the reftests (rendering side SS10.3.8).", ["html5.4.4.5"]),
+    "4.4.6": ("author", "ul element semantics (unordered list).", []),
+    "4.4.7": ("user-agent",
+              "Obligations: (1) HTMLLIElement interface (value reflection parsed per "
+              "SS2.4.4.1) — mapped: html/semantics/grouping-content/the-li-element/ "
+              "(18 cases incl. the value reflection); (2) list item numbering semantics — "
+              "mapped via the reftests (rendering side SS10.3.8).", ["html5.4.4.7"]),
+    "4.4.8": ("author", "dl element semantics (description list).", []),
+    "4.4.9": ("author", "dt element semantics (term).", []),
+    "4.4.10": ("author", "dd element semantics (description).", []),
+    "4.4.11": ("author", "figure element semantics (self-contained flow content).", []),
+    "4.4.12": ("author", "figcaption element semantics (figure caption).", []),
+    "4.4.13": ("author", "div element semantics (generic container).", []),
+    "4.4.14": ("author", "main element semantics (dominant content; must not be nested "
+               "within another main).", []),
+})
+
+REQUIREMENTS.update({
+    "html5.4.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.1 batch). Chapter-level entry; decomposed to "
+                 "html5.4.1.1. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.1.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.1 batch). Obligations: (1) html is the root "
+                 "element — mapped: the parse corpus (html/syntax/parsing/resources/tests1.dat "
+                 "asserts the root html element) and dom/nodes/Document-createElement.html; "
+                 "(2) HTMLHtmlElement interface — named reason 'no dedicated vendored case; "
+                 "interface carried by the engine's element bootstrap'. Status stays "
+                 "untested.",
+    },
+    "html5.4.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Chapter-level entry; decomposed to "
+                 "html5.4.2.1-4.2.6. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.2.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Section 4.2.1's content model is "
+                 "authoring; the parser's in-head handling is SS8.2.5.4.4 (mapped by the "
+                 "parse corpus). Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.2.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) the title element's "
+                 "text model — mapped: html/semantics/document-metadata/the-title-element/"
+                 "title.text-01.html and title-multiple-elements.html; (2) document.title "
+                 "(SS3.1.3) — mapped at html5.3.1; (3) RCDATA parsing — mapped by the parse "
+                 "corpus. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-title-element/title.text-01.html",
+             "assertion": "title text model"},
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-title-element/title-multiple-elements.html",
+             "assertion": "first title element in tree order wins"},
+        ],
+    },
+    "html5.4.2.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) base contributes "
+                 "the document base URL — mapped: html/semantics/document-metadata/"
+                 "the-base-element/base_multiple.html, base_href_specified.html, base_srcdoc."
+                 "html; (2) base target default browsing context — mapped: base_target_does_"
+                 "not_affect_iframe_src_navigation.html; (3) invalid/empty href — mapped: "
+                 "base_href_invalid.html, base_href_empty.html. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-base-element/base_multiple.html",
+             "assertion": "First base with href wins"},
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-base-element/base_srcdoc.html",
+             "assertion": "srcdoc documents ignore base"},
+        ],
+    },
+    "html5.4.2.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) the link element's "
+                 "resource metadata processing model (fetch, load/error events, relList) — "
+                 "mapped: html/semantics/document-metadata/the-link-element/link-load-event."
+                 "html, link-load-error-events.html, document-without-browsing-context.html; "
+                 "(2) link-type processing (icon/stylesheet/alternate) — mapped at "
+                 "html5.4.8. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-link-element/link-load-event.html",
+             "assertion": "link load event processing"},
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-link-element/link-load-error-events.html",
+             "assertion": "link error event processing"},
+        ],
+    },
+    "html5.4.2.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) the encoding "
+                 "declaration (charset state; prescan/restart per SS8.2.2.2) — mapped: unit "
+                 "Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent "
+                 "and html/semantics/document-metadata/the-meta-element/ charset cases; "
+                 "(2) pragma directives (default-style, content-language, refresh) — mapped: "
+                 "the-meta-element/ pragma cases; refresh navigation recorded with the "
+                 "navigation family; (3) name/content reflection — mapped: the-meta-element/ "
+                 "reflection cases. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent",
+             "assertion": "The encoding declaration drives the prescan"},
+        ],
+    },
+    "html5.4.2.6": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligation: the style element's "
+                 "processing (apply its content as a sheet; media/type attributes) — mapped: "
+                 "html/semantics/document-metadata/the-style-element/ (29 cases) and html/"
+                 "semantics/document-metadata/interactions-of-styling-and-scripting/; the "
+                 "CSS cascade is the css21 dependency. Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/document-metadata/the-style-element/style_media.html",
+             "assertion": "style element media attribute processing"},
+        ],
+    },
+    "html5.4.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Chapter-level entry; decomposed to "
+                 "html5.4.3.1-4.3.9. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.3.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Obligations: (1) HTMLBodyElement "
+                 "obsolete presentational reflection (bgColor/link/vLink/aLink/text) — "
+                 "mapped: unit Lite.Tests/DocumentColorTests.cs; (2) body's window event "
+                 "handler mirroring — mapped: the on* reflection work (Lite.Tests/EventsTests."
+                 "cs) and html/browsers/ event handler cases. Status stays untested.",
+        "tests": [
+            {"suite": "unit", "path": "Lite.Tests/DocumentColorTests.cs#DocumentColor_BodyAttributeChangeRepaints",
+             "assertion": "body presentational attributes track changes"},
+        ],
+    },
+    "html5.4.3.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Section 4.3.2 (article) is element "
+                 "semantics — authoring; no user-agent obligation beyond the HTMLElement "
+                 "surface. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.3.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (section) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.3.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (nav) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.3.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (aside) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.3.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (header) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.3.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (footer) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.3.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (address) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Chapter-level entry; decomposed to "
+                 "html5.4.4.1-4.4.14. Recorded as the mapped justification for its empty test "
+                 "list.",
+    },
+    "html5.4.4.1": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.1 (p) is element "
+                 "semantics — authoring; the parser handling is SS8.2.5.4.7 (parse corpus). "
+                 "Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.2": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.2 (hr) — authoring "
+                 "semantics; rendering mapped at html5.10.3.12. Recorded as the mapped "
+                 "justification for its empty test list.",
+    },
+    "html5.4.4.3": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.3 (pre) — authoring; "
+                 "the parser's preserved-newline handling is SS8.2.5.2 (parse corpus). "
+                 "Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.4": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligation: blockquote's cite "
+                 "attribute and HTMLQuoteElement — mapped: named reason 'no dedicated "
+                 "vendored blockquote case; cite reflection carried at html5.3.2's "
+                 "reflection inventory'. Status stays untested.",
+    },
+    "html5.4.4.5": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligations: (1) HTMLOListElement "
+                 "reflection — mapped: html/semantics/grouping-content/the-ol-element/ol."
+                 "start-reflection-1.html and ol.start-reflection-2.html; (2) numbering "
+                 "semantics — mapped: grouping-ol.html and the start/type/reversed reftests "
+                 "(rendering side at html5.10.3.8). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/grouping-content/the-ol-element/ol.start-reflection-1.html",
+             "assertion": "ol start reflection"},
+            {"suite": "wpt", "path": "html/semantics/grouping-content/the-ol-element/grouping-ol.html",
+             "assertion": "ol list numbering"},
+        ],
+    },
+    "html5.4.4.7": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligations: (1) HTMLLIElement value "
+                 "reflection — mapped: html/semantics/grouping-content/the-li-element/ "
+                 "(value cases); (2) numbering semantics — mapped via the reftests "
+                 "(rendering side at html5.10.3.8). Status stays untested.",
+        "tests": [
+            {"suite": "wpt", "path": "html/semantics/grouping-content/the-li-element/grouping-li-reftest-001.html",
+             "assertion": "li numbering"},
+        ],
+    },
+    "html5.4.4.8": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dl) — authoring. "
+                 "Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.9": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dt) — authoring. "
+                 "Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.10": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dd) — authoring. "
+                 "Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.11": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (figure) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.12": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (figcaption) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.13": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (div) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+    "html5.4.4.14": {
+        "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (main) — "
+                 "authoring. Recorded as the mapped justification for its empty test list.",
+    },
+})
+
+
 def review_column(classification, rationale, req_ids):
     if classification == "unreviewed":
         return "unreviewed"

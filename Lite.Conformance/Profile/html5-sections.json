@@ -1152,360 +1152,384 @@
       "clause": "4.1",
       "title": "The root element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction (the root element).",
       "requirementIds": []
     },
     {
       "clause": "4.1.1",
       "title": "The html element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the html element is the document's root element; (2) the lang/xml:lang global attributes carry the document's default language; (3) HTMLHtmlElement interface (the obsolete version member per SS11.3.4).",
+      "requirementIds": [
+        "html5.4.1.1"
+      ]
     },
     {
       "clause": "4.2",
       "title": "Document metadata",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction (document metadata).",
       "requirementIds": []
     },
     {
       "clause": "4.2.1",
       "title": "The head element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-head-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "The head element's content model (metadata content; the title requirement is authoring); the parser's in-head handling is SS8.2.5.4.4.",
       "requirementIds": []
     },
     {
       "clause": "4.2.2",
       "title": "The title element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-title-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the title element's text is the concatenation of its child Text nodes' data (markup inside is not text); (2) document.title per SS3.1.3 — mapped: html/semantics/document-metadata/the-title-element/title.text-01.html and title-multiple-elements.html; (3) RCDATA parsing (SS8.2.5.2) — mapped by the parse corpus's title cases.",
+      "requirementIds": [
+        "html5.4.2.2"
+      ]
     },
     {
       "clause": "4.2.3",
       "title": "The base element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-base-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) base contributes the document base URL (first base with href in tree order, frozen per SS2.5.1) — mapped: html/semantics/document-metadata/the-base-element/base_multiple.html, base_href_specified.html, base_srcdoc.html; (2) base's target attribute sets the default browsing context for hyperlinks and form submission — mapped: base_target_does_not_affect_iframe_src_navigation.html; (3) invalid/empty href handling — mapped: base_href_invalid.html, base_href_empty.html.",
+      "requirementIds": [
+        "html5.4.2.3"
+      ]
     },
     {
       "clause": "4.2.4",
       "title": "The link element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-link-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the link element's resource metadata processing model — fetching and applying stylesheets, load/error events, the relList (DOMTokenList per rel), hreflang/type/sizes/media reflection — mapped: html/semantics/document-metadata/the-link-element/link-load-event.html, link-load-error-events.html; (2) the link-type obligations are SS4.8.4 (icon/stylesheet/alternate processing) — mapped at html5.4.8.",
+      "requirementIds": [
+        "html5.4.2.4"
+      ]
     },
     {
       "clause": "4.2.5",
       "title": "The meta element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-meta-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) meta charset/http-equiv processing — the encoding declaration (SS4.2.5.5/8.2.2.2) and pragma directives (SS4.2.5.3); (2) name/content reflection; (3) the meta element parsing model (SS8.2.5.4.4) — mapped: html/semantics/document-metadata/the-meta-element/ (21 cases).",
+      "requirementIds": [
+        "html5.4.2.5"
+      ]
     },
     {
       "clause": "4.2.5.1",
       "title": "Standard metadata names",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#standard-metadata-names",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Standard metadata names (authoring table).",
       "requirementIds": []
     },
     {
       "clause": "4.2.5.2",
       "title": "Other metadata names",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-metadata-names",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Other metadata names (extension rules for pragmas).",
       "requirementIds": []
     },
     {
       "clause": "4.2.5.3",
       "title": "Pragma directives",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#pragma-directives",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the pragma directive processing — charset (encoding declaration; must occur within the first 1024 bytes for the prescan), default-style (selecting the preferred stylesheet set), content-language, and http-equiv=refresh (the refresher: the UA navigates to the specified URL after the delay with the documented clamping) — mapped: html/semantics/document-metadata/the-meta-element/ (charset and pragma cases); refresh navigation named reason 'navigation-side; exercised by the navigation family'.",
+      "requirementIds": [
+        "html5.4.2.5"
+      ]
     },
     {
       "clause": "4.2.5.4",
       "title": "Other pragma directives",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-pragma-directives",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Other pragma directives (authoring rules).",
       "requirementIds": []
     },
     {
       "clause": "4.2.5.5",
       "title": "Specifying the document's character encoding",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#charset",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the character encoding declaration — the charset state feeds SS8.2.2.2's encoding determination (prescan and restart) — mapped: unit Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent and the-meta-element/ charset cases.",
+      "requirementIds": [
+        "html5.4.2.5"
+      ]
     },
     {
       "clause": "4.2.6",
       "title": "The style element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-style-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) the style element's processing — the element's children are a CSS sheet applied to the document (media attribute, type attribute, blocking/inline handling, scoped per the 2014 letter) — mapped: html/semantics/document-metadata/the-style-element/ (29 cases); the CSS cascade itself is the css21 dependency.",
+      "requirementIds": [
+        "html5.4.2.6"
+      ]
     },
     {
       "clause": "4.2.7",
       "title": "Styling",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#styling",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Styling: the styling processing model recap; obligations carried at SS4.2.6 and the CSS dependency.",
       "requirementIds": []
     },
     {
       "clause": "4.3",
       "title": "Sections",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sections",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction (sections).",
       "requirementIds": []
     },
     {
       "clause": "4.3.1",
       "title": "The body element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-body-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLBodyElement interface (bgColor/link/vLink/aLink/text obsolete reflection per SS11.3.4/SS10.3.1 presentational hints; onafterprint/onbeforeprint/ononline/onoffline/onbeforeunload/onunload/onhashchange/onpopstate/onresize event handlers via WindowEventHandlers on body) — mapped: unit Lite.Tests/DocumentColorTests.cs and the event-handler work; (2) body as the default event-handler target (body mirrors window handlers) — mapped: html/browsers/ event handler cases.",
+      "requirementIds": [
+        "html5.4.3.1"
+      ]
     },
     {
       "clause": "4.3.2",
       "title": "The article element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-article-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "article element semantics (independent, self-contained content).",
       "requirementIds": []
     },
     {
       "clause": "4.3.3",
       "title": "The section element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-section-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "section element semantics (generic document section).",
       "requirementIds": []
     },
     {
       "clause": "4.3.4",
       "title": "The nav element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-nav-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "nav element semantics (navigation links).",
       "requirementIds": []
     },
     {
       "clause": "4.3.5",
       "title": "The aside element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-aside-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "aside element semantics (tangentially related content).",
       "requirementIds": []
     },
     {
       "clause": "4.3.6",
       "title": "The h1, h2, h3, h4, h5, and h6 elements",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "h1-h6 semantics (headings, ranking); rendering per SS10.3.7.",
       "requirementIds": []
     },
     {
       "clause": "4.3.7",
       "title": "The header element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-header-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "header element semantics (introductory content).",
       "requirementIds": []
     },
     {
       "clause": "4.3.8",
       "title": "The footer element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-footer-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "footer element semantics (footer for its nearest ancestor sectioning content).",
       "requirementIds": []
     },
     {
       "clause": "4.3.9",
       "title": "The address element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-address-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "address element semantics (contact information).",
       "requirementIds": []
     },
     {
       "clause": "4.3.10",
       "title": "Headings and sections",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#headings-and-sections",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Headings and sections (the document outline authoring rules).",
       "requirementIds": []
     },
     {
       "clause": "4.3.10.1",
       "title": "Creating an outline",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#outlines",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "Creating an outline (the outline algorithm as authoring material; no UA-exposed API exists).",
       "requirementIds": []
     },
     {
       "clause": "4.3.10.2",
       "title": "Sample outlines",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sample-outlines",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Sample outlines (non-normative examples).",
       "requirementIds": []
     },
     {
       "clause": "4.3.11",
       "title": "Usage summary",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#usage-summary-0",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Usage summary table (authoring).",
       "requirementIds": []
     },
     {
       "clause": "4.3.11.1",
       "title": "Article or section?",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#article-or-section?",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Article or section? (authoring guidance).",
       "requirementIds": []
     },
     {
       "clause": "4.4",
       "title": "Grouping content",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#grouping-content",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "informative",
+      "rationale": "Structural introduction (grouping content).",
       "requirementIds": []
     },
     {
       "clause": "4.4.1",
       "title": "The p element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-p-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "p element semantics (paragraph); the paragraph definition is SS3.2.4.3; the parser's p-implied end tags are SS8.2.5.4.7.",
       "requirementIds": []
     },
     {
       "clause": "4.4.2",
       "title": "The hr element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-hr-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "hr element semantics (thematic break); rendering per SS10.3.12 (html5.10.3.12).",
       "requirementIds": []
     },
     {
       "clause": "4.4.3",
       "title": "The pre element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-pre-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "pre element semantics (preformatted text; the leading-newline authoring rule; rendering per SS10.3.4).",
       "requirementIds": []
     },
     {
       "clause": "4.4.4",
       "title": "The blockquote element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-blockquote-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "mixed",
+      "rationale": "Obligations: (1) the blockquote element's cite attribute is a URL (author constraint; UA-side re-resolution per SS2.5.3); (2) HTMLQuoteElement interface (cite reflection) — carried at html5.3.2's reflection inventory.",
+      "requirementIds": [
+        "html5.4.4.4"
+      ]
     },
     {
       "clause": "4.4.5",
       "title": "The ol element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ol-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLOListElement interface (reversed/start/type reflection with start parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/the-ol-element/ol.start-reflection-1.html; (2) list numbering semantics (start/reversed/type feeding the item numbering) — mapped: grouping-ol.html and the reftests (rendering side SS10.3.8).",
+      "requirementIds": [
+        "html5.4.4.5"
+      ]
     },
     {
       "clause": "4.4.6",
       "title": "The ul element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ul-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "ul element semantics (unordered list).",
       "requirementIds": []
     },
     {
       "clause": "4.4.7",
       "title": "The li element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-li-element",
-      "classification": "unreviewed",
-      "rationale": "",
-      "requirementIds": []
+      "classification": "user-agent",
+      "rationale": "Obligations: (1) HTMLLIElement interface (value reflection parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/the-li-element/ (18 cases incl. the value reflection); (2) list item numbering semantics — mapped via the reftests (rendering side SS10.3.8).",
+      "requirementIds": [
+        "html5.4.4.7"
+      ]
     },
     {
       "clause": "4.4.8",
       "title": "The dl element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dl-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "dl element semantics (description list).",
       "requirementIds": []
     },
     {
       "clause": "4.4.9",
       "title": "The dt element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dt-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "dt element semantics (term).",
       "requirementIds": []
     },
     {
       "clause": "4.4.10",
       "title": "The dd element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dd-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "dd element semantics (description).",
       "requirementIds": []
     },
     {
       "clause": "4.4.11",
       "title": "The figure element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figure-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "figure element semantics (self-contained flow content).",
       "requirementIds": []
     },
     {
       "clause": "4.4.12",
       "title": "The figcaption element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "figcaption element semantics (figure caption).",
       "requirementIds": []
     },
     {
       "clause": "4.4.13",
       "title": "The div element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "div element semantics (generic container).",
       "requirementIds": []
     },
     {
       "clause": "4.4.14",
       "title": "The main element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element",
-      "classification": "unreviewed",
-      "rationale": "",
+      "classification": "authoring",
+      "rationale": "main element semantics (dominant content; must not be nested within another main).",
       "requirementIds": []
     },
     {

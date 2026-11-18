@@ -139,51 +139,51 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 | 3.2.7.4 | [Implicit ARIA Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics) | browser-chrome |
 | 3.2.7.5 | [Allowed ARIA roles, states and properties](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties) | browser-chrome |
 | 4 | [The elements of HTML](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics) | unreviewed |
-| 4.1 | [The root element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element) | unreviewed |
-| 4.1.1 | [The html element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element) | unreviewed |
-| 4.2 | [Document metadata](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata) | unreviewed |
-| 4.2.1 | [The head element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-head-element) | unreviewed |
-| 4.2.2 | [The title element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-title-element) | unreviewed |
-| 4.2.3 | [The base element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-base-element) | unreviewed |
-| 4.2.4 | [The link element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-link-element) | unreviewed |
-| 4.2.5 | [The meta element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-meta-element) | unreviewed |
-| 4.2.5.1 | [Standard metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#standard-metadata-names) | unreviewed |
-| 4.2.5.2 | [Other metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-metadata-names) | unreviewed |
-| 4.2.5.3 | [Pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#pragma-directives) | unreviewed |
-| 4.2.5.4 | [Other pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-pragma-directives) | unreviewed |
-| 4.2.5.5 | [Specifying the document's character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#charset) | unreviewed |
-| 4.2.6 | [The style element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-style-element) | unreviewed |
-| 4.2.7 | [Styling](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#styling) | unreviewed |
-| 4.3 | [Sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sections) | unreviewed |
-| 4.3.1 | [The body element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-body-element) | unreviewed |
-| 4.3.2 | [The article element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-article-element) | unreviewed |
-| 4.3.3 | [The section element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-section-element) | unreviewed |
-| 4.3.4 | [The nav element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-nav-element) | unreviewed |
-| 4.3.5 | [The aside element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-aside-element) | unreviewed |
-| 4.3.6 | [The h1, h2, h3, h4, h5, and h6 elements](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) | unreviewed |
-| 4.3.7 | [The header element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-header-element) | unreviewed |
-| 4.3.8 | [The footer element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-footer-element) | unreviewed |
-| 4.3.9 | [The address element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-address-element) | unreviewed |
-| 4.3.10 | [Headings and sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#headings-and-sections) | unreviewed |
-| 4.3.10.1 | [Creating an outline](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#outlines) | unreviewed |
-| 4.3.10.2 | [Sample outlines](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sample-outlines) | unreviewed |
-| 4.3.11 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#usage-summary-0) | unreviewed |
-| 4.3.11.1 | [Article or section?](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#article-or-section?) | unreviewed |
-| 4.4 | [Grouping content](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#grouping-content) | unreviewed |
-| 4.4.1 | [The p element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-p-element) | unreviewed |
-| 4.4.2 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-hr-element) | unreviewed |
-| 4.4.3 | [The pre element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-pre-element) | unreviewed |
-| 4.4.4 | [The blockquote element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-blockquote-element) | unreviewed |
-| 4.4.5 | [The ol element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ol-element) | unreviewed |
-| 4.4.6 | [The ul element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ul-element) | unreviewed |
-| 4.4.7 | [The li element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-li-element) | unreviewed |
-| 4.4.8 | [The dl element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dl-element) | unreviewed |
-| 4.4.9 | [The dt element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dt-element) | unreviewed |
-| 4.4.10 | [The dd element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dd-element) | unreviewed |
-| 4.4.11 | [The figure element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figure-element) | unreviewed |
-| 4.4.12 | [The figcaption element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element) | unreviewed |
-| 4.4.13 | [The div element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element) | unreviewed |
-| 4.4.14 | [The main element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element) | unreviewed |
+| 4.1 | [The root element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element) | informative |
+| 4.1.1 | [The html element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element) | reviewed: 3 obligations — the html element is the document's root element -> html5.4.1.1 |
+| 4.2 | [Document metadata](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata) | informative |
+| 4.2.1 | [The head element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-head-element) | author |
+| 4.2.2 | [The title element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-title-element) | reviewed: 3 obligations — the title element's text is the concatenation of its child Text nodes' data (markup inside is not text) -> html5.4.2.2 |
+| 4.2.3 | [The base element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-base-element) | reviewed: 3 obligations — base contributes the document base URL (first base with href in tree order, frozen per SS2.5.1) — mapped: html/semantics/document-metadat... -> html5.4.2.3 |
+| 4.2.4 | [The link element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-link-element) | reviewed: 2 obligations — the link element's resource metadata processing model — fetching and applying stylesheets, load/error events, the relList (DOMTokenList p... -> html5.4.2.4 |
+| 4.2.5 | [The meta element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-meta-element) | reviewed: 3 obligations — meta charset/http-equiv processing — the encoding declaration (SS4.2.5.5/8.2.2.2) and pragma directives (SS4.2.5.3) -> html5.4.2.5 |
+| 4.2.5.1 | [Standard metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#standard-metadata-names) | author |
+| 4.2.5.2 | [Other metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-metadata-names) | author |
+| 4.2.5.3 | [Pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#pragma-directives) | reviewed: 3 obligations — the pragma directive processing — charset (encoding declaration -> html5.4.2.5 |
+| 4.2.5.4 | [Other pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-pragma-directives) | author |
+| 4.2.5.5 | [Specifying the document's character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#charset) | reviewed: 1 obligations — the character encoding declaration — the charset state feeds SS8.2.2.2's encoding determination (prescan and restart) — mapped: unit Lite... -> html5.4.2.5 |
+| 4.2.6 | [The style element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-style-element) | reviewed: 2 obligations — the style element's processing — the element's children are a CSS sheet applied to the document (media attribute, type attribute, blockin... -> html5.4.2.6 |
+| 4.2.7 | [Styling](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#styling) | informative |
+| 4.3 | [Sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sections) | informative |
+| 4.3.1 | [The body element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-body-element) | reviewed: 2 obligations — HTMLBodyElement interface (bgColor/link/vLink/aLink/text obsolete reflection per SS11.3.4/SS10.3.1 presentational hints -> html5.4.3.1 |
+| 4.3.2 | [The article element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-article-element) | author |
+| 4.3.3 | [The section element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-section-element) | author |
+| 4.3.4 | [The nav element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-nav-element) | author |
+| 4.3.5 | [The aside element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-aside-element) | author |
+| 4.3.6 | [The h1, h2, h3, h4, h5, and h6 elements](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) | author |
+| 4.3.7 | [The header element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-header-element) | author |
+| 4.3.8 | [The footer element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-footer-element) | author |
+| 4.3.9 | [The address element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-address-element) | author |
+| 4.3.10 | [Headings and sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#headings-and-sections) | author |
+| 4.3.10.1 | [Creating an outline](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#outlines) | author |
+| 4.3.10.2 | [Sample outlines](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sample-outlines) | informative |
+| 4.3.11 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#usage-summary-0) | informative |
+| 4.3.11.1 | [Article or section?](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#article-or-section?) | informative |
+| 4.4 | [Grouping content](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#grouping-content) | informative |
+| 4.4.1 | [The p element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-p-element) | author |
+| 4.4.2 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-hr-element) | author |
+| 4.4.3 | [The pre element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-pre-element) | author |
+| 4.4.4 | [The blockquote element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-blockquote-element) | mixed |
+| 4.4.5 | [The ol element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ol-element) | reviewed: 2 obligations — HTMLOListElement interface (reversed/start/type reflection with start parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/the... -> html5.4.4.5 |
+| 4.4.6 | [The ul element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ul-element) | author |
+| 4.4.7 | [The li element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-li-element) | reviewed: 2 obligations — HTMLLIElement interface (value reflection parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/the-li-element/ (18 cases incl.... -> html5.4.4.7 |
+| 4.4.8 | [The dl element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dl-element) | author |
+| 4.4.9 | [The dt element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dt-element) | author |
+| 4.4.10 | [The dd element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dd-element) | author |
+| 4.4.11 | [The figure element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figure-element) | author |
+| 4.4.12 | [The figcaption element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element) | author |
+| 4.4.13 | [The div element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element) | author |
+| 4.4.14 | [The main element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element) | author |
 | 4.5 | [Text-level semantics](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics) | informative |
 | 4.5.1 | [The a element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-a-element) | reviewed: 3 obligations — an a element with an href is a hyperlink whose processing is SS4.8.1-4.8.2 (download, target, rel, hreflang, type attributes on the hyper... -> html5.4.5.1 |
 | 4.5.2 | [The em element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element) | author |
