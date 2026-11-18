@@ -1,4 +1,5 @@
-using System.Text.Json;
+﻿using System.Text.Json;
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using System.Diagnostics;
 using Lite;
@@ -16,7 +17,7 @@ namespace Lite.Conformance.Wpt;
 /// </summary>
 internal static class WptRunner
 {
-    public static int RunHtml(string? filter, ShardSpec shard, string? reportPath, string? baselinePath = null)
+    public static int RunHtml(string? filter, ShardSpec shard, string? reportPath, string? baselinePath = null, int parallel = 1)
     {
         var applicability = HtmlApplicability.Read();
         var errors = new List<string>();
@@ -52,9 +53,8 @@ internal static class WptRunner
         ConformanceServer.Start(cssRegressionMode: false);
         try
         {
-            foreach (var path in entries)
+            void RecordOutcome(string path, RunResult result)
             {
-                var result = RunOne(path);
                 var evidence = ToEvidence(path, result);
                 outcomes.Add(evidence);
                 var review = HtmlApplicability.FindReview(applicability["tests"]!.AsArray().OfType<System.Text.Json.Nodes.JsonObject>(), path,
@@ -71,6 +71,52 @@ internal static class WptRunner
                     catch (Exception checkpointError) { Console.Error.WriteLine($"[checkpoint] write failed: {checkpointError}"); }
                 }
             }
+
+            if (parallel > 1)
+            {
+                // K persistent workers drain round-robin queues on K threads; the engine state
+                // is per-worker-process, so the parent-side concurrency shares only the HTTP
+                // server and the read-only applicability/catalog caches. Outcomes land through
+                // the main thread (checkpoints and the evidence list stay single-threaded) and
+                // are sorted by path before the write, so the report is deterministic in
+                // content and order regardless of completion order.
+                var workerCount = Math.Min(parallel, entries.Length);
+                var queues = new List<ConcurrentQueue<string>>();
+                for (var i = 0; i < workerCount; i++) queues.Add(new());
+                for (var i = 0; i < entries.Length; i++) queues[i % workerCount].Enqueue(entries[i]);
+                var completed = new ConcurrentQueue<(string Path, RunResult Result)>();
+                var clients = new WorkerClient?[workerCount];
+                var threads = new Thread[workerCount];
+                for (var i = 0; i < workerCount; i++)
+                {
+                    var index = i;
+                    var queue = queues[i];
+                    threads[i] = new Thread(() =>
+                    {
+                        var client = new WorkerClient();
+                        clients[index] = client;
+                        try { while (queue.TryDequeue(out var path)) completed.Enqueue((path, RunOneCore(path, client))); }
+                        catch (Exception error) { Console.Error.WriteLine($"[parallel {index}] queue aborted: {error.Message}"); }
+                        finally { client.Dispose(); }
+                    });
+                    threads[i].Start();
+                }
+                while (threads.Any(t => t.IsAlive))
+                {
+                    while (completed.TryDequeue(out var done)) RecordOutcome(done.Path, done.Result);
+                    Thread.Sleep(20);
+                }
+                foreach (var t in threads) t.Join();
+                while (completed.TryDequeue(out var done)) RecordOutcome(done.Path, done.Result);
+            }
+            else
+            {
+                foreach (var path in entries)
+                {
+                    var result = RunOne(path);
+                    RecordOutcome(path, result);
+                }
+            }
         }
         catch (Exception)
         {
@@ -81,6 +127,9 @@ internal static class WptRunner
             throw;
         }
         finally { ShardCheckpoint.Deactivate(); }
+        // Parallel completion order varies run to run; the evidence file is the identity the
+        // audits diff, so it is written path-ordered in both modes.
+        if (outcomes.Count > 1) outcomes.Sort((a, b) => StringComparer.Ordinal.Compare(a.Path, b.Path));
         ExecutionEvidence.Write(destination, identity, started, outcomes);
         PrintSlowest(outcomes);
         Console.WriteLine($"html5: {accepted}/{outcomes.Count} reviewed tests passed; this is not a profile-readiness claim.");
@@ -398,7 +447,15 @@ internal static class WptRunner
         _ => "unexecuted",
     };
 
-    internal static RunResult RunOne(string testPath)
+
+    private const int DefaultTestBudgetMs = 300_000;
+    private const string IsolatedModeEnv = "LITE_WPT_ISOLATED";
+
+    internal static RunResult RunOne(string testPath) => RunOneCore(testPath, null);
+
+    /// <summary>One test through a caller-owned worker (the parallel route keeps one client
+    /// per orchestration thread); null runs through the shared serial-mode worker.</summary>
+    private static RunResult RunOneCore(string testPath, WorkerClient? client)
     {
         var test = CatalogCase(testPath);
         // testdriver-based testharness pages execute headlessly through the real input
@@ -419,23 +476,37 @@ internal static class WptRunner
         var clock = Stopwatch.StartNew();
         var result = Environment.GetEnvironmentVariable(IsolatedModeEnv) == "1"
             ? RunIsolated(testPath, ConformanceServer.TestUrl(WptMetadata.UrlPath(testPath)), budget)
-            : RunBatched(testPath, budget);
+            : RunBatched(testPath, budget, client);
         return result with { DurationMs = clock.ElapsedMilliseconds };
     }
-
-    private const int DefaultTestBudgetMs = 300_000;
-    private const string IsolatedModeEnv = "LITE_WPT_ISOLATED";
 
     /// <summary>One test through the persistent worker. A worker-level failure (the process
     /// died or hung) falls back to a fresh single-shot process, so crash and timeout verdicts
     /// keep the attribution a per-test spawn gave them: captured stderr tails and the
-    /// exceeded-budget detail from an isolation the rest of the run never shared.</summary>
-    private static RunResult RunBatched(string testPath, int budgetMs)
+    /// exceeded-budget detail from an isolation the rest of the run never shared. A
+    /// parent-deadline expiry under a REVIEWED budget skips that fallback: the budget is the
+    /// reviewed decision that the case times out under any allowance, so re-running it in a
+    /// fresh process only doubles the burnout (measured: every reviewed-budget timeout cost
+    /// budget + budget as pump + re-run).</summary>
+    private static RunResult RunBatched(string testPath, int budgetMs, WorkerClient? client = null)
     {
-        _worker ??= new WorkerClient();
-        if (_worker.Run(testPath, ConformanceServer.TestUrl(WptMetadata.UrlPath(testPath)), budgetMs) is { } result) return result;
+        var url = ConformanceServer.TestUrl(WptMetadata.UrlPath(testPath));
+        var deadlineExpired = false;
+        if (client is not null)
+        {
+            if (client.Run(testPath, url, budgetMs) is { } result) return result;
+            deadlineExpired = client.LastDeadlineExpired;
+        }
+        else
+        {
+            _worker ??= new WorkerClient();
+            if (_worker.Run(testPath, url, budgetMs) is { } result) return result;
+            deadlineExpired = _worker.LastDeadlineExpired;
+        }
+        if (deadlineExpired && budgetMs != DefaultTestBudgetMs)
+            return new RunResult(Cat.Timeout, "exceeded the reviewed kill budget (no re-run)", 0, 0);
         Console.Error.WriteLine($"[worker] recycled after failure on {testPath}");
-        return RunIsolated(testPath, ConformanceServer.TestUrl(WptMetadata.UrlPath(testPath)), budgetMs);
+        return RunIsolated(testPath, url, budgetMs);
     }
 
     private static WorkerClient? _worker;
@@ -448,12 +519,14 @@ internal static class WptRunner
     }
 
     private static List<(string Prefix, int BudgetMs)>? _timeouts;
+    private static readonly object TimeoutsLock = new();
 
     /// <summary>The kill budget for one test path: the longest matching prefix from
     /// Wpt\test-timeouts.txt, else <see cref="DefaultTestBudgetMs"/>.</summary>
     internal static int TimeoutBudgetFor(string path)
     {
-        if (_timeouts is null) _timeouts = LoadTimeoutBudgets();
+        if (_timeouts is null)
+            lock (TimeoutsLock) { _timeouts ??= LoadTimeoutBudgets(); }
         var best = 0;
         var budget = DefaultTestBudgetMs;
         foreach (var (prefix, ms) in _timeouts)
@@ -838,11 +911,16 @@ internal static class WptRunner
     }
 
     private static (DateTime Modified, long Length, IReadOnlyList<WptCase> Tests, Dictionary<string, WptCase> Index)? _catalog;
+    private static readonly object CatalogLock = new();
 
     private static (IReadOnlyList<WptCase> Tests, Dictionary<string, WptCase> Index) CatalogPair()
     {
         var file = new FileInfo(WptCatalog.ManifestPath);
         if (!file.Exists) return ([], new Dictionary<string, WptCase>(0, StringComparer.Ordinal));
+        // The lock exists for the parallel route: the check-then-build races two builders, and
+        // a value-tuple assignment is not atomic, so a torn read would crash a worker thread.
+        lock (CatalogLock)
+        {
         if (_catalog is not { } cached || cached.Modified != file.LastWriteTimeUtc || cached.Length != file.Length)
         {
             var tests = WptCatalog.Read(file.FullName);
@@ -854,6 +932,7 @@ internal static class WptRunner
             _catalog = (file.LastWriteTimeUtc, file.Length, tests, index);
         }
         return (_catalog.Value.Tests, _catalog.Value.Index);
+        }
     }
 
     private static IReadOnlyList<WptCase> Catalog() => CatalogPair().Tests;
@@ -912,10 +991,17 @@ internal static class WptRunner
         private Process? _process;
         private Task<string>? _stderr;
         private int _count;
+        private bool _deadlineExpired;
+
+        /// <summary>True when the most recent Run returned null because the PARENT deadline
+        /// expired (the worker was alive but had not replied within the budget) — as opposed
+        /// to a worker crash or exit, where the fresh-process fallback carries attribution.</summary>
+        internal bool LastDeadlineExpired => _deadlineExpired;
 
         internal RunResult? Run(string path, string url, int timeoutMs)
         {
             var deadline = DateTime.UtcNow + TimeSpan.FromMilliseconds(timeoutMs);
+            _deadlineExpired = false;
             try
             {
                 if (_process is { HasExited: false })
@@ -936,7 +1022,7 @@ internal static class WptRunner
                     var line = _process.StandardOutput.ReadLineAsync();
                     var remaining = deadline - DateTime.UtcNow;
                     if (remaining <= TimeSpan.Zero || !line.Wait((int)Math.Max(1, remaining.TotalMilliseconds)))
-                    { Stop(); return null; }
+                    { _deadlineExpired = true; Stop(); return null; }
                     if (line.Result is null)
                     {
                         _process.WaitForExit(1000);

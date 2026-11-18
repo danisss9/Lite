@@ -1,4 +1,4 @@
-using Lite.Conformance.Acid;
+﻿using Lite.Conformance.Acid;
 using Lite.Conformance.Css21;
 using Lite.Conformance.Harness;
 using Lite.Conformance.Profile;
@@ -35,6 +35,7 @@ internal static class Program
         string? reportPath = null;
         string? baselinePath = null;
         var shard = ShardSpec.All;
+        int parallel = 1;
         bool requireReady = false;
         bool requireHtmlReady = false;
         bool requireCssReady = false;
@@ -100,6 +101,13 @@ internal static class Program
                     if (!ShardSpec.TryParse(args[++i], out shard))
                     {
                         Console.WriteLine("--shard must be INDEX/COUNT with 0 <= INDEX < COUNT.");
+                        return 2;
+                    }
+                    break;
+                case "--parallel" when i + 1 < args.Length:
+                    if (!int.TryParse(args[++i], out parallel) || parallel is < 1 or > 16)
+                    {
+                        Console.WriteLine("--parallel must be an integer between 1 and 16.");
                         return 2;
                     }
                     break;
@@ -172,7 +180,7 @@ internal static class Program
                 "wpt" when survey is not null => WptRunner.Survey(survey, surveyLimit, reportPath, shard),
                 "wpt" when surveyList is not null => WptRunner.SurveyList(surveyList, surveyLimit, reportPath, shard),
                 "wpt" => WptRunner.Run(filter, shard, reportPath),
-                "html5" => WptRunner.RunHtml(filter, shard, reportPath, baselinePath),
+                "html5" => WptRunner.RunHtml(filter, shard, reportPath, baselinePath, parallel),
                 "html5-inventory" => HtmlInventoryRunner.Run(reportPath),
                 "html5-attribution" => ParseAttribution.Run(reportPath),
                 "html5-parse" => ParseAttribution.RunGate(reportPath),
