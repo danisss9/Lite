@@ -319,14 +319,32 @@ fires the two foreign child-handlers, each echoing to `e.source` (the child prox
 receives its own echo, echoes again → geometric doubling (childEchoes 4,095 = 2¹²−1;
 parentMessages 2,047). The child's OWN registration on its own window is exactly one — no
 double-registration there — and `DeliverMessage` routing itself is point-to-point correct.
-The fix target: **the path that executes an iframe's srcdoc inline script content against the
-EMBEDDING page's engine while the embedder's parse is live** (susppects: `LoadInsertedIframe`'s
-macrotask `ParseChildPage` interacting with the parent's paused-parse state, and the
-about:blank-initial frame route; the C#-stack registration has no QuickJS host frame, so one
-route is a direct CLR call). Once that path is guarded, re-measure: units flag-on, then the
-smoke/docwrite flag-on diff, then the flip decision. The remaining S2b failure shapes
-(ordering-contract tests, empty-children projection walks) are unchanged and still gate the
-flip after the routing fix.
+
+**S2c fixed 19 November 2026: the rogue parse is the fork's OWN iframe machinery, and the
+service now guards by browsing-context identity.** The route the traces missed first:
+`HtmlFrameElementBase.SetupElement` (fork element creation, mid-parse) creates the nested
+browsing context and runs `FrameRequestProcessor.ProcessAsync`, which — for a srcdoc frame —
+opens the srcdoc content in that child context (`context.OpenAsync(content)`) SYNCHRONOUSLY
+inside the embedder's parse. The thread-static `Current` still carries the flagged parent
+state, so the child document's scripts reached the live path and executed against the parent's
+parse-phase engine (twice — the fork runs the frame load from element setup AND from the
+srcdoc attribute's change handler; the two binder-variant stacks in the earlier trace). The
+host's authoritative child parse (Traverse-side `ParseChildPage`, or `LoadInsertedIframe`'s
+macrotask for script-inserted frames) then parses the same content AGAIN into the host-owned
+child page — so the fork-side parses are duplicate documents whose scripts must never run.
+Fix: `ParseState.ParseContext` captures the context `ParseChildPage` opens BEFORE
+`OpenDocument`, and the service executes only scripts whose `options.Document.Context` IS that
+context. Probe after the fix: the round trip reads exactly `child-got:hello` — no echo loop,
+no foreign registrations. **S2c re-measurement (flag-on): units 618/628 — the guard fixed 3
+of the 13 (both sandbox tests and one iframe test).** The remaining 10 sort into: 3
+write-region contract tests (detach semantics, head insert position, written inline/external
+ordering — they encode the post-parse emulation's exact semantics), 1 details
+notification-queue separation, 4 script-inserted-iframe paths (fragment-script queue,
+message-source identity, window-name/parent wiring, first-script parent timing), 2 media
+event-order tests. The flag default stays OFF; the flip needs the write-region semantics
+reconciled with live execution, the script-inserted-frame paths under flag-on, and the
+projection-children work — each is a focused package. Flag-off gates after the fix: units
+628/628; parse gate 1,891/1,891 (+0 exclusions).
 
 ## Milestone 5: section and obligation review closure
 

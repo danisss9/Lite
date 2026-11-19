@@ -161,6 +161,13 @@ internal static class Parser
             if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
             if (Current.Sandboxed && !Current.InheritedSandbox.Contains("allow-scripts"))
                 return Task.CompletedTask;
+            // Only scripts of the document THIS flagged parse owns: the fork's iframe machinery
+            // parses an iframe's srcdoc content into its own child context synchronously during
+            // the embedder's parse (SetupElement → FrameRequestProcessor), and those duplicate
+            // documents' scripts must never run here — the host's Traverse-side child parse is
+            // authoritative and executes on the child's own engine.
+            if (!ReferenceEquals(options.Document?.Context, Current.ParseContext))
+                return Task.CompletedTask;
             string code;
             try
             {
@@ -281,6 +288,13 @@ internal static class Parser
         /// EMPTY set is the strongest sandbox — nothing is allowed — and must be distinguishable
         /// from an unsandboxed page, whose set is also empty. The live-script gate reads this.</summary>
         internal bool Sandboxed;
+        /// <summary>The browsing context THIS parse runs in. The fork parses an iframe's srcdoc
+        /// content into its own child context SYNCHRONOUSLY during the embedder's parse
+        /// (HtmlFrameElementBase.SetupElement → FrameRequestProcessor), so a flagged parse sees
+        /// service calls for scripts of documents it does not own — the live-script gate reads
+        /// the context identity and skips those (the host's Traverse-side child parse is
+        /// authoritative and runs on the child's own engine).</summary>
+        internal AngleSharp.IBrowsingContext? ParseContext;
         /// <summary>The parser-inserted inline scripts that already executed live during this
         /// parse: CollectScript skips them so the post-parse pump never re-runs them.</summary>
         internal HashSet<IElement> LiveExecutedScripts = [];
@@ -1093,6 +1107,7 @@ internal static class Parser
             Current.SourceCursor = 0;
             var childConfig = Current.IsXmlDocument ? config.WithXml() : config;
             var context = BrowsingContext.New(childConfig.WithOnly<IDocumentFactory>(new XmlDispatchDocumentFactory()));
+            Current.ParseContext = context;
             var document = OpenDocument(context, address, parsedSource, mediaType);
             return ParseOpenedDocument(document, address, viewportWidth, viewportHeight, parentEngine, frameNode, sandboxFlags);
         }
