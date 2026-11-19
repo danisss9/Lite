@@ -152,6 +152,88 @@ Landed at the baseline, each with regression coverage: interface objects and con
 
 **Exit:** each reviewed-failing entry in the package's cluster becomes `included` (passing) or receives a reviewed `profile-excluded`/`post-target` classification with justification.
 
+## Keystone K1: parser-integrated script execution (design, written 19 November 2026)
+
+K1 is the shared architectural change that unblocks the scripting cluster (scripting-1 356,
+speculative-parsing 126, the dynamic-markup residual, webappapis/scripting 74) and retires the
+parse gate's two runner-exclusions. The 18 November recon established the mechanics; this
+section sequences them into gated slices.
+
+**What exists today.** The fork's parse loop already pauses at every parser-inserted script:
+`</script>` reaches `HtmlDomBuilder.HandleScript`, which calls `script.Prepare(_document)` and,
+for an inline classic script with a scripting service, `WaitFor(RunScript(script))` — the parse
+loop awaits that task between tokens. The host registers `ScriptingFlagOnlyService`, whose
+`EvaluateScriptAsync` is `Task.CompletedTask`, so the pause executes nothing and the post-parse
+pump runs every script after `Traverse` builds the LayoutNode tree and `JsEngine.Create(root, …)`
+binds the engine to it. `document.write` is emulated post-parse by JsDocument's write regions,
+anchored at each script's stream position with the raw suffix re-parsed at the anchor. The fork
+ALSO retains the spec insertion point intact but dormant: `ScriptRequestProcessor.RunAsync` saves
+`_document.Source.Index` around execution and restores it, and `Document.Write` splices characters
+into the tokenizer's source with `InsertText` while the document is loading. External
+parser-inserted scripts never execute in the fork (no `IResourceLoader` is registered, so the
+fetch produces no download); defer/async park in the fork's script list and `Prepare` returns
+false before the pause.
+
+**The K2 entanglement.** The post-parse engine binds to the LayoutNode projection
+(`JsEngine.Create(root, …)`), which exists only after `Traverse`. Mid-parse DOM access cannot use
+today's engine — but the K2-era lazy projection already covers the gap:
+`DocumentState.ForDomNode(node)` builds a LayoutNode over any DOM node on demand, with attributes
+and a computed style, first-bind-wins per node. A parse-phase engine over a minimal root can
+therefore execute real scripts mid-parse; what it cannot yet do is SHARE projection identity with
+the render tree `Traverse` builds — script-created LayoutNodes would diverge from the render
+tree's nodes for the same DOM node. That unification (`Traverse` adopting bound projections
+instead of creating parallel ones) is the next slice's work and is also K2's core.
+
+**Slices, each gated (units + tokenizer gate + parse gate + the ES2020 supervisor):**
+
+1. **S1 — the streaming insertion point, corpus-first.** `ParseState` gains a
+   `LiveParserScripts` flag the parse-gate pipeline runs set (a `ParseChildPage` parameter; real
+   pages keep the post-parse model until the sweep). The scripting service executes inline
+   parser-inserted classic scripts in position through a parse-phase engine created on first use
+   (minimal root, lazy DOM projections, readyState "loading"); `JsDocument.write` routes to the
+   fork's `Document.Write` while the engine is in live mode, so written markup splices the live
+   token stream and the tree grows exactly where the spec puts it. `CollectScript` skips
+   live-executed scripts so the pump never re-runs them. External/defer/async/module and dynamic
+   scripts keep today's routes byte-for-byte (the fork cannot reach the service for them). Exit:
+   the parse gate's two runner-exclusions retire and the scripted corpus's ledger is re-reviewed
+   against live dumps.
+2. **S2 — projection unification (K2's core).** `Traverse` reuses
+   `DocumentState.FindBound(node)` LayoutNodes instead of creating parallel ones, making the
+   parse-phase projection the render projection; then `LiveParserScripts` flips on for every page
+   and the post-parse pump executes only what the parse deferred (defer/async/module plus
+   scripts created after the parse).
+3. **S3 — parser-blocking external scripts.** The tokenizer pauses on the fetch: the fork's
+   loading path hands the request to the host's `Session.Client` (a fetch task in the `_waiting`
+   slot), classic src scripts execute at their position, defer/async keep their buckets.
+4. **S4 — style sheets block scripts.** A `<link rel=stylesheet>` fetch parks in the same
+   `_waiting` slot before the first script that needs the cascade (the render-blocking rule,
+   scoped to what the corpus measures).
+5. **S5 — speculative parsing.** A preload scanner over the unused `HtmlParserOptions.OnToken`
+   tap fires resource fetches ahead of the tree constructor; the speculative-parsing cluster
+   (126 reviewed-failing) drains against the upstream-serving route.
+6. **S6 — the write-region retirement.** Once live execution covers every parser-inserted
+   script, JsDocument's post-parse region machinery serves only post-parse writers (dynamic
+   script insertions), and `FlushParserWrites` becomes the frame-level path's flush.
+
+**S1 mechanics (the implementation contract):**
+- `ParseState.LiveParserScripts` (a `ParseChildPage` parameter, set by the parse gate's pipeline
+  runs) + `LiveExecutedScripts` (the skip set) + `ParsePhaseEngine`.
+- The service: inline (no src) + parser-inserted + classic (type is not "module") + sandbox
+  allows + not already live-executed → ensure the parse-phase engine (`JsEngine.Create` over a
+  minimal `LayoutNode` root bound as the DocumentState's render root, so `ForDomNode` projections
+  have a home), execute synchronously with `CurrentScriptNode` = the script element's projection
+  (document.currentScript), mirror `Execute`'s error reporting, record the element.
+- `JsDocument.write/writeln`: when the engine is in live mode, call the fork's `IDocument.Write`
+  — mid-parse `IsReady` is false, so it inserts at the tokenizer's read position. `open()` and
+  `close()` keep today's no-op/stream rules (the residual is recorded).
+- `CollectScript` returns early for live-executed elements.
+- The parse gate: `RunnerExclusions` empties; the scripted corpus's ledger entries are
+  re-reviewed against the live dumps with per-case reasons; native runs stay untouched.
+
+**S1 blast radius (measured, not assumed):** with the flag off, every route is byte-identical
+(the service still returns CompletedTask); with the flag on, only parser-inserted inline classic
+scripts change execution position. The gates decide whether S2 follows immediately.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.

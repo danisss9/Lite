@@ -61,21 +61,14 @@ internal static class ParseAttribution
 
     private sealed record LedgerEntry(string Verdict, string Clause, string CorrectedDocument, bool Reviewed);
 
-    /// <summary>Scripted cases whose corpus expectations encode the streaming
-    /// document.write insertion point. The pipeline executes classic scripts
-    /// after the tree parse by design (layout determinism), so a mid-parse
-    /// write cannot splice into a finished token stream; the streaming
-    /// semantics live on the frame-level write path (document.open/write/
-    /// close), which the html5 runner suite and DocumentWriteTests exercise.
-    /// The gate counts these as runner-excluded, never as decided.</summary>
+    /// <summary>Scripted cases whose corpus expectations the runner cannot decide.
+    /// Empty since K1 slice 1: the parse-gate pipeline runs with LiveParserScripts set,
+    /// so inline parser-inserted scripts execute in position while the fork's tokenizer
+    /// is paused inside HandleScript, and document.write splices the live token stream
+    /// (the streaming insertion point the two former scripted_webkit01 exclusions
+    /// needed). The ledger re-review of the scripted corpus carries the diffs.</summary>
     internal static readonly Dictionary<(string File, int Index), string> RunnerExclusions = new()
     {
-        [("scripted_webkit01.dat", 0)] =
-            "the case's inline document.write needs the streaming insertion point; " +
-            "the pipeline's post-parse script execution defers it by design",
-        [("scripted_webkit01.dat", 1)] =
-            "nested document.write of script-bearing markup needs the streaming " +
-            "insertion point; the frame-level write path covers the semantics",
     };
 
     internal const string LedgerFileName = "Wpt/html5-parse-expectations.json";
@@ -321,7 +314,8 @@ internal static class ParseAttribution
             using var document = OpenNativeDocument(input, baseUrl);
             return SerializeTree(document, static node => node.ChildNodes);
         }
-        var page = Parser.ParseChildPage(input, isSrcdoc: true, baseUrl, ViewportWidth, ViewportHeight);
+        var page = Parser.ParseChildPage(input, isSrcdoc: true, baseUrl, ViewportWidth, ViewportHeight,
+            liveScripts: true);
         var document1 = page.Document ?? throw new InvalidOperationException("pipeline produced no document");
         var filter = MakeFilter(page.Engine.DocumentState.ParserContext);
         var dump = SerializeTree(document1, filter);

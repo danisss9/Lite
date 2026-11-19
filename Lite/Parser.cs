@@ -133,9 +133,18 @@ internal static class Parser
     private static IConfiguration BaseParseConfiguration() => Configuration.Default
         .Without<AngleSharp.Browser.IMetaHandler>()
         .WithCss()
-        .With(new ScriptingFlagOnlyService());
+        .With(new ParserScriptService());
 
-    private sealed class ScriptingFlagOnlyService : IScriptingService
+    /// <summary>The scripting service the fork's parse loop calls when a parser-inserted script
+    /// reaches the pause point. The fork pauses the tokenizer at every parser-inserted script
+    /// (HandleScript → Prepare → WaitFor(RunScript)); this service decides what the pause does.
+    /// With <see cref="ParseState.LiveParserScripts"/> unset it stays the historical no-op and
+    /// the post-parse pump runs every script; with the flag set (parse-gate corpus runs, K1
+    /// slice 1) inline parser-inserted classic scripts execute in position through the
+    /// parse-phase engine, and document.write splices the live token stream. External scripts
+    /// never reach the service (the fork has no loader, so the fetch produces no download) and
+    /// defer/async park before Prepare returns, so both keep their post-parse buckets.</summary>
+    private sealed class ParserScriptService : IScriptingService
     {
         public bool IsScripting => true;
 
@@ -143,7 +152,68 @@ internal static class Parser
             or "application/x-javascript" or "application/ecmascript" or "text/ecmascript" or "module";
 
         public Task EvaluateScriptAsync(IResponse response, ScriptOptions options,
-            CancellationToken cancellationToken) => Task.CompletedTask;
+            CancellationToken cancellationToken)
+        {
+            if (!Current.LiveParserScripts) return Task.CompletedTask;
+            var scriptEl = options.Element as IElement;
+            if (scriptEl is null || Current.LiveExecutedScripts.Contains(scriptEl)) return Task.CompletedTask;
+            var type = scriptEl.GetAttribute("type");
+            if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
+            if (Current.InheritedSandbox.Count > 0 && !Current.InheritedSandbox.Contains("allow-scripts"))
+                return Task.CompletedTask;
+            string code;
+            try
+            {
+                using var reader = new System.IO.StreamReader(response.Content, System.Text.Encoding.UTF8);
+                code = reader.ReadToEnd();
+            }
+            catch
+            {
+                return Task.CompletedTask;
+            }
+            if (string.IsNullOrWhiteSpace(code)) return Task.CompletedTask;
+            try
+            {
+                var engine = EnsureParsePhaseEngine(options.Document);
+                engine.ExecuteLiveParserScript(scriptEl, code, _documentBaseUrl ?? _baseUrl ?? "");
+                Current.LiveExecutedScripts.Add(scriptEl);
+            }
+            catch (Exception ex)
+            {
+                // The fork tracks engine faults on the context without letting them break the
+                // parse; a failed live script must not either (the pump skips it either way).
+                options.Document.Context.TrackError(ex);
+            }
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>The parse-phase engine: created on the first live script of a flagged parse, over
+    /// a minimal root whose DOM access projects the mid-parse tree lazily
+    /// (<see cref="DocumentState.ForDomNode"/>). It is discarded with the parse state; the
+    /// post-parse pipeline builds the real engine exactly as before, and the parse-gate dumps
+    /// read the AngleSharp tree, so the projection identity divergence costs nothing here.</summary>
+    private static JsEngine EnsureParsePhaseEngine(IDocument document)
+    {
+        if (Current.ParsePhaseEngine is { } engine) return engine;
+        var address = _documentBaseUrl ?? _baseUrl ?? "";
+        var docState = new DocumentState(document, address, address, [])
+            { ParserContext = Current, Session = Session, Charset = Current.Charset, MediaType = Current.MediaType };
+        var rootElement = document.DocumentElement ?? throw new InvalidOperationException(
+            "The live parse reached a script before the document element existed.");
+        var root = new LayoutNode(null, "HTML", string.Empty, ComputeCurrentStyleFor(rootElement))
+            { DocumentState = docState };
+        // The JsDocument facade adopts a backing document only when the root's DomNode IS the
+        // source document's document element (see JsDocument's ctor): without this the DOM
+        // queries fall back to the (empty) projection walk and every mid-parse getElementById
+        // miss behaves like a script that never touched the tree.
+        root.DomNode = rootElement;
+        docState.Bind(root);
+        engine = JsEngine.Create(root, Current.ViewportWidth, Current.ViewportHeight, docState);
+        docState.Engine = engine;
+        engine.LiveParserMode = true;
+        Current.ParsePhaseEngine = engine;
+        return engine;
     }
 
     internal sealed record ScriptRecord(string? Code, string Url, bool IsModule = false, bool Inline = false,
@@ -202,6 +272,17 @@ internal static class Parser
         /// recascade retracts exactly the properties these rules set on each element, because
         /// the AngleSharp style store never invalidates its parse-time computed reports.</summary>
         internal Dictionary<IElement, List<CssRule>> SuspendedRuleSnapshots = new();
+        /// <summary>K1 slice 1: when set (parse-gate corpus runs), parser-inserted INLINE classic
+        /// scripts execute in position through the fork's live pause path and document.write
+        /// splices the live token stream. Real pages keep the post-parse execution model until
+        /// the K1 projection sweep unifies the parse-phase and render projections.</summary>
+        internal bool LiveParserScripts;
+        /// <summary>The parser-inserted inline scripts that already executed live during this
+        /// parse: CollectScript skips them so the post-parse pump never re-runs them.</summary>
+        internal HashSet<IElement> LiveExecutedScripts = [];
+        /// <summary>The parse-phase engine created on the first live script of this parse
+        /// (discarded with the state; see EnsureParsePhaseEngine).</summary>
+        internal JsEngine? ParsePhaseEngine;
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -925,13 +1006,17 @@ internal static class Parser
     /// the child Page keeps its own engine (reachable via <see cref="JsEngine.For"/>).
     /// </summary>
     /// <param name="content">A URL when <paramref name="isSrcdoc"/> is false, else inline HTML.</param>
+    /// <param name="liveScripts">K1 slice 1: execute parser-inserted inline classic scripts in
+    /// position while the parse runs, with document.write splicing the live token stream. The
+    /// parse gate's pipeline runs set this; real pages keep the post-parse model until the K1
+    /// projection sweep unifies the parse-phase and render projections.</param>
     internal static Page ParseChildPage(string content, bool isSrcdoc, string baseUrl, int viewportWidth, int viewportHeight,
         BrowserSession? session = null, JsEngine? parentEngine = null, LayoutNode? frameNode = null,
-        HashSet<string>? sandboxFlags = null)
+        HashSet<string>? sandboxFlags = null, bool liveScripts = false)
     {
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
-        Current = new ParseState { Session = session ?? savedContext.Session };
+        Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = liveScripts };
         if (sandboxFlags is { Count: > 0 })
             Current.InheritedSandbox = new HashSet<string>(sandboxFlags, StringComparer.Ordinal);
 
@@ -3238,6 +3323,10 @@ internal static class Parser
     private static void CollectScript(IElement scriptEl, LayoutNode scriptNode)
     {
         if (Current.IsFragment) return;
+        // K1 slice 1: an inline script that already executed live during the parse (the fork's
+        // pause path ran it in position, with document.write splicing the token stream) never
+        // re-runs from the post-parse pump.
+        if (Current.LiveExecutedScripts.Contains(scriptEl)) return;
         var continuation = ScriptContinuation(scriptEl);
         var type = scriptEl.GetAttribute("type");
         bool isModule = string.Equals(type, "module", StringComparison.OrdinalIgnoreCase);

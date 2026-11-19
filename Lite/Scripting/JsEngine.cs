@@ -1032,7 +1032,41 @@ internal class JsEngine : IDisposable
     /// <summary>The raw source after the currently executing parser-inserted script (up to the
     /// next script start): document.write appends it so a write that leaves a tag, entity or
     /// rawtext run open is completed by the words that followed the script in the source.</summary>
-    internal string? CurrentScriptContinuation { get; set; }    private LayoutNode? FindScriptNode(string script, string sourceUrl, string? alsoMatchUrl)
+    internal string? CurrentScriptContinuation { get; set; }
+    /// <summary>K1 slice 1: true on a parse-phase engine while an inline parser-inserted script
+    /// executes in position (the fork's parse loop is paused inside HandleScript). JsDocument's
+    /// write routes to the fork's Document.Write in this mode, splicing the LIVE token stream at
+    /// the insertion point instead of driving the post-parse write-region emulation.</summary>
+    internal bool LiveParserMode { get; set; }
+    /// <summary>K1 slice 1: runs an inline parser-inserted classic script in position, while the
+    /// fork's parse loop waits on this engine inside HandleScript. The script element's
+    /// projection supplies document.currentScript; the error reporting mirrors Execute.</summary>
+    internal void ExecuteLiveParserScript(IElement scriptEl, string code, string sourceUrl)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return;
+        var previousScript = CurrentScriptNode;
+        var previousLive = LiveParserMode;
+        LiveParserMode = true;
+        try
+        {
+            CurrentScriptNode = DocumentState.ForDomNode(scriptEl);
+            _engine.Execute(code, sourceUrl);
+        }
+        catch (JavaScriptException ex) { ReportScriptError(ex.Error); }
+        catch (QuickJsException ex)
+        {
+            ReportScriptError(ex.ErrorValue is { } value ?
+            new JsValue(_engine, value.Clone()) : (JsValue)ex.Message); ex.Dispose();
+        }
+        catch (Exception ex) { ReportScriptError((JsValue)ex.Message); }
+        finally
+        {
+            CurrentScriptNode = previousScript;
+            LiveParserMode = previousLive;
+            FlushMicrotasks();
+        }
+    }
+    private LayoutNode? FindScriptNode(string script, string sourceUrl, string? alsoMatchUrl)
     {
         var stack = new Stack<LayoutNode>();
         stack.Push(_root);

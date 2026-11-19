@@ -539,6 +539,16 @@ public class JsDocument
             throw JsErrors.Dom(_engine, "InvalidStateError",
                 "document.write() is not allowed in XML documents.");
         var text = markup is null || markup.IsNull() ? "null" : markup.IsUndefined() ? "undefined" : markup.AsString();
+        // K1 slice 1: a live parser script executes while the fork's parse loop is paused inside
+        // HandleScript, so the spec insertion point IS the tokenizer's read position — the fork's
+        // Document.Write inserts the characters into the tokenizer's source there (HTML §8.4.3),
+        // and the tree grows exactly where the spec puts it. The post-parse region emulation
+        // below remains the path for scripts that run after the parse.
+        if (JsEngine.For(_engine) is { LiveParserMode: true } liveEngine && liveEngine.SourceDocument is { } liveDoc)
+        {
+            liveDoc.Write(text);
+            return;
+        }
         if (_writeBuffer is not null)
         {
             _writeBuffer += text;
