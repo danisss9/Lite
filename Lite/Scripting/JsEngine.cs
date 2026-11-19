@@ -44,7 +44,7 @@ internal class JsEngine : IDisposable
     private readonly Dictionary<JsEngine, Dom.JsWindowProxy> _windowProxies = new();
     private Dom.JsMessagePortContext? _messagePortContext;
     internal Dom.JsMessagePortContext MessagePortContext => _messagePortContext ??= new(this);
-    private readonly LayoutNode _root;
+    private LayoutNode _root;
     private Viewport? _viewport;
 
     // ---- navigation state (Phase 2) ----
@@ -54,7 +54,7 @@ internal class JsEngine : IDisposable
     public Dom.JsHistory History { get; }
     public Dom.JsLocation Location { get; }
     internal JsDocument DocumentFacade { get; }
-    internal DocumentState DocumentState { get; }
+    internal DocumentState DocumentState { get; private set; }
     internal AngleSharp.Dom.IDocument? SourceDocument => DocumentState.Document;
     internal string DocumentBaseUrl => DocumentState.BaseUrl;
 
@@ -1022,6 +1022,26 @@ internal class JsEngine : IDisposable
         Instance = new JsEngine(root, viewportWidth, viewportHeight, documentState);
         OnCreated?.Invoke(Instance);
         return Instance;
+    }
+
+    /// <summary>K1 slice 2a: a parse-phase engine (created mid-parse for a live parser-inserted
+    /// script) BECOMES the page's engine: the runtime, its globals, registered event handlers,
+    /// timers and module loader carry over, and only the projection root and document state are
+    /// swapped for the render tree the post-parse Traverse built. Without adoption a second
+    /// engine would replace this one and everything a mid-parse script registered (an onload
+    /// handler, a global, a microtask) would silently vanish. Identity note: wrappers a script
+    /// captured mid-parse (ForDomNode projections over the parse-phase DocumentState) stay valid
+    /// views of the same DOM nodes but keep their empty-children projection; comparing them
+    /// against the post-parse wrappers by identity reads unequal. The parse-phase engine is
+    /// already the static Instance (child-frame parses save/restore it), so no OnCreated re-run.
+    /// Returns the engine for the pipeline's existing `var jsEngine = ...` shape.</summary>
+    internal JsEngine Adopt(LayoutNode newRoot, DocumentState newState)
+    {
+        newState.Bind(newRoot);
+        DocumentState = newState;
+        _root = newRoot;
+        DocumentFacade.Adopt(newRoot, newState.Document);
+        return this;
     }
 
     internal event Action<JsEngine>? ScriptExecuted;

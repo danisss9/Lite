@@ -832,11 +832,16 @@ internal static class Parser
         var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
 
         // Always create the JS engine so inline onclick/on* handlers work,
-        // even when there are no external or inline script blocks.
+        // even when there are no external or inline script blocks. A parse-phase engine
+        // (K1 slice 2a: the live parser-inserted scripts created one mid-parse) is ADOPTED
+        // instead of replaced, so everything those scripts registered — globals, event
+        // handlers, timers — stays live on the page's engine.
         var state = new DocumentState(document, address, _documentBaseUrl ?? address, CssRules.ToArray())
         { ParserContext = Current, Session = Session, Charset = Current.Charset, MediaType = Current.MediaType };
         Session?.Attach(state);
-        var jsEngine = JsEngine.Create(root, viewportWidth, viewportHeight, state);
+        var jsEngine = Current.ParsePhaseEngine is { } liveEngine
+            ? liveEngine.Adopt(root, state)
+            : JsEngine.Create(root, viewportWidth, viewportHeight, state);
         // The sandbox enforcement reads the flags mid-parse (the script pump gates on them),
         // so the engine carries the set before any script executes.
         jsEngine.SandboxFlags = sandboxFlags;

@@ -270,6 +270,24 @@ scripts, but a script that WALKS the tree (childNodes, traversal) sees nothing. 
 unification (Traverse adopting bound projections, children populated live) is the gate before
 `liveScripts` can flip on for real pages.
 
+**S2a — engine adoption — landed 19 November 2026.** The parse-phase engine BECOMES the page's
+engine: `ParseOpenedDocument` adopts it (`JsEngine.Adopt(root, state)`) instead of building a
+second one, so everything a mid-parse script registered — globals, event handlers, timers, the
+module loader — stays live on the page. Adoption swaps the projection root and DocumentState for
+the render tree the post-parse Traverse built (the facade and its document.all collection
+rebind; the render root's DomNode is the document element, so the facade's authoritative-document
+rule holds). Probes prove the continuity: a global set and a `load` listener registered by a
+mid-parse inline script survive adoption and the listener fires with the post-parse load event;
+live-written nodes are exactly where the stream put them and post-adoption queries walk the
+render tree. Known residual, recorded: wrappers a script captured mid-parse (ForDomNode
+projections over the parse-phase DocumentState) stay valid views of their DOM nodes but keep
+their empty-children shape and compare unequal to the post-parse wrappers — full projection
+unification (S2b) is the fix. Gates: units 628/628; parse gate 1,891/1,891 (+0 exclusions);
+document-write cluster 68/88 (the documented baseline); CI smoke gate 166/166 held with 0
+regressions; curated css21 and wpt gates exit 0. Real pages keep the flag-off post-parse model;
+the measured `liveScripts` flip for real pages is the next commit after the html5 suite runs
+flag-on.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.

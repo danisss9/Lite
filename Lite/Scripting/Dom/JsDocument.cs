@@ -8,8 +8,8 @@ namespace Lite.Scripting.Dom;
 public class JsDocument
 {
     private readonly Engine _engine;
-    private readonly LayoutNode _root;
-    private readonly AngleSharp.Dom.IDocument? _document;
+    private LayoutNode _root;
+    private AngleSharp.Dom.IDocument? _document;
     // Title store for facades over a synthetic root (no authoritative DOM): the root is not
     // bound to the source document's element, so there is no <title> element to reflect.
     private string? _title;
@@ -36,6 +36,18 @@ public class JsDocument
         var source = document ?? JsEngine.For(engine)?.SourceDocument;
         _document = ReferenceEquals(root.DomNode, source?.DocumentElement) ? source : null;
         _all = new JsHtmlAllCollection(engine, root);
+    }
+
+    /// <summary>K1 slice 2a: rebind the facade onto the render tree (see JsEngine.Adopt). The
+    /// document adoption rule is the constructor's: the facade is authoritative only when the
+    /// new root's DomNode IS the source document's document element. document.all's collection
+    /// captured the old root and is rebuilt.</summary>
+    internal void Adopt(LayoutNode root, IDocument? document)
+    {
+        var source = document ?? JsEngine.For(_engine)?.SourceDocument;
+        _root = root;
+        _document = ReferenceEquals(root.DomNode, source?.DocumentElement) ? source : _document;
+        _all.Rebind(root);
     }
 
     /// <summary>document.implementation (DOM §4.5): the DOMImplementation of this document.</summary>
