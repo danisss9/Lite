@@ -307,6 +307,27 @@ measurement is recorded; S2c (populated projections, the frame routing fix, then
 is the flip's path. The sandbox fix is real regardless of the flip — it guards the live path
 the parse gate runs.
 
+**S2c investigation, first pass (19 November 2026, instrumentation traces in the worktree —
+instrumentation removed, tree clean at `843f4d63`).** The frame postMessage echo loop is now
+mechanism-explained. Traced facts (probe = the `Iframe_PostMessageRoundTrip` shape with
+`liveScripts: true`): the PARENT's window acquires **three** `message` listeners from ONE
+parent-script run — the script's own handler (`fn-name=parentHandler` under a named-function
+probe) plus **two anonymous listeners that are the CHILD's srcdoc script handler, executed on
+the PARENT's parse-phase engine** before the child engine even exists (one C#-initiated call
+whose stack has no QuickJS host frame, one via the JS host). Every delivery to the parent then
+fires the two foreign child-handlers, each echoing to `e.source` (the child proxy) → the child
+receives its own echo, echoes again → geometric doubling (childEchoes 4,095 = 2¹²−1;
+parentMessages 2,047). The child's OWN registration on its own window is exactly one — no
+double-registration there — and `DeliverMessage` routing itself is point-to-point correct.
+The fix target: **the path that executes an iframe's srcdoc inline script content against the
+EMBEDDING page's engine while the embedder's parse is live** (susppects: `LoadInsertedIframe`'s
+macrotask `ParseChildPage` interacting with the parent's paused-parse state, and the
+about:blank-initial frame route; the C#-stack registration has no QuickJS host frame, so one
+route is a direct CLR call). Once that path is guarded, re-measure: units flag-on, then the
+smoke/docwrite flag-on diff, then the flip decision. The remaining S2b failure shapes
+(ordering-contract tests, empty-children projection walks) are unchanged and still gate the
+flip after the routing fix.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.
