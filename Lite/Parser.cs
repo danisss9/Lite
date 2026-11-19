@@ -158,6 +158,14 @@ internal static class Parser
             if (Current.IsFragment) return Task.CompletedTask;
             var scriptEl = options.Element as IElement;
             if (scriptEl is null || Current.LiveExecutedScripts.Contains(scriptEl)) return Task.CompletedTask;
+            // A written script the sync flush already executed (WPT script_002): the tokenizer
+            // tree-builds the element later and HandleScript reaches the service again — skip
+            // by the source-text mark and release the count.
+            var elementCode = scriptEl.TextContent ?? "";
+            // Skip only — the collector owns the decrement (one per written occurrence); both
+            // passes must see the mark for the same occurrence or the pump re-runs the script.
+            if (Current.SyncExecutedScriptTexts.TryGetValue(elementCode, out var pending) && pending > 0)
+                return Task.CompletedTask;
             var type = scriptEl.GetAttribute("type");
             if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
             if (Current.Sandboxed && !Current.InheritedSandbox.Contains("allow-scripts"))
@@ -228,6 +236,52 @@ internal static class Parser
             engine.SetParentContext(parentEngine, Scripting.Dom.JsElement.For(parentEngine.RawEngine, frameNode));
         return engine;
     }
+
+    /// <summary>The live write's sync flush (WPT document-write/script_002: "document.write
+    /// script executed synchronously" — a script element in the written markup runs before the
+    /// writing script's next statement). The written text was already spliced into the token
+    /// stream at the insertion point; this pass scans it for COMPLETE script elements and runs
+    /// each one now, jumping the fork source's index past the script's own text first so a
+    /// write INSIDE it lands after it in the stream (mirroring the fork's per-script
+    /// save/restore at HandleScript). The fork's post-execution index restore then makes the
+    /// tokenizer re-read the whole written span: the tree grows in place and the service skips
+    /// the already-run scripts by their SyncExecutedScriptTexts mark. Incomplete scripts (a
+    /// close tag the following source completes) are NOT sync-executed — the tokenizer reaches
+    /// them with their full text and the service runs them then, after the writing script.</summary>
+    internal static void FlushWrittenScriptsSync(Scripting.JsEngine engine, AngleSharp.Dom.IDocument forkDoc, string written, int insertPoint)
+    {
+        if (string.IsNullOrEmpty(written) || !written.Contains("script", StringComparison.OrdinalIgnoreCase)) return;
+        var source = forkDoc.Source;
+        var p = insertPoint;
+        var baseUrl = _documentBaseUrl ?? _baseUrl ?? "";
+        var delta = 0L;
+        var cursor = 0;
+        while (cursor < written.Length)
+        {
+            var open = written.IndexOf("<script", cursor, StringComparison.OrdinalIgnoreCase);
+            if (open < 0) return;
+            var gt = written.IndexOf('>', open);
+            if (gt < 0) return;
+            var close = written.IndexOf("</script", gt, StringComparison.OrdinalIgnoreCase);
+            if (close < 0) return;
+            var closeEnd = written.IndexOf('>', close);
+            if (closeEnd < 0) return;
+            var code = written[(gt + 1)..close];
+            if (Environment.GetEnvironmentVariable("LITE_TRACE_MSG") == "1")
+                Console.WriteLine($"[sync-flush] code='{code}' marksBefore={string.Join(";", Current.SyncExecutedScriptTexts.Select(kv => kv.Key + "=" + kv.Value))}");
+            source.Index = p + closeEnd + 1 + (int)delta;
+            Current.SyncExecutedScriptTexts[code] =
+                (Current.SyncExecutedScriptTexts.TryGetValue(code, out var n) ? n : 0) + 1;
+            var before = Current.SyncFlushInserted;
+            engine.ExecuteWrittenScriptCode(code, baseUrl);
+            delta += Current.SyncFlushInserted - before;
+            cursor = closeEnd + 1;
+        }
+    }
+
+    /// <summary>The live write's splice reports its length so an enclosing sync flush can
+    /// track how far the interleaved writes shift the written spans (see FlushWrittenScriptsSync).</summary>
+    internal static void NoteSyncFlushInsert(int length) => Current.SyncFlushInserted += length;
 
     internal sealed record ScriptRecord(string? Code, string Url, bool IsModule = false, bool Inline = false,
         string? CrossOrigin = null, string? RequestedUrl = null, LayoutNode? Node = null,
@@ -313,6 +367,19 @@ internal static class Parser
         /// Without the early wiring the child's first live script sees `parent === window`.</summary>
         internal JsEngine? PendingParentEngine;
         internal LayoutNode? PendingFrameNode;
+        /// <summary>Inline script sources the live write's sync flush already executed (WPT
+        /// document-write/script_002: a written script runs before the writing script's next
+        /// statement). When the tokenizer later tree-builds the written element and HandleScript
+        /// reaches the service, a positive count skips the re-execution and is decremented.
+        /// Count-keyed on the source text: a written script's tokenizer-built element is a
+        /// DIFFERENT object from the sync pass's source span.</summary>
+        internal Dictionary<string, int> SyncExecutedScriptTexts = new(StringComparer.Ordinal);
+        /// <summary>Running total of characters the live writes spliced into the stream. The
+        /// sync flush reads the delta around each script's execution: a write INSIDE a
+        /// sync-executed script shifts every later span, so the next script's insertion-point
+        /// jump must account for it (the fork's index restore re-reads from the original
+        /// insertion point, so only relative positions matter).</summary>
+        internal long SyncFlushInserted;
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -3378,6 +3445,15 @@ internal static class Parser
         // pause path ran it in position, with document.write splicing the token stream) never
         // re-runs from the post-parse pump.
         if (Current.LiveExecutedScripts.Contains(scriptEl)) return;
+        // K1 sync flush: a WRITTEN script's code already ran during the write (WPT script_002)
+        // and the service skipped its tokenizer-built element; the collector releases the mark
+        // here — one decrement per written occurrence — so the pump never re-runs it.
+        var writtenCode = scriptEl.TextContent ?? "";
+        if (Current.SyncExecutedScriptTexts.TryGetValue(writtenCode, out var pending) && pending > 0)
+        {
+            Current.SyncExecutedScriptTexts[writtenCode] = pending - 1;
+            return;
+        }
         var continuation = ScriptContinuation(scriptEl);
         var type = scriptEl.GetAttribute("type");
         bool isModule = string.Equals(type, "module", StringComparison.OrdinalIgnoreCase);

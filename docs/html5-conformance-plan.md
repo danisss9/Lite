@@ -374,6 +374,33 @@ tests), 1 `parent.frames[name]` named-access shape, 2 media event-order tests. F
 gates: units 628/628. The flag default stays OFF; the flip's remaining queue is exactly these
 8, each a focused fix.
 
+**S2d (19 November 2026): the write's sync flush — WPT document-write/script_002's
+synchronous written-script execution.** The corpus settled the ordering question: script_002
+("document.write script executed synchronously") requires a script element in the written
+markup to run BEFORE the writing script's next statement — real-browser behavior. The live
+write now runs a sync flush after its stream splice: `FlushWrittenScriptsSync` scans the
+written text for COMPLETE script elements and executes each immediately, jumping the fork
+source's insertion point past the script's own text first (mirroring the fork's per-script
+save/restore at HandleScript) so a write INSIDE a written script lands after it — and a
+per-parse `SyncFlushInserted` counter tracks the interleaved writes' lengths so each later
+span's jump stays aligned (the fork's InsertText advances the mark by the written length, so
+the span start is captured BEFORE the splice). The fork's post-execution index restore then
+makes the tokenizer re-read the whole written span: the tree grows in place, and the
+already-run scripts are skipped twice-over — the service skips while the mark is positive,
+and `CollectScript` releases one mark per written occurrence so the post-parse pump never
+re-runs them. Incomplete scripts (a close tag the following source completes) are not
+sync-executed — the tokenizer reaches them with their full text and the service runs them
+then, after the writing script (the corpus's "external ones wait" semantics). Recorded
+residual: `document.currentScript` is null during a sync-executed written script (its
+tokenizer-built element does not exist yet), and duplicate source texts share one mark.
+**Measurement: parse gate flag-on 1,891/1,891 (+0 exclusions) — the nested-write torture
+case (scripted_webkit01 #1) produces the corpus tree exactly; units flag-on 621/628** — the
+written-script duplicate is fixed; the remaining 7 (2 head-write `document.body` reads —
+the written text tree-builds when the tokenizer resumes, so a mid-callback body read is
+spec-null — 1 details notification-queue, 1 order-dependent fragment case, 1
+`parent.frames[name]` shape, 2 media event-order) are the flip's remaining queue, each a
+focused fix. Flag-off gates: units 628/628. The flag default stays OFF pending those 7.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.

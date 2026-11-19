@@ -1086,6 +1086,35 @@ internal class JsEngine : IDisposable
             FlushMicrotasks();
         }
     }
+    /// <summary>K1: runs a written script's code during the live write's sync flush (WPT
+    /// document-write/script_002). The tokenizer-built element does not exist yet, so
+    /// document.currentScript is null for the sync pass (recorded residual); LiveParserMode is
+    /// armed so a write inside the written script takes the live route, and the error reporting
+    /// mirrors Execute.</summary>
+    internal void ExecuteWrittenScriptCode(string code, string sourceUrl)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return;
+        var previousScript = CurrentScriptNode;
+        var previousLive = LiveParserMode;
+        LiveParserMode = true;
+        try
+        {
+            _engine.Execute(code, sourceUrl);
+        }
+        catch (JavaScriptException ex) { ReportScriptError(ex.Error); }
+        catch (QuickJsException ex)
+        {
+            ReportScriptError(ex.ErrorValue is { } value ?
+            new JsValue(_engine, value.Clone()) : (JsValue)ex.Message); ex.Dispose();
+        }
+        catch (Exception ex) { ReportScriptError((JsValue)ex.Message); }
+        finally
+        {
+            CurrentScriptNode = previousScript;
+            LiveParserMode = previousLive;
+            FlushMicrotasks();
+        }
+    }
     private LayoutNode? FindScriptNode(string script, string sourceUrl, string? alsoMatchUrl)
     {
         var stack = new Stack<LayoutNode>();
