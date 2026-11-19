@@ -288,6 +288,25 @@ regressions; curated css21 and wpt gates exit 0. Real pages keep the flag-off po
 the measured `liveScripts` flip for real pages is the next commit after the html5 suite runs
 flag-on.
 
+**S2b — the flag-on measurement (19 November 2026) — verdict: the flip waits.** With
+`liveScripts` defaulted ON, the measured surfaces were: document-write cluster 68/88
+(unchanged in both modes), CI smoke gate 166/166 banked paths held with **0 regressed and 0
+gained** (the 210-scope totals are byte-identical at 168 passes in both modes), and the unit
+suite **615/628 — 13 failures** spanning four shapes: (1) a REAL sandbox-gate bug the
+measurement flushed out — an EMPTY sandboxing flag set is the strongest sandbox, but
+`ParseChildPage` only assigned the flag set when non-empty and the live-script gate inferred
+"sandboxed" from set emptiness, so a sandboxed frame's inline script executed on the live path
+(`ParseState.Sandboxed` now carries the null-vs-empty distinction the engine's pump already
+models; probes confirm the empty sandbox blocks and `allow-scripts` runs); (2) frame message
+routing (a postMessage echo loop ×10 — the child re-delivered its own wildcard echo, a
+child-engine identity/routing change adoption exposes); (3) ordering-contract tests whose
+expectations encode the post-parse emulation order (write-region detach semantics,
+written inline/external ordering, details toggle queues, media event sequences); (4) the
+empty-children projection limits on mid-parse walks. The default reverts to OFF and the
+measurement is recorded; S2c (populated projections, the frame routing fix, then re-measure)
+is the flip's path. The sandbox fix is real regardless of the flip — it guards the live path
+the parse gate runs.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.

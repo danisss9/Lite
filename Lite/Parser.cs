@@ -159,7 +159,7 @@ internal static class Parser
             if (scriptEl is null || Current.LiveExecutedScripts.Contains(scriptEl)) return Task.CompletedTask;
             var type = scriptEl.GetAttribute("type");
             if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
-            if (Current.InheritedSandbox.Count > 0 && !Current.InheritedSandbox.Contains("allow-scripts"))
+            if (Current.Sandboxed && !Current.InheritedSandbox.Contains("allow-scripts"))
                 return Task.CompletedTask;
             string code;
             try
@@ -277,6 +277,10 @@ internal static class Parser
         /// splices the live token stream. Real pages keep the post-parse execution model until
         /// the K1 projection sweep unifies the parse-phase and render projections.</summary>
         internal bool LiveParserScripts;
+        /// <summary>Whether this parse carries a sandboxing flag set AT ALL (HTML §6.5): an
+        /// EMPTY set is the strongest sandbox — nothing is allowed — and must be distinguishable
+        /// from an unsandboxed page, whose set is also empty. The live-script gate reads this.</summary>
+        internal bool Sandboxed;
         /// <summary>The parser-inserted inline scripts that already executed live during this
         /// parse: CollectScript skips them so the post-parse pump never re-runs them.</summary>
         internal HashSet<IElement> LiveExecutedScripts = [];
@@ -1011,10 +1015,12 @@ internal static class Parser
     /// the child Page keeps its own engine (reachable via <see cref="JsEngine.For"/>).
     /// </summary>
     /// <param name="content">A URL when <paramref name="isSrcdoc"/> is false, else inline HTML.</param>
-    /// <param name="liveScripts">K1 slice 1: execute parser-inserted inline classic scripts in
-    /// position while the parse runs, with document.write splicing the live token stream. The
-    /// parse gate's pipeline runs set this; real pages keep the post-parse model until the K1
-    /// projection sweep unifies the parse-phase and render projections.</param>
+    /// <param name="liveScripts">K1: execute parser-inserted inline classic scripts in
+    /// position while the parse runs, with document.write splicing the live token stream.
+    /// Real pages keep the flag-off post-parse model: the S2b measurement (flag-on units)
+    /// surfaced 13 failures spanning the sandbox gate, frame message routing, media event
+    /// ordering and the write-region contract tests, plus the empty-children projection
+    /// limits — the flip waits for S2c's populated projections and those fixes.</param>
     internal static Page ParseChildPage(string content, bool isSrcdoc, string baseUrl, int viewportWidth, int viewportHeight,
         BrowserSession? session = null, JsEngine? parentEngine = null, LayoutNode? frameNode = null,
         HashSet<string>? sandboxFlags = null, bool liveScripts = false)
@@ -1022,8 +1028,13 @@ internal static class Parser
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
         Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = liveScripts };
-        if (sandboxFlags is { Count: > 0 })
+        // sandboxFlags non-null MEANS sandboxed (an empty set is the strongest sandbox); the
+        // engine carries the same null-vs-empty distinction for the post-parse pump.
+        if (sandboxFlags is not null)
+        {
+            Current.Sandboxed = true;
             Current.InheritedSandbox = new HashSet<string>(sandboxFlags, StringComparer.Ordinal);
+        }
 
         try
         {
