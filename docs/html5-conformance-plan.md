@@ -346,6 +346,34 @@ reconciled with live execution, the script-inserted-frame paths under flag-on, a
 projection-children work — each is a focused package. Flag-off gates after the fix: units
 628/628; parse gate 1,891/1,891 (+0 exclusions).
 
+**S2c round 2 (19 November 2026): the frame paths under flag-on are built and three more
+shapes fixed.** (1) **Early parent wiring**: `ParseChildPage` stashes `PendingParentEngine`/
+`PendingFrameNode` and the parse-phase engine wires `SetParentContext` at creation — the
+child's first live script sees `parent`/`top`/`frameElement`/`name` (HTML: a nested browsing
+context exists, with its parent relationship, before any of the child document's scripts);
+the pipeline's later wiring passes are now no-ops (`SetParentContext` returns early when
+already wired). The Traverse-side frame loads pass `parentEngine: Current.ParsePhaseEngine`.
+(2) **The fork's dynamic-script route is retired** (`HtmlScriptElement.OnParentChanged` no
+longer Prepares/Runs): the host's insertion hooks own dynamic script execution, and the fork
+route raced them — fragment parses (innerHTML) attach script elements under the live document
+and the route executed them although fragment scripts are already-started per the fragment
+algorithm, with `Current` restored by the time the async continuation ran (the thread-static
+guard could not see the fragment). (3) **`parent.frames` sees live frames**: `GetFrameProxies`
+descends the authoritative DOM when the projection has no children yet and resolves the frame
+being parsed right now to its parse-phase engine (its `ChildPage` assignment follows the
+parse). (4) A debug-probe lesson recorded: a diagnostic StreamReader over `response.Content`
+consumed the shared stream, silently disabled live execution (the real read got an empty
+string), and shifted every script to the post-parse emulation — the corpus's write cases
+corrupted and the units' emulation-contract tests "passed" for the wrong reason; probes must
+never share an instance's stream. **Re-measurement: the html5-parse gate is fully decided
+flag-on (1,891/1,891, +0 exclusions — the scripted_webkit01 pipeline-fixes hold with live
+writes); units flag-on 621/628** — the remaining 8 are the documented flip queue: 3
+write-region contract tests, 1 details notification-queue separation, 1 order-dependent
+fragment-script case (passes filtered, fails after other tests — leaked static state between
+tests), 1 `parent.frames[name]` named-access shape, 2 media event-order tests. Flag-off
+gates: units 628/628. The flag default stays OFF; the flip's remaining queue is exactly these
+8, each a focused fix.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.

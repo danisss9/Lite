@@ -1115,6 +1115,12 @@ internal class JsEngine : IDisposable
 
     internal void Execute(string script, string sourceUrl, string? requestedUrl = null)
     {
+        if (Environment.GetEnvironmentVariable("LITE_TRACE_MSG") == "1" && script.TrimStart().StartsWith("globalThis.unexpected"))
+        {
+            var stack = string.Join(" <- ", new System.Diagnostics.StackTrace(1, false)
+                .GetFrames().Take(10).Select(f => f.GetMethod()?.DeclaringType?.Name + "." + f.GetMethod()?.Name));
+            Console.WriteLine($"[host-exec] engine={GetHashCode():X}\n  stack: {stack}");
+        }
         if (string.IsNullOrWhiteSpace(script)) return;
         var previousScript = CurrentScriptNode;
         CurrentScriptNode = FindScriptNode(script, sourceUrl, requestedUrl);
@@ -1404,16 +1410,29 @@ internal class JsEngine : IDisposable
     {
         var frames = new Dictionary<string, object>(StringComparer.Ordinal);
         var index = 0;
+        var state = DocumentState?.ParserContext;
         void AddFrames(LayoutNode node)
         {
-            if (node.TagName == "IFRAME" && node.ChildPage is { } page)
+            if (node.TagName == "IFRAME")
             {
-                var proxy = source.GetWindowProxy(page.Engine);
-                frames[(index++).ToString(System.Globalization.CultureInfo.InvariantCulture)] = proxy;
-                if (node.Attributes.GetValueOrDefault("name") is { Length: > 0 } name)
-                    frames[name] = proxy;
-                return;
+                // The frame being parsed RIGHT NOW has no ChildPage yet (the assignment
+                // follows ParseChildPage's return) — its parse-phase engine is the proxy.
+                var engine = node.ChildPage?.Engine
+                    ?? (ReferenceEquals(node, state?.PendingFrameNode) ? state?.ParsePhaseEngine : null);
+                if (engine is not null)
+                {
+                    var proxy = source.GetWindowProxy(engine);
+                    frames[(index++).ToString(System.Globalization.CultureInfo.InvariantCulture)] = proxy;
+                    if (node.Attributes.GetValueOrDefault("name") is { Length: > 0 } name)
+                        frames[name] = proxy;
+                    return;
+                }
             }
+            // K1: the parse-phase projection has no children yet — descend the authoritative
+            // DOM so parent.frames sees the embedder's iframes while the parse is live.
+            if (node.Children.Count == 0 && node.DomNode is AngleSharp.Dom.IElement domElement)
+                foreach (var child in domElement.Children)
+                    AddFrames(DocumentState.ForDomNode(child));
             foreach (var child in node.Children) AddFrames(child);
         }
         AddFrames(_root);
@@ -1433,6 +1452,10 @@ internal class JsEngine : IDisposable
 
     internal void SetParentContext(JsEngine parent, object frameElement)
     {
+        // K1: a frame parse wires its parse-phase engine's parent context BEFORE the parse
+        // runs; the pipeline's later wiring passes must not chain TaskEnqueued (or reset the
+        // parent globals) a second time for the same engine.
+        if (ParentContextEngine is not null) return;
         ParentContextEngine = parent;
         FrameElementWrapper = frameElement;
         TaskEnqueued += () => parent.TaskEnqueued?.Invoke();

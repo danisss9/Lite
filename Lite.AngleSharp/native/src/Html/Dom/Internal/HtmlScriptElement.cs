@@ -111,10 +111,12 @@ namespace AngleSharp.Html.Dom
         {
             base.OnParentChanged();
 
-            if (!_parserInserted && Prepare(Owner))
-            {
-                RunAsync(CancellationToken.None);
-            }
+            // Lite patch: the host owns dynamic script execution (JsElement's insertion hooks
+            // run createElement('script') content itself). Preparing and running here raced the
+            // host: fragment parses (innerHTML) attach script elements under the live document
+            // and this route executed them even though fragment scripts are already-started per
+            // the fragment algorithm — and with the host's live-parser flag armed it raced the
+            // embedder's parse state. The parser-inserted route (HandleScript) is unaffected.
         }
 
         internal Task RunAsync(CancellationToken cancel)

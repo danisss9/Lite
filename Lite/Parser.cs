@@ -155,6 +155,7 @@ internal static class Parser
             CancellationToken cancellationToken)
         {
             if (!Current.LiveParserScripts) return Task.CompletedTask;
+            if (Current.IsFragment) return Task.CompletedTask;
             var scriptEl = options.Element as IElement;
             if (scriptEl is null || Current.LiveExecutedScripts.Contains(scriptEl)) return Task.CompletedTask;
             var type = scriptEl.GetAttribute("type");
@@ -220,6 +221,11 @@ internal static class Parser
         docState.Engine = engine;
         engine.LiveParserMode = true;
         Current.ParsePhaseEngine = engine;
+        // A frame parse wires its parent browsing context BEFORE the parse runs (HTML: the
+        // nested context exists, with its parent relationship, before any of the child
+        // document's scripts) — the child's first live script must see parent/top/frameElement.
+        if (Current.PendingParentEngine is { } parentEngine && Current.PendingFrameNode is { } frameNode)
+            engine.SetParentContext(parentEngine, Scripting.Dom.JsElement.For(parentEngine.RawEngine, frameNode));
         return engine;
     }
 
@@ -301,6 +307,12 @@ internal static class Parser
         /// <summary>The parse-phase engine created on the first live script of this parse
         /// (discarded with the state; see EnsureParsePhaseEngine).</summary>
         internal JsEngine? ParsePhaseEngine;
+        /// <summary>Frame-parse parameters stashed so the parse-phase engine wires its parent
+        /// browsing context BEFORE the first live script runs (HTML: a nested browsing context
+        /// exists, with its parent relationship, before any of the child document's scripts).
+        /// Without the early wiring the child's first live script sees `parent === window`.</summary>
+        internal JsEngine? PendingParentEngine;
+        internal LayoutNode? PendingFrameNode;
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -1042,6 +1054,11 @@ internal static class Parser
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
         Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = liveScripts };
+        if (liveScripts && parentEngine is not null && frameNode is not null)
+        {
+            Current.PendingParentEngine = parentEngine;
+            Current.PendingFrameNode = frameNode;
+        }
         // sandboxFlags non-null MEANS sandboxed (an empty set is the strongest sandbox); the
         // engine carries the same null-vs-empty distinction for the post-parse pump.
         if (sandboxFlags is not null)
@@ -1776,16 +1793,19 @@ internal static class Parser
                 // with the flags the frame itself inherited; the child page enforces the set.
                 var childSandbox = ParseSandboxFlags(element.GetAttribute("sandbox"), Current.InheritedSandbox);
                 if (srcdoc is not null)
-                    node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox);
+                    node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch,
+                        sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
                 else if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
                 {
                     var childUrl = ResolveUrl(src) ?? src;
-                    node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch, sandboxFlags: childSandbox);
+                    node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch,
+                        sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
                 }
                 else
                 {
                     node.ChildPage = ParseChildPage("<!doctype html><html><head></head><body></body></html>",
-                        isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox);
+                        isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox,
+                        parentEngine: Current.ParsePhaseEngine, frameNode: node);
                     node.ChildPage.IsInitialAboutBlank = true;
                     node.ChildPage.Engine.SetCurrentUrl("about:blank");
                 }
