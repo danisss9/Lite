@@ -234,6 +234,42 @@ instead of creating parallel ones) is the next slice's work and is also K2's cor
 (the service still returns CompletedTask); with the flag on, only parser-inserted inline classic
 scripts change execution position. The gates decide whether S2 follows immediately.
 
+**S1 landed 19 November 2026** (worktree commit `36688eba`, on the `html5-k1` branch over the CI
+plumbing commit). What the slice actually was: the fork's pause was already complete —
+`HandleScript` awaits `RunScript` through the `_waiting` slot for every parser-inserted script,
+and the host's no-op service made the pause execute nothing. Arming it needed no fork change:
+
+- `ParserScriptService` (replacing `ScriptingFlagOnlyService`) executes inline parser-inserted
+  classic scripts through a parse-phase engine when `ParseChildPage` runs with
+  `liveScripts: true` (the parse gate's pipeline runs only). The engine's root must bind the
+  live document element (`root.DomNode = document.DocumentElement`): the JsDocument facade
+  adopts a backing document only when that identity holds, and without it every mid-parse DOM
+  query silently walked an empty projection — the corpus caught it (scripted_adoption01 and
+  scripted_ark produced trees identical to the script-less parse until the fix).
+- `JsDocument.write` routes to the fork's `Document.Write` in live mode: the characters splice
+  the tokenizer's source at the insertion point (HTML §8.4.3), nested writes recurse through
+  the paused parser, and the tree grows exactly where the corpus expects it.
+- `CollectScript` skips live-executed elements; external/defer/async/module and dynamic scripts
+  keep their routes untouched (the fork cannot reach the service for them).
+
+Gates: **the html5-parse gate is fully decided — 1891/1891, +0 runner-exclusions, exit 0** — the
+two `scripted_webkit01` exclusions pinned since Milestone 2 produce the corpus tree exactly
+(`pipeline-fixes`); tokenizer gate 7,052/7,053 (+1 pinned sentinel), exit 0; units green;
+document-write cluster 68/88 (the documented 11 November baseline — flag-off equivalence on the
+write path); the CI smoke gate held its banked baseline 166/166 with 0 regressions and 2 new
+passes. Two scripted cases whose 2011-era expectations freeze pre-script attribute state
+(`scripted_adoption01` #0, `scripted_ark` #0) now carry reviewed `corpus-invalid` ledger
+entries: the mutation lands at the stream position, so the §8.2.4.5 reconstruction carries the
+current attribute state (id="B", size="5") where the 2011 reference tree kept the values as
+parsed. The ES2020 supervisor rerun joins the slice's integration gate (the flag-off path is
+byte-identical; the units' Es2020Tests cover the host behaviors).
+
+**S2 note from the slice:** the parse-phase engine's DOM access works through lazy
+`ForDomNode` projections with empty `Children` — enough for the corpus's query-and-mutate
+scripts, but a script that WALKS the tree (childNodes, traversal) sees nothing. S2's projection
+unification (Traverse adopting bound projections, children populated live) is the gate before
+`liveScripts` can flip on for real pages.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.
