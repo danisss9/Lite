@@ -401,6 +401,27 @@ spec-null — 1 details notification-queue, 1 order-dependent fragment case, 1
 `parent.frames[name]` shape, 2 media event-order) are the flip's remaining queue, each a
 focused fix. Flag-off gates: units 628/628. The flag default stays OFF pending those 7.
 
+**Flip status (corrected 19 November 2026): the flip waits, and an earlier "landed" note in
+this section was WRONG.** The first post-S2d full-suite run read 628/628 — but with the flag
+default still OFF (a flag-state mix-up in the verification, caught on the next run: flipping
+the default reproduces the 7 failures deterministically — units flag-on 621/628 across
+repeated runs). The seven are real, reproducible flag-on gaps, not flake: 2 head-write
+`document.body` mid-callback reads (the written text tree-builds at tokenizer resume, so the
+callback sees a null body — the tests pin the emulation's mid-script visibility; the corpus
+does not force synchronous tree-building of written text, so these are review-or-implement
+work), 1 details notification-queue separation, 1 order-dependent fragment-script case
+(passes filtered — leaked static state between tests), 1 `parent.frames[name]` named-access
+shape, 2 media event-order tests. What the S2d work DID establish flag-on: the parse gate is
+fully decided (1,891/1,891, +0 exclusions — the parse-gate pipeline passes liveScripts
+explicitly), the curated css21/wpt gates hold, and the CI smoke gate holds 166/166. The
+document-write cluster stays 68/88 (its 20 remaining are the parser-blocking tokenizer-order
+residuals: not-yet-fetched external scripts holding later written markup out of the DOM,
+written modules and top-level await, MutationObserver delivery — S3/S5 territory). Flag-off
+gates: units 628/628. The flip's path: fix the leaked-static test isolation (the
+order-dependent fragment case), review-or-implement the two head-write visibility contracts,
+the frames named access, the details queues and the media ordering — then re-measure and
+flip.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.
