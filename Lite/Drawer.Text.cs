@@ -326,7 +326,7 @@ internal static partial class Drawer
         // A ::first-line 'text-transform' re-breaks the first line with the transformed text,
         // exactly as layout measured it (BoxEngine's own-text wrap).
         var lines = TextMeasure.WrapTextWithFirstLine(text, firstLineTransform, node.GetLanguage(), maxWidth, font, whiteSpace,
-                                          node.GetLineHeight(node.GetFontSize()), bands?.Select(b => b.Width).ToList());
+                                          node.GetLineHeight(node.GetFontSize()), bands?.Select(b => b.Width).ToList(), node);
 
         // text-overflow: ellipsis — when overflow is clipped and only one line, truncate with "…"
         // Check node itself OR its parent block (text-overflow is non-inherited; inline children
@@ -583,6 +583,7 @@ internal static partial class Drawer
         if (node is not null && letterSpacing == 0f && wordSpacing == 0f)
         {
             var runs = TextMeasure.MixedRuns(text, font, node);
+            if (runs.Count == 0) return;
             if (runs.Count > 1 || !runs[0].Face.Equals(font.Typeface))
             {
                 Rendering.PaintLog.Record(text, x, y, font, SKTextAlign.Left);
@@ -611,6 +612,7 @@ internal static partial class Drawer
         Rendering.PaintLog.Record(text, x, y, font, SKTextAlign.Left);
         var runsSpaced = node is null ? null : TextMeasure.MixedRuns(text, font, node);
         var curXSpaced = x;
+        if (runsSpaced is not null && runsSpaced.Count == 0) return;
         if (runsSpaced is not null && (runsSpaced.Count > 1 || !runsSpaced[0].Face.Equals(font.Typeface)))
         {
             var weight = TextMeasure.ComputedFontWeight(node!);
