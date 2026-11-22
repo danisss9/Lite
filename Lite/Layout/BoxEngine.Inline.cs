@@ -2188,7 +2188,7 @@ internal static partial class BoxEngine
                 var avail = maxWidth > 0 ? maxWidth : viewportWidth;
                 var availContent = Math.Max(0f, avail - margin.Left - margin.Right
                     - border.Left - border.Right - padding.Left - padding.Right);
-                var w = Math.Max(0f, TableEngine.MeasureTableWidth(node, availContent, viewportWidth, viewportHeight));
+                var w = Math.Max(0f, TableEngine.MeasureTableWidth(node, availContent, viewportWidth, viewportHeight, avail));
 
                 var contentX2 = margin.Left + border.Left + padding.Left;
                 var contentY2 = margin.Top + border.Top + padding.Top;

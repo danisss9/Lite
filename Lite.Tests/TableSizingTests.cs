@@ -318,6 +318,28 @@ public static class TableSizingTests
         True(Math.Abs(ownTop - top) < 0.01f, $"the caption's own 'top' must win over the table's 'bottom', got {ownTop} vs {top}");
     }
 
+    [Test]
+    public static void InlineTablePercentWidth_ResolvesAgainstTheContainingBlock()
+    {
+        // §10.2 / §17.4: 'width: 100%' on a CSS inline-table is the content width of the
+        // containing block, so a 3px border makes it 406 wide in 400 — like its display:table
+        // twin (text-align-applies-to-006 vs -007; Chromium agrees). The HTML TABLE element is
+        // border-box and stays 400.
+        float Width(string element)
+        {
+            var root = Layout("<!DOCTYPE html><style>body{margin:0} #w{width:400px}" +
+                " #t{width:100%;border:3px solid} .r{display:table-row} .c{display:table-cell}</style>" +
+                "<div id=\"w\">" + element + "</div>");
+            return (Find(root, "DIV", "t") ?? Find(root, "TABLE", "t"))!.Box.BorderBox.Width;
+        }
+        var block = Width("<div id=\"t\" style=\"display:table\"><div class=\"r\"><div class=\"c\">x</div></div></div>");
+        var inline = Width("<div id=\"t\" style=\"display:inline-table\"><div class=\"r\"><div class=\"c\">x</div></div></div>");
+        var html = Width("<table id=\"t\" style=\"display:inline-table\"><tr><td>x</td></tr></table>");
+        True(Math.Abs(block - 406f) < 0.5f, $"display:table must be 100% + borders = 406, got {block}");
+        True(Math.Abs(inline - 406f) < 0.5f, $"display:inline-table must be 100% + borders = 406, got {inline}");
+        True(Math.Abs(html - 400f) < 0.5f, $"an HTML TABLE keeps its border-box width 400, got {html}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
