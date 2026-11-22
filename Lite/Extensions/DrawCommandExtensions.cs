@@ -831,7 +831,9 @@ public static class StyleExtensions
     }
 
     /// <summary>True when the inline text right before this node, within the same block, ends
-    /// in a non-space character — this node's text continues that word.</summary>
+    /// in a character that keeps the word open — a letter, digit, combining mark or Mid
+    /// separator. Opening punctuation ('"', '(') closed the word, so this node's first letter
+    /// starts a new one (text-transform-cap-003).</summary>
     private static bool ContinuesAWord(LayoutNode node)
     {
         for (var n = node; n.Parent is { } parent; n = parent)
@@ -839,7 +841,16 @@ public static class StyleExtensions
             var index = parent.Children.IndexOf(n);
             for (var i = index - 1; i >= 0; i--)
             {
-                if (LastRenderedChar(parent.Children[i]) is { } c) return !char.IsWhiteSpace(c);
+                // A forced break ends the line: the next word starts there, so this node's
+                // first letter capitalizes (§16.5; text-transform-cap-003's 'i ask<br>
+                // questions' renders 'Questions').
+                if (parent.Children[i].TagName == "BR") return false;
+                if (LastRenderedChar(parent.Children[i]) is { } c)
+                    return char.IsLetterOrDigit(c)
+                        || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
+                            or System.Globalization.UnicodeCategory.SpacingCombiningMark
+                            or System.Globalization.UnicodeCategory.EnclosingMark
+                        || IsMidWordSeparator(c);
             }
             if (parent.GetDisplay() != DisplayType.Inline) return false;
         }
@@ -1576,14 +1587,44 @@ public static class StyleExtensions
     {
         if (string.IsNullOrEmpty(text)) return text;
         var chars = text.ToCharArray();
-        bool newWord = true;
+        bool inWord = false;
+        bool midSeparator = false;   // the run since the last letter is all Mid separators
         for (int i = 0; i < chars.Length; i++)
         {
-            if (char.IsWhiteSpace(chars[i])) { newWord = true; }
-            else if (newWord) { chars[i] = char.ToUpperInvariant(chars[i]); newWord = false; }
+            var c = chars[i];
+            // Combining marks extend the previous character (UAX #29 WB4): an accent after a
+            // letter neither opens a word nor closes one.
+            if (char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
+                or System.Globalization.UnicodeCategory.SpacingCombiningMark
+                or System.Globalization.UnicodeCategory.EnclosingMark)
+                continue;
+            if (char.IsWhiteSpace(c)) { inWord = false; midSeparator = false; continue; }
+            if (char.IsLetterOrDigit(c))
+            {
+                // §16.5 'capitalize' upper-cases the first character of each WORD. Words run
+                // UAX #29: a Mid separator (apostrophe, '.', ':', '·') between letters keeps
+                // the word open ('don't', 'x.x'), other punctuation closes it and the next
+                // letter starts a new word ('"questions"', '(x.x. XX)' — text-transform-cap-003,
+                // c545-txttrans-000).
+                if (!inWord && !midSeparator) chars[i] = char.ToUpperInvariant(chars[i]);
+                inWord = true;
+                midSeparator = false;
+            }
+            else
+            {
+                var mid = IsMidWordSeparator(c);
+                midSeparator = (inWord || midSeparator) && mid;
+                inWord = inWord && mid;
+            }
         }
         return new string(chars);
     }
+
+    /// <summary>UAX #29 MidLetter/MidNumLet separators that keep one word open between
+    /// letters: the apostrophes and the dot family ('don't', 'x.x'). Numeric-context
+    /// separators (',', ';') are left to close the word — the corpus words none.</summary>
+    private static bool IsMidWordSeparator(char c) =>
+        c is '\'' or '\u2019' or '.' or '\u00B7' or ':';
 
     /// <summary>Parses all box-shadow layers. Returns empty list when unset.</summary>
     public static List<BoxShadow> GetBoxShadows(this LayoutNode node)
