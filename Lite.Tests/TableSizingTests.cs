@@ -396,6 +396,48 @@ public static class TableSizingTests
             $"the other interior vertical stays the cells' own border, got {last["left"]}");
     }
 
+    [Test]
+    public static void InlineBorderWidthMutation_ReachesTheCollapsedGeometry()
+    {
+        // §6.4.3 / §17.6.2: element.style.borderWidth = "20px" is an author declaration, so the
+        // collapsed-border resolution and the cell geometry it drives must read it — the middle
+        // row's winning edges are 20px wide and each adjoining cell holds half of one
+        // (border-collapse-dynamic-row-002's bulging frame). Cascade- and hint-stamped
+        // overrides stay excluded from the border-width read (Acid2's shared-style boxes).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;border-spacing:0}" +
+            "td{border:10px solid green;padding:0} #target{border:solid green 2px}</style>" +
+            "<table><tr><td>c11</td><td>c12</td></tr>" +
+            "<tr id=\"target\"><td>c21</td><td>c22</td></tr></table>");
+        var row = Find(root, "TR", "target")!;
+        // Simulate el.style.borderWidth = "20px" exactly as JsStyle.Set does: the shorthand
+        // expands into the longhands and the cascade marking clears (an inline author
+        // declaration is not retracted by a re-resolution, §6.4.3).
+        foreach (var side in new[] { "top", "right", "bottom", "left" })
+        {
+            row.StyleOverrides[$"border-{side}-width"] = "20px";
+            row.CascadeAppliedProps.Remove($"border-{side}-width");
+        }
+        BoxEngine.Layout(root, 800, 600);
+        var own = row.GetOwnBorderWidth();
+        True(Math.Abs(own.Left - 20f) < 0.5f,
+            $"the mutated row's own left width reads 20, got {own.Left} (top {own.Top} right {own.Right} bottom {own.Bottom})");
+        var cells = row.Children.Where(c => c.TagName == "TD").ToList();
+        True(cells.Count == 2, "two cells expected");
+        var resolved = cells[0].CollapsedEdgeBorders!;
+        True(Math.Abs(resolved["left"].Width - 20f) < 0.5f,
+            $"the resolution gives the row's 20px the west edge, got {resolved["left"].Width}");
+        True(Math.Abs(resolved["right"].Width - 10f) < 0.5f,
+            $"the interior vertical stays the cells' own border, got {resolved["right"].Width}");
+        // Each cell holds half of each winning edge: 10 beside the row's 20px frame, 5 beside
+        // the interior verticals' 10px. The table's own west half stays row 0's (the cells'
+        // 10px winner there); the middle row's extra half lives in ITS cells, which is what
+        // pushes the 20px band half out of the table frame (the reference's bulge).
+        True(Math.Abs(cells[0].Box.Border.Left - 10f) < 0.5f && Math.Abs(cells[0].Box.Border.Top - 10f) < 0.5f,
+            $"the west cell holds half of the 20px edges, got L{cells[0].Box.Border.Left} T{cells[0].Box.Border.Top}");
+        True(Math.Abs(cells[1].Box.Border.Right - 10f) < 0.5f && Math.Abs(cells[1].Box.Border.Left - 5f) < 0.5f,
+            $"the east cell holds half of its east 20px and west 10px edges, got L{cells[1].Box.Border.Left} R{cells[1].Box.Border.Right}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

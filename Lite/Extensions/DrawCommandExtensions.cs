@@ -2336,9 +2336,35 @@ public static class StyleExtensions
         // resolving em/rem against the element's own font-size.
         // NOTE: this deliberately reads node.Style directly rather than going through
         // TryResolveStyle — making it honour StyleOverrides globally has been tried and breaks
-        // Acid2, which relies on the current pseudo/anonymous-box border behaviour.
+        // Acid2, which relies on the current pseudo/anonymous-box border behaviour. An INLINE
+        // STYLE MUTATION (element.style.borderWidth = …) is different: it is an author
+        // declaration (§6.4.3) whose key lands in StyleOverrides UNMARKED — the cascade and the
+        // presentational-hint pass stamp their own writes into CascadeAppliedProps /
+        // HintAppliedProps, and JsStyle.Set clears the marking. Honouring only unmarked keys
+        // keeps every cascade/hint border read on node.Style (Acid2 has no script) while the
+        // border-collapse-dynamic families see the scripted width change.
         // 'ex' is the element's own font's x-height (Ahem: 0.8em, border-top-width-083's 6ex).
         using var font = CssUnits.ForFont(node);
+        var overridden = node.StyleOverrides.TryGetValue(propertyName, out var inline) &&
+                         !node.CascadeAppliedProps.Contains(propertyName) &&
+                         !node.HintAppliedProps.Contains(propertyName);
+        if (overridden)
+        {
+            // Same conversions the node.Style path below applies, on the inline text.
+            var text = inline.Trim().ToLowerInvariant();
+            var keyword = text switch
+            {
+                "thin" => 1f,
+                "medium" => 3f,
+                "thick" => 5f,
+                "initial" or "unset" => 3f,
+                _ => 0f,
+            };
+            if (keyword > 0f) return keyword;
+            if (CssUnits.TryParse(text, node.GetFontSize(), 0f, 0f, 0f, out var inlinePx) && inlinePx > 0f)
+                return inlinePx;
+            // A value that is not a usable width falls through to the declared style.
+        }
         var raw = node.Style.GetProperty(propertyName)?.RawValue;
         var computed = raw is CssLengthValue borderLength
             ? CssUnits.ToPx(borderLength, node.GetFontSize(), 0, 0, 0)
