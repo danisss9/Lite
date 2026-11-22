@@ -74,3 +74,27 @@ currently holds as failing (all `margin-applies-to-*` table variants pass); the 
 clusters are border-collapse-dynamic (9), border-conflict-element (9), collapsing/separated border
 models (10), fixed-table-layout-025..031 (5), caption vs table box (4), row-visibility (6),
 anonymous-table-box/anonymous-objects/text-indent (6), and singles.
+
+- **`dafe8c70` — a table cell's painted box clamps to its column area (§17.5.2.1)**: a fixed-layout
+  table can hand an auto column 0 width while the cell keeps 25px/50px of padding; the cell's
+  content box then fell wholly outside the column and the derived border box painted the padding
+  across the neighbouring columns. CommitPlacements now shrinks the stored horizontal
+  padding/border edges to the column area (content layout, vertical alignment and collapsed-border
+  resolution keep the real edges). **Moved: fixed-table-layout-025/028/029/030/031** (css/CSS2).
+  Unit `FixedLayoutCell_ClampsToItsColumnArea`.
+- **`8a226224` — a collapsed row's left/right borders stay on the row's outer edges
+  (§17.6.2.1)**: the resolution let a row's left/right borders join every interior vertical edge
+  between its own cells; a row box spans the full table width, so those borders adjoin only the
+  first/last cell's edges. Interior verticals now conflict only the two cells plus column edges.
+  **Moved: border-collapse-dynamic-row-001/003** (official + WPT each). The row-001 render matches
+  its reference 0-diff at 600x500 — note the reference paints crossings in plain DOM order (the
+  green cell verticals cross over the yellow 11px row bands), so any width-ordered deferred
+  repaint of collapsed segments would be wrong; the immediate per-cell painter is the oracle.
+  Unit `CollapsedRowBorder_StaysOnTheRowsOuterEdges`.
+
+Checks after each commit: units 793/793 then 794/794; css21 gate 51 + 1 expected-fail; wpt gate
+86 + 2; Tb lane list 87 then 83 failing; Tb-pass 1788/1788 both times; canary 963/963 both times.
+
+Still failing in the border-collapse-dynamic family: cell-003, colgroup-002, column-002, row-002,
+rowgroup-002, table-002 (both corpora) and border-collapse-offset-001/002 (official) — the same
+family's remaining dynamic-change paths, not yet diagnosed.
