@@ -286,6 +286,39 @@ public static class FontUnitTests
             $"both lines' baselines coincide (the 80px trailing space is removed), got tops {a.Box.ContentBox.Top} and {b.Box.ContentBox.Top}");
     }
 
+    [Test]
+    public static void FontFamilyList_UnquotedReservedKeywordIsNotAFamilyName()
+    {
+        // CSS Fonts 4 §2.1.1: an unquoted identifier that could be misinterpreted as a keyword
+        // (the CSS-wide keywords) must not match <font-family-name> — 'default' unquoted falls
+        // back to the UA default font while the quoted "default" names the provisioned face
+        // (font-family-rule-011).
+        var fontPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
+            "Lite.Conformance", "vendor", "wpt", "fonts", "ahem-extra", "AHEM_default.TTF");
+        if (File.Exists(fontPath)) FontRegistry.RegisterFile(fontPath);
+        using var face = SKTypeface.FromFile(fontPath);
+        var provisioned = face?.FamilyName ?? "default";
+        True(FontRegistry.HasFamily(provisioned), "the suite's 'default' face must be registered to discriminate");
+        True(!provisioned.Equals("Arial", StringComparison.OrdinalIgnoreCase),
+            "the provisioned face must differ from the UA default to discriminate");
+        // Quoted: the installed family answers.
+        var quoted = Parse("<div id=\"q\" style=\"font-family: &quot;default&quot;\">x</div>");
+        True(Find(quoted, "q")!.GetFontFamilies().Contains(provisioned, StringComparer.OrdinalIgnoreCase),
+            "the quoted \"default\" must match the installed family");
+        // Unquoted: the reserved keyword — the whole declaration falls back to the UA default.
+        var unquoted = Parse("<div id=\"u\" style=\"font-family: default\">x</div>");
+        var families = Find(unquoted, "u")!.GetFontFamilies();
+        True(!families.Contains(provisioned, StringComparer.OrdinalIgnoreCase),
+            "the unquoted 'default' must not match the installed family");
+        True(families.SequenceEqual(["Arial"], StringComparer.OrdinalIgnoreCase),
+            $"the unquoted 'default' falls back to the UA default, got [{string.Join(", ", families)}]");
+        // In a list the reserved item is skipped, it does not terminate matching.
+        var listed = Parse("<div id=\"l\" style=\"font-family: default, sans-serif\">x</div>");
+        var listFamilies = Find(listed, "l")!.GetFontFamilies();
+        True(!listFamilies.Contains(provisioned, StringComparer.OrdinalIgnoreCase),
+            "the reserved keyword must be skipped, not matched, inside a family list");
+    }
+
     private static LayoutNode Parse(string body) => Parser.ParseChildPage(
         $"<!DOCTYPE html><html><head></head><body>{body}</body></html>", isSrcdoc: true, "http://test/", 800, 600).Root;
 

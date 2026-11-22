@@ -2160,6 +2160,13 @@ public static class StyleExtensions
             if (part.Length == 0) continue;
             var quoted = part[0] is '"' or '\'';
             var name = part.Trim('"', '\'');
+            // CSS Fonts 4 §2.1.1: an unquoted identifier that could be misinterpreted as a
+            // pre-defined keyword or a CSS-wide keyword is not allowed as a family name — the
+            // matcher must not consider it a match, so the whole declaration falls back to the
+            // UA default font. Quoted, the same word is an ordinary name the provisioned faces
+            // answer to (font-family-rule-011: unquoted 'default' vs "default").
+            if (!quoted && name is "inherit" or "initial" or "unset" or "default")
+                continue;
             // §15.3.1: an UNQUOTED generic keyword always matches and names the UA's own
             // implementation; it is never an ordinary family. A quoted "sans-serif" is just a
             // family name — the test suites provision fonts under exactly those names to prove
