@@ -38,4 +38,39 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the
+  containing block width to `MeasureTableWidth` — §10.2/§17.4, one line at the inline-table branch.
+- `Lite.Tests/TableSizingTests.cs` (commit `d32b5ac2`): the focused unit test for that fix
+  (`InlineTablePercentWidth_ResolvesAgainstTheContainingBlock`), per README rule 3.
+
 ## Progress
+
+### Batch 3 (2 commits so far)
+
+- **`c0b8e804` — table width percentages can resolve against the containing block
+  (§10.2/§17.4)**: `MeasureTableWidth` gains a `containingBlockW` parameter (default NaN = the old
+  base) and border-box handling for explicit widths on the HTML TABLE element / `box-sizing:
+  border-box` (matching BoxEngine.Block's "the tag, not the display, decides"). Behavior-neutral
+  for the existing callers. Units 792/792.
+- **`d32b5ac2` — inline-table percentage widths resolve against the containing block
+  (§10.2/§17.4)**: the inline path sized `width: 100%` against the space left after the table's
+  own border/padding, so a bordered inline-table's border box was exactly 100% where its
+  display:table twin overflows by the border. **Moved: `text-align-applies-to-007` (official +
+  WPT)** — the judge case that blocked lane J; handed in to J-judges.md. The 12 passing siblings
+  (`…-006/008/009/010/011/014`) are display:table and untouched (T-pass green). -012/013/015 still
+  fail with the 6.M-diagnosed ink-at-body-edge render: the engine ink sits at the body content
+  edges (8/792) and the judge compares viewport edges (0/800) — judge-side, lane J's container
+  read now unblocked. Unit `InlineTablePercentWidth_ResolvesAgainstTheContainingBlock` added.
+
+Environment note: this worktree shipped without the gitignored `Lite.Conformance/vendor`
+checkouts (wpt/test262/acid/html5lib), which made the curated gates 404 and 24 unit tests fail on
+missing data; copied them from the main checkout's vendor (not committed; gitignored). After the
+copy: units 792/792, css21 gate 51 + 1 expected-fail, wpt gate 86 + 2, Tb lane list 92/92 still
+failing (no queue case is in scope of these two commits), Tb-pass 1788/1788, canary 963/963,
+T-pass 1982/1982 (lane T's list, its BoxEngine.Inline.cs touched).
+
+Queue triage is next: the §8.3 margin-on-table-internal parked finding lists cases that no lane
+currently holds as failing (all `margin-applies-to-*` table variants pass); the live queue's
+clusters are border-collapse-dynamic (9), border-conflict-element (9), collapsing/separated border
+models (10), fixed-table-layout-025..031 (5), caption vs table box (4), row-visibility (6),
+anonymous-table-box/anonymous-objects/text-indent (6), and singles.

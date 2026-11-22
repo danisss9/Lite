@@ -69,6 +69,12 @@ diagnoses are in [6M-judges.md](6M-judges.md) under "Handed in". By the kind of 
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `text-align-applies-to-007/012/013/015` — lane Tb's table-width fix has landed
+  (`c0b8e804` + `d32b5ac2`): an inline-table's `width: 100%` now resolves against the containing
+  block like its display:table twin, so -007 passes both corpora; -012/013/015 still show the
+  6.M-diagnosed ink-at-body-edge render (judge compares viewport edges). Your container-read fix
+  is unblocked. — from Tb
+
 ## Edits outside owned files
 
 ## Progress
