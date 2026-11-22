@@ -218,18 +218,35 @@ internal static class SelectorEngine
         }
 
         var attrName = attrSelector[..opIdx].Trim();
-        var attrValue = attrSelector[(opIdx + op.Length)..].Trim().Trim('"').Trim('\'');
+        var rest = attrSelector[(opIdx + op.Length)..].Trim();
+        // Selectors 4 §6.3: an attribute selector may carry a case-sensitivity flag after the
+        // value ("[lang=\"en-after\" i]"). AngleSharp serializes HTML attribute selectors with
+        // the 'i' flag, and leaving it in the value made every dynamic re-cascade of such a
+        // rule fail (html[lang="en-after" i] > body never re-matched: background-root-103).
+        var ignoreCase = false;
+        if (rest.Length > 2 && rest[^1] is 'i' or 'I' && char.IsWhiteSpace(rest[^2]))
+        {
+            ignoreCase = true;
+            rest = rest[..^2].TrimEnd();
+        }
+        else if (rest.Length > 2 && rest[^1] is 's' or 'S' && char.IsWhiteSpace(rest[^2]))
+        {
+            rest = rest[..^2].TrimEnd();
+        }
+        var attrValue = rest.Trim('"').Trim('\'');
+        var comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
         if (!node.Attributes.TryGetValue(attrName, out var nodeVal)) return false;
 
         return op switch
         {
-            "=" => nodeVal == attrValue,
-            "^=" => nodeVal.StartsWith(attrValue, StringComparison.Ordinal),
-            "$=" => nodeVal.EndsWith(attrValue, StringComparison.Ordinal),
-            "*=" => nodeVal.Contains(attrValue, StringComparison.Ordinal),
-            "~=" => nodeVal.Split(' ').Contains(attrValue),
-            "|=" => nodeVal == attrValue || nodeVal.StartsWith(attrValue + "-", StringComparison.Ordinal),
+            "=" => string.Equals(nodeVal, attrValue, comparison),
+            "^=" => nodeVal.StartsWith(attrValue, comparison),
+            "$=" => nodeVal.EndsWith(attrValue, comparison),
+            "*=" => nodeVal.Contains(attrValue, comparison),
+            "~=" => nodeVal.Split(' ').Contains(attrValue, ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal),
+            "|=" => string.Equals(nodeVal, attrValue, comparison) ||
+                    nodeVal.StartsWith(attrValue + "-", comparison),
             _ => false,
         };
     }
