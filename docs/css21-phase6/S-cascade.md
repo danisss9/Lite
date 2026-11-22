@@ -156,3 +156,35 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   - Cross-lane pass lists (backgrounds reach every page): `V-pass.txt` 3,769/3,769
     (2,294 official + 1,475 WPT), `Tb-pass.txt` 1,788/1,788 (841 official + 947 WPT).
     No losses.
+
+### Batch 3, commit 4 - only the pseudo-element parts of a selector list are lifted (§5.2)
+
+- **Spec:** CSS 2.1 §5.2: a comma-separated selector list is a set of independent selectors,
+  each matching on its own; §5.12: only a pseudo-element part is outside the normal cascade.
+- **Root cause:** `NeutralizePseudoElementRules` rewrote the selector of a rule whose list
+  contained ANY pseudo-element part to the dead tag WHOLE, so the normal parts
+  (`div p:first-letter, span` → the `span`) never reached the cascade and rendered unstyled.
+- **Fix (owned `Parser.Cascade.cs`):** the rewrite keeps the non-pseudo-element parts in the
+  CSSOM (`string.Join(", ", normalParts)`); only an all-pseudo list collapses to the dead
+  tag. The recorded pseudo-element entry keeps the original list, whose per-part handling in
+  `TryExtractPseudoElementRule` already skips non-pseudo parts.
+- **Moved (4 cases; the cases belong to lanes G/T — hand-in lines added to their notes):**
+  - `css21-official/html4/first-letter-selector-011.htm` and
+    `css/CSS2/selectors/first-letter-selector-011.xht` — PASS.
+  - `css21-official/html4/first-line-selector-016.htm` and
+    `css/CSS2/selectors/first-line-selector-016.xht` — reach their reviewed MANUALPENDING
+    status (the fail-closed selftest no longer sees the red).
+- **Still fails, honestly:** `first-letter-selector-012/013/014` (their styled reference span
+  now renders; the remaining diff is the ::first-letter box not carrying the rule's
+  margin/padding/letter-spacing — lane G's split painting) and `-028` (the first-letter split
+  must reach the in-flow block descendant holding the text — lane G's
+  `CreateFirstLetterChild`). `before-after-001` passes today (G-pass) — no action.
+- **Checks:**
+  - Build: succeeded.
+  - Units: 796 passed, 0 failed, including the new
+    `CascadeTests.MixedPseudoElementSelectorList_KeepsItsNormalPartsInTheCascade`.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Spot checks of all six affected copies (above).
+  - Lane S: unchanged (30 official + 40 WPT still fail — the moved cases belong to G/T).
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).

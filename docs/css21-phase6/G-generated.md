@@ -34,6 +34,7 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `first-letter-selector-011..014`, `-028` (official + WPT): the mixed-list half is fixed on lane S — only the pseudo-element parts of a selector list are lifted, so the normal part (`span`) reaches the cascade. `first-letter-selector-011` (both copies) now passes and `-012..014` render their styled reference span; what still fails is the ::first-letter side: the pseudo box on `div p:first-letter` does not carry the rule's margin/letter-spacing/padding (012: 232x12 vs 217x12 = the 15px margin; 013: padding; 014: 4 ink lines vs 2), and `-028` needs the first-letter split to reach the in-flow block descendant that contains the text (`CreateFirstLetterChild` on the outer `div#test`, letter lives in the inner `div`). From lane S.
 
 ## Edits outside owned files
 

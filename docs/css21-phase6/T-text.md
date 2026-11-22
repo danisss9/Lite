@@ -37,6 +37,7 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `first-line-selector-016` (official + WPT): fixed on lane S — the `span, div:first-line` list no longer neutralizes whole, the `span` part reaches the cascade; both copies reach their reviewed MANUALPENDING status (the fail-closed selftest no longer sees the red). From lane S.
 
 ## Edits outside owned files
 
