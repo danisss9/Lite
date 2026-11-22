@@ -45,6 +45,10 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `Lite/Scripting/Dom/JsComputedStyle.cs` (commit 2): the CSSOM computed-style wrapper — no
   batch-3 lane owns it. Adds the `float`/`cssFloat`/`clear` IDL attributes, the §9.7
   float→none used-value rule, and an initial-`none` fallback for elements that never cascaded.
+- `Lite/Scripting/Dom/JsWindow.cs` (commit 5): `setTimeout`/`setInterval` accept the string
+  handler form (HTML §8.6) — a string is compiled once at scheduling time with the
+  inline-handler idiom. Shared with the HTML5 track; **the HTML5 gate was not rerun** (lane
+  rules). Hand-in line added to G-generated.md.
 
 ## Progress
 
@@ -186,5 +190,27 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
   - Spot checks of all six affected copies (above).
   - Lane S: unchanged (30 official + 40 WPT still fail — the moved cases belong to G/T).
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+
+### Batch 3, commit 5 - `setTimeout`/`setInterval` accept the string handler form (HTML §8.6)
+
+- **Spec:** HTML §8.6 timers: a `TimerHandler` is a `Function` or a string; a string handler
+  is compiled once, at scheduling time, as a script in the global scope.
+- **Root cause:** the engine's timers required a function `JsValue`; the counters pages'
+  `setTimeout('run()', 0)` threw `not a function`, so the post-parse mutation the counter
+  cases rely on never happened (lane G's parked finding, coordinated per the lane brief).
+- **Fix (`Lite/Scripting/Dom/JsWindow.cs`, the inline-handler idiom):** a string handler is
+  compiled to a function at scheduling time (`_engine.RawEngine.Evaluate("(function () {\n"
+  + code + "\n})")`), then invoked in the macrotask as before. Both timers.
+- **Moved in lane S: none** — the counters cases belong to lane G; this unblocks their
+  mutation. Hand-in line added to G-generated.md.
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsWindow.cs` (shared with the HTML5
+  track). **The HTML5 gate was not rerun** (lane rules).
+- **Checks:**
+  - Build: succeeded.
+  - Units: 796 passed, 0 failed, including the new
+    `EventLoopTests.SetTimeout_StringHandler_CompilesAndRunsInGlobalScope`.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
   - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
     466 WPT).

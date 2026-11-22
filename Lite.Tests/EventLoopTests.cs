@@ -52,6 +52,20 @@ public static class EventLoopTests
     }
 
     [Test]
+    public static void SetTimeout_StringHandler_CompilesAndRunsInGlobalScope()
+    {
+        // HTML §8.6 timers: the handler is a Function or a string; a string is compiled once
+        // at scheduling time as a script in the global scope. The engine accepted only a
+        // function, so setTimeout('run()', 0) threw 'not a function' and the counters pages
+        // (counter-increment-000 family) never mutated (lane G).
+        var e = NewEngine();
+        e.Execute("globalThis.__s = 0; function bump() { globalThis.__s += 2; } setTimeout('bump()', 1);");
+        True(WaitFor(() => e.HasPendingTasks), "setTimeout should enqueue a task");
+        e.DrainTasks();
+        Equal(2, Convert.ToInt32(Global(e, "__s")));
+    }
+
+    [Test]
     public static void PromiseContinuation_RunsAfterTimerCallback()
     {
         var e = NewEngine();
