@@ -214,3 +214,55 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
   - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
     466 WPT).
+
+## Batch 3 wrap-up (lane S stops here)
+
+Lane S ends its batch after 5 commits. Final lane-list reading
+(`css21-full --filter @S.txt`): **1/31 official and 4/41 WPT now PASS**, 1 official + 1 WPT
+reach their reviewed MANUALPENDING, 29 official + 36 WPT still fail. Case by case:
+
+- **PASS (5):** `css21-official/html4/selectors-002.htm`,
+  `css/CSS2/selectors/selectors-002.xht` (commit 3 — the `* { background: green ! important }`
+  rescue now carries its priority through the override channel, so `p { background: red }` no
+  longer paints it red); `css/CSS2/cascade-import/cascade-import-001.xht` (passing on this
+  tree; the nested data: `@import` shape was probed and computes white/green — the queued
+  diagnosis "data: URL decoding or selector matching" did not reproduce); 
+  `css/CSS2/floats/computed-float-position-absolute.html` and `css/CSS2/floats/inheritance.html`
+  (commit 2).
+- **MANUALPENDING (2, their reviewed status):** `html-precedence-003` official + WPT
+  (commit 1). The official twin additionally misses its `html4/support/html-precedence-003.css`
+  vendor file — 6.X.
+- **Still fail (65) and why, cluster by cluster:**
+  - `syntax`/`at-charset`/`character-encoding` (at-charset-001/034, at-rule-013,
+    character-encoding-017/018/028/041, character-representation-001, escaped-newline-001,
+    escapes-001, matching-brackets-001/003, malformed-decl-block-001, ident-020,
+    numbers-units-018, colors-007): per-case parser probes with the fork are still needed;
+    the archived 6K diagnoses stand (numbers-units-018 → 6.C root em/ex; escaped-newline-001 →
+    CSSOM serialization round trip; colors-007 → canonical rgb() serialization in JsStyle).
+  - `cascade` (html-precedence-004/005): the user sheet is quoted inside the test text —
+    manual-pending candidates (6.K's hand-off to 6.M stands).
+  - `cascade-import-dynamic-control`: probed — the engine never re-cascades the existing tree
+    when a script removes a `<style>` and inserts another one (the `p` keeps its parse-time
+    computed red; `StyleResolver.Apply` + `RefreshComputedStyle` would fix it, but the hook
+    point spans the scripting mutation paths — a document-recascade-on-sheet-change is the
+    next batch's first item, with the diagnosis recorded here).
+  - `selectors` (c21-pseud-link-002/003, c25-pseudo-elmnt-000, pseudo-007 → 6.X's reference
+    mismatch, first-child-selector-003, dynamic-sibling-combinator-001, dom-hover-001,
+    inherit-computed-002): not yet probed this batch.
+  - `s-11-1-1b-002/003/004`: table overflow erratum — 6.E/6.I routing stands.
+  - `default-attribute-selector-007/008`: the painter's UA chrome — 6.I routing stands.
+  - `html-attribute-021/022/023/027`: iframe canvas-background propagation — 6.H routing
+    stands. `c64-uri-000`, `cascade-001/004/006/010/011`: missing vendored support sheets —
+    6.X routing stands.
+- **Moved for other lanes (6):** `table-visual-layout-012` official + WPT (Tb — commit 3),
+  `first-letter-selector-011` official + WPT (G — commit 4), `first-line-selector-016`
+  official + WPT (T — commit 4, to manualpending). G's counters family is additionally
+  unblocked by commit 5 (the string `setTimeout` form).
+- **Edits outside owned files:** `Lite/Parser.cs` (commit 1), `Lite/Scripting/Dom/JsComputedStyle.cs`
+  (commit 2), `Lite/Scripting/Dom/JsWindow.cs` (commit 5). The HTML5 gate was not rerun (lane
+  rules); the fork itself is untouched — no new AngleSharp.Css patch.
+- **Final checks (last commit f590e416 state):** build clean; units 796 passed / 0 failed;
+  css21 51/0/1 xfail; wpt 86/0/2 xfail; `S-pass.txt` 1,187/1,187; canary 963/963;
+  `Tb-pass.txt` 1,788/1,788; `F-pass.txt` 3,562/3,562; `V-pass.txt` 3,769/3,769 (run at the
+  commit-3 state; commits 4–5 do not touch the hint/background paths those lists exercise
+  beyond what S-pass/canary cover).
