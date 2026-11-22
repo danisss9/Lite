@@ -2377,31 +2377,29 @@ internal static partial class BoxEngine
                     // §10.8.1: a box with in-flow line boxes bases on its LAST line's baseline.
                     // The pre-measure above (MeasureBlockHeight) lays the children out
                     // provisionally at this box's used width, so the baseline is READ from the
-                    // laid-out subtree: the first line's baseline minus the first line's top.
-                    // The bottom-edge fallback reserved the whole below-baseline part as
-                    // ascent, growing every row holding such a box by ~10px (the
-                    // text-transform-bicameral family's 42.45px rows against the reference's
-                    // 32); a box-font metric guess mis-measures boxes whose first line holds
-                    // a taller inline item. Boxes without a readable baseline (no laid-out
-                    // children) keep the fallback.
+                    // laid-out subtree. The bottom-edge fallback reserved the whole
+                    // below-baseline part as ascent, growing every row holding such a box by
+                    // ~10px (the text-transform-bicameral family's 42.45px rows against the
+                    // reference's 32); a box-font metric guess mis-measures boxes whose first
+                    // line holds a taller inline item. Boxes without a readable baseline keep
+                    // the fallback.
                     if (node.Children.Count == 0
                         && !string.IsNullOrEmpty(node.DisplayText))
                     {
-                        // §10.8.1: the LAST in-flow line box's baseline, here too — the
-                        // provisional layout wrapped the leaf's own text at the box's used
-                        // width, and a multi-line leaf bases on its last line
-                        // (vertical-align-baseline-003's 5em box wrapping six "Filler Text"
-                        // runs rode one top line above the arrows' baseline). The margin box
-                        // sits at y = 0, so the last line's baseline IS the ascent; the
-                        // single-line case is the old first-line ascent unchanged.
-                        if (FindLastBaselineY(node) is { } leafBaselineY)
-                            ascent = leafBaselineY;
-                        else
-                        {
-                            using var ibFont = TextMeasure.CreateFont(node);
-                            ascent = margin.Top + border.Top + padding.Top
-                                     + TextMeasure.ComputeAscent(ibFont, node.GetLineHeight(fontSize));
-                        }
+                        // §10.8.1: the LAST in-flow line box's baseline, here too — the leaf's
+                        // own text wraps at the box's used width, and a multi-line leaf bases
+                        // on its last line (vertical-align-baseline-003's 5em box wrapping six
+                        // "Filler Text" runs rode one top line above the arrows' baseline).
+                        // The line count comes from the wrap itself: an explicit-height box's
+                        // ContentBox.Bottom is the BOX's height, not its content's, so reading
+                        // it put inline-block-baseline-016's zero-height text 200px down.
+                        using var ibFont = TextMeasure.CreateFont(node);
+                        var lh = node.GetLineHeight(fontSize);
+                        var leafLines = TextMeasure.WrapText(node.RenderedText(), Math.Max(w, 0f), ibFont,
+                            node.GetWhiteSpace(), lh, node: node);
+                        ascent = margin.Top + border.Top + padding.Top
+                                 + Math.Max(leafLines.Count - 1, 0) * Math.Max(lh, 0f)
+                                 + TextMeasure.ComputeAscent(ibFont, lh);
                     }
                     else if (node.Children.All(c => c.TagName == "#text" || c.GetDisplay() == DisplayType.Inline)
                              && FindLastBaselineY(node) is { } baselineY)
@@ -2409,10 +2407,16 @@ internal static partial class BoxEngine
                         // §10.8.1: the LAST in-flow line box's baseline, as with the block-children
                         // branch — the first line's read aligned a multi-line inline-block on its
                         // top line (vertical-align-baseline-003's 5em box wrapping six "Filler
-                        // Text" runs rode above the arrows' baseline).
-                        var firstTop = node.Children
-                            .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(baselineY).Min();
-                        ascent = margin.Top + border.Top + padding.Top + (baselineY - firstTop);
+                        // Text" runs rode above the arrows' baseline). An explicit height skipped
+                        // the pre-measure, so lay the subtree out provisionally first or the
+                        // boxes read here are stale.
+                        if (hasExplicitH) MeasureBlockHeight(node, Math.Max(w, 0f), viewportWidth, viewportHeight);
+                        if (FindLastBaselineY(node) is { } freshBaselineY)
+                        {
+                            var firstTop = node.Children
+                                .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(freshBaselineY).Min();
+                            ascent = margin.Top + border.Top + padding.Top + (freshBaselineY - firstTop);
+                        }
                     }
                     // A box holding BLOCK children bases on its LAST line box too: the provisional
                     // measure put this box's margin box at y = 0, so the last line's baseline in that
