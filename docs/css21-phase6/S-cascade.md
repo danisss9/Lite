@@ -42,6 +42,9 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   computed style, and reads the hint-overriding rules from `node.OwningDocument?.StyleRules`
   (the same pair `StyleResolver.Apply` reads). Shared with the HTML5 track; **the HTML5 gate
   was not rerun** (lane rules).
+- `Lite/Scripting/Dom/JsComputedStyle.cs` (commit 2): the CSSOM computed-style wrapper — no
+  batch-3 lane owns it. Adds the `float`/`cssFloat`/`clear` IDL attributes, the §9.7
+  float→none used-value rule, and an initial-`none` fallback for elements that never cascaded.
 
 ## Progress
 
@@ -88,3 +91,28 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   - Cross-lane pass lists (the hint pass reaches every hint-carrying page):
     `Tb-pass.txt` 1,788/1,788, `F-pass.txt` 3,562/3,562, `V-pass.txt` 3,769/3,769
     (2,294 official + 1,475 WPT). No losses.
+
+### Batch 3, commit 2 - `getComputedStyle().float`/`.clear` resolve and report `none` out of flow (§9.7)
+
+- **Spec:** CSS 2.1 §9.7: when `position` is `absolute` or `fixed`, the used value of `float`
+  is `none`; the CSSOM reports used values, so an out-of-flow element reads `none`. float and
+  clear are non-inherited with initial value `none` (property definitions, §9.5.1/§9.5.2).
+- **Root cause:** `JsComputedStyle` exposed no `float`/`cssFloat`/`clear` IDL attributes, so
+  `getComputedStyle(el)['float']` was `undefined` (`'float' in gCS` false) and the two WPT
+  cases failed their first assertions. A dynamically created element that never cascaded also
+  carries no `float` entry, which read as `""`.
+- **Fix:** the accessors resolve through the node's cascade; an absolute/fixed `position`
+  resolves float to `none`; an empty resolution falls back to the initial value `none`.
+- **Moved (2):** `css/CSS2/floats/computed-float-position-absolute.html` (1 subtest),
+  `css/CSS2/floats/inheritance.html` (4 subtests).
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsComputedStyle.cs` (no batch-3 lane owns
+  it; named for the integrator).
+- **Checks:**
+  - Build: succeeded.
+  - Units: 793 passed, 0 failed, including the new
+    `DynamicStyleTests.ComputedFloat_ReportsNoneOutOfFlowAndResolvesInFlow`.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Spot check of the two moved cases: both PASS (1/1 and 4/4 subtests); the rest of lane S is
+    unchanged by this commit.
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
