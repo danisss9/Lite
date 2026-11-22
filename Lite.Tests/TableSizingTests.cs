@@ -340,6 +340,35 @@ public static class TableSizingTests
         True(Math.Abs(html - 400f) < 0.5f, $"an HTML TABLE keeps its border-box width 400, got {html}");
     }
 
+    [Test]
+    public static void FixedLayoutCell_ClampsToItsColumnArea()
+    {
+        // §17.5.2.1: a cell's border box is its column area. A fixed-layout table whose
+        // percentage+padding cell consumes the whole table width hands the auto columns 0, and
+        // such a column's cell paints nothing even though it keeps 25px/50px of padding
+        // (fixed-table-layout-025/028/030/031: no red beside the filled green square).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0;table-layout:fixed;width:100px}" +
+            "td{padding:50px 25px} #g{background:green;width:50%} .r{background:red}</style>" +
+            "<table><tr><td class=\"r\"></td><td id=\"g\"></td><td class=\"r\"></td></tr></table>");
+        var green = Find(root, "TD", "g");
+        True(green is not null, "the green cell is missing");
+        True(Math.Abs(green!.Box.BorderBox.Left - 0f) < 0.5f && Math.Abs(green.Box.BorderBox.Width - 100f) < 0.5f,
+            $"the percentage+padding cell must own the whole 100px column, got {green.Box.BorderBox}");
+        var reds = new System.Collections.Generic.List<LayoutNode>();
+        void Collect(LayoutNode n)
+        {
+            if (n.TagName == "TD" && n.Id != "g") reds.Add(n);
+            foreach (var c in n.Children) Collect(c);
+        }
+        Collect(root);
+        True(reds.Count == 2, $"two red cells expected, got {reds.Count}");
+        foreach (var red in reds)
+            True(red.Box.BorderBox.Width < 0.5f,
+                $"a zero-width column's cell paints no padding ({red.Box.BorderBox.Width}px)");
+        True(Math.Abs(reds[0].Box.BorderBox.Left - 0f) < 0.5f && Math.Abs(reds[1].Box.BorderBox.Left - 100f) < 0.5f,
+            $"the starved cells sit on their column edges, got {reds[0].Box.BorderBox.Left} / {reds[1].Box.BorderBox.Left}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

@@ -230,6 +230,25 @@ internal static class TableEngine
                     cellH - p.Marg.Top - p.Bord.Top - p.Pad.Top
                           - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom);
 
+                // §17.5.2.1: a cell's border box is its column area (the sum of the spanned
+                // column widths). A fixed-layout table can hand an auto column 0 width while
+                // the cell keeps 50px of padding (fixed-table-layout-025/028/030/031's red
+                // cells), and the content box then falls wholly outside the column. Browsers
+                // clamp the painted box to the column area — the padding overlaps it instead
+                // of widening the cell — while the content still lays out at its padded
+                // origin. Shrink the stored padding/border edges to fit so the derived
+                // BorderBox is the column area; the layout calls below keep the real edges.
+                var cellLeft = CellX(contentX, colWidths, p.Col, spacing) + p.Marg.Left;
+                var cellRight = cellLeft + cellW;
+                var boxLeft = Math.Min(Math.Max(cx, cellLeft), cellRight);
+                var boxRight = Math.Min(Math.Max(cx + cw, cellLeft), cellRight);
+                var leftInset = boxLeft - cellLeft;
+                var rightInset = cellRight - boxRight;
+                var bordL = Math.Min(p.Bord.Left, leftInset);
+                var padL = Math.Max(0f, leftInset - bordL);
+                var bordR = Math.Min(p.Bord.Right, rightInset);
+                var padR = Math.Max(0f, rightInset - bordR);
+
                 BoxEngine.LayoutChildrenPublic(cell.Children, cx, cy, cw, viewportW, viewportH, finalH);
 
                 // §17.5.1 dynamic effects: a cell SPANNING a collapsed column paints only the
@@ -263,9 +282,9 @@ internal static class TableEngine
 
                 cell.Box = new BoxDimensions
                 {
-                    ContentBox = new SKRect(cx, cy, cx + cw, cy + finalH),
-                    Padding = p.Pad,
-                    Border = p.Bord,
+                    ContentBox = new SKRect(boxLeft, cy, boxRight, cy + finalH),
+                    Padding = new EdgeSizes { Top = p.Pad.Top, Right = padR, Bottom = p.Pad.Bottom, Left = padL },
+                    Border = new EdgeSizes { Top = p.Bord.Top, Right = bordR, Bottom = p.Bord.Bottom, Left = bordL },
                     Margin = p.Marg,
                 };
             }
