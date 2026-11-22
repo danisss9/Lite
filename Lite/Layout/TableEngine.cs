@@ -1228,9 +1228,26 @@ internal static class TableEngine
     /// content and must not split a cell's words (inline-table-zorder-004).</summary>
     private static readonly char[] CssWhiteSpace = [' ', '\t', '\n', '\r', '\f'];
 
-    public static float MeasureTableWidth(LayoutNode table, float availW, float viewportW, float viewportH)
+    public static float MeasureTableWidth(LayoutNode table, float availW, float viewportW, float viewportH,
+        float containingBlockW = float.NaN)
     {
-        var explicitTableW = table.GetWidth(availW);
+        // §10.2 / §17.4: a percentage 'width' refers to the table wrapper's containing block,
+        // not to the space left once the table's own borders are taken out, and the result is
+        // the table's CONTENT width (box-sizing: content-box). The HTML TABLE element is the
+        // border-box exception, as in the block path (BoxEngine.Block: "the tag — not the
+        // display — decides"). An inline-table with 'width: 100%; border: solid' resolved the
+        // percentage against the line minus its border, so its border box came out exactly
+        // 100% wide where its display:table siblings are 100% + borders
+        // (text-align-applies-to-007; Chromium: 406px in a 400px container for both).
+        var percentBase = float.IsNaN(containingBlockW) ? availW : containingBlockW;
+        var explicitTableW = table.GetWidth(percentBase);
+        if (explicitTableW > 0f && !float.IsNaN(containingBlockW) &&
+            (table.TagName == "TABLE" || table.Style.GetPropertyValueSafe("box-sizing") == "border-box"))
+        {
+            var bord = table.GetBorderWidth();
+            var pad = IsBorderCollapse(table) ? default : table.GetPadding(percentBase, viewportH, table.GetFontSize());
+            explicitTableW = Math.Max(0f, explicitTableW - bord.Left - bord.Right - pad.Left - pad.Right);
+        }
         if (explicitTableW > 0f) return explicitTableW;
         var (sumMin, sumMax, colCount) = MeasureTableContentWidths(table, availW, viewportH);
         // §17.2.1: a table whose content is only its own text wraps it in an anonymous row and
