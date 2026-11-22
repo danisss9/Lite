@@ -116,3 +116,43 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
     unchanged by this commit.
   - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
     466 WPT).
+
+### Batch 3, commit 3 - a raw-`background` expansion cascades per longhand at its rule's position (§14.2 / §6.4.1)
+
+- **Spec:** CSS 2.1 §14.2.1: the `background` shorthand resets every longhand it does not
+  name; §6.4.1/§6.4.3: declarations compete by origin, `!important`, specificity and source
+  order — the winner per LONGHAND is the declaration at the highest cascade position that
+  mentions it.
+- **Root cause (not the fork — probed first):** AngleSharp's computed cascade is correct
+  (`#cell { background-color: blue }` over `td { background: orange }` computes blue), but
+  the engine's own two `background` paths — the raw rescue for shorthands AngleSharp dropped
+  and `ParseCssTextForFlexProps`' declared-text expansion — wrote `background-color` into
+  `StyleOverrides` in DOCUMENT ORDER, so the lower-specificity `td` rule's expansion stomped
+  the higher-specificity `#cell` longhand (the painter and `getComputedStyle` read
+  `StyleOverrides` first: `table-visual-layout-012` painted orange).
+- **Fix (owned `Parser.Cascade.cs`):** both paths now record the raw value with their rule's
+  `CascadeEntry` (style, specificity, source order, origin) and a post-pass
+  (`ApplyRescuedBackgrounds`) applies them in cascade order, skipping every longhand a
+  higher-ranked matching rule or the style attribute already declares
+  (`IsShadowed`, shared with the :link/dynamic post-pass). The writes keep `StoreProp`'s
+  retractability contract (`CascadeAppliedProps`), which a first cut missed and
+  `BackgroundRestyleTests.RestyledBackgroundShorthand_RetractsItsParseTimeLonghands` caught.
+- **Fork patch: none** — the suspected shorthand expansion order in AngleSharp
+  (`ComputeExplicitStyle`/`CssStyleDeclaration`) turned out correct; no patch 014.
+- **Moved (2, lane Tb's list):** `css21-official/html4/table-visual-layout-012.htm`,
+  `css/CSS2/tables/table-visual-layout-012.xht` (hand-in line added to Tb-tables.md).
+- **Checks:**
+  - Build: succeeded.
+  - Units: 794 passed, 0 failed, including the new
+    `CascadeTests.ShorthandExpansion_CascadesPerLonghand` (specificity, equal-specificity
+    source order, and `!important` beats a higher-specificity normal longhand); the existing
+    `BackgroundRestyleTests` hold.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Spot checks: both `table-visual-layout-012` copies PASS;
+    `css/CSS2/backgrounds/background-reset-001.xht` (the rescue guard's own case) still passes.
+  - Lane S: unchanged by this commit (30 official + 40 WPT still fail).
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+  - Cross-lane pass lists (backgrounds reach every page): `V-pass.txt` 3,769/3,769
+    (2,294 official + 1,475 WPT), `Tb-pass.txt` 1,788/1,788 (841 official + 947 WPT).
+    No losses.

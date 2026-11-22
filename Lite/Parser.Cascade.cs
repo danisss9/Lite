@@ -959,10 +959,12 @@ internal static partial class Parser
         _ruleOrder = 0;
         _staticMatches.Clear();
         _pendingLinkOverrides.Clear();
+        _pendingBackgroundRescues.Clear();
         foreach (var sheet in element.Owner.StyleSheets.OfType<ICssStyleSheet>())
         {
             ProcessRules(sheet.Rules, element, node, mediaText: null);
         }
+        ApplyRescuedBackgrounds(element, node);
         ApplyCascadeToExtractedRules(element, node);
 
         // Pseudo-element rules were lifted out of the sheets before the cascade ran (see
@@ -1058,8 +1060,11 @@ internal static partial class Parser
     [ThreadStatic] private static int _ruleOrder;
     [ThreadStatic] private static List<CascadeEntry>? _staticMatchList;
     [ThreadStatic] private static List<PendingOverride>? _pendingLinkOverrideList;
+    [ThreadStatic] private static List<(string Value, CascadeEntry Entry)>? _pendingBackgroundRescueList;
     private static List<CascadeEntry> _staticMatches => _staticMatchList ??= [];
     private static List<PendingOverride> _pendingLinkOverrides => _pendingLinkOverrideList ??= [];
+    private static List<(string Value, CascadeEntry Entry)> _pendingBackgroundRescues =>
+        _pendingBackgroundRescueList ??= [];
 
     private static AngleSharp.Css.Priority SpecificityFor(ICssStyleRule rule, IElement element)
     {
@@ -1139,20 +1144,8 @@ internal static partial class Parser
         catch { inline = null; }
         var inlineNames = inline is null ? null : DeclaredNames(inline);
 
-        bool Shadowed(string property, CascadeEntry entry)
-        {
-            var important = IsImportant(entry.Style, property);
-            // A shorthand is shadowed when any of its longhands is ('background' by a later
-            // 'background-color'): its unshadowed longhands are carried separately.
-            bool Declares(HashSet<string> names) => names.Contains(property) ||
-                names.Any(n => n.StartsWith(property + "-", StringComparison.OrdinalIgnoreCase));
-            foreach (var (other, names) in statics)
-                if (Declares(names) && Outranks(other, IsImportant(other.Style, property), entry, important))
-                    return true;
-            // The style attribute outranks every normal rule declaration (§6.4.3: specificity
-            // 1,0,0,0); an !important rule declaration loses only to an !important attribute one.
-            return inline is not null && Declares(inlineNames!) && (!important || IsImportant(inline, property));
-        }
+        bool Shadowed(string property, CascadeEntry entry) =>
+            IsShadowed(property, entry, statics, inline, inlineNames);
 
         if (node.DynamicRules is { Count: > 0 } rules)
         {
@@ -1173,6 +1166,83 @@ internal static partial class Parser
                 if (!Shadowed(property, pending.Entry))
                     node.StyleOverrides[property] = value;
         _pendingLinkOverrides.Clear();
+    }
+
+    /// <summary>The raw value of the rule's own DECLARED <c>background</c> shorthand from its
+    /// source text (not AngleSharp's synthesized per-rule shorthand), or null. Both rescue
+    /// paths — a shorthand AngleSharp dropped and the declared-text expansion — feed the same
+    /// cascade-aware post-pass.</summary>
+    private static string? DeclaredBackgroundValue(string cssText)
+    {
+        if (string.IsNullOrEmpty(cssText)) return null;
+        string? value = null;
+        foreach (var declaration in SplitCssDeclarations(cssText))
+        {
+            var colon = declaration.IndexOf(':');
+            if (colon <= 0) continue;
+            if (!declaration[..colon].Trim().Equals("background", StringComparison.OrdinalIgnoreCase)) continue;
+            value = declaration[(colon + 1)..].Trim();
+            // The priority is carried by the entry's own declaration (IsImportant at the
+            // shadow check), not by the raw value (§4.1.9).
+            var bang = value.LastIndexOf('!');
+            if (bang >= 0 && value[bang..].TrimEnd().Equals("!important", StringComparison.OrdinalIgnoreCase))
+                value = value[..bang].Trim();
+        }
+        return value;
+    }
+
+    /// <summary>True when a declaration of <paramref name="property"/> from another matching
+    /// rule (or the style attribute) outranks <paramref name="entry"/>: §6.4.1 origin and
+    /// !important, then §6.4.3 specificity and source order. A shorthand is shadowed when any
+    /// of its longhands is ('background' by a later 'background-color'); its unshadowed
+    /// longhands are carried separately.</summary>
+    private static bool IsShadowed(string property, CascadeEntry entry,
+        List<(CascadeEntry Entry, HashSet<string> Names)> statics,
+        ICssStyleDeclaration? inline, HashSet<string>? inlineNames)
+    {
+        var important = IsImportant(entry.Style, property);
+        bool Declares(HashSet<string> names) => names.Contains(property) ||
+            names.Any(n => n.StartsWith(property + "-", StringComparison.OrdinalIgnoreCase));
+        foreach (var (other, names) in statics)
+            if (Declares(names) && Outranks(other, IsImportant(other.Style, property), entry, important))
+                return true;
+        // The style attribute outranks every normal rule declaration (§6.4.3: specificity
+        // 1,0,0,0); an !important rule declaration loses only to an !important attribute one.
+        return inline is not null && Declares(inlineNames!) && (!important || IsImportant(inline, property));
+    }
+
+    /// <summary>Applies the deferred raw-background rescues in §6.4.1 cascade order
+    /// (specificity, then source order), skipping every longhand a higher-ranked matching
+    /// rule or the style attribute already declares. The rescuing rule's own expansion is the
+    /// recovery path for shorthands AngleSharp dropped, so within the rule the shorthand
+    /// still resets its earlier longhands (background-reset-001); across rules the cascade
+    /// decides (table-visual-layout-012).</summary>
+    private static void ApplyRescuedBackgrounds(IElement element, LayoutNode node)
+    {
+        if (_pendingBackgroundRescues.Count == 0) return;
+        var statics = _staticMatches.Select(entry => (Entry: entry, Names: DeclaredNames(entry.Style))).ToList();
+        ICssStyleDeclaration? inline = null;
+        try { if (element.HasAttribute("style")) inline = element.GetStyle(); }
+        catch { inline = null; }
+        var inlineNames = inline is null ? null : DeclaredNames(inline);
+
+        foreach (var (rawBg, entry) in _pendingBackgroundRescues
+                     .OrderBy(r => r.Entry.Specificity).ThenBy(r => r.Entry.Order))
+        {
+            if (SplitBackgroundShorthand(rawBg) is not { } longhands) continue;
+            foreach (var (prop, val) in longhands)
+            {
+                if (IsShadowed(prop, entry, statics, inline, inlineNames)) continue;
+                if (val is null) node.StyleOverrides.Remove(prop);
+                else node.StyleOverrides[prop] = val;
+            }
+            // StoreProp's contract: everything this cascade pass wrote is retractable when the
+            // element is re-resolved after a class/attribute change (body.before { background:
+            // red } → body.after { background: green } must not keep the red).
+            node.CascadeAppliedProps.Add("background");
+            foreach (var key in node.StyleOverrides.Keys) node.CascadeAppliedProps.Add(key);
+        }
+        _pendingBackgroundRescues.Clear();
     }
 
     /// <summary>
@@ -1225,14 +1295,28 @@ internal static partial class Parser
                         StoreProp(node, prop, val);
                 }
                 ParseCssTextForFlexProps(styleRule.Style.CssText, node);
+                // The rule's DECLARED `background` shorthand expands like the rescue below —
+                // deferred to the cascade post-pass so the shorthand competes per longhand at
+                // the rule's own cascade position instead of stomping a more specific rule's
+                // longhand in document order (table-visual-layout-012). 'background-color' is
+                // deliberately absent from s_extraProps, so this declared-text pass is the only
+                // writer for the shorthand's colour component.
+                if (DeclaredBackgroundValue(styleRule.Style.CssText) is { } declaredBg)
+                    _pendingBackgroundRescues.Add((declaredBg,
+                        new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule))));
                 // AngleSharp's list-style shorthand getter drops the position longhand when the
                 // source puts it first ('list-style: inside square' loses 'inside'), so the
                 // shorthand is re-decomposed from the rule's own text.
                 ParseCssTextForListStyle(styleRule.Style.CssText, node);
                 // Same rescue as the cascade path: re-apply the shorthand from the source when
-                // AngleSharp dropped it, after the CssText pass so the source wins.
+                // AngleSharp dropped it. The write is DEFERRED to the cascade post-pass: the
+                // rescue expands the whole shorthand, so applying it in document order let a
+                // lower-specificity rule's expansion stomp a higher-specificity rule's
+                // background-color (table-visual-layout-012: td { background: orange } painted
+                // #cell { background-color: blue } orange).
                 if (RescuedBackgroundFor(styleRule) is { } rawBg)
-                    ExpandBackgroundShorthand(node, rawBg);
+                    _pendingBackgroundRescues.Add((rawBg,
+                        new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule))));
                 if (RescuedListStyleFor(styleRule) is { } rawLs)
                     DecomposeListStyle(node, rawLs);
                 ExtractTransitionAndAnimation(styleRule.Style.CssText, node);
@@ -1570,10 +1654,12 @@ internal static partial class Parser
                 continue;
             }
 
-            // Only extract our target properties. 'background' is handled from the DECLARED text
-            // only — never from AngleSharp's synthesized shorthand, which every rule reports a
-            // value for and would reset the longhands of rules that never mentioned it.
-            if (prop == "background" || Array.IndexOf(s_extraProps, prop) >= 0)
+            // Only extract our target properties. The declared `background` shorthand is NOT
+            // expanded here: it goes through the same cascade-aware deferral as the
+            // AngleSharp-dropped rescue (see ProcessRules), or a lower-specificity rule's
+            // expansion would stomp a higher-specificity rule's background-color
+            // (table-visual-layout-012).
+            if (Array.IndexOf(s_extraProps, prop) >= 0)
                 StoreProp(node, prop, val);
         }
     }

@@ -35,6 +35,10 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `table-visual-layout-012` (official + WPT): fixed on lane S — the raw-`background` expansion
+  in `Parser.Cascade.cs` is deferred into the cascade post-pass, so the td rule's shorthand
+  no longer stomps the higher-specificity `#cell { background-color: blue }`. Both copies pass
+  on lane S's tree (from lane S).
 
 ## Edits outside owned files
 

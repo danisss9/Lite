@@ -42,6 +42,34 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void ShorthandExpansion_CascadesPerLonghand()
+    {
+        // §6.4.1/§6.4.3: a shorthand declaration carries its longhands at its own cascade
+        // position — the winner per longhand is the declaration at the highest cascade
+        // position, so the td rule's `background: orange` must not overwrite the
+        // higher-specificity `#cell { background-color: blue }` (table-visual-layout-012).
+        // Equal specificity still orders by source order, and `!important` beats a
+        // higher-specificity normal declaration within one origin.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>#cell{background-color:blue} td{background:orange;width:100px}" +
+            " .a{background:red} .b{background:green} div.imp{background:purple !important}" +
+            "</style>" +
+            "<table><tr><td id='cell'>x</td></tr></table>" +
+            "<div class='a b' id='ab'>x</div>" +
+            "<div class='imp' id='imp'>x</div>", isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        static string Bg(LayoutNode n) =>
+            (n.TryResolveStyle("background-color", out var v) ? v : null) ?? n.Style.GetPropertyValueSafe("background-color") ?? "";
+        True(Bg(F(page.Root, "cell")!) == "rgba(0, 0, 255, 1)",
+            "the higher-specificity longhand wins, got " + Bg(F(page.Root, "cell")!));
+        True(Bg(F(page.Root, "ab")!) == "rgba(0, 128, 0, 1)",
+            "equal specificity keeps source order, got " + Bg(F(page.Root, "ab")!));
+        True(Bg(F(page.Root, "imp")!) == "rgba(128, 0, 128, 1)",
+            "the important shorthand beats the higher-specificity normal longhand, got " + Bg(F(page.Root, "imp")!));
+    }
+
+    [Test]
     public static void PresentationalHint_OriginPrecedence()
     {
         // §6.4.4: a presentational hint (<font color>) is an author-level rule of specificity
