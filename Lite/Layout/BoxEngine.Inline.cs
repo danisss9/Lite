@@ -2387,13 +2387,29 @@ internal static partial class BoxEngine
                     if (node.Children.Count == 0
                         && !string.IsNullOrEmpty(node.DisplayText))
                     {
-                        using var ibFont = TextMeasure.CreateFont(node);
-                        ascent = margin.Top + border.Top + padding.Top
-                                 + TextMeasure.ComputeAscent(ibFont, node.GetLineHeight(fontSize));
+                        // §10.8.1: the LAST in-flow line box's baseline, here too — the
+                        // provisional layout wrapped the leaf's own text at the box's used
+                        // width, and a multi-line leaf bases on its last line
+                        // (vertical-align-baseline-003's 5em box wrapping six "Filler Text"
+                        // runs rode one top line above the arrows' baseline). The margin box
+                        // sits at y = 0, so the last line's baseline IS the ascent; the
+                        // single-line case is the old first-line ascent unchanged.
+                        if (FindLastBaselineY(node) is { } leafBaselineY)
+                            ascent = leafBaselineY;
+                        else
+                        {
+                            using var ibFont = TextMeasure.CreateFont(node);
+                            ascent = margin.Top + border.Top + padding.Top
+                                     + TextMeasure.ComputeAscent(ibFont, node.GetLineHeight(fontSize));
+                        }
                     }
                     else if (node.Children.All(c => c.TagName == "#text" || c.GetDisplay() == DisplayType.Inline)
-                             && FindFirstBaselineY(node) is { } baselineY)
+                             && FindLastBaselineY(node) is { } baselineY)
                     {
+                        // §10.8.1: the LAST in-flow line box's baseline, as with the block-children
+                        // branch — the first line's read aligned a multi-line inline-block on its
+                        // top line (vertical-align-baseline-003's 5em box wrapping six "Filler
+                        // Text" runs rode above the arrows' baseline).
                         var firstTop = node.Children
                             .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(baselineY).Min();
                         ascent = margin.Top + border.Top + padding.Top + (baselineY - firstTop);
