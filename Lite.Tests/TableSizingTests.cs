@@ -2,6 +2,7 @@ using Lite;
 using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
+using SkiaSharp;
 using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
@@ -367,6 +368,32 @@ public static class TableSizingTests
                 $"a zero-width column's cell paints no padding ({red.Box.BorderBox.Width}px)");
         True(Math.Abs(reds[0].Box.BorderBox.Left - 0f) < 0.5f && Math.Abs(reds[1].Box.BorderBox.Left - 100f) < 0.5f,
             $"the starved cells sit on their column edges, got {reds[0].Box.BorderBox.Left} / {reds[1].Box.BorderBox.Left}");
+    }
+
+    [Test]
+    public static void CollapsedRowBorder_StaysOnTheRowsOuterEdges()
+    {
+        // §17.6.2.1: a row's left/right borders run along the row's OUTER edges, so they join
+        // the first/last cell's edge — never the interior verticals between the row's own
+        // cells (border-collapse-dynamic-row-001: the yellow 11px row frame frames the row;
+        // the interior verticals stay the cells' green 10px).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;border-spacing:0}" +
+            "td{border:10px solid green;padding:0} #target{border:solid yellow 11px}</style>" +
+            "<table><tr><td>c11</td><td>c12</td></tr>" +
+            "<tr id=\"target\"><td>c21</td><td>c22</td></tr></table>");
+        var row = Find(root, "TR", "target")!;
+        var cells = row.Children.Where(c => c.TagName == "TD").ToList();
+        True(cells.Count == 2, "two cells expected");
+        var first = cells[0].CollapsedEdgeBorders!;
+        var last = cells[1].CollapsedEdgeBorders!;
+        True(Math.Abs(first["left"].Width - 11f) < 0.5f && first["left"].Color == SKColors.Yellow,
+            $"the row's wider border wins the row's left edge, got {first["left"]}");
+        True(Math.Abs(first["right"].Width - 10f) < 0.5f && first["right"].Color == SKColors.Green,
+            $"an interior vertical stays the cells' own border, got {first["right"]}");
+        True(Math.Abs(last["right"].Width - 11f) < 0.5f && last["right"].Color == SKColors.Yellow,
+            $"the row's wider border wins the row's right edge, got {last["right"]}");
+        True(Math.Abs(last["left"].Width - 10f) < 0.5f && last["left"].Color == SKColors.Green,
+            $"the other interior vertical stays the cells' own border, got {last["left"]}");
     }
 
     private static void True(bool condition, string message)

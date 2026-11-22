@@ -737,11 +737,12 @@ internal static class TableEngine
             if (byPosition.TryGetValue((p.Row, p.Col - 1), out var west))
             {
                 left = Dominant(NodeEdgeBorders(west.Cell)["right"], left); // left over right
-                var westRow = RowOf(west.Cell);
-                if (rowBorders is not null)
-                    left = Dominant(left, westRow is not null
-                        ? Dominant(NodeEdgeBorders(westRow)["right"], rowBorders["left"])
-                        : rowBorders["left"]);                              // left over right
+                // §17.6.2.1: a row's left/right borders run along the row's OUTER edges — the
+                // table's left/right boundary over the row's y range — so they join only the
+                // first/last cell's edge (the else branches below). An interior vertical edge
+                // between two cells of the same row adjoins no row border
+                // (border-collapse-dynamic-row-001's yellow frame must not bleed between the
+                // middle row's cells).
                 // Column borders join every vertical edge they span, the groups' facing edges
                 // join at a group boundary — candidates in precedence order (§17.6.2.1 column >
                 // column group), and same-type ties go to the left, or to the right under
@@ -775,11 +776,8 @@ internal static class TableEngine
             if (byPosition.TryGetValue((p.Row, p.Col + p.ColSpan), out var east))
             {
                 right = Dominant(right, NodeEdgeBorders(east.Cell)["left"]);
-                var eastRow = RowOf(east.Cell);
-                if (rowBorders is not null)
-                    right = Dominant(right, eastRow is not null
-                        ? Dominant(rowBorders["right"], NodeEdgeBorders(eastRow)["left"])
-                        : rowBorders["right"]);
+                // Same as the west side: the row's right border only adjoins the row's last
+                // cell's edge (the else branch below), never an interior vertical.
                 var eastColSpanIndex = p.Col + p.ColSpan;
                 var rtl2 = table.GetDirection() == "rtl";
                 if (columnBorders is not null)
