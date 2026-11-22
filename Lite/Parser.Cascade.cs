@@ -2084,6 +2084,60 @@ internal static partial class Parser
 
     internal static List<CssRule> CssRules => Current.CssRules;
 
+    /// <summary>CSS 2.1 §6.4.4: a presentational hint (<c>&lt;font color&gt;</c>, <c>bgcolor</c>,
+    /// <c>align</c>…) is an AUTHOR-level rule of specificity zero placed at the start of the
+    /// author style sheet. So any author declaration of the property on the element (a rule
+    /// or the style attribute) overrides it, and so does a user !important one, while UA
+    /// declarations, user normal declarations and the parent's INHERITED value lose to it.
+    /// The old test read the element's computed style, which includes inheritance and every
+    /// origin: a <c>&lt;font color=green&gt;</c> inside <c>div { color: red }</c>, or under the
+    /// user sheet's <c>* { color: red }</c>, stayed red (html-precedence-003). A declared
+    /// <c>auto</c> still leaves the hint in place, as before. <paramref name="rules"/> carries
+    /// the element's OWN document's rule snapshot for the dynamic re-apply path — the ambient
+    /// <see cref="CssRules"/> is only correct mid-parse.</summary>
+    internal static bool PresentationalHintIsOverridden(IElement element, string property,
+        IReadOnlyList<CssRule>? rules = null)
+    {
+        static bool Declares(string? value) =>
+            value?.Trim() is { Length: > 0 } v && !v.Equals("auto", StringComparison.OrdinalIgnoreCase);
+
+        try
+        {
+            if (element.HasAttribute("style") && Declares(element.GetStyle()?.GetPropertyValue(property))) return true;
+        }
+        catch { /* an unparsable style attribute declares nothing */ }
+
+        foreach (var rule in rules ?? CssRules)
+        {
+            if (rule.Origin == RuleOrigin.Ua) continue;
+            string? value = null;
+            var important = false;
+            if (rule.Properties.TryGetValue(property, out var direct))
+            {
+                value = direct;
+                important = rule.ImportantProps.Contains(property);
+            }
+            else
+            {
+                foreach (var (shorthand, longhands) in ShorthandLonghands)
+                {
+                    if (!rule.Properties.TryGetValue(shorthand, out var sh) ||
+                        Array.IndexOf(longhands, property) < 0) continue;
+                    value = sh;
+                    important = rule.ImportantProps.Contains(shorthand);
+                    break;
+                }
+            }
+            if (!Declares(value)) continue;
+            if (rule.Origin == RuleOrigin.User && !important) continue;
+            bool matches;
+            try { matches = element.Matches(rule.Selector); }
+            catch { continue; }
+            if (matches) return true;
+        }
+        return false;
+    }
+
     /// <summary>
     /// Collects all CSS style rules from the document's stylesheets for the runtime cascade
     /// (StyleResolver) used by dynamically created elements and className changes.

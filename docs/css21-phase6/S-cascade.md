@@ -37,4 +37,54 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- `Lite/Parser.cs`: `ApplyPresentationalHints` now consults
+  `Parser.PresentationalHintIsOverridden` (owned `Parser.Cascade.cs`) instead of the element's
+  computed style, and reads the hint-overriding rules from `node.OwningDocument?.StyleRules`
+  (the same pair `StyleResolver.Apply` reads). Shared with the HTML5 track; **the HTML5 gate
+  was not rerun** (lane rules).
+
 ## Progress
+
+### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
+
+- **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
+  specificity 0 placed at the start of the author sheet. So it loses only to an author
+  declaration of the property that matches the element (a rule or the style attribute) and to a
+  user `!important` declaration; UA declarations, user normal declarations and every INHERITED
+  value lose to it.
+- **Root cause:** `ApplyPresentationalHints` consulted the element's COMPUTED style and
+  suppressed the hint whenever it was non-empty/non-`auto`. The computed value includes
+  inheritance and every origin, so `<font color="green">` inside `div { color: red }` (the
+  `div` rule does not even match the font element) stayed red, and the user sheet's
+  `* { color: red }` (user normal < author normal) beat the hint too
+  (html-precedence-003).
+- **Fix:** `Parser.PresentationalHintIsOverridden(element, property, rules)` walks the element's
+  own document's rule snapshot (`node.OwningDocument?.StyleRules` dynamically, the ambient
+  `CssRules` mid-parse — the same pair `StyleResolver.Apply` reads): an author or user
+  `!important` declaration of the property that matches the element (through the style
+  attribute, a direct property, or a shorthand that expands to it) overrides the hint. The
+  unit test caught a first cut reading the ambient `Parser.Current.CssRules`, which during a
+  JS-triggered `RefreshPresentationalHints` is another page's state and wrongly suppressed the
+  re-applied hint (DocumentColor_BodyAttributeChangeRepaints) — hence the explicit rules
+  parameter.
+- **Moved (2):** `css21-official/html4/html-precedence-003.htm` and
+  `css/CSS2/cascade/html-precedence-003.xht` now reach their reviewed MANUALPENDING status
+  (the fail-closed selftest route no longer sees the red paint; the userstyle prerequisite
+  itself stays manual, as reviewed). The official twin additionally still misses its
+  `html4/support/html-precedence-003.css` vendor file — that part stays with 6.X.
+- **Still fails, honestly:** the other 70 queue cases are untouched by this commit.
+- **Checks:**
+  - Build: succeeded.
+  - Units: 792 passed, 0 failed, including the new
+    `CascadeTests.PresentationalHint_OriginPrecedence` (hint beats inherited author value and
+    user normal; loses to an author declaration and to user `!important`; the user sheet's
+    `font { text-decoration: underline }` still applies).
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Lane S: 30/31 official and 40/41 WPT still fail; the queue's other html-precedence twin
+    (`css/CSS2/cascade/html-precedence-003.xht`) joins the official one at MANUALPENDING —
+    the run reported 0 passing candidates because both cases left the failing pool.
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+  - Cross-lane pass lists (the hint pass reaches every hint-carrying page):
+    `Tb-pass.txt` 1,788/1,788, `F-pass.txt` 3,562/3,562, `V-pass.txt` 3,769/3,769
+    (2,294 official + 1,475 WPT). No losses.
