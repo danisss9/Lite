@@ -38,6 +38,12 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- From lane V (batch 3), `border-001/003` (official + WPT): the test render is a correct hollow
+  square (black 25px / blue 5px border). The maintained reference draws the left and right stripes
+  with Ahem text plus `word-spacing`; our reference render mis-wraps and leaves one extra glyph
+  stripe at x≈260 (visible in `wpt-reference-border-001-*-expected.png`), so the pair never matches.
+  This is the reference's Ahem text layout, not the border painter.
+
 ## Edits outside owned files
 
 ## Progress

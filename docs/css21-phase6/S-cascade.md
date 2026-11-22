@@ -35,6 +35,16 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- From lane V (batch 3), `border-width-010` (official + WPT): `border: red solid -1px` is an invalid
+  declaration and must be dropped whole (CSS 2.1 §4.2), leaving the earlier `border-color: green;
+  border-width: 8px; border-style: solid`. AngleSharp keeps `-1px solid red` and the engine paints a
+  red 3px border; the WPT reference is a green 8px border. Needs parse-time rejection of a negative
+  border width in the shorthand (and longhand).
+- From lane V (batch 3), note the two commits in `JsElement.cs`/`SelectorEngine.cs` (`6ce0b069`,
+  `ca8797f7`) named in [V-visual.md](V-visual.md) under "Edits outside owned files": the dynamic
+  re-cascade now runs for any attribute a selector reads (and parses the idl `i`/`s` flag). The WPT
+  `background-root-103` moved; the official copy still needs J's self-test timer pump.
+
 ## Edits outside owned files
 
 ## Progress
