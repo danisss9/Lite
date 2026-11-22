@@ -36,6 +36,23 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `vertical-align-applies-to-007` (official + WPT, 2): a table cell with 'vertical-align: bottom'
+  keeps its text at the top — §17.5.3 cell-content alignment is not applied in TableEngine. From
+  lane T (6.A parked it in batch 1).
+- `inline-block-valign-001` (official + WPT, 2): the TEST side is fixed (inline-blocks now base on
+  their last line box, lane T commits c84fcfb8/002a67c7); the reftest's REFERENCE is a
+  `valign=bottom` cell whose content must bottom-align — the same §17.5.3 gap. Both pages render
+  top-aligned in Lite, and the taller test paragraph lands its visible text one line off. From
+  lane T.
+- `vertical-align-baseline-003` (official + WPT, 2): the TEST side is fixed (same commits). The
+  reftest's REFERENCE narrows its middle column to `col#middle { width: 80px }` and wraps the
+  cell text into six lines; Lite's table layout gives the column its full content width and
+  renders one unwrapped line (§17.5.2.1 auto-layout column hints). From lane T.
+- `table-height-algorithm-013/014` (from the 6E→6.J hand-in): the engine geometry is right; the
+  selftest judge measures TEXT INK tops, whose offset below a box top scales with the default
+  font's ascent. A metrics-aware judge (lane J) or an applicability ruling is the fix; the
+  default font itself cannot change before `font-matching-rule-009` is ruled on. From lane T.
+
 ## Edits outside owned files
 
 ## Progress
