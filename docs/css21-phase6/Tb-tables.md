@@ -40,8 +40,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 - `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the
   containing block width to `MeasureTableWidth` — §10.2/§17.4, one line at the inline-table branch.
-- `Lite.Tests/TableSizingTests.cs` (commit `d32b5ac2`): the focused unit test for that fix
-  (`InlineTablePercentWidth_ResolvesAgainstTheContainingBlock`), per README rule 3.
+- `Lite.Tests/TableSizingTests.cs` (commits `d32b5ac2`, `dafe8c70`, `8a226224`, `c73d7f4f`): the
+  focused unit tests for each fix, per README rule 3.
+- `Lite/Extensions/DrawCommandExtensions.cs` (commit `c73d7f4f`): `GetBorderSideWidth` honours
+  UNMARKED StyleOverrides keys (inline style mutations; the cascade/hint stamps stay excluded) —
+  §6.4.3/§8.5.1, ~20 lines at the top of the method. Lane V's pass list ran green with it.
 
 ## Progress
 
@@ -98,3 +101,20 @@ Checks after each commit: units 793/793 then 794/794; css21 gate 51 + 1 expected
 Still failing in the border-collapse-dynamic family: cell-003, colgroup-002, column-002, row-002,
 rowgroup-002, table-002 (both corpora) and border-collapse-offset-001/002 (official) — the same
 family's remaining dynamic-change paths, not yet diagnosed.
+
+- **`c73d7f4f` — an inline border-width mutation reaches the border-width reads (§6.4.3/§8.5.1)**:
+  `GetBorderSideWidth` ignored all StyleOverrides (Acid2's shared-style boxes), so scripted
+  `borderWidth` mutations never reached the collapsed-border resolution or the cell geometry.
+  Honours only UNMARKED keys (the cascade/hint stamps stay excluded; JsStyle.Set clears the
+  marking). **Moved: border-collapse-dynamic-row-002, -rowgroup-002, -colgroup-002, -column-002,
+  -table-002, -cell-003** (official + WPT each) — the whole dynamic-width family. row-002 matches
+  its reference 0-diff. Unit `InlineBorderWidthMutation_ReachesTheCollapsedGeometry`.
+
+Checks: units 795/795; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; Tb lane list **71 failing
+/ 21 passing**; Tb-pass 1788/1788; canary 963/963; V-pass 3769/3769.
+
+Still failing in the family: `border-collapse-offset-001/002` (official) and
+`border-collapse-006`, `border-collapse-visibility-collapse-001/002` (WPT) — not yet diagnosed.
+Debugging note for the next session: the reference renders crossings in plain DOM order (the
+per-cell immediate painter is the oracle); a width-ordered deferred repaint of collapsed segments
+was tried and REVERTED — it contradicts border-collapse-dynamic-row-001's reference.
