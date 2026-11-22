@@ -127,11 +127,18 @@ public static class FontUnitTests
         True(families.Length >= 2, $"expected fallback chain, got [{string.Join(", ", families)}]");
         if (FontRegistry.HasFamily("Ahem"))
         {
+            // §15.3 matches per character: the run keeps its primary face and every character
+            // Ahem lacks takes the first listed family that has it (font-family-013's
+            // Ţęşţ all renders in the later family, glyph for glyph).
             using var fbFont = TextMeasure.CreateFont(fbNode);
-            True(!fbFont.Typeface.FamilyName.Equals("Ahem", StringComparison.OrdinalIgnoreCase),
-                $"Ahem lacks U+0162; expected the later family, got {fbFont.Typeface.FamilyName}");
-            True(fbFont.Typeface.FamilyName.Equals(families[1], StringComparison.OrdinalIgnoreCase),
-                $"expected {families[1]} from the font-family list, got {fbFont.Typeface.FamilyName}");
+            True(fbFont.Typeface.FamilyName.Equals("Ahem", StringComparison.OrdinalIgnoreCase),
+                $"the run's face stays the primary family, got {fbFont.Typeface.FamilyName}");
+            foreach (var ch in "\u0162\u0119\u015F\u0163")
+            {
+                var face = TextMeasure.FaceForChar(ch, fbFont, fbNode);
+                True(face.FamilyName.Equals(families[1], StringComparison.OrdinalIgnoreCase),
+                    $"U+{((int)ch):X4} takes the later family {families[1]}, got {face.FamilyName}");
+            }
 
             var bidiEl = Find(page, "bidi")!;
             var bidiNode = bidiEl.Children.Count > 0 ? bidiEl.Children[0] : bidiEl;

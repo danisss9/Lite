@@ -18,37 +18,15 @@ internal static class TextMeasure
         var families = node.GetFontFamilies();
         var typeface = ResolveTypeface(families[0], weight, italic);
 
-        // CSS 2.1 §15.2 / §15.3: when the primary family lacks glyphs for the text, try the
-        // remaining families in the node's 'font-family' list in order (font-family-013,
-        // fonts-013, font-family-015) before falling back to system symbol fonts.
+        // CSS 2.1 §15.3 matches a font PER CHARACTER: the run keeps its primary face, and a
+        // character no listed family has takes the first face that renders it — the remaining
+        // families in the node's 'font-family' list in order (font-family-013, fonts-013,
+        // font-family-015), then the system symbol fonts (CSS Fonts 3 §5.2 step 8). The old
+        // whole-run switch moved EVERY glyph of 'XXXX İ FAIL' out of Ahem because the fallback
+        // covered the rest of the run, destroying the Ahem squares the test compares against
+        // (fonts-012). <see cref="MixedRuns"/> does the per-character split for measure and paint.
         var text = node.DisplayText;
-        if (!string.IsNullOrEmpty(text) && (families.Length > 1 || text.Length <= 20) && !ContainsAllGlyphs(typeface, text))
-        {
-            var matched = false;
-            for (var i = 1; i < families.Length; i++)
-            {
-                var fb = ResolveTypeface(families[i], weight, italic);
-                if (ContainsAllGlyphs(fb, text))
-                {
-                    typeface = fb;
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched && text.Length <= 20)
-            {
-                foreach (var fallback in PlatformFonts.SymbolFallbacks)
-                {
-                    var fb = SystemTypeface(fallback, (SKFontStyleWeight)weight, Slant(italic));
-                    if (fb != null && ContainsAllGlyphs(fb, text))
-                    {
-                        typeface = fb;
-                        break;
-                    }
-                }
-            }
-        }
-        else if (!string.IsNullOrEmpty(text) && IsOnlyDefaultIgnorable(text) && !MapsEveryChar(typeface, text))
+        if (!string.IsNullOrEmpty(text) && IsOnlyDefaultIgnorable(text) && !MapsEveryChar(typeface, text))
         {
             // Default-ignorable code points render invisibly (Unicode §5.21) and never decide
             // the face of a run that has visible text (the branch above skips them). A run made
@@ -208,16 +186,102 @@ internal static class TextMeasure
         return true;
     }
 
-    private static bool ContainsAllGlyphs(SKTypeface typeface, string text)
-    {
-        foreach (var c in text)
+    /// <summary>Whether the face has a real glyph (not .notdef) for the character.</summary>
+    private static bool HasGlyph(SKTypeface typeface, char c) =>
+        typeface.GetGlyphs(c.ToString()) is ushort[] glyphs && glyphs.Length > 0 && glyphs[0] != 0;
+
+    // Per-character faces, shared for the process (the run's primary face, the node's weight,
+    // style and family list, and the character decide the answer; matching is deterministic).
+    // The typefaces come from the process-wide caches and are never disposed.
+    private static readonly
+        System.Collections.Concurrent.ConcurrentDictionary<(SKTypeface Primary, int Weight, bool Italic, string Families, char Ch), SKTypeface>
+        s_charFaces = new();
+
+    /// <summary>The face that renders <paramref name="ch"/> in a run whose primary face is
+    /// <c>font.Typeface</c>: the primary face when it has the glyph, else the node's remaining
+    /// families in order, then the system symbol fallbacks, else the primary's .notdef
+    /// (CSS 2.1 §15.3; CSS Fonts 3 §5.2 step 8). Spaces and default-ignorable characters never
+    /// trigger fallback.</summary>
+    internal static SKTypeface FaceForChar(char ch, SKFont font, LayoutNode node) =>
+        FaceForChar(ch, font.Typeface, ComputedFontWeight(node), node.GetFontItalic(),
+            string.Join("\u0001", node.GetFontFamilies()));
+
+    private static SKTypeface FaceForChar(char ch, SKTypeface primary, int weight, bool italic, string families) =>
+        s_charFaces.GetOrAdd((primary, weight, italic, families, ch), static key =>
         {
-            if (c == ' ' || IsDefaultIgnorable(c)) continue;
-            if (typeface.GetGlyphs(c.ToString()) is ushort[] glyphs
-                && glyphs.Length > 0 && glyphs[0] == 0)
-                return false;
+            var (primaryFace, weight, italic, families, ch) = key;
+            if (ch == ' ' || IsDefaultIgnorable(ch) || HasGlyph(primaryFace, ch)) return primaryFace;
+            // Remaining families in the node's list, in order (§15.3).
+            var list = families.Split('\u0001');
+            for (var i = 1; i < list.Length; i++)
+            {
+                var fb = ResolveTypeface(list[i], weight, italic);
+                if (HasGlyph(fb, ch)) return fb;
+            }
+            // No listed family has the glyph: system fallback (CSS Fonts 3 §5.2 step 8).
+            foreach (var fallback in PlatformFonts.SymbolFallbacks)
+            {
+                var fb = SystemTypeface(fallback, (SKFontStyleWeight)weight, Slant(italic));
+                if (fb != null && HasGlyph(fb, ch)) return fb;
+            }
+            return primaryFace;
+        });
+
+    /// <summary>Splits a run into (text, face) segments: characters the primary face covers
+    /// keep it; each missing character's segment takes the face that renders it (§15.3). A
+    /// fully covered run comes back as one segment carrying the primary face, so callers keep
+    /// the shaped single-draw path (kerning included) for the common case.</summary>
+    internal static List<(string Text, SKTypeface Face)> MixedRuns(string text, SKFont font, LayoutNode node)
+    {
+        var runs = new List<(string, SKTypeface)>();
+        var families = string.Join("\u0001", node.GetFontFamilies());
+        var weight = ComputedFontWeight(node);
+        var italic = node.GetFontItalic();
+        var sb = new System.Text.StringBuilder();
+        var current = font.Typeface;
+        foreach (var ch in text)
+        {
+            var face = FaceForChar(ch, font.Typeface, weight, italic, families);
+            if (face != current && sb.Length > 0)
+            {
+                runs.Add((sb.ToString(), current));
+                sb.Clear();
+            }
+            current = face;
+            sb.Append(ch);
         }
-        return true;
+        if (sb.Length > 0) runs.Add((sb.ToString(), current));
+        return runs;
+    }
+
+    /// <summary>The advance width of a run: the primary face's shaped width, with every
+    /// character it lacks measured in the face that renders it (§15.3). Node-less callers
+    /// keep the plain shaped width.</summary>
+    internal static float MeasureRun(string text, SKFont font, LayoutNode? node)
+    {
+        if (node is null || text.Length == 0) return font.MeasureText(text);
+        float w = 0f;
+        var weight = ComputedFontWeight(node);
+        foreach (var (seg, face) in MixedRuns(text, font, node))
+        {
+            if (face == font.Typeface)
+            {
+                w += font.MeasureText(seg);
+                continue;
+            }
+            using var segmentFont = SegmentFont(face, font.Size, weight);
+            w += segmentFont.MeasureText(seg);
+        }
+        return w;
+    }
+
+    /// <summary>An SKFont for a segment's face at the run's size, with the §15.6 synthetic
+    /// bold the run's weight asks of a lighter face. Caller disposes.</summary>
+    internal static SKFont SegmentFont(SKTypeface face, float size, int weight)
+    {
+        var segment = new SKFont(face, size);
+        if (NeedsSyntheticBold(weight, face)) segment.Embolden = true;
+        return segment;
     }
 
     /// <summary>
@@ -228,22 +292,23 @@ internal static class TextMeasure
     /// transformed in place.
     /// </summary>
     internal static List<TextLine> WrapTextWithFirstLine(string text, TextTransform firstLine, string? lang,
-        float maxWidth, SKFont font, WhiteSpace whiteSpace, float lineHeight, IReadOnlyList<float>? lineWidths = null)
+        float maxWidth, SKFont font, WhiteSpace whiteSpace, float lineHeight, IReadOnlyList<float>? lineWidths = null,
+        LayoutNode? node = null)
     {
         if (firstLine == TextTransform.None)
-            return WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths);
+            return WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
         var transformed = StyleExtensions.ApplyTextTransform(text, firstLine, lang);
         if (whiteSpace is WhiteSpace.Pre or WhiteSpace.PreWrap or WhiteSpace.PreLine || transformed.Length != text.Length)
         {
-            var plain = WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths);
+            var plain = WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
             if (plain.Count > 0)
             {
                 var head = StyleExtensions.ApplyTextTransform(plain[0].Text, firstLine, lang);
-                plain[0] = plain[0] with { Text = head, Width = font.MeasureText(head) };
+                plain[0] = plain[0] with { Text = head, Width = MeasureRun(head, font, node) };
             }
             return plain;
         }
-        var firstPass = WrapText(transformed, maxWidth, font, whiteSpace, lineHeight, lineWidths);
+        var firstPass = WrapText(transformed, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
         if (firstPass.Count <= 1) return firstPass;
         // The first line holds the transformed text's first k words; the rest is the plain
         // text after the same k words.
@@ -260,18 +325,18 @@ internal static class TextMeasure
     /// Each TextLine carries the text, measured width, line height, and baseline ascent.
     /// </summary>
     public static List<TextLine> WrapText(string text, float maxWidth, SKFont font, WhiteSpace whiteSpace = WhiteSpace.Normal, float lineHeight = -1f,
-        IReadOnlyList<float>? lineWidths = null)
+        IReadOnlyList<float>? lineWidths = null, LayoutNode? node = null)
     {
         // Negative means "caller did not say"; a line-height of exactly 0 is a real value
         // ('line-height: 0' collapses the line box) and must not be replaced.
         if (lineHeight < 0f) lineHeight = font.Size * 1.4f;
         return whiteSpace switch
         {
-            WhiteSpace.Pre => SplitPreserved(text, font, wrap: false, lineHeight: lineHeight),
-            WhiteSpace.PreWrap => SplitPreserved(text, font, wrap: true, maxWidth, lineHeight),
-            WhiteSpace.PreLine => SplitPreLine(text, maxWidth, font, lineHeight),
-            WhiteSpace.NoWrap => WrapCollapsed(text, float.MaxValue, font, lineHeight),
-            _ => WrapCollapsed(text, maxWidth, font, lineHeight, lineWidths),
+            WhiteSpace.Pre => SplitPreserved(text, font, wrap: false, lineHeight: lineHeight, node: node),
+            WhiteSpace.PreWrap => SplitPreserved(text, font, wrap: true, maxWidth, lineHeight, node: node),
+            WhiteSpace.PreLine => SplitPreLine(text, maxWidth, font, lineHeight, node),
+            WhiteSpace.NoWrap => WrapCollapsed(text, float.MaxValue, font, lineHeight, node: node),
+            _ => WrapCollapsed(text, maxWidth, font, lineHeight, lineWidths, node),
         };
     }
 
@@ -297,10 +362,11 @@ internal static class TextMeasure
     }
 
     public static float MeasureWithSpacing(string text, SKFont font, float letterSpacing, float wordSpacing,
-        float lineStartOffset = 0f)
+        float lineStartOffset = 0f, LayoutNode? node = null)
     {
         if (string.IsNullOrEmpty(text)) return 0f;
-        if (letterSpacing == 0f && wordSpacing == 0f && text.IndexOf('\t') < 0) return font.MeasureText(text);
+        if (letterSpacing == 0f && wordSpacing == 0f && text.IndexOf('\t') < 0)
+            return MeasureRun(text, font, node);
 
         if (text.IndexOf('\t') >= 0)
         {
@@ -311,7 +377,7 @@ internal static class TextMeasure
                 var tab = text.IndexOf('\t', start);
                 var seg = tab < 0 ? text[start..] : text[start..tab];
                 if (seg.Length > 0)
-                    wTab += MeasureWithSpacing(seg, font, letterSpacing, wordSpacing);
+                    wTab += MeasureWithSpacing(seg, font, letterSpacing, wordSpacing, node: node);
                 if (tab < 0) break;
                 wTab = NextTabStop(lineStartOffset + wTab, font) - lineStartOffset;
                 start = tab + 1;
@@ -320,11 +386,39 @@ internal static class TextMeasure
         }
 
         float w = 0f;
-        foreach (var ch in text)
+        if (node is null)
         {
-            w += font.MeasureText(ch.ToString()) + letterSpacing;
-            // §16.4: word spacing applies to every space and no-break space.
-            if (ch is ' ' or '\u00A0') w += wordSpacing;
+            foreach (var ch in text)
+            {
+                w += font.MeasureText(ch.ToString()) + letterSpacing;
+                // §16.4: word spacing applies to every space and no-break space.
+                if (ch is ' ' or '\u00A0') w += wordSpacing;
+            }
+        }
+        else
+        {
+            // §15.3 per-character fallback: each segment advances in the face that renders it.
+            var weight = ComputedFontWeight(node);
+            foreach (var (seg, face) in MixedRuns(text, font, node))
+            {
+                if (face != font.Typeface)
+                {
+                    using var segmentFont = SegmentFont(face, font.Size, weight);
+                    foreach (var ch in seg)
+                    {
+                        w += segmentFont.MeasureText(ch.ToString()) + letterSpacing;
+                        // §16.4: word spacing applies to every space and no-break space.
+                        if (ch is ' ' or '\u00A0') w += wordSpacing;
+                    }
+                    continue;
+                }
+                foreach (var ch in seg)
+                {
+                    w += font.MeasureText(ch.ToString()) + letterSpacing;
+                    // §16.4: word spacing applies to every space and no-break space.
+                    if (ch is ' ' or '\u00A0') w += wordSpacing;
+                }
+            }
         }
         // §16.4: the spacing follows EVERY character, the run's last one included, as browsers
         // apply it — dropping the last one closed the gap where a word continues into the next
@@ -343,12 +437,12 @@ internal static class TextMeasure
     /// Measures text without wrapping — returns total width and single-line height.
     /// </summary>
     public static (float Width, float Height, float Ascent) MeasureSingleLine(string text, SKFont font, float lineHeight = -1f,
-        float letterSpacing = 0f, float wordSpacing = 0f)
+        float letterSpacing = 0f, float wordSpacing = 0f, LayoutNode? node = null)
     {
         // Negative means "caller did not say"; a line-height of exactly 0 is a real value
         // ('line-height: 0' collapses the line box) and must not be replaced.
         if (lineHeight < 0f) lineHeight = font.Size * 1.4f;
-        return (MeasureWithSpacing(text, font, letterSpacing, wordSpacing), lineHeight, ComputeAscent(font, lineHeight));
+        return (MeasureWithSpacing(text, font, letterSpacing, wordSpacing, node: node), lineHeight, ComputeAscent(font, lineHeight));
     }
 
     /// <summary>
@@ -397,16 +491,16 @@ internal static class TextMeasure
 
     /// <summary>Collapse whitespace and word-wrap at maxWidth (normal / nowrap).</summary>
     private static List<TextLine> WrapCollapsed(string text, float maxWidth, SKFont font, float lineHeight,
-        IReadOnlyList<float>? lineWidths = null)
+        IReadOnlyList<float>? lineWidths = null, LayoutNode? node = null)
     {
         var lines = new List<TextLine>();
         var ascent = ComputeAscent(font, lineHeight);
 
         // Fast path: text already fits — return it verbatim so that leading/trailing
         // spaces (significant in inline runs like " and ") are preserved.
-        if (font.MeasureText(text) <= LineWidthAt(lineWidths, 0, maxWidth))
+        if (MeasureRun(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
         {
-            lines.Add(new TextLine(text, font.MeasureText(text), lineHeight, ascent));
+            lines.Add(new TextLine(text, MeasureRun(text, font, node), lineHeight, ascent));
             return lines;
         }
 
@@ -420,10 +514,10 @@ internal static class TextMeasure
         foreach (var word in words)
         {
             var candidate = sb.Length == 0 ? word : sb + " " + word;
-            if (font.MeasureText(candidate) > limit && sb.Length > 0)
+            if (MeasureRun(candidate, font, node) > limit && sb.Length > 0)
             {
                 var lineText = sb.ToString();
-                lines.Add(new TextLine(lineText, font.MeasureText(lineText), lineHeight, ascent));
+                lines.Add(new TextLine(lineText, MeasureRun(lineText, font, node), lineHeight, ascent));
                 limit = LineWidthAt(lineWidths, lines.Count, maxWidth);
                 sb.Clear();
                 sb.Append(word);
@@ -438,14 +532,15 @@ internal static class TextMeasure
         if (sb.Length > 0)
         {
             var lineText = sb.ToString();
-            lines.Add(new TextLine(lineText, font.MeasureText(lineText), lineHeight, ascent));
+            lines.Add(new TextLine(lineText, MeasureRun(lineText, font, node), lineHeight, ascent));
         }
 
         return lines;
     }
 
     /// <summary>Preserve whitespace and newlines; optionally wrap long lines (pre / pre-wrap).</summary>
-    private static List<TextLine> SplitPreserved(string text, SKFont font, bool wrap, float maxWidth = float.MaxValue, float lineHeight = -1f)
+    private static List<TextLine> SplitPreserved(string text, SKFont font, bool wrap, float maxWidth = float.MaxValue,
+        float lineHeight = -1f, LayoutNode? node = null)
     {
         var lines = new List<TextLine>();
         // Negative means "caller did not say"; a line-height of exactly 0 is a real value
@@ -456,7 +551,7 @@ internal static class TextMeasure
         var rawLines = text.Split('\n');
         foreach (var raw in rawLines)
         {
-            var rawW = MeasureWithSpacing(raw, font, 0f, 0f);
+            var rawW = MeasureRun(raw, font, node);
             if (!wrap || rawW <= maxWidth)
             {
                 lines.Add(new TextLine(raw, rawW, lineHeight, ascent));
@@ -475,17 +570,17 @@ internal static class TextMeasure
                     var spaceEnd = wordEnd;
                     while (spaceEnd < raw.Length && raw[spaceEnd] == ' ') spaceEnd++;
                     var word = raw[i..wordEnd];
-                    if (line.Length > 0 && word.Length > 0 && font.MeasureText(line + word) > maxWidth)
+                    if (line.Length > 0 && word.Length > 0 && MeasureRun(line + word, font, node) > maxWidth)
                     {
                         var seg = line.ToString();
-                        lines.Add(new TextLine(seg, font.MeasureText(seg.TrimEnd(' ')), lineHeight, ascent));
+                        lines.Add(new TextLine(seg, MeasureRun(seg.TrimEnd(' '), font, node), lineHeight, ascent));
                         line.Clear();
                     }
                     line.Append(raw, i, spaceEnd - i);
                     i = spaceEnd;
                 }
                 var last = line.ToString();
-                lines.Add(new TextLine(last, font.MeasureText(last.TrimEnd(' ')), lineHeight, ascent));
+                lines.Add(new TextLine(last, MeasureRun(last.TrimEnd(' '), font, node), lineHeight, ascent));
             }
         }
 
@@ -493,11 +588,11 @@ internal static class TextMeasure
     }
 
     /// <summary>Collapse spaces but preserve newlines; word-wrap at maxWidth (pre-line).</summary>
-    private static List<TextLine> SplitPreLine(string text, float maxWidth, SKFont font, float lineHeight)
+    private static List<TextLine> SplitPreLine(string text, float maxWidth, SKFont font, float lineHeight, LayoutNode? node = null)
     {
         var lines = new List<TextLine>();
         foreach (var rawLine in text.Split('\n'))
-            lines.AddRange(WrapCollapsed(rawLine, maxWidth, font, lineHeight));
+            lines.AddRange(WrapCollapsed(rawLine, maxWidth, font, lineHeight, node: node));
         return lines;
     }
 }
