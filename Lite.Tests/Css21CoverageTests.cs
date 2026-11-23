@@ -886,6 +886,178 @@ public static class Css21CoverageTests
         });
         True(Judge(three, new VisualCheck("lines-same", Count: 3), three).Passed);
         True(!Judge(three, new VisualCheck("lines-same", Count: 2), three).Passed);
+        // "The following two pictograms should look identical" sits the pair SIDE BY SIDE: one
+        // ink band, two column groups. A differently-coloured copy still fails.
+        var pictograms = Render(c =>
+        {
+            foreach (var left in new[] { 20, 140 })
+            {
+                c.DrawRect(new SkiaSharp.SKRect(left, 30, left + 60, 110), Fill(SkiaSharp.SKColors.Teal));
+                c.DrawRect(new SkiaSharp.SKRect(left + 10, 40, left + 50, 60), Fill(SkiaSharp.SKColors.Lime));
+                c.DrawRect(new SkiaSharp.SKRect(left + 20, 70, left + 40, 90), Fill(SkiaSharp.SKColors.Yellow));
+            }
+        });
+        True(Judge(pictograms, new VisualCheck("lines-same", Count: 2), pictograms).Passed);
+        var mismatched = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(20, 30, 80, 110), Fill(SkiaSharp.SKColors.Teal));
+            c.DrawRect(new SkiaSharp.SKRect(140, 30, 200, 110), Fill(SkiaSharp.SKColors.Teal));
+            c.DrawRect(new SkiaSharp.SKRect(30, 70, 70, 90), Fill(SkiaSharp.SKColors.Yellow));
+            c.DrawRect(new SkiaSharp.SKRect(150, 70, 190, 90), Fill(SkiaSharp.SKColors.Orange));
+        });
+        True(!Judge(mismatched, new VisualCheck("lines-same", Count: 2), mismatched).Passed, "cols-differ");
+    }
+
+    [Test]
+    public static void VisualChecks_BarGapSplitsATouchingMarkerByItsColumns()
+    {
+        // border-spacing-003: a 1px bar fills the 1px gap and touches both 120px bars, so the
+        // component read sees ONE shape. The bar's own column has a taller extent; the column
+        // runs recover the three bars.
+        var black = SkiaSharp.SKColors.Black;
+        var touching = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 70, 130, 90), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(130, 51, 131, 90), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(131, 70, 251, 90), Fill(black));
+        });
+        True(Judge(touching, new VisualCheck("bar-gap"), touching).Passed);
+        var wrongWidth = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 70, 130, 90), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(130, 51, 131, 90), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(133, 70, 253, 90), Fill(black));
+        });
+        True(!Judge(wrongWidth, new VisualCheck("bar-gap"), wrongWidth).Passed,
+            "a 1px marker in a 3px gap is not as wide as the gap");
+    }
+
+    [Test]
+    public static void VisualChecks_HangingIndentReadsUnderTheMarker()
+    {
+        // list-style-position-020/022: the marker is inside the item and hangs left of the
+        // text, and the second line starts under the marker. The blue box's border encloses
+        // both lines, so its component must not merge them into one band.
+        const string sentence = "Test passes if the second line of text in the blue box is shifted to the left and is underneath the bullet.";
+        const string boxed = "div{border:1px solid blue;padding-left:50px}";
+        var (bmp, root) = RenderPage(boxed + " span{display:list-item;list-style-position:inside}",
+            "<p>" + sentence + "</p>" +
+            "<div><span>Filler Text Filler Text Filler Text<br>Filler Text Filler Text Filler Text</span></div>");
+        var check = new VisualCheck("hanging-indent");
+        var pass = VisualChecks.Evaluate(check, new RenderSet(bmp, null, null), root, sentence, "x");
+        True(pass.Passed, pass.Detail);
+        // Without the inside marker the second line starts at the first line's text: no hang.
+        var (noHang, noHangRoot) = RenderPage(boxed + " span{display:block}",
+            "<p>" + sentence + "</p>" +
+            "<div><span>Filler Text Filler Text Filler Text<br>Filler Text Filler Text Filler Text</span></div>");
+        var fail = VisualChecks.Evaluate(check, new RenderSet(noHang, null, null), noHangRoot, sentence, "x");
+        True(!fail.Passed, fail.Detail);
+    }
+
+    [Test]
+    public static void VisualChecks_RoundDotReadsCornerEmptiness()
+    {
+        // list-style-type-001: the engine's 7px disc has a 5x5 solid core whose bbox every edge
+        // is inked (the perimeter test calls it rectangular); its antialiased rim is one pixel
+        // outside, and the rim's top row is narrower than the dot's width. The real page shape
+        // is reproduced with the same list-marker geometry.
+        var (bitmap, root) = RenderPage("body{margin-left:50px} div{display:list-item;list-style-type:disc}",
+            "<p>Test passes if there is a bullet (\u2022) below.</p><div>&nbsp;</div>");
+        const string sentence = "Test passes if there is a bullet (\u2022) below.";
+        var disc = VisualChecks.Evaluate(new VisualCheck("round-dot"), new RenderSet(bitmap, null, null), root, sentence, "x");
+        True(disc.Passed, disc.Detail);
+        // A large antialiased disc (its component already reaches the rim) passes too.
+        var big = Render(c => c.DrawCircle(40, 40, 4, Fill(SkiaSharp.SKColors.Black)));
+        True(Judge(big, new VisualCheck("round-dot"), big).Passed);
+        // A square marker of the same size has full-width edge rows: not a round dot.
+        var (squarePage, squareRoot) = RenderPage("body{margin-left:50px} div{display:list-item;list-style-type:square}",
+            "<p>Test passes if there is a bullet (\u25A0) below.</p><div>&nbsp;</div>");
+        var square = VisualChecks.Evaluate(new VisualCheck("round-dot"), new RenderSet(squarePage, null, null), squareRoot, sentence, "x");
+        True(!square.Passed, square.Detail);
+    }
+
+    [Test]
+    public static void VisualChecks_SolidLineReadsShadesAndTheStatedCount()
+    {
+        // A groove border paints two touching bands of one hue: "solid green or shades of
+        // green" names ONE line (border-top-style-007).
+        var groove = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(20, 100, 320, 106), Fill(new SkiaSharp.SKColor(0, 0x64, 0)));
+            c.DrawRect(new SkiaSharp.SKRect(20, 106, 320, 112), Fill(new SkiaSharp.SKColor(0, 0x80, 0)));
+        });
+        True(Judge(groove, new VisualCheck("solid-line", Color: "green"), groove).Passed);
+        // border-left-width-047: "there are 2 green lines" — two parallel lines, count 2.
+        var two = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(20, 30, 24, 80), Fill(SkiaSharp.SKColors.Green));
+            c.DrawRect(new SkiaSharp.SKRect(28, 30, 32, 80), Fill(SkiaSharp.SKColors.Green));
+        });
+        True(Judge(two, new VisualCheck("solid-line", Color: "green", Count: 2), two).Passed);
+        True(!Judge(two, new VisualCheck("solid-line", Color: "green"), two).Passed);
+        // border-top-width-047: "a short green line" — a 50x8 line is a line in the short
+        // variant; the plain read keeps demanding 8:1 to reject a box.
+        var shortLine = Render(c => c.DrawRect(new SkiaSharp.SKRect(20, 100, 70, 108), Fill(SkiaSharp.SKColors.Green)));
+        True(Judge(shortLine, new VisualCheck("solid-line", Color: "green", Variant: "short"), shortLine).Passed);
+        True(!Judge(shortLine, new VisualCheck("solid-line", Color: "green"), shortLine).Passed);
+    }
+
+    [Test]
+    public static void VisualChecks_BorderRingSplitsTwoNestedRings()
+    {
+        // border-016/017/018: two NESTED dashed boxes, not a vertical stack. The outer ring's
+        // segments touch the union extent; the inner ring's sit strictly inside it.
+        var lime = SkiaSharp.SKColors.Lime;
+        var nested = Render(c =>
+        {
+            foreach (var (x, y, w, h) in new[]
+            {
+                (20, 30, 30, 5), (55, 30, 30, 5), (90, 30, 30, 5), (125, 30, 15, 5),
+                (20, 125, 30, 5), (55, 125, 30, 5), (90, 125, 30, 5), (125, 125, 15, 5),
+                (20, 39, 5, 30), (20, 73, 5, 30), (20, 107, 5, 14),
+                (135, 39, 5, 30), (135, 73, 5, 30), (135, 107, 5, 14),
+                (40, 45, 20, 3), (65, 45, 20, 3), (90, 45, 20, 3), (112, 45, 8, 3),
+                (40, 107, 20, 3), (65, 107, 20, 3), (90, 107, 20, 3), (112, 107, 8, 3),
+                (40, 52, 3, 20), (40, 76, 3, 20), (40, 99, 3, 8),
+                (117, 52, 3, 20), (117, 76, 3, 20), (117, 99, 3, 8),
+            })
+                c.DrawRect(new SkiaSharp.SKRect(x, y, x + w, y + h), Fill(lime));
+        });
+        var two = Judge(nested, new VisualCheck("border-ring", "dashed", "lime", Count: 2), nested);
+        True(two.Passed, $"nested: {two.Detail}");
+        // One ring is not two: the same outer ring alone fails the count-2 read.
+        var single = Render(c =>
+        {
+            foreach (var (x, y, w, h) in new[]
+            {
+                (20, 30, 30, 5), (55, 30, 30, 5), (90, 30, 30, 5), (125, 30, 15, 5),
+                (20, 125, 30, 5), (55, 125, 30, 5), (90, 125, 30, 5), (125, 125, 15, 5),
+                (20, 39, 5, 30), (20, 73, 5, 30), (20, 107, 5, 14),
+                (135, 39, 5, 30), (135, 73, 5, 30), (135, 107, 5, 14),
+            })
+                c.DrawRect(new SkiaSharp.SKRect(x, y, x + w, y + h), Fill(lime));
+        });
+        True(!Judge(single, new VisualCheck("border-ring", "dashed", "lime", Count: 2), single).Passed, "one ring is not two");
+    }
+
+    [Test]
+    public static void VisualChecks_LineMarkerReadsDashedLinesAndAnyBulletSide()
+    {
+        // border-bottom-style-applies-to-010: the dashed line is a row of segments and the
+        // bullet sits above-left — the sentence says it need not be vertically aligned.
+        var dashed = Render(c =>
+        {
+            for (var x = 40; x < 140; x += 14)
+                c.DrawRect(new SkiaSharp.SKRect(x, 60, x + 8, 63), Fill(SkiaSharp.SKColors.Black));
+            c.DrawRect(new SkiaSharp.SKRect(25, 45, 30, 50), Fill(SkiaSharp.SKColors.Black));
+        });
+        True(Judge(dashed, new VisualCheck("line-marker", Shape: "dashed"), dashed).Passed);
+        var noBullet = Render(c =>
+        {
+            for (var x = 40; x < 140; x += 14)
+                c.DrawRect(new SkiaSharp.SKRect(x, 60, x + 8, 63), Fill(SkiaSharp.SKColors.Black));
+        });
+        True(!Judge(noBullet, new VisualCheck("line-marker", Shape: "dashed"), noBullet).Passed);
     }
 
     [Test]
@@ -1551,6 +1723,89 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_PaintedBulletAndColumnsReadThePaintLog()
+    {
+        const string sentence = "Test passes if there is a bullet (\u25A0) in the box below.";
+        static LayoutNode RootFor(string text)
+        {
+            var root = Node("html", "block");
+            var instructions = Node("p", "block");
+            instructions.TextOverride = text;
+            instructions.Box = new Lite.Layout.BoxDimensions { ContentBox = new SkiaSharp.SKRect(0, 0, 400, 20) };
+            root.AddChild(instructions);
+            return root;
+        }
+        var root = RootFor(sentence);
+        using var bitmap = Render(_ => { });
+        var bullet = new VisualCheck("painted-bullet", Variant: "square");
+        var drawn = new List<Lite.Rendering.PaintLog.Entry> { new("\u25AA", 10, 40, "Arial", 16, "left", false, false) };
+        var drewBullet = VisualChecks.Evaluate(bullet, new RenderSet(bitmap, null, null, drawn), root, sentence, "x");
+        True(drewBullet.Passed, $"bullet: {drewBullet.Detail}");
+        var words = new List<Lite.Rendering.PaintLog.Entry> { new("AB", 10, 40, "Arial", 16, "left", false, false) };
+        True(!VisualChecks.Evaluate(bullet, new RenderSet(bitmap, null, null, words), root, sentence, "x").Passed, "words");
+        True(!VisualChecks.Evaluate(bullet, new RenderSet(bitmap, null, null, []), root, sentence, "x").Passed, "empty");
+
+        // list-style-type-017: two columns of painted numbers; the glyphs rasterize a
+        // subpixel apart, so the TEXT sequences compare.
+        const string columns = "The following two columns of numbers should be identical.";
+        var columnRoot = RootFor(columns);
+        var columnCheck = new VisualCheck("painted-columns", Count: 2);
+        var pairs = new List<Lite.Rendering.PaintLog.Entry>();
+        for (var k = 0; k < 3; k++)
+        {
+            pairs.Add(new($"{k}.", 42, 40 + 18 * k, "Arial", 16, "left", false, false));
+            pairs.Add(new($"{k}.", 48, 40.4f + 18 * k, "Arial", 16, "left", false, false));
+        }
+        var columnsPass = VisualChecks.Evaluate(columnCheck, new RenderSet(bitmap, null, null, pairs), columnRoot, columns, "x");
+        True(columnsPass.Passed, $"columns: {columnsPass.Detail}");
+        var differing = pairs.ToList();
+        differing[3] = differing[3] with { Text = "9." };
+        True(!VisualChecks.Evaluate(columnCheck, new RenderSet(bitmap, null, null, differing), columnRoot, columns, "x").Passed, "columns differ");
+    }
+
+    [Test]
+    public static void VisualChecks_CrossSectionMatchesBarsToBlocksInSourceOrder()
+    {
+        // c5525-fltmult-000: four colour blocks (the fourth wraps), then one row of bars whose
+        // colours repeat the blocks'. The green bar need not sit under the green block.
+        const string sentence = "Below you should see four blocks side by side followed by a matching cross section of the four blocks.";
+        const string css = "body{margin:8px} .b{display:inline-block;width:60px;height:60px;margin:2px}" +
+            " .bars{display:block;margin-top:40px} .r{background:#ff0000} .y{background:#ffff00}" +
+            " .u{background:#0000ff} .g{background:#008000} .bar{display:inline-block;width:60px;height:12px;margin:2px}";
+        const string blocks = "<div class='b y'></div><div class='b u'></div><div class='b r'></div><div class='b g'></div>";
+        var matched = RenderPage(css, "<p>" + sentence + "</p>" + blocks +
+            "<div class='bars'><div class='bar y'></div><div class='bar u'></div><div class='bar r'></div><div class='bar g'></div></div>");
+        var check = new VisualCheck("cross-section");
+        var pass = VisualChecks.Evaluate(check, new RenderSet(matched.Bitmap, null, null), matched.Root, sentence, "x");
+        True(pass.Passed, pass.Detail);
+        var swapped = RenderPage(css, "<p>" + sentence + "</p>" + blocks +
+            "<div class='bars'><div class='bar y'></div><div class='bar r'></div><div class='bar u'></div><div class='bar g'></div></div>");
+        var fail = VisualChecks.Evaluate(check, new RenderSet(swapped.Bitmap, null, null), swapped.Root, sentence, "x");
+        True(!fail.Passed, "a bar whose colour does not match its block fails");
+    }
+
+    [Test]
+    public static void VisualChecks_AlignCenterStopsAtTheContentBox()
+    {
+        // text-align-bidi-002: the instruction paragraph IS the centered line. The body's
+        // content box is 8..792 (the 8px default margin); the slider box (0..800) is not the
+        // container. Ink side bearings may differ by a few px, not the 8px body margin.
+        var (bitmap, root) = RenderPage(
+            "body { margin: 8px; } p { text-align: center; margin: 0; }",
+            "<p id=\"center\">This text should be centered horizontally on the page</p>");
+        const string sentence = "This text should be centered horizontally on the page";
+        var centered = VisualChecks.Evaluate(new VisualCheck("align-center", Anchor: "instruction"),
+            new RenderSet(bitmap, null, null), root, sentence, "x");
+        True(centered.Passed, centered.Detail);
+        var leftAligned = RenderPage(
+            "body { margin: 8px; } p { text-align: left; margin: 0; }",
+            "<p>This text should be centered horizontally on the page</p>");
+        var off = VisualChecks.Evaluate(new VisualCheck("align-center", Anchor: "instruction"),
+            new RenderSet(leftAligned.Bitmap, null, null), leftAligned.Root, sentence, "x");
+        True(!off.Passed);
+    }
+
+    [Test]
     public static void SelfTestOracle_ManualPendingIsASupportedVerdictRoute()
     {
         const string path = "css21-official/html4/example.htm";
@@ -1588,7 +1843,8 @@ public static class Css21CoverageTests
                      "outline-text", "text-baseline", "one-line", "first-line-marker", "numbers-present", "text-ink",
                      "words-and-box", "align-center", "image-tiled", "first-letter-color", "edge-letter", "text-band",
                      "no-ring", "text-below-box", "text-marker-match", "text-marker", "painted-text", "painted-order",
-                     "painted-font", "painted-only", "painted-sequence", "striped-fill", "same-alignment", "page-background",
+                     "painted-font", "painted-only", "painted-bullet", "painted-columns", "painted-sequence",
+                     "cross-section", "striped-fill", "same-alignment", "page-background",
                      "presence", "cats-on-bar", "middle-cell-color", "gradient-lighter", "spans-stack", "text-in-corner",
                      "text-in-box", "box-beside-text", "hanging-indent", "no-scrollbar", "scrollbar-visible",
                      "same-width-corner", "slant-pair", "line-below", "hollow-circle", "tiny-square", "first-letter-color",
