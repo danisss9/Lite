@@ -29,8 +29,9 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 Status at open (23 November): the viewport gutter and the `max-height` scroll items were already in
 this branch (`3de075c2`, `7a30ea2d`; `background-bg-pos-207` is on `V-pass.txt`). `outline-layout-002`
-is on V.txt and `content-177` on G.txt; their cause is this lane's stacking walk, so they are worked
-here and will show as gains on V's and G's lists. `top/left/right/bottom/position-applies-to-005/006/015`
+is on V.txt and `content-177` on G.txt. Both were worked here: `outline-layout-002` is fixed
+(75d0ad8d) and shows as a gain on V's list; `content-177`'s paint order is right but its ::before is
+a positioned box of its own, handed to G. `top/left/right/bottom/position-applies-to-005/006/015`
 are not on P.txt.
 
 ## Worktree
@@ -51,7 +52,89 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+## Remaining after this batch (65 fail, 3 manual-pending)
+
+Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
+
+- **Inline containing blocks / block-in-inline static positions (14 lane entries, 8 test stems):**
+  `abspos-007`, `abspos-block-level-001`, `abspos-inline-007`,
+  `toogle-abspos-on-relpos-inline-child`, `between-float-and-text`,
+  `static-inside-inline-002`, `abspos-float-with-inline-container`,
+  `zindex-affects-block-in-inline`. The abs box's static position inside a line box, and the
+  z-order of a block hoisted out of a positioned inline, are the two shared causes; neither is a
+  one-line change.
+- **Fixed boxes paint after everything (4):** `left-offset-position-fixed-001`,
+  `right-offset-position-fixed-001` (official + WPT). Geometry fixed in 37f4ecc8; the paint pass
+  (`PaintFixedNodes`) still runs after the tree walk, contrary to Appendix E step 8 tree order.
+- **Percentage/auto-size interactions (8):** `top-115` (percentage 'top' against an auto-height
+  containing block must compute to auto), `dynamic-top-change-005/005a/005b` (a relpos inline's
+  inherited 'top' and an inline's width/height), `absolute-non-replaced-width-028` (percentage
+  height inside an abs scroll container must resolve against the scrollport, not the full box),
+  `absolute-non-replaced-max-001`/`-min-001` (percentage children of a min/max-clamped abs box).
+- **Spec/reference tension, sent to J:** `absolute-non-replaced-height-013` (negative auto
+  margins; see [J-judges.md](J-judges.md)).
+- **Serving divergence, sent to J:** `abspos-001`, `abspos-non-replaced-width-margin-000`,
+  `abspos-replaced-width-margin-000`.
+- **HTML `dir` attribute missing, sent to Bd:** `abspos-024`, `abspos-027`.
+- **Judge misread, sent to J:** `viewport-002`, `viewport-003` (matches the quoted needle inside
+  the instruction paragraph).
+- **Unsupported features, sent to J/6.X:** `absolute-replaced-width-030/031/032` (inline SVG),
+  `root-canvas-001` (embedded document in `<object>`).
+- **Other lanes:** `containing-block-017/018` (T, official 018 also Bd),
+  `abspos-containing-block-initial-004c/d/005b/d` (Tb), `root-box-002` (Tb + G),
+  `z-index-020` (F), `content-177` (G), `position-relative-035` and `z-index-abspos-009` (J).
+- **Manual-pending (not failures):** `containing-block-031`, `visibility-descendants-001`
+  (official + WPT).
+
 ## Progress
+
+### 23 November 2026 — commit 288e6d0d (batch 3)
+
+**288e6d0d — an over-constrained rtl abs box keeps 'right' and ignores 'left'.** §10.3.7 rule 2
+(and §10.3.8 for a replaced box): with 'left', 'width' and 'right' all given and no auto margin the
+equation is over-constrained, and "the value for 'left' … is ignored if the 'direction' property of
+the containing block is 'ltr'; the value for 'right' … is ignored if 'direction' is 'rtl'".
+`ResolveAbsoluteBox` always honoured 'left', so the blue images of
+`absolute-replaced-width-071/076` sat one 'margin-left' (48px) right of the reference (107..203
+instead of 59..155). The `overConstrained` guard now skips the 'left' branch under rtl; the
+auto-margin branch above it still solves through the margin, as before.
+- Moved (4, 0 losses): `absolute-replaced-width-071` and `-076`, official + WPT twin.
+- Readings: units 801/0 (`AbsPosContainingBlockTests.OverConstrainedAbsPos_UnderRtlKeepsRightAndIgnoresLeft`
+  fails pre-fix: right edge 74 instead of 176); css21 51 + 1; wpt 86 + 2; lane list 86 —
+  18 pass / 65 fail / 3 manual-pending against the batch's base, 4 gains on this commit, 0 losses;
+  `P-pass.txt` 1240/1240; `canary.txt` 963/963.
+
+### 23 November 2026 — commit 0a58a229 (batch 3)
+
+**0a58a229 — 'overflow' does not clip a table's row groups and rows.** §11.1.1: the property
+"specifies whether content of a block container element is clipped"; §17.4 gives the table itself
+the 'overflow'. `PaintNodeInner` derived its clip from the used 'overflow' value alone, so
+`tbody, tr { overflow: hidden }` clipped the cell's overflow and the green bar of
+`overflow-applies-to-001..004` vanished. `OverflowAppliesTo` now guards the clip and
+`HasScrollMechanism`; the table's own clip (`TableEngine.OverflowClipPath`, §11.1.1 erratum
+s.11.1.1b) is unchanged.
+- Moved (8, 0 losses): `overflow-applies-to-001` (row group), `-002` (header group), `-003`
+  (footer group), `-004` (row), each official + WPT.
+- Readings: units 799/0 (`LayoutTests.Overflow_DoesNotClipTableRowGroupOrRow` fails pre-fix);
+  css21 51 + 1; wpt 86 + 2; lane list 86 — 14 gains, 0 losses; `P-pass.txt` 1240/1240;
+  `canary.txt` 963/963; `Tb-pass.txt` 1788/1788.
+
+### 23 November 2026 — commit 37f4ecc8 (batch 3)
+
+**37f4ecc8 — a fixed box's auto offsets take the shifted static position.** §9.3.2/§10.1: 'left'
+and 'top' at 'auto' are the static position, but a fixed box's containing block is the viewport,
+so a relatively positioned ancestor's §9.4.3 paint-time shift never reaches it.
+`ResolveAbsoluteBox` now adds `AncestorRelativeShift` (relative offsets up to the nearest fixed
+ancestor, whose box is already in viewport coordinates) to a fixed box's static position.
+- Moved 0. `left/right-offset-position-fixed-001` (official + WPT) now resolve exactly onto the
+  shifted column (probe: fixed red content 400..500 = green abs box 400..500) but still fail for a
+  second cause: every fixed box is painted in a separate post-pass after the tree walk
+  (`PaintFixedNodes`), so the red fixed box covers the later green absolute box. Appendix E step 8
+  paints both in tree order in the same stacking context. Fixing that means painting fixed boxes
+  in-tree at a scroll-compensated viewport anchor — left for the next batch.
+- Readings: units 800/0 (`RelativePositioningTests.FixedAutoLeft_TakesTheShiftedStaticPositionOfItsFlowColumn`
+  fails pre-fix); css21 51 + 1; wpt 86 + 2; lane list 0 gains, 0 losses; `P-pass.txt` 1240/1240;
+  `canary.txt` 963/963.
 
 ### 23 November 2026 — commit 8e07c972 (batch 3)
 
