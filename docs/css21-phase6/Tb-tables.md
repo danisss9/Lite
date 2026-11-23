@@ -138,3 +138,15 @@ matches under the OLD rule, so the WPT twin `css/CSS2/tables/border-collapse-off
 in the tree. offset-002 adds a second wrinkle: its expected render's row is 2px shorter than
 offset-001's identical cell (42 vs 44 with a caption), which no single rule produces. Handed to J
 as a stale-ref/exclusion candidate.
+
+- **`e7887fca` — a row-group border tie at a shared edge favours the topmost group
+  (§17.6.2.1)**: the resolution passed the own group's top border to Dominant before the north
+  group's bottom border, so an exact tie between two adjacent tbodies let the LOWER group win —
+  border-conflict-element-021's red border-tops painted over the first group's black
+  border-bottom. Candidate order swapped. **Moved: border-conflict-element-021 (official + WPT)**.
+  Unit `CollapsedRowGroupTie_TopmostGroupWins`. Units 797/797; gates 51/1 + 86/2; Tb lane list
+  **69 failing / 23 passing**; Tb-pass 1788/1788; canary 963/963.
+
+Remaining in the border-conflict cluster: 029/038 (rtl column-group order — the notes file
+requires coordinating with lane Bd before touching BuildGrid/CellX, so they wait), 002 (630 red),
+001d (reftest resolution) and example-001 (798 red).
