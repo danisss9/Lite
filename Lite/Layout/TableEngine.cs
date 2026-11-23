@@ -833,10 +833,15 @@ internal static class TableEngine
                 // red cells' edges on BOTH sides of the boundary).
                 var northRowGroup = northRow?.Parent?.GetDisplay() == DisplayType.TableRowGroup
                     ? northRow.Parent : null;
-                if (rowGroup is not null && ReferenceEquals(FirstRowOf(rowGroup), row))
-                    top = Dominant(top, Bd(groupBorders, "top"));
+                // Two row groups of equal width and style tie at their shared edge: the group
+                // furthest to the top wins (§17.6.2.1), so the north group's bottom border
+                // must precede the own group's top in the tie-winning order
+                // (border-conflict-element-021's red top borders lost to the north group's
+                // black ones).
                 if (northRowGroup is not null && ReferenceEquals(LastRowOf(northRowGroup), northRow))
                     top = Dominant(top, NodeEdgeBorders(northRowGroup)["bottom"]);
+                if (rowGroup is not null && ReferenceEquals(FirstRowOf(rowGroup), row))
+                    top = Dominant(top, Bd(groupBorders, "top"));
             }
             else
             {

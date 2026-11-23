@@ -460,6 +460,31 @@ public static class TableSizingTests
             "the caption lies above the first row");
     }
 
+    [Test]
+    public static void CollapsedRowGroupTie_TopmostGroupWins()
+    {
+        // §17.6.2.1: two row groups of equal width and style tie at their shared edge — the
+        // group furthest to the top wins, so the second group's red border-top loses to the
+        // first group's black border-bottom (border-conflict-element-021: no red visible).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;border-spacing:0}" +
+            "tbody{border:5px solid black} .collapsing{border-top:5px solid red} td{padding:0}</style>" +
+            "<table><tbody><tr><td>a</td></tr></tbody>" +
+            "<tbody class=\"collapsing\"><tr><td>b</td></tr></tbody></table>");
+        var bodies = new System.Collections.Generic.List<LayoutNode>();
+        void Collect(LayoutNode n)
+        {
+            if (n.TagName == "TBODY") bodies.Add(n);
+            foreach (var c in n.Children) Collect(c);
+        }
+        Collect(root);
+        True(bodies.Count == 2, $"two tbodies expected, got {bodies.Count}");
+        var secondRow = bodies[1].Children.First(c => c.TagName == "TR").Children.First(c => c.TagName == "TD");
+        var resolved = secondRow.CollapsedEdgeBorders!;
+        True(resolved["top"].Color == SKColors.Black && Math.Abs(resolved["top"].Width - 5f) < 0.5f,
+            $"the topmost group's black border wins the shared edge, got {resolved["top"].Width}px {resolved["top"].Color}");
+        True(resolved["top"].Color != SKColors.Red, "no red on the shared edge");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
