@@ -458,6 +458,21 @@ public static class TableSizingTests
             $"the caption sits at the table's border box top, got {cb.Top} vs {tb.Top}");
         True(cb.Bottom <= Find(root, "TD")!.Box.BorderBox.Top + 0.5f,
             "the caption lies above the first row");
+
+        // The separated model clears the table's padding too: the callers hand LayoutTable the
+        // table's content origin, so the caption must move back over border AND padding
+        // (caption-vs-table-box-001's caption sat 16px low and offset inside the 1em padding).
+        var padded = Layout("<!DOCTYPE html><style>body{margin:0} #t{display:table;border:1px solid black;padding:16px}" +
+            "#c{display:table-caption;border:1px solid black} .r{display:table-row} .cell{display:table-cell}</style>" +
+            "<div id=\"t\"><div id=\"c\">Filler Text</div><div class=\"r\"><div class=\"cell\">Filler Text</div></div></div>");
+        var cap = Find(padded, "DIV", "c")!;
+        var tbl = Find(padded, "DIV", "t")!;
+        var capB = cap.Box.BorderBox;
+        var tblB = tbl.Box.BorderBox;
+        True(Math.Abs(capB.Left - tblB.Left) < 0.5f && Math.Abs(capB.Right - tblB.Right) < 0.5f,
+            $"the caption spans the padded table's border box width, got {capB.Left}..{capB.Right} vs {tblB.Left}..{tblB.Right}");
+        True(Math.Abs(capB.Top - tblB.Top) < 0.5f,
+            $"the caption sits at the padded table's border box top, got {capB.Top} vs {tblB.Top}");
     }
 
     [Test]

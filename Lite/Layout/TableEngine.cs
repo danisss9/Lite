@@ -87,13 +87,16 @@ internal static class TableEngine
         // Caption (CSS 2.1 §17.4): a block spanning the table width, placed above (default) or
         // below the table box per caption-side. The caption box and the table box are siblings
         // in the wrapper, so the caption sits at the table's BORDER box top and spans its
-        // border box width — in the collapsing model the table's own border holds the outer
-        // half of the frame borders, which the caption must clear (border-collapse-offset-002's
-        // caption sat 2px low and 4px narrow).
+        // border box width. LayoutTable receives the table's CONTENT origin (the callers have
+        // already consumed the table's own border/padding), so the caption moves back out over
+        // them: in the collapsing model the table's border holds the outer half of the frame
+        // borders (border-collapse-offset-002), in the separated model the caption clears the
+        // full border+padding (caption-vs-table-box-001's caption sat 16px low and offset).
         var captionBorder = table.GetBorderWidth();
-        var captionX = contentX - captionBorder.Left;
-        var captionY = contentY - captionBorder.Top;
-        var captionW = contentW + captionBorder.Left + captionBorder.Right;
+        var captionPad = collapse ? default : table.GetPadding(contentW, viewportH, table.GetFontSize());
+        var captionX = contentX - captionBorder.Left - captionPad.Left;
+        var captionY = contentY - captionBorder.Top - captionPad.Top;
+        var captionW = contentW + captionBorder.Left + captionBorder.Right + captionPad.Left + captionPad.Right;
         var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
         bool captionBottom = false;
         float captionTopH = 0f;
@@ -394,7 +397,7 @@ internal static class TableEngine
         }
 
         if (caption is not null && captionBottom)
-            captionBottomH = LayoutCaptionBlock(caption, captionX, ry + captionBorder.Bottom, captionW, viewportW, viewportH);
+            captionBottomH = LayoutCaptionBlock(caption, captionX, ry + captionBorder.Bottom + captionPad.Bottom, captionW, viewportW, viewportH);
         ry += captionBottomH;
 
         // §17.5.1, separated borders model: the background of a row, row group, column or column
