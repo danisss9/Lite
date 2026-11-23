@@ -415,6 +415,28 @@ public static class GeneratedContentTests
         Equal("5,10", string.Join(",", texts));
     }
 
+    [Test]
+    public static void FirstLetter_SplitInsideATextChild_IsLaidOut()
+    {
+        // When the block's first text is a #text child (mixed content), the ::first-letter split
+        // is nested inside that child. The block's inline-run test saw an empty #text and skipped
+        // the run, so the letter and the tail both laid out at x=0 and painted over each other
+        // (first-letter-abspos rendered "PASS" as overlapping glyphs).
+        var root = Parse("<div><span style='position: absolute; color: transparent'>F</span>PASS</div>",
+            "div::first-letter { color: green }");
+        var letter = Find(root, "#pseudo-first-letter")!;
+        LayoutNode? tail = null;
+        void Walk(LayoutNode n)
+        {
+            if (n.TagName == "#text" && n.DisplayText == "ASS") tail = n;
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(root);
+        True(tail is not null, "no tail box");
+        True(tail!.Box.ContentBox.Left > letter.Box.ContentBox.Left + 5f,
+            $"letter at {letter.Box.ContentBox.Left}, tail at {tail.Box.ContentBox.Left}");
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";

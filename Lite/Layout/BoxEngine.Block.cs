@@ -1345,7 +1345,7 @@ internal static partial class BoxEngine
                 // flow point exactly as the direct-child float branch places them — riding the
                 // pending chain (LayoutFloat's chainOffset), never committing it.
                 var runHasInlineContent = run.Any(n => n.TagName == "#text"
-                    ? n.DisplayText.Trim().Length > 0
+                    ? n.DisplayText.Trim().Length > 0 || n.Children.Count > 0
                     : n.GetFloat() == FloatType.None &&
                       n.GetPosition() is not (PositionType.Absolute or PositionType.Fixed));
                 if (!runHasInlineContent)
