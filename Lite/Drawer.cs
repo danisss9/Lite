@@ -643,6 +643,30 @@ internal static partial class Drawer
             return;
         }
 
+        // §17.5.1 dynamic effects, rows: a cell spanning a 'visibility: collapse' row paints
+        // only the VISIBLE rows' slices — clip to their y-intervals, relative to the cell's
+        // border-box top (row-visibility-003's red 'F' painted the collapsed slice in full).
+        var rowClip = node.CollapsedRowClip;
+        if (rowClip is { Count: > 0 })
+        {
+            canvas.Save();
+            var borderLeft = node.Box.BorderBox.Left;
+            var borderRight = node.Box.BorderBox.Right;
+            var borderTop = node.Box.BorderBox.Top;
+            canvas.ClipRect(new SKRect(borderLeft, borderTop, borderRight, node.Box.BorderBox.Bottom));
+            foreach (var (start, end) in rowClip)
+                canvas.ClipRect(new SKRect(borderLeft, borderTop + start, borderRight, borderTop + end), SKClipOperation.Intersect);
+            try
+            {
+                PaintNodeContentBody(canvas, node, viewportWidth);
+            }
+            finally
+            {
+                canvas.Restore();
+            }
+            return;
+        }
+
         PaintNodeContentBody(canvas, node, viewportWidth);
     }
 

@@ -229,6 +229,33 @@ internal static class TableEngine
             ry += rowHeights[r] + verticalSpacing;
         }
 
+        // §17.5.1 dynamic effects: a cell SPANNING a 'visibility: collapse' row paints only the
+        // visible rows' slices — the intersecting slice is clipped (row-visibility-003's red
+        // 'F' painted the collapsed row's slice in full). The stored intervals are the VISIBLE
+        // rows' y-ranges, relative to the cell's border-box top (the paint origin), mirroring
+        // the collapsed-column clip above.
+        var collapsedRows = new HashSet<int>();
+        for (int r = 0; r < rowCount && r < rows.Count; r++)
+            if (rows[r].Row.GetVisibility() != Visibility.Visible) collapsedRows.Add(r);
+        if (collapsedRows.Count > 0)
+            foreach (var p in placements)
+            {
+                if (p.RowSpan <= 1) continue;
+                var spansCollapsed = false;
+                for (var r = p.Row; r < p.Row + p.RowSpan && r < rowCount; r++)
+                    if (collapsedRows.Contains(r)) { spansCollapsed = true; break; }
+                if (!spansCollapsed) continue;
+                List<(float Start, float End)>? visible = null;
+                var borderTop = rowYs[p.Row];
+                for (var r = p.Row; r < p.Row + p.RowSpan && r < rowCount; r++)
+                {
+                    if (collapsedRows.Contains(r)) continue;
+                    visible ??= new List<(float Start, float End)>();
+                    visible.Add((rowYs[r] - borderTop, rowYs[r] + rowHeights[r] - borderTop));
+                }
+                p.Cell.CollapsedRowClip = visible;
+            }
+
         // ── Pass 2: commit final positions to every cell ──────────────────
         void CommitPlacements()
         {

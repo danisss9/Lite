@@ -67,6 +67,12 @@ public class LayoutNode
     /// intersecting slice is clipped (§17.5.1's dynamic-effects rule). The painter clips
     /// the border box against these with Difference. Null when no column collapsed.</summary>
     public IReadOnlyList<(float Start, float End)>? CollapsedColumnClip { get; internal set; }
+
+    /// <summary>A table cell SPANNING a 'visibility: collapse' row: the VISIBLE rows'
+    /// y-intervals (relative to the cell's border-box top) its contents must stay in — the
+    /// intersecting slice is clipped away (§17.5.1; row-visibility-003). Null when no row
+    /// collapsed.</summary>
+    public IReadOnlyList<(float Start, float End)>? CollapsedRowClip { get; internal set; }
     public string Text { get; private set; }
 
     /// <summary>Rewrites the node's own folded text after a DOM mutation (mutation

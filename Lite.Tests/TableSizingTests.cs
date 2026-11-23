@@ -500,6 +500,33 @@ public static class TableSizingTests
         True(resolved["top"].Color != SKColors.Red, "no red on the shared edge");
     }
 
+    [Test]
+    public static void CollapsedRowSpanningCell_ClipsTheCollapsedSlice()
+    {
+        // §17.5.1: a cell spanning a 'visibility: collapse' row paints only the visible rows'
+        // slices — the intersecting slice is clipped (row-visibility-003: the red 'F' in the
+        // second line painted the collapsed row's slice in full; no red may survive).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "td{padding:0;font:80px Ahem;color:green;vertical-align:top}" +
+            "tr:first-child td{height:100px}" +
+            "#cr{visibility:collapse} .int{color:red}</style>" +
+            "<table><tr><td></td><td rowspan=\"2\">P<span class=\"int\">F</span></td></tr>" +
+            "<tr id=\"cr\"><td></td></tr></table>");
+        LayoutNode? spanner = null;
+        void Find2(LayoutNode n)
+        {
+            if (n.TagName == "TD" && n.CollapsedRowClip is not null) spanner = n;
+            foreach (var c in n.Children) Find2(c);
+        }
+        Find2(root);
+        True(spanner is not null, "the spanning cell is missing");
+        True(spanner!.CollapsedRowClip is { Count: > 0 }, "the spanning cell carries a row clip");
+        foreach (var (start, end) in spanner.CollapsedRowClip!)
+            True(end <= spanner.Box.BorderBox.Height + 0.5f, $"the clip interval lies inside the cell, got {start}..{end}");
+        True(Math.Abs(spanner.CollapsedRowClip[0].End - 100f) < 1f,
+            $"the visible slice is the first row's 100px, got 0..{spanner.CollapsedRowClip[0].End}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
