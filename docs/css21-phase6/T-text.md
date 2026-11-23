@@ -1,4 +1,4 @@
-# Lane T: text: inline, line box and fonts (batch 3)
+﻿# Lane T: text: inline, line box and fonts (batch 3)
 
 Merges 6.A ([6A-inline.md](6A-inline.md)) and 6.J ([6J-fonts.md](6J-fonts.md)). Branch `css21/b3-t`, worktree `C:\Repos\Lite\.claude\worktrees\b3-t`.
 Case list `Lite.Conformance/artifacts/lanes/T.txt` (pass list `T-pass.txt`). The
@@ -37,6 +37,13 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `content-counter-009` / `content-counters-009` (official + WPT): `TextMeasure.CreateFont` only
+  tries system font fallback for `text.Length <= 20`; the long Georgian reference line stays in a
+  face without Georgian glyphs (tofu) while the short generated counters render (lane G).
+- `c542-letter-sp-001` (official + WPT): the Ahem stripes break at line boundaries (lane G).
+- `content-height-005` (WPT): inline-level content height from the primary font (lane G).
+- `content-174` (WPT): a `white-space: nowrap` generated box wider than its parent paints its
+  background only for the first ~5em (lane G).
 
 ## Edits outside owned files
 

@@ -1,4 +1,4 @@
-# Lane Tb: tables (batch 3)
+﻿# Lane Tb: tables (batch 3)
 
 Merges 6.E ([6E-tables.md](6E-tables.md)). Branch `css21/b3-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b3-tb`.
 Case list `Lite.Conformance/artifacts/lanes/Tb.txt` (pass list `Tb-pass.txt`). The
@@ -35,6 +35,13 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `content-172` (WPT): table max-content of a pseudo child (lane G).
+- `content-173` (WPT): the two cats are identical but the Test column measures 430px against the
+  control's 215px -- the table's max-content measure of the generated box (lane G).
+- `before-after-display-types-001` (official + WPT): every box now matches except the generated
+  table pseudo's widest column (right edge 470 vs 472) (lane G).
+- `before-after-table-parts-001` (official + WPT): the table-part pseudo boxes now reach the table
+  engine; the remainder is row-group/column/header-footer placement (lane G).
 
 ## Edits outside owned files
 

@@ -1,4 +1,4 @@
-# Lane Bd: bidi (batch 3)
+﻿# Lane Bd: bidi (batch 3)
 
 Merges 6.G ([6G-bidi.md](6G-bidi.md)). Branch `css21/b3-bd`, worktree `C:\Repos\Lite\.claude\worktrees\b3-bd`.
 Case list `Lite.Conformance/artifacts/lanes/Bd.txt` (pass list `Bd-pass.txt`). The
@@ -28,6 +28,9 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `list-style-position-024` (official + WPT): the document is `dir="rtl"`; the generated inside
+  markers AND the plain-text reference example lay out start-left instead of start-right, so the
+  document's `dir` does not reach line placement (lane G).
 
 ## Edits outside owned files
 

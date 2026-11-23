@@ -1,4 +1,4 @@
-# Lane P: positioning and viewport (batch 3)
+﻿# Lane P: positioning and viewport (batch 3)
 
 Merges 6.D ([6D-positioning.md](6D-positioning.md)). Branch `css21/b3-p`, worktree `C:\Repos\Lite\.claude\worktrees\b3-p`.
 Case list `Lite.Conformance/artifacts/lanes/P.txt` (pass list `P-pass.txt`). The
@@ -30,6 +30,8 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `content-177` (WPT): two absolutely positioned spans overlap and the later red box paints over
+  the green control, against the reference's order (lane G).
 
 ## Edits outside owned files
 

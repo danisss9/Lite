@@ -1,4 +1,4 @@
-# Lane J: judges and evidence (no engine changes) (batch 3)
+﻿# Lane J: judges and evidence (no engine changes) (batch 3)
 
 Merges 6.M ([6M-judges.md](6M-judges.md)) and 6.X ([6X-evidence.md](6X-evidence.md)). Branch `css21/b3-j`, worktree `C:\Repos\Lite\.claude\worktrees\b3-j`.
 Case list `Lite.Conformance/artifacts/lanes/J.txt` (pass list `J-pass.txt`). The
@@ -68,6 +68,14 @@ diagnoses are in [6M-judges.md](6M-judges.md) under "Handed in". By the kind of 
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `content-counters-018` (official only): the two shapes now render identically and the stated pass
+  condition holds, but the self-describing check counts "1 ink lines below the instructions (the
+  stated condition compares 2)" (lane G).
+- `content-inherit-002` (WPT): the reference needs `td { content:'PASSED' }` + `td:after
+  { content: inherit }` to render PASSED, while 12.2 computes content to `normal` on elements; a
+  reviewed defect or ruling is needed (lane G).
+- `content-159` (XHTML `<style>` quotes) and `first-letter-selector-000` (empty CDATA box): the
+  6.X XML path (lane G).
 
 ## Edits outside owned files
 

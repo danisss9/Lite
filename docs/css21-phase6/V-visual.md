@@ -1,4 +1,4 @@
-# Lane V: visual: borders, outline and backgrounds (batch 3)
+﻿# Lane V: visual: borders, outline and backgrounds (batch 3)
 
 Merges 6.H ([6H-backgrounds.md](6H-backgrounds.md)) and 6.I ([6I-borders.md](6I-borders.md)). Branch `css21/b3-v`, worktree `C:\Repos\Lite\.claude\worktrees\b3-v`.
 Case list `Lite.Conformance/artifacts/lanes/V.txt` (pass list `V-pass.txt`). The
@@ -33,6 +33,9 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `before-inheritable-002` / `after-inheritable-002` (official + WPT): the generated inline box's
+  own orange border (`border-style: solid`, initial width) is not painted -- inline box borders are
+  still skipped globally (lane G).
 
 ## Edits outside owned files
 
