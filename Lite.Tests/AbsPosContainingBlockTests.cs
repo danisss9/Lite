@@ -94,6 +94,24 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void OverConstrainedAbsPos_UnderRtlKeepsRightAndIgnoresLeft()
+    {
+        // §10.3.7 (rule 2) and §10.3.8 (same rules for a replaced box): with 'left', 'width'
+        // and 'right' all given and no auto margin the equation is over-constrained; under the
+        // containing block's rtl 'right' wins and 'left' is ignored. Keeping 'left'
+        // unconditionally put absolute-replaced-width-071/076's blue square one margin-left to
+        // the right of the reference.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#cb{position:relative;direction:rtl;width:200px;height:100px}" +
+            "#t{position:absolute;left:24px;right:24px;width:50px;height:20px;background:red}" +
+            "</style><div id=\"cb\"><div id=\"t\"></div></div>");
+        var t = Find(root, "DIV", "t");
+        True(t is not null, "node missing");
+        True(Math.Abs(t!.Box.ContentBox.Right - 176f) < 0.5f,
+            $"an over-constrained rtl abs box must honour 'right' (right edge 176), got {t.Box.ContentBox.Right}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos

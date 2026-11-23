@@ -249,11 +249,20 @@ internal static partial class BoxEngine
             }
         }
 
+        // §10.3.7 (and §10.3.8, which applies the same rules to a replaced box): with 'left',
+        // 'width' and 'right' all given and no auto margin the equation is over-constrained —
+        // "ignore the value for 'left' if the 'direction' property of the containing block is
+        // 'ltr'; ignore the value for 'right' if 'direction' is 'rtl'". Honouring 'left'
+        // unconditionally put an rtl replaced box one 'margin-left' right of the reference
+        // (absolute-replaced-width-071/076).
+        var overConstrained = !float.IsNaN(left) && !float.IsNaN(right) && explicitW > 0
+                              && !node.IsAutoMarginLeft() && !node.IsAutoMarginRight();
+
         // Resolve X — §10.3.7 rule 1: with 'left' and 'right' both auto the box takes its static
         // position, which under 'direction: rtl' is measured from the RIGHT edge — the hypothetical
         // static box sits at the end of the line, so an RTL containing block puts it flush right.
         float contentX;
-        if (!float.IsNaN(left))
+        if (!float.IsNaN(left) && !(overConstrained && isRtl))
             contentX = cbRect.Left + left + margin.Left + border.Left + padding.Left;
         else if (!float.IsNaN(right))
             contentX = cbRect.Right - right - margin.Right - border.Right - padding.Right - contentW;
