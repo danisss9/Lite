@@ -234,6 +234,21 @@ div { direction: rtl; font-size: 28px; }
         Equal("(a b)", ltrVisual);
     }
 
+    [Test]
+    public static void BlockLeaf_BaseRtlReordersLeadingPunctuationWithoutRtlChars()
+    {
+        // CSS 2.1 §9.10 / UAX #9 N2: a direction: rtl block with pure-Latin text and leading
+        // neutral punctuation ('!a b c') still engages Bidi.Reorder so '!' moves to the right
+        // edge ('a b c!', bidi-direction-001).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='direction:rtl'><p>!a b c</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var p = Find(page.Root, "P")!;
+        using var font = TextMeasure.CreateFont(p);
+        Equal("a b c!", p.BidiVisualBlockText(p.Box.ContentBox.Width, font));
+    }
+
     private static string FindRepoRoot()
     {
         var dir = Directory.GetCurrentDirectory();

@@ -869,11 +869,11 @@ public static class StyleExtensions
     {
         var text = node.RenderedText();
         if (string.IsNullOrEmpty(text)) return text;
-        // A bidi-override on the block reverses pure-Latin content too ('SSAP SSAP' →
-        // 'PASS PASS'), so the content gate cannot stand alone: unicode-bidi-applies-to-009's
-        // block carries no RTL-class character at all.
+        // A bidi-override or base-RTL direction on the block reorders pure-Latin text too
+        // ('SSAP SSAP' → 'PASS PASS' under override; '!a b c' → 'a b c!' under direction: rtl,
+        // bidi-direction-001), so the strong-RTL content gate cannot stand alone.
         var overrideScope = node.BidiReversesContent() || node.GetUnicodeBidi() == "bidi-override";
-        if (!Lite.Layout.Bidi.HasBidiContent(text) && !overrideScope) return text;
+        if (!Lite.Layout.Bidi.HasBidiContent(text) && !overrideScope && node.GetDirection() != "rtl") return text;
         // A block-leaf override scope WITH edge boxes keeps the legacy reversal (RenderedText
         // already returned the reversed text). An edge-less scope routes to the paragraph-level
         // reorder: the block's own content is one override span whose direction is the block's
