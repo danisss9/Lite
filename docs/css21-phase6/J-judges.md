@@ -74,6 +74,14 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   block like its display:table twin, so -007 passes both corpora; -012/013/015 still show the
   6.M-diagnosed ink-at-body-edge render (judge compares viewport edges). Your container-read fix
   is unblocked. — from Tb
+- `css/CSS2/tables/border-collapse-offset-001.xht` (pass list) — stale ref proposal: the WPT
+  checkout's `border-collapse-offset-001-ref.xht` is the pre-correction mozilla original
+  (height:30px), while the maintained official suite corrected the same ref to height:34px
+  (border-collapse-offset-001.htm). The corrected pair demands "a collapsed cell's specified
+  height also covers its half-borders"; under it the official twin renders 0-diff (engine fix
+  ready) but this WPT twin flips to fail against its stale ref. Exclusion of the WPT twin (or a
+  ref restore override) unblocks the height rule; the full diagnosis is in Tb-tables.md under
+  "Parked". — from Tb
 
 ## Edits outside owned files
 

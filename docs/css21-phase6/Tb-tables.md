@@ -118,3 +118,23 @@ Still failing in the family: `border-collapse-offset-001/002` (official) and
 Debugging note for the next session: the reference renders crossings in plain DOM order (the
 per-cell immediate painter is the oracle); a width-ordered deferred repaint of collapsed segments
 was tried and REVERTED — it contradicts border-collapse-dynamic-row-001's reference.
+
+- **`13b85e7f` — a table caption spans the table's border box (§17.4)**: the caption box is the
+  table box's sibling in the wrapper; LayoutTable placed it at the table's CONTENT origin and
+  width, inside the collapsed frame's half-borders (border-collapse-offset-002's caption sat 2px
+  low and 4px narrow). Top and bottom captions move; the rows' start is unchanged. No queue case
+  moved (caption-vs-table-box-001/002 fail for other causes) — offset-002's caption pixels now
+  match. Unit `CaptionBox_SpansTheTablesBorderBox`. Units 796/796; gates 51/1 + 86/2; Tb-pass
+  1788/1788; canary 963/963; lane list unchanged (71 failing / 21 passing).
+
+**Parked with a full diagnosis — the collapsed explicit-height rule (§17.5.3 leaves it
+undefined; the two corpora disagree).** With the rule "a collapsed cell's specified height also
+covers its half-borders" (content = specified + vertical halfs), `border-collapse-offset-001`
+official renders 0-diff against its maintained reference (which uses height:34px for the 30px
+collapsed cell — the CSS WG corrected the ref). But the WPT checkout's
+`border-collapse-offset-001-ref.xht` is the stale mozilla original (height:30px), whose pair only
+matches under the OLD rule, so the WPT twin `css/CSS2/tables/border-collapse-offset-001.xht`
+(presently passing) would flip to fail — a pass-list loss blocks the commit, so the rule is NOT
+in the tree. offset-002 adds a second wrinkle: its expected render's row is 2px shorter than
+offset-001's identical cell (42 vs 44 with a caption), which no single rule produces. Handed to J
+as a stale-ref/exclusion candidate.
