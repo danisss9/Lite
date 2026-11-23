@@ -37,8 +37,49 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `Lite/Layout/IntrinsicSizer.cs` (lane T) — one line in `TextMinMax`: strip X9 explicit formatting
   controls (`Bidi.WithoutExplicitFormatting`) so they reserve zero intrinsic width in shrink-to-fit
   containers (`bidi-007`, `bidi-007a/b`, `bidi-010b`). `T-pass.txt` verified 1982/1982 (0 losses).
+- `Lite/Layout/TableEngine.cs` (lane Tb) — one line in cell intrinsic measurement (`raw`): strip X9
+  explicit formatting controls (`Bidi.WithoutExplicitFormatting`) so they reserve zero intrinsic
+  width in `display: table` boxes (`bidi-008a/b`). `Tb-pass.txt` verified 1788/1788 (0 losses).
 
 ## Progress
+
+### 2026-11-23 — Commit 4: CSS 2.1 §9.10 / UAX #9 X9 strip in TableEngine cell measurement
+- **Moved (Bd list, +4: 2 official, 2 WPT; official 6/36 → 8/36, WPT 9/45 → 11/45; total +19/81):**
+  - `bidi-008a`, `bidi-008b` (official + WPT)
+- **What changed:**
+  - `TableEngine.cs` (1-line edit in cell intrinsic width measurement) now strips X9 explicit
+    formatting controls (`Bidi.WithoutExplicitFormatting`, keeping BN intact per UAX #9 §5.2),
+    matching `IntrinsicSizer.TextMinMax` so `display: table` shrink-to-fit boxes do not charge width
+    for RLE/LRE/RLO/LRO/PDF.
+- **Still failing (62/81: 28 official, 34 WPT) and why:**
+  - `unicode-bidi-002` (2): fixed by UAX #9 X10 level-run boundaries, but blocked by two stale
+    pre-X10 needles (`direction-unicode-bidi-007/008`) in `css21-pass-conditions.json` that disagree
+    with the suite's own reference PNGs — handed to lane J (`J-judges.md`).
+  - `bidi-002`, `bidi-004`, `bidi-008.xht`, `bidi-009.xht`, `bidi-009a/b`, `bidi-010.xht`, `bidi-010a`
+    (11): §8.6 multi-fragment wrapper boxes / wrapped-line bidi / `display: table-row` shrink-to-fit
+    (lane T's line-assembly & wrapper area).
+  - `text-align-bidi-008..011` (8): wrapped/justified RTL lines and last-line RTL alignment in
+    `DrawWrappedText` (lane T's `Drawer.Text.cs`).
+  - `text-indent-rtl-001/002` (4): `Drawer.Text.cs:398` skips `textIndent` under `direction: rtl`
+    instead of subtracting it from `drawX` (lane T).
+  - `white-space-bidirectionality-001` (2), `white-space-collapsing-bidi-001/002` (2): §16.6.1 Phase 1
+    space collapsing runs after `ReorderForBidi` in the line loop (lane T).
+  - `bidi-breaking-001/002` (4): `&rlm;` (U+200F) monospace width + preserved-newline paragraph break.
+  - `bidi-generated-content-001/002` (4), `bidi-first-letter-005` (2), `bidi-override-003/004` (4):
+    generated content / `::first-letter` / list-marker placement (lane G).
+  - `bidi-border-collapse-001..004` (8), `bidi-table-001` (2), `direction-applies-to-013/014` (4),
+    `unicode-bidi-applies-to-015` (2): RTL table column order, border-collapse winner, and table-caption
+    layout (lane Tb).
+  - `bidi-alt-001` (2): broken `<img>` alt-text fallback rendering.
+- **Handed to other lanes:** `J-judges.md` (`direction-unicode-bidi-007/008` stale pre-X10 needles),
+  `T-text.md` (`text-indent-rtl-001/002`, `white-space-bidirectionality-001`,
+  `white-space-collapsing-bidi-001/002`, `text-align-bidi-008..011`, multi-fragment §8.6 wrappers),
+  `Tb-tables.md` (`direction-applies-to-013/014`, `bidi-table-001`, `bidi-border-collapse-001..004`,
+  `unicode-bidi-applies-to-015`), `G-generated.md` (`bidi-override-003/004`, `bidi-first-letter-005`,
+  `bidi-generated-content-001/002`).
+- **Checks:** units 795/795 (new `BidiUbaTests.TableCell_ExplicitBidiControlsReserveZeroIntrinsicWidth`);
+  curated css21 51/1, wpt 86/2; Bd list 8/36 + 11/45; `Bd-pass.txt` 121/121 + 130/130 (0 losses);
+  `canary.txt` 497/497 + 466/466 (0 losses); `Tb-pass.txt` 841/841 + 947/947 (0 losses).
 
 ### 2026-11-23 — Commit 3: CSS 2.1 §9.10 / UAX #9 X9 unwrappable single-line gate & shrink-to-fit X9 strip
 - **Moved (Bd list, +9: 3 official, 6 WPT; official 3/36 → 6/36, WPT 3/45 → 9/45):**

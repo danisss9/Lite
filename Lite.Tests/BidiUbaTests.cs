@@ -275,6 +275,32 @@ div { direction: rtl; font-size: 28px; }
         Equal("abcde", visual);
     }
 
+    [Test]
+    public static void TableCell_ExplicitBidiControlsReserveZeroIntrinsicWidth()
+    {
+        // CSS 2.1 §9.10 / UAX #9 X9: TableEngine's cell width measurement must strip RLE/LRE/
+        // RLO/LRO/PDF (keeping BN per UAX #9 §5.2) so explicit bidi controls do not widen a
+        // display: table shrink-to-fit box (bidi-008a, bidi-008b).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<p id='r' style='display:table;font:20px/1 serif'>abcde</p>" +
+            "<p id='t' style='display:table;font:20px/1 serif'>a\u202Edc<span>b</span>\u202Ce</p>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        LayoutNode? r = null, t = null;
+        void Walk(LayoutNode n)
+        {
+            if (n.Id == "r") r = n;
+            if (n.Id == "t") t = n;
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(page.Root);
+        True(r is not null && t is not null, "expected both table-display paragraphs");
+        True(Math.Abs(r!.Box.BorderBox.Width - t!.Box.BorderBox.Width) < 0.5f,
+            $"expected equal table widths, got ref={r.Box.BorderBox.Width}, test={t.Box.BorderBox.Width}");
+    }
+
     private static string FindRepoRoot()
     {
         var dir = Directory.GetCurrentDirectory();

@@ -1592,7 +1592,9 @@ internal static class TableEngine
             using var font = TextMeasure.CreateFont(node);
             var ws = node.GetWhiteSpace();
             var preserves = ws is WhiteSpace.Pre or WhiteSpace.PreWrap;
-            var raw = node.RenderedText();
+            // UAX #9 X9 / §5.2: explicit bidi embedding controls (RLE/LRE/RLO/LRO/PDF) reserve
+            // zero width in table cell intrinsic sizing (bidi-008/008a/008b, bidi-009/009a/009b).
+            var raw = Bidi.WithoutExplicitFormatting(node.RenderedText());
             if (string.IsNullOrWhiteSpace(raw) && !preserves)
             {
                 pendingBoundarySpace = true;
