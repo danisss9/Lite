@@ -316,6 +316,23 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void OutOfFlowBlockInInlineRun_StaticPositionIsTheNextFlowPoint()
+    {
+        // CSS 2.1 §10.6.4 with §9.7: a positioned <div> has a block-level hypothetical box, so its
+        // static position is the containing block's content edge at the flow position AFTER the
+        // line it interrupts — not the line's pen (the inline item path recorded the pen, which
+        // put block-non-replaced-width-001's absolute 150px bar beside the inline-block).
+        var inlineBlock = Block(new() { ["display"] = "inline-block", ["width"] = "50px", ["height"] = "20px" });
+        var absolute = Block(new() { ["position"] = "absolute", ["width"] = "30px", ["height"] = "10px" });
+        var container = Block(new() { ["width"] = "200px" }, inlineBlock, absolute);
+        LayoutTree(container);
+        True(Math.Abs(absolute.Box.BorderBox.Left - container.Box.ContentBox.Left) < 0.5f,
+            $"the abs box starts at the content edge, got {absolute.Box.BorderBox.Left}");
+        True(absolute.Box.BorderBox.Top >= inlineBlock.Box.BorderBox.Bottom - 0.5f,
+            $"the abs box starts below the line ({inlineBlock.Box.BorderBox.Bottom}), got {absolute.Box.BorderBox.Top}");
+    }
+
+    [Test]
     public static void RtLOverConstrained_IgnoredMarginLeftIsSolvedAndPositionsTheBox()
     {
         // CSS 2.1 §10.3.3: when the horizontal equation is over-constrained under the containing

@@ -808,6 +808,17 @@ internal static partial class BoxEngine
         }
     }
 
+    /// <summary>Whether the element's specified display makes it block-level when it is not out
+    /// of flow — the hypothetical box §10.6.4/§9.7 gives an absolutely positioned element for its
+    /// static position. A positioned &lt;div&gt; gets a block box; a positioned &lt;span&gt; stays
+    /// inline and keeps the line's pen as its static position.</summary>
+    private static bool StaticDisplayIsBlockLevel(LayoutNode node)
+    {
+        var raw = RawStyle(node, "display");
+        return !string.IsNullOrEmpty(raw) && raw != "none" &&
+               !raw.StartsWith("inline", StringComparison.Ordinal);
+    }
+
     /// <summary>The content-box width a block offers its in-flow children (§10.3.3): its used
     /// width when specified, otherwise the containing block minus its non-auto horizontal
     /// margins, borders and padding (auto margins use 0). Percentage margins on the way down
@@ -1468,6 +1479,33 @@ internal static partial class BoxEngine
                 openLineY = runY + lastLineTop;
                 openLineUsedW = lastLineWidth;
                 runY += runH;
+                // §10.6.4 / §9.7: the static position of an out-of-flow box is where its
+                // HYPOTHETICAL box would have been, and for a positioned <div> (whose specified
+                // display is block-level) that hypothetical box is a block-level box: it starts at
+                // the containing block's content edge on the flow position after the line it
+                // interrupts, not at the line's pen where the inline item recorded it. The element
+                // stays in the run (it is out of flow and does not split the inline content —
+                // §9.2.1.1 is about in-flow block-level boxes), so the run's bottom is used; the
+                // tail case is exact (block-non-replaced-width-001: the abs 150px bar sits below
+                // the inline-block, at the content's left edge).
+                foreach (var oof in run)
+                {
+                    if (oof.TagName == "#text" || oof.GetFloat() != FloatType.None) continue;
+                    if (oof.GetPosition() is not (PositionType.Absolute or PositionType.Fixed)) continue;
+                    if (!StaticDisplayIsBlockLevel(oof)) continue;
+                    // Before any inline content the hypothetical block sits at the line's start —
+                    // the pen position already recorded — not below the line (a body-level abs
+                    // square before an inline-table stays at the content top).
+                    var index = run.IndexOf(oof);
+                    var contentBefore = run.Take(index).Any(n => n.TagName != "#text"
+                        ? n.GetFloat() == FloatType.None && n.GetPosition() is not (PositionType.Absolute or PositionType.Fixed)
+                        : !string.IsNullOrWhiteSpace(n.DisplayText));
+                    if (!contentBefore) continue;
+                    var (staticBandX, staticBandW) = AvailableBand(floats, runY, 1, contentX, contentW);
+                    oof.StaticX = (oof.Parent ?? oof).GetDirection() == "rtl"
+                        ? staticBandX + staticBandW : staticBandX;
+                    oof.StaticY = runY;
+                }
                 lastPlacedWasBlock = false;
             }
         }
