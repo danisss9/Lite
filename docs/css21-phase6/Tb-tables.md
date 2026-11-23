@@ -147,6 +147,14 @@ as a stale-ref/exclusion candidate.
   Unit `CollapsedRowGroupTie_TopmostGroupWins`. Units 797/797; gates 51/1 + 86/2; Tb lane list
   **69 failing / 23 passing**; Tb-pass 1788/1788; canary 963/963.
 
+- **`a9dae614` — a caption clears the table's padding as well as its border (§17.4)**: 13b85e7f
+  subtracted only the border because the block path hands LayoutTable the table's CONTENT origin;
+  a separated table's 1em padding still sat between the caption and its true border-box origin
+  (caption-vs-table-box-001's caption 16px low/offset). Bottom captions too. **Moved:
+  caption-vs-table-box-001/002 (official + WPT each)**. Unit extended with the padded case.
+  Units 797/797; gates 51/1 + 86/2; Tb lane list **65 failing / 27 passing**; Tb-pass 1788/1788;
+  canary 963/963.
+
 Remaining in the border-conflict cluster: 029/038 (rtl column-group order — the notes file
 requires coordinating with lane Bd before touching BuildGrid/CellX, so they wait), 002 (630 red),
 001d (reftest resolution) and example-001 (798 red).
