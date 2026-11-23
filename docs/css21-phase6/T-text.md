@@ -38,6 +38,18 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `text-indent-rtl-001`, `text-indent-rtl-002` (official + WPT): `Drawer.Text.cs:398` skips
+  `textIndent` when `node.GetDirection() == "rtl"` instead of subtracting `textIndent` from `drawX`
+  (§16.1) (from Bd).
+- `white-space-bidirectionality-001` (official + WPT), `white-space-collapsing-bidi-001`, `-002`
+  (WPT): §16.6.1 Phase 1 consecutive-space collapsing runs in `BoxEngine.Inline.cs:860` *after*
+  `ReorderForBidi` instead of before it (from Bd).
+- `text-align-bidi-008..011` (official + WPT): wrapped/justified RTL lines need per-line bidi
+  reordering in `DrawWrappedText` (`Drawer.Text.cs`), and last-line RTL justify falls into
+  left-align (from Bd).
+- `bidi-002`, `bidi-004`, `bidi-008.xht`, `bidi-009.xht`, `bidi-009a/b`, `bidi-010.xht`, `bidi-010a`:
+  §8.6 multi-fragment wrapper boxes for split inlines and wrapped-line bidi assembly (from Bd).
+
 ## Edits outside owned files
 
 ## Progress

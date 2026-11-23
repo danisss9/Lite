@@ -35,6 +35,13 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `bidi-override-003`, `bidi-override-004` (official + WPT): list-marker placement on RTL list
+  items (`ul.override` / `li.override`, §12.5.1) (from Bd).
+- `bidi-first-letter-005` (official + WPT): `::first-letter` on Hebrew text under
+  `unicode-bidi: bidi-override; direction: ltr` (`Parser.GeneratedContent.cs`) (from Bd).
+- `bidi-generated-content-001`, `bidi-generated-content-002` (official + WPT): `:before { content:
+  "\202E" / "\202D" }` generated explicit bidi controls (from Bd).
+
 ## Edits outside owned files
 
 ## Progress

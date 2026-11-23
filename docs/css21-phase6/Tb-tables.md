@@ -36,6 +36,13 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `direction-applies-to-013`, `direction-applies-to-014`, `bidi-table-001`,
+  `bidi-border-collapse-001..004` (official + WPT): RTL table column order in `TableEngine`
+  (`BuildGrid`/`CellX` and border-collapse conflict winner, §17.2/§17.6.2.1), alongside
+  `border-conflict-element-029` (from Bd).
+- `unicode-bidi-applies-to-015` (official + WPT): `display: table-caption` with `direction: rtl;
+  unicode-bidi: bidi-override` in an empty-cell table (`TableEngine` caption sizing/alignment) (from Bd).
+
 ## Edits outside owned files
 
 ## Progress
