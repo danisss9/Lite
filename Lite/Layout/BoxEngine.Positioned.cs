@@ -152,6 +152,14 @@ internal static partial class BoxEngine
         var bottom = node.GetOffsetBottom(cbRect.Height, fontSize);
         var left = node.GetOffsetLeft(cbRect.Width, fontSize);
 
+        // §9.3.2 + §10.1: 'left'/'top: auto' take the static position — the flow position the
+        // box would have had. A fixed box's containing block is the viewport, so the paint-time
+        // shifts of relatively positioned ancestors (§9.4.3) never reach it; fold them into the
+        // recorded static position here (left-offset-position-fixed-001: 'left: auto' inside a
+        // relative column must land on that column, under the green box, not at the page edge).
+        var (fixDx, fixDy) = node.GetPosition() == PositionType.Fixed
+            ? AncestorRelativeShift(node) : (0f, 0f);
+
         // §10.3.7 / §10.6.4: an 'auto' margin resolves to zero unless its axis's constraint
         // equation is over-determined (offsets AND size all given — then the leftover is
         // shared out below). GetMargin's generic 'auto' (centre in the containing block) is
@@ -204,7 +212,7 @@ internal static partial class BoxEngine
             else if (!float.IsNaN(right)) availW -= right;
             // Both offsets auto: the box starts at its static position, so only what is left of
             // the containing block from there is available to it (§10.3.7 rule 3).
-            else if (node.StaticX is { } sx) availW -= Math.Max(0f, sx - cbRect.Left);
+            else if (node.StaticX is { } sx) availW -= Math.Max(0f, sx + fixDx - cbRect.Left);
             contentW = IntrinsicSizer.ShrinkToFit(node, Math.Max(0f, availW), viewportHeight);
         }
 
@@ -255,10 +263,10 @@ internal static partial class BoxEngine
             // the containing block's edge (the static position lives inside the flow, e.g. inside
             // BODY's margins when the containing block is the initial one).
             contentX = node.StaticX is { } rtlBandRight
-                ? rtlBandRight - margin.Right - border.Right - padding.Right - contentW
+                ? rtlBandRight + fixDx - margin.Right - border.Right - padding.Right - contentW
                 : cbRect.Right - margin.Right - border.Right - padding.Right - contentW;
         else if (node.StaticX.HasValue)
-            contentX = node.StaticX.Value + margin.Left + border.Left + padding.Left;
+            contentX = node.StaticX.Value + fixDx + margin.Left + border.Left + padding.Left;
         else
             contentX = cbRect.Left + margin.Left + border.Left + padding.Left;
 
@@ -350,7 +358,7 @@ internal static partial class BoxEngine
         else if (!float.IsNaN(bottom))
             contentY = cbRect.Bottom - bottom - margin.Bottom - border.Bottom - padding.Bottom - contentH;
         else if (node.StaticY.HasValue)
-            contentY = node.StaticY.Value + margin.Top + border.Top + padding.Top;
+            contentY = node.StaticY.Value + fixDy + margin.Top + border.Top + padding.Top;
         else
             contentY = cbRect.Top + margin.Top + border.Top + padding.Top;
 
@@ -451,6 +459,26 @@ internal static partial class BoxEngine
             return a.GetDirection();
         }
         return node.GetDirection();
+    }
+
+    /// <summary>The relative offsets (§9.4.3) of a fixed box's ancestors, which the box's own
+    /// paint does not pick up: they are applied when the ancestor paints its content, but a
+    /// fixed box anchors to the viewport (§10.1). Added to its recorded static position so
+    /// 'left'/'top: auto' lands where the box would have been in the flow
+    /// (left-offset-position-fixed-001). A fixed ancestor is skipped, not crossed: its own box
+    /// already sits in viewport coordinates, shifts included.</summary>
+    private static (float Dx, float Dy) AncestorRelativeShift(LayoutNode node)
+    {
+        float dx = 0f, dy = 0f;
+        for (var a = node.Parent; a is not null; a = a.Parent)
+        {
+            if (a.GetPosition() == PositionType.Fixed) break;
+            if (a.GetPosition() != PositionType.Relative) continue;
+            var (rx, ry) = RelativeOffset(a);
+            dx += rx;
+            dy += ry;
+        }
+        return (dx, dy);
     }
 
     /// <summary>The far edges of a scroll container's in-flow content (§11.1.1): every
