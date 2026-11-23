@@ -150,3 +150,21 @@ as a stale-ref/exclusion candidate.
 Remaining in the border-conflict cluster: 029/038 (rtl column-group order — the notes file
 requires coordinating with lane Bd before touching BuildGrid/CellX, so they wait), 002 (630 red),
 001d (reftest resolution) and example-001 (798 red).
+
+Border-conflict cluster triage (after `e7887fca`, 6 cases in the queue):
+- **029/038 → handed to Bd** (rtl column order in BuildGrid/CellX; 029 was already Bd's parked
+  item). Once the grid mirrors, the resolution's column-edge tie order already reads
+  `direction`, so no further engine change should be needed on the Tb side.
+- **002 → handed to Bd** (same rtl mirroring: the red right borders must lose every tie under
+  "furthest to the top right"; the cell-tie order itself is already ltr-correct and the rtl
+  column-edge branches exist).
+- **example-001 → handed to J** (the judge's red-scan fails a page whose reference figure itself
+  contains red: 1px red borders tie against each other on plain interior edges and legitimately
+  survive; the engine's winners match the spec figure on every inspected edge).
+- **001d parked here**: the test's expected grid draws every edge band at FULL 20px width (60px
+  cells), while CSS 2.1's collapse geometry halves shared borders (§17.6.2) — the engine's
+  half-model is confirmed by the Gecko-authored border-collapse-dynamic-row-001 reference
+  (0-diff, commit `8a226224`). The 001d page is a Mozilla-era pattern test (Ahem + swatch imgs +
+  two grids that must be identical: the collapsed grid and a separated grid — under half-border
+  geometry the two grids CANNOT be pixel-identical in the first place, so the page predates the
+  half-border clarification). Proposal candidate for J: exclusion or reviewed defect.

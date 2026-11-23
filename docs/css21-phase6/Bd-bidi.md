@@ -29,6 +29,17 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `border-conflict-element-002` (official + WPT) — rtl cell ties: with real rtl column mirroring
+  in `BuildGrid`/`CellX` the red right borders lose every tie ("furthest to the top right"); the
+  engine's collapsed-border resolution already reads the table's `direction` for the column-edge
+  tie order, so once the grid mirrors, both twins should pass without further resolution changes.
+  — from Tb
+- `border-conflict-element-038` (official + WPT) — same rtl column order: the winning colgroup's
+  black frame must beat the collapsing groups' red right borders under 'direction: rtl'. — from Tb
+
+(The reverse hand-off: Tb fixed the row-group tie direction for border-conflict-element-021 in
+`e7887fca` — a resolution-order change only, no `BuildGrid`/`CellX` touch.)
+
 ## Edits outside owned files
 
 ## Progress

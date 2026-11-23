@@ -82,6 +82,13 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   ready) but this WPT twin flips to fail against its stale ref. Exclusion of the WPT twin (or a
   ref restore override) unblocks the height rule; the full diagnosis is in Tb-tables.md under
   "Parked". — from Tb
+- `border-conflict-example-001` (official + WPT) — judge red-scan vs legitimate red: the page is
+  the §17.6.2.1 worked example, where 1px red cell borders tie against each other on the plain
+  interior edges and legitimately survive (the spec figure embedded in the page shows the same
+  red lines). The judge's "798 red pixels" diagnostic treats any red as failure; it needs to
+  compare against the embedded `border_conflict_example_001.png` (or scope the red-scan to the
+  region's expected winners). The engine render matches the figure's winners on every inspected
+  edge. — from Tb
 
 ## Edits outside owned files
 
