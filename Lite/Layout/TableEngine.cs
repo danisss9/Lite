@@ -85,7 +85,15 @@ internal static class TableEngine
         var rowHeights = new float[rowCount];
 
         // Caption (CSS 2.1 §17.4): a block spanning the table width, placed above (default) or
-        // below the table box per caption-side.
+        // below the table box per caption-side. The caption box and the table box are siblings
+        // in the wrapper, so the caption sits at the table's BORDER box top and spans its
+        // border box width — in the collapsing model the table's own border holds the outer
+        // half of the frame borders, which the caption must clear (border-collapse-offset-002's
+        // caption sat 2px low and 4px narrow).
+        var captionBorder = table.GetBorderWidth();
+        var captionX = contentX - captionBorder.Left;
+        var captionY = contentY - captionBorder.Top;
+        var captionW = contentW + captionBorder.Left + captionBorder.Right;
         var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
         bool captionBottom = false;
         float captionTopH = 0f;
@@ -94,7 +102,7 @@ internal static class TableEngine
         {
             captionBottom = CaptionSide(caption) == "bottom";
             if (!captionBottom)
-                captionTopH = LayoutCaptionBlock(caption, contentX, contentY, contentW, viewportW, viewportH);
+                captionTopH = LayoutCaptionBlock(caption, captionX, captionY, captionW, viewportW, viewportH);
         }
 
 
@@ -129,7 +137,13 @@ internal static class TableEngine
                 var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh);
                 contentH = lines.Sum(l => l.Height);
             }
-            // A cell's explicit height acts as a minimum for its content height.
+            // A cell's explicit height acts as a minimum for its content height. NOTE: the
+            // collapsing-model interplay is left undefined by §17.5.3 and the two corpora
+            // disagree — the maintained official ref of border-collapse-offset-001 (height
+            // 34px for a 30px collapsed cell) wants the half-borders ADDED to the content
+            // minimum, while the WPT checkout's stale mozilla ref (height 30px) wants them
+            // excluded. The official twin passes with the addition but its WPT twin then
+            // loses; parked until the stale ref is ruled on (see Tb-tables.md).
             if (!cell.IsAutoHeight())
             {
                 var explicitCellH = cell.GetHeight(0f, 0f, viewportH);
@@ -380,7 +394,7 @@ internal static class TableEngine
         }
 
         if (caption is not null && captionBottom)
-            captionBottomH = LayoutCaptionBlock(caption, contentX, ry, contentW, viewportW, viewportH);
+            captionBottomH = LayoutCaptionBlock(caption, captionX, ry + captionBorder.Bottom, captionW, viewportW, viewportH);
         ry += captionBottomH;
 
         // §17.5.1, separated borders model: the background of a row, row group, column or column

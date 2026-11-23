@@ -438,6 +438,28 @@ public static class TableSizingTests
             $"the east cell holds half of its east 20px and west 10px edges, got L{cells[1].Box.Border.Left} R{cells[1].Box.Border.Right}");
     }
 
+    [Test]
+    public static void CaptionBox_SpansTheTablesBorderBox()
+    {
+        // §17.4: the caption box and the table box are siblings in the wrapper — the caption
+        // sits at the table's border box top and spans its border box width, clearing the
+        // table's own collapsed frame half-borders (border-collapse-offset-002's caption sat
+        // 2px low and 4px narrow inside the 4px frame borders).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} caption{border:4px solid green}" +
+            "table{border-collapse:collapse;border-spacing:0} td{border:4px solid orange;padding:0}</style>" +
+            "<table><caption>caption</caption><tr><td>cell</td></tr></table>");
+        var caption = Find(root, "CAPTION")!;
+        var table = Find(root, "TABLE")!;
+        var cb = caption.Box.BorderBox;
+        var tb = table.Box.BorderBox;
+        True(Math.Abs(cb.Left - tb.Left) < 0.5f && Math.Abs(cb.Right - tb.Right) < 0.5f,
+            $"the caption spans the table's border box width, got {cb.Left}..{cb.Right} vs {tb.Left}..{tb.Right}");
+        True(Math.Abs(cb.Top - tb.Top) < 0.5f,
+            $"the caption sits at the table's border box top, got {cb.Top} vs {tb.Top}");
+        True(cb.Bottom <= Find(root, "TD")!.Box.BorderBox.Top + 0.5f,
+            "the caption lies above the first row");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
