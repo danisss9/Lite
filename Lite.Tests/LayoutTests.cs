@@ -1249,6 +1249,35 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Overflow_DoesNotClipTableRowGroupOrRow()
+    {
+        // CSS 2.1 §11.1.1: 'overflow' "specifies whether content of a block container element
+        // is clipped"; a table's row groups and rows are not block containers (§17.4), so the
+        // property does not apply to them (ui/overflow-applies-to-001..004). The cell's 100px
+        // content overflows the 50px fixed table; with the row group and row ignored, the green
+        // background paints its full 100px.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "table { border-spacing: 0; table-layout: fixed; width: 50px; }" +
+            "tbody, tr { overflow: hidden; }" +
+            "td { padding: 0; }" +
+            "#t { width: 100px; height: 20px; background: #008000; }" +
+            "</style></head><body><table><tbody><tr><td><div id='t'></div></td></tr></tbody>" +
+            "</table></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+
+        var t = FindNode(page.Root, n => n.Id == "t");
+        True(t != null, "expected #t");
+        var b = t!.Box.BorderBox;
+        var px = bmp.GetPixel((int)(b.Left + 80f), (int)(b.Top + 10f));
+        True(px.Green > 120 && px.Red < 120,
+            $"a row group's and row's 'overflow: hidden' must not clip their content, got {px}");
+    }
+
+    [Test]
     public static void InlineTable_ShrinkToFitWidth()
     {
         // An inline-table shrinks to fit its content: a single 60px cell → table content width ~60

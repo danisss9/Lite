@@ -257,7 +257,14 @@ internal static partial class Drawer
     /// element box (the root's and body's 'overflow' belongs to the viewport, §11.1.1).</summary>
     private static bool HasScrollMechanism(LayoutNode node) =>
         node.TagName is not ("HTML" or "BODY") && !node.TagName.StartsWith('#') &&
-        node.GetOverflow() == OverflowType.Scroll && node.Box.PaddingBox.Width > 0 && node.Box.PaddingBox.Height > 0;
+        node.GetOverflow() == OverflowType.Scroll && node.Box.PaddingBox.Width > 0 &&
+        node.Box.PaddingBox.Height > 0 && OverflowAppliesTo(node);
+
+    /// <summary>§11.1.1: the 'overflow' property applies to a block container. A table's row
+    /// groups and rows (§17.4) are not block containers, so their declared 'overflow' is
+    /// ignored; the table box takes its own 'overflow' (§11.1.1 erratum s.11.1.1b).</summary>
+    private static bool OverflowAppliesTo(LayoutNode node) =>
+        node.GetDisplay() is not (DisplayType.TableRowGroup or DisplayType.TableRow);
 
     /// <summary>The opaque trough a scroll box paints in each shown scrollbar's gutter.</summary>
     internal static readonly SKColor ScrollTrough = new(0xF0, 0xF0, 0xF0);
@@ -472,7 +479,12 @@ internal static partial class Drawer
     {
         var opacity = node.GetOpacity();
         var overflow = node.GetOverflow();
-        var clip = overflow == OverflowType.Hidden || overflow == OverflowType.Scroll || overflow == OverflowType.Auto;
+        // §11.1.1: 'overflow' "specifies whether content of a block container element is
+        // clipped". A table's row groups and rows are not block containers, so a declared
+        // 'overflow' does not clip (or scroll) them (§17.4; ui/overflow-applies-to-001..004).
+        // The table itself does clip to its table box — see TableEngine.OverflowClipPath.
+        var clip = OverflowAppliesTo(node)
+                   && overflow is OverflowType.Hidden or OverflowType.Scroll or OverflowType.Auto;
 
         // CSS transform — apply around the node's transform-origin (default: center)
         var transform = node.GetTransform();
