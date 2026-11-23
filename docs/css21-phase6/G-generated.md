@@ -37,4 +37,24 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- `Lite/Parser.Cascade.cs`: the `list-style` shorthand decomposition/validation (§12.5.1) and the
+  skip of AngleSharp's longhand expansion for a rule that declares it. Needed for
+  `list-style-020`; lane S owns the file.
+- `Lite.Tests/GeneratedContentTests.cs`: this lane's tests (the batch-2 file).
+
 ## Progress
+
+### The 'list-style' shorthand follows §12.5.1's 'none' rule
+
+- **Moved (2):** `list-style-020` (official + WPT). §12.5.1: "'none' sets whichever of
+  'list-style-type' and 'list-style-image' are not otherwise specified to 'none'. However, if both
+  are otherwise specified, the declaration is in error (and thus ignored)." The token pass wrote
+  'none' only to the image (`url(x) none` lost the image) and applied half of an invalid
+  declaration (the `.seven` series of nine three-token values, all in error, must leave the base
+  `list-style: disc` alone). The shorthand is now parsed from the rule's own text with that
+  grammar; AngleSharp's longhand expansion of a rule that declares the shorthand is skipped, and a
+  css-wide keyword on the shorthand reaches all three longhands (`list-style-017/018`, the
+  regression caught on the pass list before the commit).
+- **Checks:** units 797; css21 51/1; wpt 86/2; G.txt official 0→1/34, WPT 0→1/49; G-pass 894 +
+  914; canary 497 + 466; 0 losses.
+
