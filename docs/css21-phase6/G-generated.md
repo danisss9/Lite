@@ -34,6 +34,7 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `border-left-width-applies-to-010` (official + WPT): the render paints the 96x96 black `border-left` box but NO list marker at all (the ink starts at the box's own left edge, x=58; nothing at the expected marker position left of it). The check is right to fail; the missing marker is the list-item painting. From J.
 
 ## Edits outside owned files
 

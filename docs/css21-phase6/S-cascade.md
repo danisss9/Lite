@@ -34,6 +34,7 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `first-letter-punctuation-184` (official): the render paints the U+166D glyph green at 36px but leaves the following `T` and the trailing U+166D black at 16px, so "all the characters below are green" does not hold. §5.12.1's first letter is the punctuation plus the first letter (both glyphs, and the following punctuation); with the suite's `Po` table the group is `□T□`, with .NET 8's `So` it is the `T` alone — either way the current extent (the symbol only) is wrong. From J.
 
 ## Edits outside owned files
 
