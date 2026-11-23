@@ -40,6 +40,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- **Lite/Layout/IntrinsicSizer.cs** (commit 5db69e6a, one return expression in `OuterMinMax`):
+  the outer (margin-box) width now adds signed horizontal margins instead of clamping them at 0,
+  and `auto` reads 0. Merge-next expect: a shrink-to-fit float or abs box whose content has a
+  negative horizontal margin is that much smaller (margin-right-007); `margin-005` and
+  `margin-right-112` pin the auto side. F-pass 1645/1917 and canary green with it in.
+
 ## Progress
 
 ### Commit 93190245 — percentage margins in a nested empty chain use its own containing width
@@ -122,5 +128,17 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   containing block) and `-001..-003` (flex-based references, 6.K `align-content`).
 - **Checks:** units 796/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
   expected-fail, wpt 86 + 2; lane list 6/77 + 14/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit 5db69e6a — shrink-to-fit outer width counts signed margins and treats auto as zero (edit outside owned files)
+
+- **Moved (2):** `margin-right-007` (official html4 + WPT twin).
+- **What changed:** §10.3.5 — a float's shrink-to-fit width follows its content's outer
+  (margin-box) width. `IntrinsicSizer.OuterMinMax` clamped negative margins to 0 (the empty block
+  with `border-right: 2px; margin-right: -2px` measured 2px, so the float's black border passed
+  its own red border). Signed margins now count; `auto` reads 0 as before (`margin-005`,
+  `margin-right-112` pin that side).
+- **Checks:** units 797/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 7/77 + 15/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
