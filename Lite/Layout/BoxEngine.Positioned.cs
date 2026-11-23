@@ -66,29 +66,46 @@ internal static partial class BoxEngine
     }
 
     /// <summary>The containing block a positioned descendant sees through this box (§10.1). A
-    /// block-level positioned box is its own Box; an inline positioned box contributes the
-    /// bounding box of its padding boxes across every line it fragments over — collected from the
-    /// inline geometry its in-flow subtree recorded during layout.</summary>
+    /// block-level positioned box is its own Box. An inline positioned box contributes "the
+    /// bounding box around the padding boxes of the first and the last inline boxes generated for
+    /// that element": the START edge of the first line fragment's padding box and the END edge of
+    /// the last one's (each under the box's own 'direction'), between the first fragment's top and
+    /// the last fragment's bottom. A join edge is not an edge of the element, so a full first line
+    /// must not reach past the last fragment's end (containing-block-017's corner squares sat
+    /// 60px left and 209px right of the controls they have to cover).</summary>
     private static BoxDimensions ContainingBlockOf(LayoutNode node)
     {
         if (node.GetDisplay() is not DisplayType.Inline) return node.Box;
+        if (node.InlineFragmentBoxes is { Count: > 0 } fragments)
+        {
+            var first = fragments[0].PaddingBox;
+            var last = fragments[^1].PaddingBox;
+            return new BoxDimensions
+            {
+                // ContentBox carries the PADDING-box extent with zero Padding/Border edges so
+                // ResolveAbsoluteBox's cb.PaddingBox reads exactly §10.1's bounding box.
+                ContentBox = node.GetDirection() == "rtl"
+                    ? new SKRect(last.Left, first.Top, first.Right, last.Bottom)
+                    : new SKRect(first.Left, first.Top, last.Right, last.Bottom),
+            };
+        }
         var rect = InlineExtent(node);
         if (rect.Width <= 0f && rect.Height <= 0f) return node.Box;
         var pad = node.GetPadding(0, 0, node.GetFontSize());
-        var bord = node.GetBorderWidth();
         return new BoxDimensions
         {
             // ContentBox carries the PADDING-box extent with zero Padding/Border edges so
             // ResolveAbsoluteBox's cb.PaddingBox reads exactly §10.1's bounding box.
             ContentBox = new SKRect(
-                rect.Left - pad.Left - bord.Left, rect.Top - pad.Top - bord.Top,
-                rect.Right + pad.Right + bord.Right, rect.Bottom + pad.Bottom + bord.Bottom),
+                rect.Left - pad.Left, rect.Top - pad.Top,
+                rect.Right + pad.Right, rect.Bottom + pad.Bottom),
         };
     }
 
-    /// <summary>Bounding box of an inline box's line fragments: the node's own fragments plus, in
-    /// flow, the fragments/atomic boxes of its inline descendants. Block-level and out-of-flow
-    /// descendants are not part of the inline box's extent.</summary>
+    /// <summary>Bounding box of an inline box's line fragments when the line layout recorded no
+    /// fragment boxes for it: the node's own fragments plus, in flow, the fragments/atomic boxes
+    /// of its inline descendants, around their padding. Block-level and out-of-flow descendants
+    /// are not part of the inline box's extent.</summary>
     private static SKRect InlineExtent(LayoutNode node)
     {
         var has = false;
