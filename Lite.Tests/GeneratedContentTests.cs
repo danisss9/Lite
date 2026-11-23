@@ -343,6 +343,33 @@ public static class GeneratedContentTests
         True(span.GetListStylePosition() == ListStylePosition.Inside, span.GetListStylePosition().ToString());
     }
 
+    [Test]
+    public static void ContentList_UrlToken_IsItsOwnInlineBox()
+    {
+        // §12.2: 'content' is a list of strings/uris/counters/attr()/quotes; a url() between two
+        // strings is an inline replaced box between them, not a dropped token
+        // (before-after-display-types-001's outline square).
+        var root = Parse("<div></div>", "div:before { content: 'a' url(bullet.png) 'b'; }");
+        var pseudo = Find(root, "#pseudo-before")!;
+        Equal("#text,#pseudo-image,#text", string.Join(",", pseudo.Children.Select(c => c.TagName)));
+        Equal("a", pseudo.Children[0].DisplayText);
+        Equal("b", pseudo.Children[2].DisplayText);
+        using var bitmap = new SkiaSharp.SKBitmap(4, 4);
+        pseudo.Children[1].Image = bitmap;
+        True(Layout.BoxEngine.IsReplacedImage(pseudo.Children[1]), "the url() box is not replaced");
+        True(pseudo.GetDisplay() == DisplayType.Inline, pseudo.GetDisplay().ToString());
+    }
+
+    [Test]
+    public static void ContentList_LoneUrl_KeepsThePseudoBoxAsTheReplacedElement()
+    {
+        // The single-url form stays on the pseudo box itself (content-004's bitmap); only a
+        // mixed list needs child boxes.
+        var root = Parse("<div></div>", "div:before { content: url(bullet.png); }");
+        var pseudo = Find(root, "#pseudo-before")!;
+        True(pseudo.Children.Count == 0, string.Join(",", pseudo.Children.Select(c => c.TagName)));
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";
