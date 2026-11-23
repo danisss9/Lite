@@ -84,3 +84,29 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expected-fail, wpt 86 + 2; lane list 2/77 + 6/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
+### Commit 2c6e7ffc — over-constrained rtl block solves margin-left and keeps its left edges
+
+- **Moved (6):** `block-non-replaced-width-004`, `block-in-inline-margins-002a`,
+  `block-in-inline-margins-002b` (official html4 + WPT twins).
+- **What changed:** §10.3.3 ignores and solves `margin-left` when the horizontal equation is
+  over-constrained under the containing block's `direction: rtl`. The rtl branch derived a
+  content edge that subtracted the box's own left border and padding a second time (a 110px
+  inner box in a 100px rtl parent landed 20px too far left) and never stored the solved margin.
+  It now solves `margin.Left` and recomputes the content edge from it.
+- **Checks:** units 794/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 5/77 + 9/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit 396077ce — block-level out-of-flow static position follows the line it interrupts
+
+- **Moved (2):** `block-non-replaced-width-001` (official html4 + WPT twin).
+- **What changed:** §10.6.4 with §9.7: an absolutely positioned `<div>`'s hypothetical box is
+  block-level, so its static position is the containing block's content edge at the flow position
+  after the inline content preceding it. The inline run recorded the pen, putting
+  block-non-replaced-width-001's absolute bar beside the inline-block. Boxes with no inline
+  content before them keep the line start (the body-level abs square ahead of an inline-table —
+  `height-width-inline-table-001a..e` stay green).
+- **Checks:** units 795/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 6/77 + 10/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
