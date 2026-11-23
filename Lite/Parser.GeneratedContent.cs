@@ -39,7 +39,30 @@ internal static partial class Parser
             // every non-important rule (§6.4.3) and lives in the style attribute
             // (content-counter-007's span style="counter-reset: c 48").
             var inline = element.GetAttribute("style") is { Length: > 0 } css ? ParseDeclarations(css).Item1 : null;
-            string? Counter(string prop) => inline?.GetValueOrDefault(prop) ?? node.StyleOverrides.GetValueOrDefault(prop);
+            string? Counter(string prop)
+            {
+                var value = inline?.GetValueOrDefault(prop) ?? node.StyleOverrides.GetValueOrDefault(prop);
+                // §6.2.1: 'inherit' takes the parent's computed value. counter-reset/-increment
+                // are not inherited, so the keyword is resolved here rather than by the cascade
+                // (counter-increment-054's `#test { counter-increment: inherit }` takes the
+                // wrapper's `ident 5`). 'initial'/'unset' are the initial value, 'none'.
+                if (value?.Trim() is "inherit" or "initial" or "unset")
+                {
+                    if (value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The layout node is not attached to its parent yet at this point in the
+                        // traversal, so read the parent ELEMENT's computed declaration then.
+                        value = node.Parent is { } parent
+                            ? parent.StyleOverrides.GetValueOrDefault(prop) ??
+                              parent.Style.GetPropertyValueSafe(prop)
+                            : element.ParentElement is { } parentElement
+                                ? ComputeCurrentStyleFor(parentElement).GetPropertyValueSafe(prop)
+                                : null;
+                    }
+                    else value = null;
+                }
+                return value;
+            }
             var reset = Counter("counter-reset");
             ApplyCounterProperties(reset, Counter("counter-increment"), enclosing);
 
@@ -790,9 +813,17 @@ internal static partial class Parser
                 var paren = value.IndexOf(')', i);
                 if (paren < 0) break;
                 var args = SplitCounterArgs(value[(i + 8)..paren]);
+                // §12.2: counter(name) or counter(name, style); "The name must not be 'none',
+                // 'inherit' or 'initial'. Such a name causes the declaration to be ignored."
+                // §12.4.2: the style is a <'list-style-type'>, so an unknown keyword is invalid
+                // and the whole declaration is dropped (content-counters-018's unknowntype).
+                if (args.Count is < 1 or > 2 || args[0] is "none" or "inherit" or "initial")
+                    return null;
+                var counterStyle = args.Count > 1 ? args[1] : "decimal";
+                if (!Layout.CssCounterStyles.Known.Contains(counterStyle)) return null;
                 var counterVal = 0;
-                if (args.Count > 0) node?.CounterValues?.TryGetValue(args[0], out counterVal);
-                sb.Append(FormatCounter(counterVal, args.Count > 1 ? args[1] : "decimal"));
+                node?.CounterValues?.TryGetValue(args[0], out counterVal);
+                sb.Append(FormatCounter(counterVal, counterStyle));
                 i = paren + 1;
                 continue;
             }
@@ -804,9 +835,17 @@ internal static partial class Parser
                 var paren = value.IndexOf(')', i);
                 if (paren < 0) break;
                 var args = SplitCounterArgs(value[(i + 9)..paren]);
-                var counterName = args.Count > 0 ? args[0] : "";
+                // §12.2: counters(name, string) or counters(name, string, style) — the string is
+                // mandatory, the style is a <'list-style-type'>. An unknown style keyword makes
+                // the declaration invalid and ignored (content-counters-018). AngleSharp drops
+                // the surrounding quotes of the separator and of a lone empty one, so one
+                // argument is read as the empty separator (`counters(c, "")`).
+                if (args.Count is < 1 or > 3 || args[0] is "none" or "inherit" or "initial")
+                    return null;
+                var counterName = args[0];
                 var sep = args.Count > 1 ? args[1] : "";
                 var style = args.Count > 2 ? args[2] : "decimal";
+                if (!Layout.CssCounterStyles.Known.Contains(style)) return null;
                 if (node?.CounterStacks != null && node.CounterStacks.TryGetValue(counterName, out var stack))
                     sb.Append(string.Join(sep, stack.Select(v => FormatCounter(v, style))));
                 else

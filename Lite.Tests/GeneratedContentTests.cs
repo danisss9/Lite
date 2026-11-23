@@ -386,6 +386,35 @@ public static class GeneratedContentTests
         True(blue, "the positioned generated box painted no background");
     }
 
+    [Test]
+    public static void Counters_WithAnUnknownStyle_IsAnInvalidDeclaration()
+    {
+        // §12.4.2: counter styles are <'list-style-type'> keywords; an unknown one makes the
+        // whole 'content' declaration invalid and ignored (content-counters-018's `unknowntype`
+        // must fall back to the earlier valid declaration, not render "1000.1000").
+        var root = Parse("<div id='t'></div>",
+            "#t { counter-reset: f 1000; } #t:before { content: counters(f, \".\", unknowntype); }");
+        True(Find(root, "#pseudo-before") is null, "an invalid counters() still generated a box");
+    }
+
+    [Test]
+    public static void CounterIncrementInherit_TakesTheParentsDeclaration()
+    {
+        // §6.2.1: `counter-increment: inherit` copies the parent's computed declaration
+        // (counter-increment-054 renders 5 then 10).
+        var root = Parse("<div id='w'><div id='t'></div></div>",
+            "#w { counter-increment: ident 5; } #t { counter-increment: inherit; } " +
+            "div:before { content: counter(ident); }");
+        var texts = new List<string>();
+        void Walk(LayoutNode node)
+        {
+            if (node.TagName == "#pseudo-before") texts.Add(node.DisplayText);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(root);
+        Equal("5,10", string.Join(",", texts));
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";
