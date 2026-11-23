@@ -1318,6 +1318,44 @@ public static class LayoutTests
             $"hidden box should still occupy 100px of layout, got {hb.Height}");
     }
 
+    [Test]
+    public static void VisibilityHidden_InlineContentPaintsNothingButAVisibleDescendantDoes()
+    {
+        // CSS 2.1 §11.2: an invisible box paints none of its own background, borders or text.
+        // Step-5 inline content is collected and painted through PaintInlineContent, which ran
+        // past the check PaintNodeContentBody makes for a box painted whole: a hidden inline's
+        // red background and glyphs painted anyway (visibility-005, visibility-applies-to-008,
+        // and the hidden reference spans of position-relative-032).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "#h { visibility: hidden; font: 40px/1 Ahem; }" +
+            "#h span { background: #ff0000; color: #ff0000; }" +
+            "#h #v { visibility: visible; background: #008000; color: #008000; }" +
+            "</style></head><body><div id='h'><span>XX</span><span id='v'>X</span></div>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+
+        var red = 0;
+        for (var y = 0; y < bmp.Height; y++)
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Red > 200 && c.Green < 60 && c.Blue < 60) red++;
+            }
+        True(red == 0, $"a hidden inline must paint neither its background nor its text, found {red} red pixels");
+
+        // Icon of the descendant rule: the visible span inside the hidden div still paints.
+        var visible = FindNode(page.Root, n => n.Id == "v");
+        True(visible != null, "expected #v");
+        var vb = visible!.Box.PaddingBox;
+        var px = bmp.GetPixel((int)(vb.Left + vb.Width / 2f), (int)(vb.Top + vb.Height / 2f));
+        True(px.Green > 120 && px.Red < 120,
+            $"a visibility:visible descendant of a hidden box must still paint, got {px}");
+    }
+
     // NOTE: the CDATA-in-<style> regression is guarded by the css21 reftest `cdata-style`, not
     // by a unit test here. The in-process ParseChildPage path does not reproduce it - only a
     // document loaded through the normal page pipeline does - so a unit test passes either way and

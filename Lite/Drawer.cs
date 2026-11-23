@@ -1485,6 +1485,25 @@ internal static partial class Drawer
     private static void PaintInlineContent(SKCanvas canvas, LayoutNode node, int viewportWidth)
     {
         if (node.GetDisplay() == DisplayType.None) return;
+        // §11.2: 'visibility: hidden' suppresses the box's own background, borders and text.
+        // PaintNodeContentBody draws the same line for a box painted whole, but step-5 inline
+        // content is collected and painted here, past that check: a hidden inline's red
+        // background and its text painted anyway (visibility-005, visibility-applies-to-008,
+        // and the reference of position-relative-032, whose hidden spans showed). Descendants
+        // are not skipped — one that declares visibility:visible still paints.
+        if (node.IsInvisible())
+        {
+            foreach (var child in node.Children)
+            {
+                if (child.GetDisplay() == DisplayType.None) continue;
+                if (child.GetPosition() == PositionType.Fixed) continue;
+                if (IsStackingItem(child)) continue;
+                if (child.TagName != "#text" && child.GetFloat() != FloatType.None) continue;
+                if (!IsInlineLevelContent(child)) continue;
+                PaintInlineContent(canvas, child, viewportWidth);
+            }
+            return;
+        }
         // A generated 'content: url(...)' box is a replaced element too (§12.2): its bitmap
         // paints through PaintNode's replaced-image path, not the text path (content-004).
         if (IsAtomicInlineBox(node) || Layout.BoxEngine.IsReplacedImage(node) || node.TagName is "IMG" or "BR"
