@@ -53,6 +53,27 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Progress
 
+### 23 November 2026 — commit 8e07c972 (batch 3)
+
+**8e07c972 — a `visibility: hidden` inline paints nothing of its own.** §11.2: the box is invisible
+but keeps its layout. `PaintNodeContentBody` suppressed a hidden box, but Appendix E step-5 inline
+content is collected and painted through `PaintInlineContent`, past that check — so a hidden
+inline's red background and glyphs painted (`visibility-005`, `visibility-applies-to-008`, and the
+reference of `position-relative-032`, whose hidden spans drew the text they reserve space for).
+`PaintInlineContent` now skips the hidden box's own paint and still visits inline-level
+descendants, so a `visibility: visible` descendant paints.
+- Moved (6, 0 losses): `visibility-005` official + WPT (10000 red → pass), `visibility-applies-to-008`
+  official + WPT (936 red → pass), `position-relative-032` official + WPT (no reference path → pass).
+- `visibility-descendants-001` official + WPT: 462 red removed; now manual-pending (its stated
+  condition needs native evidence), not a pass.
+- Still failing: `position-relative-035` official + WPT — the test's relpos black box paints over
+  the following orange line (Appendix E step 8 over step 3), while its reference pushes the line
+  below a real 2em margin. The test and its reference disagree; sent to [J-judges.md](J-judges.md).
+- Readings: units 798/0 (the new `LayoutTests.VisibilityHidden_InlineContentPaintsNothingButAVisibleDescendantDoes`
+  fails pre-fix with 2332 red); css21 51 + 1; wpt 86 + 2; lane list 86 — 6 gains, 0 losses;
+  `P-pass.txt` 1240/1240; `canary.txt` 963/963; `V-pass.txt` was 3600 cases 0 failures when machine
+  contention forced it to stop (the rest are `ui/outline-color-*` onward; the canary samples them).
+
 ### 23 November 2026 — commit 75d0ad8d (batch 3)
 
 **75d0ad8d — outlines paint at the end of their stacking context.** Appendix E step 10 draws "all
