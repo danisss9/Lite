@@ -149,9 +149,12 @@ internal static partial class BoxEngine
         var contentX = x + margin.Left + border.Left + padding.Left;
         // §10.3.3: with a known width and non-auto margins, the difference between the box's
         // outer sum and the containing-block width goes to the ignored margin — under the
-        // CONTAINING BLOCK's 'direction: rtl' the left margin absorbs it, anchoring the box at
-        // its right edge (the padding-right reftests pull an inner border over an outer one
-        // with a negative right margin, which only lines up when this box anchors right).
+        // CONTAINING BLOCK's 'direction: rtl' the 'margin-left' value is ignored and solved so
+        // the box anchors at its right edge (the padding-right reftests pull an inner border
+        // over an outer one with a negative right margin, which only lines up when this box
+        // anchors right; block-non-replaced-width-004's solved margin-left is -50px). The solve
+        // must feed the margin itself: deriving only the content edge dropped the box's left
+        // border and padding from the position.
         if (widthIsKnown && !node.IsAutoMarginLeft() && !node.IsAutoMarginRight() &&
             (node.Parent ?? node).GetDirection() == "rtl")
         {
@@ -159,8 +162,9 @@ internal static partial class BoxEngine
                              - border.Left - border.Right - padding.Left - padding.Right;
             if (Math.Abs(contentW - fillTarget) > 0.5f)
             {
-                contentX = x + availableWidth - margin.Right - border.Right - padding.Right
-                             - contentW - padding.Left - border.Left;
+                margin.Left = availableWidth - margin.Right - border.Left - border.Right
+                              - padding.Left - padding.Right - contentW;
+                contentX = x + margin.Left + border.Left + padding.Left;
             }
         }
         var contentY = y + margin.Top + border.Top + padding.Top;

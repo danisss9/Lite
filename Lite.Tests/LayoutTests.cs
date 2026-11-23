@@ -316,6 +316,28 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void RtLOverConstrained_IgnoredMarginLeftIsSolvedAndPositionsTheBox()
+    {
+        // CSS 2.1 §10.3.3: when the horizontal equation is over-constrained under the containing
+        // block's 'direction: rtl', the value of 'margin-left' is ignored and solved so the box
+        // anchors at the right edge. width 100 + borders 20 + paddings 20 + margins 20 = 160 in a
+        // 100px block is over by 60: the used margin-left is 10 - 60 = -50, so the border box
+        // starts at -50 and its left border/padding are part of that position
+        // (block-non-replaced-width-004).
+        var child = new LayoutNode(null, "DIV", "",
+            Parser.ParseFragment("<div style=\"border: 10px solid black; padding: 0 10px; margin: 0 10px; " +
+                                 "width: 100px; height: 30px; display: block\"></div>")[0].Style);
+        var parent = Block(new() { ["width"] = "100px", ["direction"] = "rtl" }, child);
+        LayoutTree(parent);
+        True(Math.Abs(child.Box.Margin.Left - (-50f)) < 0.5f,
+            $"used margin-left should be solved to -50, got {child.Box.Margin.Left}");
+        True(Math.Abs(child.Box.BorderBox.Left - (-50f)) < 0.5f,
+            $"border box should start at -50, got {child.Box.BorderBox.Left}");
+        True(Math.Abs(child.Box.BorderBox.Right - 90f) < 0.5f,
+            $"border box should end at the 10px right margin (90), got {child.Box.BorderBox.Right}");
+    }
+
+    [Test]
     public static void Clearance_NegativeThroughCollapsingChainLandsOnFloatBottom()
     {
         // CSS 2.1 §9.5.1 rule 4 + §9.5.2: a float between two collapsing margins is positioned as
