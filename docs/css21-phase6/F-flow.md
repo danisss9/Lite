@@ -41,3 +41,20 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 ## Edits outside owned files
 
 ## Progress
+
+### Commit 93190245 — percentage margins in a nested empty chain use its own containing width
+
+- **Moved (4):** `margin-bottom-103` and `margin-bottom-104` (official html4 + WPT twins).
+- **What changed:** §8.3 makes a percentage margin resolve against the containing block's
+  WIDTH. `FirstInFlowSiblingChain` recursed with the width it was handed, so an empty child's
+  `margin-bottom: 50%` inside a 2in wrapper resolved against the body (392px instead of 96px)
+  and the sibling after it landed a wrapper-width too low. The walk now resolves each level's
+  own content width (`ContentWidthOf`, §10.3.3: specified width, else the containing block
+  minus non-auto horizontal margins/border/padding) before reading the children's margins.
+- **Still fails, honestly:** the float/percentage cases in the queue (`float-percentage-
+  resolution-quirks-mode`) are not this path; the `margin-em-inherit` family still needs the
+  parse-time AngleSharp fix (6.K).
+- **Checks:** units 792/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 2/77 + 2/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
