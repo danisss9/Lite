@@ -53,6 +53,30 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Progress
 
+### 23 November 2026 — commit 75d0ad8d (batch 3)
+
+**75d0ad8d — outlines paint at the end of their stacking context.** Appendix E step 10 draws "all
+outlines" after step 9. `DrawOutline` ran with each box's own decorations, so span1's white outline
+painted under span2's red text and an in-flow block's outline under the float and positioned boxes
+that follow it. `PaintNodeInner` opens an outline phase for the document root, every stacking
+context and every positioned `z-index: auto` box (step 8 paints those as if they made a context);
+`PaintOutline` queues the box with the canvas state it was due under and the phase replays the queue
+after the content. Seven call sites in `Drawer.cs` go through it; the eighth (`Drawer.Text.cs` 52,
+the P/H/LABEL text path, lane T's file) is requested in [T-text.md](T-text.md).
+- Moved off this lane's list: `outline-layout-002` official + WPT (on V.txt) fail → pass.
+- Still failing: `z-index-020` official + WPT — its paint order is now pixel-right; the rest is
+  lane F's float position (float after inline content that does not fit beside the line), handed
+  to [F-flow.md](F-flow.md). `content-177` — paint order is right; its ::before is laid out as a
+  positioned box because it copies the host's style, handed to [G-generated.md](G-generated.md).
+  `z-index-abspos-009` official + WPT — the 216 red pixels are the root's own border ring under the
+  z-index:-1 box; no conforming paint order hides it, so it went to [J-judges.md](J-judges.md) for
+  a ruling. `abspos-001` + `absolute-non-replaced-width-028` + `abspos-replaced-width-margin-000`
+  divergences from the test source (HTML serving of XHTML) are in [J-judges.md](J-judges.md).
+- Readings: units 797/0 (the three new `StackingContextTests.Outline_*` tests fail on the pre-fix
+  `Drawer.cs`); css21 51 + 1 expected-fail; wpt 86 + 2 expected-fail; lane list 86 — 0 gains,
+  0 losses, 1 manual-pending, 3 with less red; `P-pass.txt` 1240/1240; `canary.txt` 963/963;
+  `V-pass.txt` 3769/3769; `T-pass.txt` 1982/1982; `F-pass.txt` 3562/3562.
+
 ### 23 November 2026 — commit 73f2d95d (batch 3)
 
 **73f2d95d — a split inline's containing block takes its first and last fragments.** §10.1: the
