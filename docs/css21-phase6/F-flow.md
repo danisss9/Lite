@@ -58,3 +58,29 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expected-fail, wpt 86 + 2; lane list 2/77 + 2/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
+### Commit 25b4b754 — negative clearance when the cleared margin is the float's chain
+
+- **Moved (4):** WPT `adjoining-float-before-clearance`, `negative-clearance-after-adjoining-float`,
+  `adjoining-float-new-fc`, `adjoining-float-nested-forced-clearance`.
+- **What changed:** §9.5.1 rule 4 (a float occurring between two collapsing margins is positioned
+  as if an empty anonymous in-flow block took part) means a cleared box whose top margin is still
+  in that chain would have pulled the float down to its own hypothetical top, so clearance IS
+  introduced. `ClearanceBottom` now returns the raw float bottom (it was clamped at the cursor, so
+  the box could never move back up), and the cleared box is placed exactly on that bottom —
+  §9.5.2's second permitted reading, "set exactly to the amount necessary to place the border edge
+  even with the bottom outer edge of the lowest float", whose note allows negative clearance.
+- **Reading chosen where the suite disagrees:** §9.5.2 permits both readings. The negative one
+  applies only where nothing is committed above the float and the box has no top border/padding
+  (the float and the cleared margin are the first thing in the box). With committed content above
+  the float the Microsoft-era `clear-clearance-calculation-001/003` assert the first reading
+  ("the margin is collapsed with previous in-flow children ... placed at the point of the
+  resulting collapsed margin") and are kept green.
+- **Still fails, honestly:** `no-clearance-due-to-large-margin` (+`-after-left-right`) needs the
+  other half: a cleared first child whose hypothetical is past an *external* float must let its
+  margin collapse through its parent's top edge (the parent's border box then starts at the
+  child's top). The chain walker still severs a cleared child's margin unconditionally.
+  `new-fc-separates-from-float-2/3` and `adjoining-float-nested-forced-clearance-002` remain.
+- **Checks:** units 793/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 2/77 + 6/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
