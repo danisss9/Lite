@@ -34,8 +34,27 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `Lite/Extensions/DrawCommandExtensions.cs` — one line in `BidiVisualBlockText`: engage
   `Bidi.Reorder` when `node.GetDirection() == "rtl"` even if the text has no strong RTL characters
   (`!a b c` → `a b c!`, `bidi-direction-001`).
+- `Lite/Layout/IntrinsicSizer.cs` (lane T) — one line in `TextMinMax`: strip X9 explicit formatting
+  controls (`Bidi.WithoutExplicitFormatting`) so they reserve zero intrinsic width in shrink-to-fit
+  containers (`bidi-007`, `bidi-007a/b`, `bidi-010b`). `T-pass.txt` verified 1982/1982 (0 losses).
 
 ## Progress
+
+### 2026-11-23 — Commit 3: CSS 2.1 §9.10 / UAX #9 X9 unwrappable single-line gate & shrink-to-fit X9 strip
+- **Moved (Bd list, +9: 3 official, 6 WPT; official 3/36 → 6/36, WPT 3/45 → 9/45):**
+  - `bidi-005.xht`, `bidi-006.xht`, `bidi-007.xht` (WPT)
+  - `bidi-007a`, `bidi-007b`, `bidi-010b` (official + WPT)
+- **What changed:**
+  - `ReorderForBidi` (`Lite/Layout/BoxEngine.Inline.cs`) no longer bails out on `totalWidth > firstW`
+    when the inline run has no wrap opportunities (`CanWrap` is false — no spaces in wrappable text,
+    no `<br>`, no atomic inlines), since an unwrappable run always stays on one line box even when
+    it overflows a shrink-to-fit container.
+  - `IntrinsicSizer.TextMinMax` (`Lite/Layout/IntrinsicSizer.cs`, 1-line edit) now strips X9
+    explicit formatting controls (`Bidi.WithoutExplicitFormatting`, keeping BN intact per UAX #9 §5.2)
+    so shrink-to-fit containers do not charge width for RLE/LRE/RLO/LRO/PDF.
+- **Checks:** units 794/794 (new `BidiUbaTests.InlineRun_UnwrappableOverflowingShrinkToFitRunStillReorders`);
+  curated css21 51/1, wpt 86/2; Bd list 6/36 + 9/45; `Bd-pass.txt` 121/121 + 130/130 (0 losses);
+  `canary.txt` 497/497 + 466/466 (0 losses); `T-pass.txt` 960/960 + 1022/1022 (0 losses).
 
 ### 2026-11-23 — Commit 2: CSS 2.1 §9.10 / UAX #9 N2 base-RTL gate for block text
 - **Moved (Bd list, +2: 1 official, 1 WPT; official 2/36 → 3/36, WPT 2/45 → 3/45):**

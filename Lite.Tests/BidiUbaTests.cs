@@ -249,6 +249,32 @@ div { direction: rtl; font-size: 28px; }
         Equal("a b c!", p.BidiVisualBlockText(p.Box.ContentBox.Width, font));
     }
 
+    [Test]
+    public static void InlineRun_UnwrappableOverflowingShrinkToFitRunStillReorders()
+    {
+        // CSS 2.1 §9.10 / UAX #9 X9: an unwrappable inline run (no break opportunities) always
+        // stays on one line box even when letter-spacing overflows a shrink-to-fit float, so
+        // ReorderForBidi must not bail out, and IntrinsicSizer must ignore X9 controls
+        // (bidi-007b, bidi-010b).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<p id='p' style='float:left;font:20px/1 serif;letter-spacing:20px'>" +
+            "a\u202Edc<span>b</span>\u202Ce</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var p = Find(page.Root, "P")!;
+        var ordered = new List<(float Left, string Text)>();
+        void Walk(LayoutNode n)
+        {
+            foreach (var (rect, text) in n.InlineFragments ?? [])
+                ordered.Add((rect.Left, text));
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(p);
+        var visual = string.Concat(ordered.OrderBy(f => f.Left).Select(f => f.Text));
+        Equal("abcde", visual);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = Directory.GetCurrentDirectory();
