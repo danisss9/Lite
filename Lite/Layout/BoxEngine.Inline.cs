@@ -2042,7 +2042,7 @@ internal static partial class BoxEngine
                 result.Add(f.Source);
                 continue;
             }
-            var visual = f.Level % 2 == 1 ? StyleExtensions.ReverseText(f.Text) : f.Text;
+            var visual = f.Level % 2 == 1 ? Bidi.MirrorGlyphs(StyleExtensions.ReverseText(f.Text)) : f.Text;
             var width = f.Level % 2 == 1 ? MeasureSlice(f.Source, visual) : f.Width;
             result.Add(f.Source with { Text = visual, Width = width, ContentW = width });
         }

@@ -32,3 +32,22 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 ## Edits outside owned files
 
 ## Progress
+
+### 2026-11-23 — Commit 1: CSS 2.1 §9.10 / UAX #9 L4 glyph mirroring
+- **Moved (Bd list, +4: 2 official, 2 WPT; official 0/36 → 2/36, WPT 0/45 → 2/45):**
+  - `bidi-glyph-mirroring-001`, `bidi-glyph-mirroring-002` (official + WPT)
+- **What changed:**
+  - `Bidi.Reorder` now applies UAX #9 L4 glyph mirroring (`MirrorChar` / `MirrorGlyphs`) to every
+    character with the Unicode `Bidi_Mirrored` property whose resolved embedding level is odd (R),
+    and `ReorderForBidi` applies `Bidi.MirrorGlyphs` when reversing odd-level fragments.
+- **Still failing and why:** base-RTL pure-Latin neutral reordering (`bidi-direction-001`),
+  UAX #9 X10 level-run boundaries (`unicode-bidi-002`, bidi white-space collapsing),
+  bidi paragraph breaks (`bidi-breaking-001/002`), generated-content bidi controls
+  (`bidi-generated-content-001/002`), shrink-to-fit X9 width (`bidi-007b..010b`), RTL text-indent
+  (`text-indent-rtl-001/002`), wrapped/justified RTL lines (`text-align-bidi-008..011`),
+  multi-fragment §8.6 wrappers (`bidi-002/004/005..010/007a..010a`), and table/list/first-letter
+  cross-lane items.
+- **Handed to other lanes:** none yet.
+- **Checks:** units 792/792 (new `BidiUbaTests.Reorder_GlyphMirroring_MirrorsBracketsAtOddLevels`);
+  curated css21 51/1, wpt 86/2; Bd list 2/36 + 2/45; `Bd-pass.txt` 121/121 + 130/130 (0 losses);
+  `canary.txt` 497/497 + 466/466 (0 losses).

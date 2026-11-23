@@ -217,6 +217,23 @@ div { direction: rtl; font-size: 28px; }
         Equal("\u0631\u0627\u0628\u062a\u062e\u0627 ,ytivitca n81i", text);
     }
 
+    [Test]
+    public static void Reorder_GlyphMirroring_MirrorsBracketsAtOddLevels()
+    {
+        // CSS 2.1 §9.10 / UAX #9 L4: characters with Bidi_Mirrored=Yes mirror at odd levels
+        // (bidi-glyph-mirroring-001 under rtl override, bidi-glyph-mirroring-002 under rtl base).
+        var (_, overrideVisual) = Bidi.Reorder(".(d c) b a", baseLtr: false,
+            [new Bidi.Span(0, 10, Rtl: true, Override: true)]);
+        Equal("a b (c d).", overrideVisual);
+
+        var (_, rtlVisual) = Bidi.Reorder("c d (\u05D0 a b)", baseLtr: false, []);
+        Equal("(a b \u05D0) c d", rtlVisual);
+
+        // Even-level brackets stay unmirrored.
+        var (_, ltrVisual) = Bidi.Reorder("(a b)", baseLtr: true, []);
+        Equal("(a b)", ltrVisual);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = Directory.GetCurrentDirectory();
