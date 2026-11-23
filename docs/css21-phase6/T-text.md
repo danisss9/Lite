@@ -38,6 +38,9 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `css/CSS2/box-display/containing-block-017.xht`, `containing-block-018.xht` and their official twins (4): an inline fragment with a NEGATIVE margin gets a box 35px too wide. `FlushWrapperFragments` (BoxEngine.Inline.cs ~1206) takes the content edge as `rect.Left + margin.Left + padding.Left + border.Left` (mirrored on the right), but `rect` — the union the line layout folded — does not contain a negative leading/trailing margin (the edge item's span is empty there). `#tl-control` (`margin-left: -50px; padding: 20px 15px; border-top: 30px solid red`) gets the 65px-wide box [81.15..146.15] where its border box is [116.15..146.15]; `margin-right: -50px` (`#br-control`) mirrors it: [350.57..415.57] instead of [350.57..380.57]. The red controls are then 35px wider than the 30px green squares that must cover them: 2100 red pixels stay in 017/018 after lane P's §10.1 containing-block fix (was 3775/3900). The strip should span the fragment's padding box only. (from lane P)
+- `css/CSS2/box-display/containing-block-018.xht` (WPT): under `direction: rtl` an inline's START-side border and padding are reserved on the wrong side. `#test` (`border: 5px solid; padding: 50px`) has the padding box [511.15..556.15] on BOTH lines; the first fragment's must be [506.15..556.15] (line 1 starts at the right content edge 506.15; padding then border to 561.15) and the last fragment's [456.15..506.15] (line 2 ends at 506.15, less the 50px end padding). The leading edge's box parts belong on the right under rtl (`FlushWrapperFragments` / the edge item's span). Lane P's containing block reads the first and last fragments' padding edges, so it follows these boxes once they are right. (from lane P)
+
 ## Edits outside owned files
 
 ## Progress

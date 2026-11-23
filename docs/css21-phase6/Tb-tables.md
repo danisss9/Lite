@@ -36,6 +36,8 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `css/CSS2/abspos/abspos-containing-block-initial-004c.xht`, `-004d`, `-005b`, `-005d` and their official twins (8): the root is `position: absolute|fixed; width: 100px; height: 100px; border: 10px solid black; display: table`. The anonymous boxes the table wrapper generates around its non-table child carry the root's border — `HTML` (abs, table) content [110,110..210,190] 100x80 → `#anon-row` b(10,10,10,10) → `#anon-cell` b(10,10,10,10) → `BODY` — and paint it: 8200 black pixels against the reference's 4400, and the root's content height is 80 instead of 100. §9.2.1 / §17.2.1: an anonymous box takes the initial value of every non-inherited property (no border, no padding). The positioning itself is right (004a/b and 005a/c pass without `display: table`). (from lane P)
+
 ## Edits outside owned files
 
 ## Progress

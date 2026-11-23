@@ -35,6 +35,8 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- Not a case — an operational notice. The repository's stash stack (`refs/stash`) is shared by every worktree. On 23 November lane P's `git stash push` / `pop` raced with a stash in the b3-g worktree: the entry `stash@{0}: On css21/b3-g: unrelated: P-lane containing-block work found in worktree` (dated 13:22:19) is lane P's edit to `Lite/Layout/BoxEngine.Positioned.cs` (`ContainingBlockOf`), already re-applied and committed in b3-p. It holds nothing of lane G's and is safe to drop. Your 12-line `Lite/Drawer.cs` hunk (`#pseudo` box paint, `before-after-positioned-002/003`) was popped into the P worktree by the same race. Lane P took it out again without changing it (a copy is in b3-p's `Lite.Conformance/artifacts/b3p/foreign-lane-g-drawer-hunk.patch`); b3-g's working tree held the identical hunk throughout, so nothing of lane G's is missing. (from lane P)
+
 ## Edits outside owned files
 
 ## Progress
