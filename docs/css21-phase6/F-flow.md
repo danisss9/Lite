@@ -18,21 +18,20 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 - Clusters: `normal-flow` (43 WPT), `margin-padding-clear` (33), `floats` + `floats-clear` (43),
   `margin-collapse` + `margin-collapse-clear` (20), `css/CSS2/visudet` (10).
-- `margin-collapse-162/163`: the scalar running collapse loses negative margins in chains of three or
-  more. Carry the collapsed margin as (maxPositive, minNegative) through `LayoutBlock`'s returned
-  bottom margin.
-- `margin-collapse-145..148`: a float inside a collapsed-through chain must track the chain bottom (6C).
-- `list-style-*-applies-to-017` (WPT): an empty list item beside a float keeps its full-width band (6B).
-- `border-dynamic-001/002`: inside a bordered auto-height block, an empty child's self-collapsed margin
-  is lost (6C).
-- `margin-percentage-inherit-001` still fails on the abs-pos overlay geometry (6C).
-- The float behaviour behind the reverted `ch` fix (6D): a right float inside nowrap text paints over
-  the line instead of shortening it (`float-nowrap-3/4/8/9`). Fix this first, then lane T lands `ch`.
-- `c5525-fltinln-000`, `c5525-fltmrgn-000`: an anonymous `#text` paints its block parent's background
-  colour over the background image (`Drawer.cs` `PaintInlineBoxOwnContent`, 6D). This touches lane V's
-  painting, so coordinate with V.
-- `hit-test-floats-003/005`: `elementFromPoint` over floats returns "error" (6M). This is hit testing:
-  check it before assuming a layout cause.
+- **Stale notes from batches 1–2 (verified 23 November):** `margin-collapse-145..148`,
+  `margin-collapse-132/133` and `margin-collapse-clear-000/004/006/010` are judge readings (see
+  Handed in / J); the `float-nowrap-3/4/8/9` family and `c5525-fltinln/fltmrgn` now match their
+  references here, so the T `ch` landing is unblocked and no `Drawer.cs` edit was needed.
+- `margin-collapse-162`: the float inside a self-collapsing chain must ride the chain bottom, and
+  the chain's escape value must span the joins across it.
+- `no-clearance-due-to-large-margin` (+`-after-left-right`): a cleared first child whose
+  hypothetical is past an *external* float must let its margin collapse through its parent's top
+  edge; the chain walker severs a cleared child's margin unconditionally.
+- `new-fc-separates-from-float-2/3` and `adjoining-float-nested-forced-clearance-002`: the
+  "BFC that cannot fit separates like clearance" edge conditions.
+- `margin-collapse-134` (table row 2) and `blocks-025` (percentage height in an auto-height
+  cell) belong to Tb; the replaced/SVG family and the multicol cases are outside the lane.
+- `hit-test-floats-003/005`: `elementFromPoint` over floats returns "error" (J).
 
 ## Handed in
 
@@ -141,4 +140,28 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - **Checks:** units 797/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
   expected-fail, wpt 86 + 2; lane list 7/77 + 15/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
+
+## Batch 3 stop
+
+Eight engine commits on `css21/b3-f` (the ninth is the outside-owned `IntrinsicSizer.cs` edit).
+Lane list **22/216** pass (from 0/216): 7/77 official + 15/139 WPT. Every commit was read with
+units, both curated gates, the lane list, `F-pass.txt` and `canary.txt`; no pass-list or canary
+losses in the final state. Units need the `vendor/test262` and `vendor/html5lib-tests` junctions
+to the main checkout (they are gitignored and absent from a fresh worktree).
+
+**What moved:** `margin-bottom-103/104`, four `adjoining-float-*`/negative-clearance cases,
+`block-non-replaced-width-001/004`, `block-in-inline-margins-002a/b`, four
+`floats-wrap-bfc-with-margin-*`, `margin-right-007` (official+WPT twins where they exist).
+
+**Out of the lane (not fixable here, listed for the integrator's regenerated list):**
+- the SVG replaced family (`replaced-intrinsic-001/003/004/005`, `block-replaced-height-007`,
+  `inline-block-replaced-height-007/008`, `inline-replaced-height-007`,
+  `float-replaced-height-007`, `block-replaced-width-003/004`,
+  `inline-block-replaced-width-002/003/004`, `inline-replaced-width-002/003/004`, the ten
+  `visudet/replaced-elements-*` cases): SVG images are not decoded (6C's parked root cause) and
+  §10.3.2's ratio rules are missing — media layer, integrator scope;
+- `floats-clear-multicol-*` (4): CSS Multi-column Layout, outside CSS 2.1;
+- judge readings and table/inline/font/positioning cases are in the other lanes' "Handed in"
+  notes (J, Tb, T, P, S).
+
 

@@ -69,6 +69,30 @@ diagnoses are in [6M-judges.md](6M-judges.md) under "Handed in". By the kind of 
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `margin-collapse-clear-000/004/006/010` (official html4 + WPT, from F): the render matches the
+  stated condition ("each coloured bar matches a same-coloured box"), but `BarsMatch` only accepts
+  a matching component wider than 14px. The silver box is the 10px `padding-right` strip of
+  `.parentof2and3` (the orange child covers the rest), so the 5x50 silver bar finds no "box" by
+  that threshold. Accept a same-height component at least as wide as the bar.
+- `margin-collapse-132/133/145/146/147/148` (official html4 + WPT, from F): `LookSame`'s band
+  splitter groups top-level shapes by vertical gaps, but the test and control columns sit side by
+  side with contiguous bands, so every shape lands in one band ("1 ink lines ... compares 2");
+  the renders and band colours match. Same family as the 145–148 hand-off from 6C; extends to
+  132/133.
+- `padding-top-applies-to-008`, `padding-bottom-applies-to-008`, `padding-top-applies-to-010`
+  (official + WPT, from F): the `lines-spaced` check requires `Height > 3 * Width` (vertical
+  lines), but these tests paint HORIZONTAL `border-top` lines. The render has the required space
+  between them; the judge sees 0 lines.
+- `height-014`, `max-height-014`, `min-height-014` (official + WPT): already handed by 6C — the
+  stated 1pt band is below the shape detector's minimum height.
+- `hit-test-floats-003/005` (WPT): already handed by 6B — `elementFromPoint` over floats returns
+  "error"; hit testing, not layout.
+- `block-in-inline-client-rects-001`, `block-in-inline-hittest-002`,
+  `block-in-inline-hittest-float-002`, `block-in-inline-hittest-margin`,
+  `block-in-inline-hittest-relpos-zindex` (WPT, from F): `getBoundingClientRect` reads 0 for the
+  block-in-inline pieces and `elementsFromPoint` misses their margins — DOM geometry/hit testing,
+  not the layout boxes (which the renders show in place).
+
 ## Edits outside owned files
 
 ## Progress

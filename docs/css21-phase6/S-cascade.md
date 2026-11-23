@@ -35,6 +35,11 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `blocks-001` (official html4 + WPT `syntax/blocks-001.xht`, from F): nested `{}`, strings,
+  `()` and `[]` inside a style block — the invalid constructs must not terminate the enclosing
+  rule. Ours leaks `color: red` onto #div1..#div4 (the test fails its "no red" condition), so the
+  parser ends the block at the first inner `}`.
+
 ## Edits outside owned files
 
 ## Progress
