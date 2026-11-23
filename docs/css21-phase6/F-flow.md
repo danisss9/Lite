@@ -38,6 +38,12 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `table-valign-001` (official) — float placement, not tables: four `float: left` tables (plus a
+  10px control float) inside a shrink-wrap float container stack VERTICALLY instead of beside
+  each other (geom: offsetTop 33.9/133.9/233.9 at offsetLeft 0). The container's shrink-to-fit
+  width under-measures the float run, so each new float "wraps". The table boxes' own widths
+  measure correctly (26.68/40.02); the wrap decision is the float-placement width code. — from Tb
+
 ## Edits outside owned files
 
 ## Progress

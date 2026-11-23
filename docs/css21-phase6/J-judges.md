@@ -89,6 +89,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   compare against the embedded `border_conflict_example_001.png` (or scope the red-scan to the
   region's expected winners). The engine render matches the figure's winners on every inspected
   edge. — from Tb
+- `column-horizontal-alignment-003/005` (official + WPT) — the engine centers exactly: the cell's
+  content box is 13..133 and the paint log puts 'Filler Text' (70.2px wide) at x=37.9 =
+  13 + (120−70.2)/2, dead centre. The judge reads "gaps 2px and 656px" — its container walk
+  measures against a ~720px box (the 6.M AlignCenter parent-walk family), not the 120px cell.
+  Same container-walk fix as text-align-bidi-002..004. — from Tb
 
 ## Edits outside owned files
 

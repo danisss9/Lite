@@ -155,6 +155,29 @@ as a stale-ref/exclusion candidate.
   Units 797/797; gates 51/1 + 86/2; Tb lane list **65 failing / 27 passing**; Tb-pass 1788/1788;
   canary 963/963.
 
+- **`b0bbb953` — a cell spanning a collapsed row clips the collapsed slice (§17.5.1)**: the
+  dynamic-effects rule covers rows as well as columns; only the column clip existed. The collapsed
+  row's slice painted in full — row-visibility-003's spanning cell wrapped its two Ahem glyphs and
+  the red 'F' painted as a solid 128px block below the green square. LayoutTable records the
+  VISIBLE rows' y-intervals on spanning cells; the painter intersects with them (new
+  `CollapsedRowClip` on LayoutNode; Drawer.cs + LayoutNode.cs edits under "Edits outside owned
+  files"). **Moved: row-visibility-003 (official + WPT)**. Unit
+  `CollapsedRowSpanningCell_ClipsTheCollapsedSlice`. Units 798/798; gates 51/1 + 86/2; Tb lane list
+  **63 failing / 29 passing**; Tb-pass 1788/1788; canary 963/963.
+
+Hand-offs and verdicts from the remaining self-describing fails (verified, not engine bugs):
+- `column-horizontal-alignment-003/005` → J: the engine centers dead-exact (paint at
+  13+(120−70.2)/2=37.9; judge reads a ~720px container walk — the 6.M AlignCenter family).
+- `table-height-algorithm-013/014`, `table-anonymous-block-015`, `table-columns-example-003`,
+  `table-visual-layout-012` — the runner's own detail already says "Stated pass condition holds":
+  engine geometry matches the assert, the judge misreads (ink tops / shape counts). These are
+  J-side verdict routes (the 6.E archive already handed 013/014 to 6.J for the ink-top metric).
+- `table-valign-001` → F: float placement (four floated tables stack vertically; the container's
+  shrink-to-fit under-measures the float run — table widths themselves measure correctly).
+- `row-visibility-001/002` official twins fail "No reference path passed" while the WPT twins
+  carry the same render through the judge — reference-resolution, not engine (the WPT twins'
+  16384-red judge detail also cleared with b0bbb953's clip).
+
 Remaining in the border-conflict cluster: 029/038 (rtl column-group order — the notes file
 requires coordinating with lane Bd before touching BuildGrid/CellX, so they wait), 002 (630 red),
 001d (reftest resolution) and example-001 (798 red).
