@@ -277,6 +277,72 @@ public static class GeneratedContentTests
         Equal("T", LettersIn(cleared));
     }
 
+    [Test]
+    public static void ListStyleShorthand_UrlAndNone_SetsTheImageAndNoType()
+    {
+        // §12.5.1: "A value of 'none' within the 'list-style' property sets whichever of
+        // 'list-style-type' and 'list-style-image' are not otherwise specified to 'none'."
+        // `list-style: url(x) none` is an image with no type (list-style-020's .five).
+        var item = Find(Parse("<div></div>", "div { display: list-item; list-style: url(diamond.png) none; }"), "DIV")!;
+        Equal("diamond.png", item.GetListStyleImage());
+        True(item.GetListStyleType() == ListStyleType.None, item.GetListStyleType().ToString());
+        True(item.GetListStylePosition() == ListStylePosition.Outside, item.GetListStylePosition().ToString());
+    }
+
+    [Test]
+    public static void ListStyleShorthand_OneNoneWithoutTypeOrImage_SetsBoth()
+    {
+        // A lone 'none' names neither property, so it sets both to none.
+        var item = Find(Parse("<div></div>", "div { display: list-item; list-style: none; }"), "DIV")!;
+        True(item.GetListStyleType() == ListStyleType.None, item.GetListStyleType().ToString());
+        True(item.GetListStyleImage() is null, item.GetListStyleImage() ?? "none");
+    }
+
+    [Test]
+    public static void ListStyleShorthand_TwoNones_NameEachProperty()
+    {
+        // 'none none' is valid and sets both; the type stays none while the image is null.
+        var item = Find(Parse("<div></div>", "div { display: list-item; list-style: none none; }"), "DIV")!;
+        True(item.GetListStyleType() == ListStyleType.None, item.GetListStyleType().ToString());
+        True(item.GetListStyleImage() is null, item.GetListStyleImage() ?? "none");
+    }
+
+    [Test]
+    public static void ListStyleShorthand_TypeAndImagePlusNone_IsIgnoredWhole()
+    {
+        // §12.5.1: "However, if both are otherwise specified, the declaration is in error (and
+        // thus ignored)." All nine .seven declarations of list-style-020 are of that shape; the
+        // element keeps the base rule's disc, not one half of the last declaration.
+        var item = Find(Parse("<div></div>",
+            "div { display: list-item; list-style: disc; } " +
+            "div { list-style: none url(red.png) square; list-style: square url(red.png) none; }"), "DIV")!;
+        True(item.GetListStyleType() == ListStyleType.Disc, item.GetListStyleType().ToString());
+        True(item.GetListStyleImage() is null, item.GetListStyleImage() ?? "none");
+    }
+
+    [Test]
+    public static void ListStyleShorthand_ExplicitLonghandAfterTheShorthand_Wins()
+    {
+        // §6.4.1: within one declaration block the later declaration wins, so a longhand after
+        // the shorthand is not reset by the shorthand's initial values.
+        var item = Find(Parse("<div></div>",
+            "div { display: list-item; list-style: none; list-style-image: url(dot.png); }"), "DIV")!;
+        Equal("dot.png", item.GetListStyleImage());
+    }
+
+    [Test]
+    public static void ListStyleShorthand_InheritTakesTheParentsThreeValues()
+    {
+        // §6.2.1: 'inherit' on the shorthand sets every longhand to the parent's computed value
+        // (list-style-017/018: `div span { list-style: inherit }` takes `square inside`).
+        var root = Parse("<div><span>text</span></div>",
+            "div { list-style: square inside; } span { display: list-item; list-style: disc outside; } " +
+            "div span { list-style: inherit; }");
+        var span = Find(root, "SPAN")!;
+        True(span.GetListStyleType() == ListStyleType.Square, span.GetListStyleType().ToString());
+        True(span.GetListStylePosition() == ListStylePosition.Inside, span.GetListStylePosition().ToString());
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";

@@ -1216,10 +1216,25 @@ internal static partial class Parser
                 // (later at equal specificity, more specific, or !important) — recorded for
                 // the cascade post-pass in ExtractMatchedCssProperties.
                 _staticMatches.Add(new(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule)));
-                // Regular rule — apply directly to overrides
+                // Regular rule - apply directly to overrides
                 var style = styleRule.Style;
+                // §12.5.1: a 'list-style' declaration that is in error contributes nothing.
+                // AngleSharp still reports longhand/initial values for one, so its expansion
+                // must not reach the override channel when the rule's own text carries the
+                // shorthand; ParseCssTextForListStyle below is authoritative for both the
+                // shorthand and any explicit longhands, in declaration order.
+                var rawListStyle = ParseCssTextToDict(styleRule.Style.CssText).ContainsKey("list-style");
                 foreach (var prop in s_extraProps)
                 {
+                    if (rawListStyle && prop is "list-style" or "list-style-type" or "list-style-position")
+                        continue;
+                    // With no 'list-style' in the source, AngleSharp's shorthand getter
+                    // synthesizes one from whatever longhands the rule declares ('list-style:
+                    // inside' for a lone list-style-position) - treating that as a shorthand
+                    // would reset the components it did not name. The longhands themselves are
+                    // already applied below and by ParseCssTextForListStyle.
+                    if (!rawListStyle && prop is "list-style")
+                        continue;
                     var val = style.GetPropertyValueSafe(prop);
                     if (!string.IsNullOrEmpty(val))
                         StoreProp(node, prop, val);
@@ -1444,20 +1459,71 @@ internal static partial class Parser
     }
 
     /// <summary>Decomposes a 'list-style' shorthand value into the longhands the list code
-    /// reads (§12.5): [type | position | image], in any order. The position and type tokens
+    /// reads (§12.5.1): [type | position | image], in any order. The position and type tokens
     /// are stored even when AngleSharp's own expansion of the shorthand dropped them.</summary>
+    /// <para>§12.5.1: "A value of 'none' within the 'list-style' property sets whichever of
+    /// 'list-style-type' and 'list-style-image' are not otherwise specified to 'none'. However,
+    /// if both are otherwise specified, the declaration is in error (and thus ignored)." A
+    /// single 'none' sets both when neither is given; 'none none' names each one; and a third
+    /// marker (or a 'none' next to both a type and a url) makes the whole declaration invalid —
+    /// it must contribute NOTHING, not a partial expansion (list-style-020's .seven series).</para>
     private static void DecomposeListStyle(LayoutNode node, string val)
     {
-        foreach (var p in SplitBackgroundTokens(val))
+        if (!TryDecomposeListStyle(val, out var type, out var position, out var image)) return;
+        node.StyleOverrides["list-style-type"] = type;
+        node.StyleOverrides["list-style-position"] = position;
+        node.StyleOverrides["list-style-image"] = image;
+    }
+
+    /// <summary>Parses one 'list-style' value per §12.5.1's grammar; false when the declaration
+    /// is in error (the caller then leaves the longhands untouched). Omitted components take
+    /// their initial values, as a shorthand does.</summary>
+    private static bool TryDecomposeListStyle(string val, out string type, out string position, out string image)
+    {
+        type = "disc";
+        position = "outside";
+        image = "none";
+        if (string.IsNullOrWhiteSpace(val)) return false;
+
+        string? typeToken = null, positionToken = null, imageToken = null;
+        var nones = 0;
+        foreach (var p in SplitBackgroundTokens(val.Trim()))
         {
             var lower = p.ToLowerInvariant();
             if (lower is "inside" or "outside")
-                node.StyleOverrides["list-style-position"] = lower;
-            else if (lower.StartsWith("url(", StringComparison.Ordinal) || lower == "none")
-                node.StyleOverrides["list-style-image"] = lower;
+            {
+                if (positionToken is not null) return false;
+                positionToken = lower;
+            }
+            else if (lower.StartsWith("url(", StringComparison.Ordinal))
+            {
+                if (imageToken is not null) return false;
+                imageToken = lower;
+            }
+            else if (lower == "none") nones++;
             else if (Layout.CssCounterStyles.Known.Contains(lower))
-                node.StyleOverrides["list-style-type"] = lower;
+            {
+                if (typeToken is not null) return false;
+                typeToken = lower;
+            }
+            else return false;      // not a list-style component: the declaration is invalid
         }
+
+        // 'none' fills both 'list-style-type' and 'list-style-image' when neither is otherwise
+        // specified, one of them when one is given, and none when both are given.
+        if (nones > 0)
+        {
+            var fillable = (typeToken is null && imageToken is null) ? 2
+                         : (typeToken is null || imageToken is null) ? 1 : 0;
+            if (nones > fillable) return false;
+            typeToken ??= "none";
+            imageToken ??= "none";
+        }
+
+        type = typeToken ?? type;
+        position = positionToken ?? position;
+        image = imageToken ?? image;
+        return true;
     }
 
     /// <summary>Re-applies 'list-style' declarations from the rule's own text: AngleSharp's
@@ -1470,10 +1536,29 @@ internal static partial class Parser
         {
             var colonIdx = declaration.IndexOf(':');
             if (colonIdx < 0) continue;
-            if (!declaration[..colonIdx].Trim().Equals("list-style", StringComparison.OrdinalIgnoreCase)) continue;
+            var prop = declaration[..colonIdx].Trim().ToLowerInvariant();
             var val = declaration[(colonIdx + 1)..].Trim();
-            if (val.Length == 0 || val is "inherit" or "initial" or "unset") continue;
-            DecomposeListStyle(node, val);
+            if (prop == "list-style")
+            {
+                if (val.Length == 0) continue;
+                if (val is "inherit" or "initial" or "unset")
+                {
+                    // §6.2.1: a css-wide keyword on a shorthand sets every longhand; StyleResolver
+                    // later resolves 'inherit' against the parent (list-style-017/018).
+                    node.StyleOverrides["list-style-type"] = val;
+                    node.StyleOverrides["list-style-position"] = val;
+                    node.StyleOverrides["list-style-image"] = val;
+                    continue;
+                }
+                DecomposeListStyle(node, val);
+            }
+            else if (prop is "list-style-type" or "list-style-position" or "list-style-image" &&
+                     val.Length > 0 && val is not ("inherit" or "initial" or "unset"))
+            {
+                // Explicit longhands keep their place in the declaration order: a longhand after
+                // the shorthand wins over it, exactly as the cascade says (§6.4.1).
+                node.StyleOverrides[prop] = val;
+            }
         }
     }
 
