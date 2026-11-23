@@ -660,6 +660,12 @@ internal static partial class BoxEngine
     /// margin-top: clear-applies-to-001's reference shape).</summary>
     private static MarginChain FirstInFlowSiblingChain(LayoutNode node, float cbWidth)
     {
+        // §8.3: a percentage margin resolves against the containing block's WIDTH — for the
+        // children below this box, its own content width, not the width this box received.
+        // Reusing the inherited width resolved a '50%' margin inside a 2in wrapper against the
+        // body (392px instead of 96px) and pushed the following block a whole wrapper-width
+        // down (margin-bottom-103/104).
+        var childCb = ContentWidthOf(node, cbWidth);
         foreach (var child in node.Children)
         {
             var d = child.GetDisplay();
@@ -685,12 +691,12 @@ internal static partial class BoxEngine
             // First in-flow block child: its effective top margin chain collapses with this
             // block's. The (maxPositive, minNegative) pair form survives negatives across three
             // and more levels, which the old scalar nesting lost (margin-collapse-162).
-            var childChain = GetEffectiveTopMarginChain(child, cbWidth);
+            var childChain = GetEffectiveTopMarginChain(child, childCb);
             // A SELF-COLLAPSING child (no in-flow content, no border/padding, not a BFC) lets the
             // chain flow through it: its own bottom margin is adjoining with the NEXT in-flow
             // sibling's top margin, which joins the same chain instead of starting below it.
-            if (SelfCollapses(child, cbWidth))
-                return childChain + SelfCollapserBottomJoin(child, cbWidth);
+            if (SelfCollapses(child, childCb))
+                return childChain + SelfCollapserBottomJoin(child, childCb);
             return childChain;
         }
         return MarginChain.Empty;
@@ -796,6 +802,29 @@ internal static partial class BoxEngine
                 w += pad.Left + pad.Right + bord.Left + bord.Right;
             return w + n.GetMarginLeft(total: cb, size: fs) + n.GetMarginRight(total: cb, size: fs);
         }
+    }
+
+    /// <summary>The content-box width a block offers its in-flow children (§10.3.3): its used
+    /// width when specified, otherwise the containing block minus its non-auto horizontal
+    /// margins, borders and padding (auto margins use 0). Percentage margins on the way down
+    /// resolve against the parent's width, exactly as they will in layout — a nested empty
+    /// chain must use the width of the box it sits in, not an ancestor's
+    /// (margin-bottom-103: '50%' inside a 2in wrapper is 96px, not half the body).</summary>
+    private static float ContentWidthOf(LayoutNode node, float cbWidth)
+    {
+        var fontSize = node.GetFontSize();
+        var border = node.GetBorderWidth();
+        var padding = node.GetPadding(cbWidth, 0, fontSize);
+        var horizontalEdges = border.Left + border.Right + padding.Left + padding.Right;
+        if (!node.IsAutoWidth())
+        {
+            var width = node.GetWidth(cbWidth);
+            return Math.Max(0f, node.Style.GetPropertyValueSafe("box-sizing") == "border-box"
+                ? width - horizontalEdges : width);
+        }
+        var marginLeft = node.IsAutoMarginLeft() ? 0f : node.GetMarginLeft(cbWidth, fontSize);
+        var marginRight = node.IsAutoMarginRight() ? 0f : node.GetMarginRight(cbWidth, fontSize);
+        return Math.Max(0f, cbWidth - marginLeft - marginRight - horizontalEdges);
     }
 
     /// <summary>The content-box width of the nearest ancestor that has a definite one — the

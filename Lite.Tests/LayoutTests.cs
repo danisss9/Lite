@@ -297,6 +297,25 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void NestedEmptyChain_PercentageMarginUsesItsOwnContainingBlockWidth()
+    {
+        // CSS 2.1 §8.3: percentage margins resolve against the containing block's WIDTH — for a
+        // child of the 100px wrapper that is 100px, not the 200px outer block. The empty child's
+        // '50%' bottom margin (50px) then cancels the following sibling's -50px top margin, so
+        // that sibling sits at the wrapper's content top. Resolving 50% against the outer block
+        // (100px) left a 50px gap (margin-bottom-103).
+        var tail = Block(new() { ["height"] = "10px", ["margin-top"] = "-50px" });
+        var empty = Block(new() { ["margin-bottom"] = "50%" });
+        var wrapper = Block(new() { ["width"] = "100px" }, empty, tail);
+        var container = Block(new() { ["width"] = "200px" }, wrapper);
+        LayoutTree(container);
+        True(Math.Abs(wrapper.Box.ContentBox.Top) < 0.5f,
+            $"the wrapper's collapsed first-child chain should cancel (top 0), got {wrapper.Box.ContentBox.Top}");
+        True(Math.Abs(tail.Box.ContentBox.Top - wrapper.Box.ContentBox.Top) < 0.5f,
+            $"the tail should sit at the chain bottom, got {tail.Box.ContentBox.Top} under {wrapper.Box.ContentBox.Top}");
+    }
+
+    [Test]
     public static void ParentLastChild_MarginCollapsesThrough()
     {
         // A parent with no bottom border/padding and auto height: the last child's bottom margin
