@@ -110,3 +110,17 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expected-fail, wpt 86 + 2; lane list 6/77 + 10/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
+### Commit e8010ed8 — BFC beside a float checks its border-box rectangle, not the free band
+
+- **Moved (4):** WPT `floats-wrap-bfc-with-margin-004`, `-005`, `-008.tentative`,
+  `-009.tentative`.
+- **What changed:** §9.5 requires a BFC's BORDER box to avoid every float's margin box, but
+  `FitBfcBesideFloats` measured only the containing block's free band and ignored the box's own
+  horizontal margins. It now resolves the border rectangle (rtl anchors at the band's right
+  edge, zero-area floats block nothing) and moves down one float bottom at a time.
+- **Still fails:** `-006`/`-007` (negative start margin with the float outside the wrapper's
+  containing block) and `-001..-003` (flex-based references, 6.K `align-content`).
+- **Checks:** units 796/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 6/77 + 14/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
