@@ -316,6 +316,24 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Clearance_NegativeThroughCollapsingChainLandsOnFloatBottom()
+    {
+        // CSS 2.1 §9.5.1 rule 4 + §9.5.2: a float between two collapsing margins is positioned as
+        // if an anonymous in-flow block took part, so a cleared box whose top margin is in that
+        // same chain would have pulled the float down — clearance is therefore introduced, the
+        // margins are severed, and the box goes just below the float however large its margin is
+        // (the clearance may be negative). WPT adjoining-float-before-clearance.
+        var floater = Block(new() { ["float"] = "left", ["width"] = "100px", ["height"] = "50px" });
+        var holder = Block(new() { });
+        holder.AddChild(floater);
+        var cleared = Block(new() { ["height"] = "50px", ["margin-top"] = "400px", ["clear"] = "left" });
+        var container = Block(new() { ["width"] = "100px" }, holder, cleared);
+        LayoutTree(container);
+        True(Math.Abs(cleared.Box.ContentBox.Top - 50f) < 0.5f,
+            $"the 400px margin must still land the cleared box on the float bottom (50), got {cleared.Box.ContentBox.Top}");
+    }
+
+    [Test]
     public static void ParentLastChild_MarginCollapsesThrough()
     {
         // A parent with no bottom border/padding and auto height: the last child's bottom margin

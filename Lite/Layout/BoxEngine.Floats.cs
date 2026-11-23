@@ -23,15 +23,25 @@ internal static partial class BoxEngine
     /// </summary>
     private static float ApplyClear(ClearType clear, List<ActiveFloat> floats, float cursorY)
     {
-        if (clear == ClearType.None || floats.Count == 0) return cursorY;
-        var y = cursorY;
+        var bottom = ClearanceBottom(clear, floats);
+        return bottom is { } b && b > cursorY ? b : cursorY;
+    }
+
+    /// <summary>The lowest bottom outer edge among the floats the given 'clear' value names,
+    /// or null when none is relevant. Used for the §9.5.2 clearance amount itself: the cursor
+    /// may already be below that edge (a negative clearance), which <see cref="ApplyClear"/>
+    /// must not mask.</summary>
+    private static float? ClearanceBottom(ClearType clear, List<ActiveFloat> floats)
+    {
+        if (clear == ClearType.None || floats.Count == 0) return null;
+        float? y = null;
         foreach (var f in floats)
         {
             if (clear == ClearType.Both ||
                 (clear == ClearType.Left && f.Side == FloatType.Left) ||
                 (clear == ClearType.Right && f.Side == FloatType.Right))
             {
-                y = Math.Max(y, f.Bottom);
+                y = y is { } v ? Math.Max(v, f.Bottom) : f.Bottom;
             }
         }
         return y;
