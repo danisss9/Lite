@@ -316,6 +316,24 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void FloatShrinkToFit_CountsANegativeChildMarginInTheOuterWidth()
+    {
+        // CSS 2.1 §10.3.5: a float shrink-to-fits its content's OUTER width. An empty block with
+        // a 2px border-right and 'margin-right: -2px' is 0 wide in the margin box, so the float's
+        // content width is 0 and the child's border edge covers the float's own border
+        // (margin-right-007).
+        var child = new LayoutNode(null, "DIV", "",
+            Parser.ParseFragment("<div style=\"border-right: 2px solid black; margin-right: -2px; " +
+                                 "height: 10px; display: block\"></div>")[0].Style);
+        var floater = Block(new() { ["float"] = "left" }, child);
+        LayoutTree(Block(new() { ["width"] = "200px" }, floater));
+        True(Math.Abs(floater.Box.ContentBox.Width) < 0.5f,
+            $"the float should shrink to its child's 0-width margin box, got {floater.Box.ContentBox.Width}");
+        True(Math.Abs(child.Box.MarginBox.Right - floater.Box.ContentBox.Left) < 0.5f,
+            $"the child's margin box ends at the float's content edge, got {child.Box.MarginBox.Right}");
+    }
+
+    [Test]
     public static void BfcBesideFloat_StartMarginMustLeaveRoomForTheBorderBox()
     {
         // CSS 2.1 §9.5: a box establishing a new block formatting context must not overlap any
