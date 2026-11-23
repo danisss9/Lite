@@ -370,6 +370,22 @@ public static class GeneratedContentTests
         True(pseudo.Children.Count == 0, string.Join(",", pseudo.Children.Select(c => c.TagName)));
     }
 
+    [Test]
+    public static void EmptyPositionedPseudo_PaintsItsBox()
+    {
+        // §12.2/§14.2: `#test:before { content:""; position:fixed; width:50px; height:100px;
+        // background:blue }` is a real box with a background; the inline paint path is keyed on
+        // text, so the empty generated box painted nothing (before-after-positioned-002/003).
+        var root = Parse("<div id='t'></div>",
+            "#t:before { content: ''; position: fixed; right: 0; bottom: 0; width: 50px; height: 100px; background: blue; }");
+        using var bitmap = Drawer.DrawToBitmap(800, 600, root, new Viewport { ViewportHeight = 600 });
+        var blue = false;
+        for (var y = 0; y < 600 && !blue; y++)
+        for (var x = 0; x < 800 && !blue; x++)
+            if (bitmap.GetPixel(x, y) == SkiaSharp.SKColors.Blue) blue = true;
+        True(blue, "the positioned generated box painted no background");
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";
