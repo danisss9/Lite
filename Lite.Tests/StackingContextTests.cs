@@ -167,6 +167,74 @@ public static class StackingContextTests
         }
     }
 
+    private static SKBitmap Paint(string html, int width, int height)
+    {
+        var root = Layout(html);
+        return Drawer.DrawToBitmap(width, height, root, new Viewport { ViewportHeight = height });
+    }
+
+    private static bool ShowsInk(SKBitmap bitmap, Func<SKColor, bool> ink, int step = 1)
+    {
+        for (var y = 0; y < bitmap.Height; y += step)
+            for (var x = 0; x < bitmap.Width; x += step)
+                if (ink(bitmap.GetPixel(x, y))) return true;
+        return false;
+    }
+
+    private static bool IsReddish(SKColor c) => c.Red > 150 && c.Green < 110 && c.Blue < 110;
+
+    [Test]
+    public static void Outline_PaintsOverTheInlineContentAfterIt()
+    {
+        // outline-layout-002, Appendix E step 10: an outline paints "over everything above it in
+        // the stacking context", once all of that context's content has painted. The first span's
+        // 50px white outline reaches past its text, under the red text of the inline after it; it
+        // used to paint in place, at its step-5 turn, and the red showed through.
+        using var bitmap = Paint("<!DOCTYPE html><style>body{margin:0;font:20px serif}" +
+            "#s1{outline:50px solid white}#s2{color:red}</style>" +
+            "<p style=\"margin:0\"><span id=\"s1\">Filler</span><span id=\"s2\">F</span></p>", 300, 200);
+        True(!ShowsInk(bitmap, IsReddish), "no red may be visible: the outline covers the text after it");
+    }
+
+    [Test]
+    public static void Outline_PaintsOverAStackingContextsLaterBoxes()
+    {
+        // z-index-020, Appendix E step 10: an in-flow block's outline (step 3 box) paints after
+        // the positioned descendants of its stacking context — here the z-index:1 box that step 7
+        // paints over the whole container. The lime ring is the outline, 10px around the block;
+        // inside the ring the later box stays on top.
+        using var bitmap = Paint("<!DOCTYPE html><style>body{margin:0}" +
+            "#c{position:relative;z-index:0;width:100px;height:100px;background:silver}" +
+            "#o{height:40px;margin:0 20px;outline:10px solid lime}" +
+            "#z{position:absolute;top:0;left:0;width:100px;height:100px;background:red;z-index:1}</style>" +
+            "<div id=\"c\"><div id=\"o\"></div><div id=\"z\"></div></div>", 200, 200);
+        True(bitmap.GetPixel(15, 20) == SKColors.Lime,
+            $"the outline's left band paints over the z-index:1 box at 15,20, got {bitmap.GetPixel(15, 20)}");
+        True(bitmap.GetPixel(85, 20) == SKColors.Lime,
+            $"the outline's right band paints over it at 85,20, got {bitmap.GetPixel(85, 20)}");
+        True(bitmap.GetPixel(50, 20) == SKColors.Red,
+            $"inside the ring the z-index:1 box stays on top at 50,20, got {bitmap.GetPixel(50, 20)}");
+    }
+
+    [Test]
+    public static void StackingContextsOwnOutline_PaintsOverItsDescendants()
+    {
+        // Appendix E step 10 draws the outline of "this box" — the element forming the stacking
+        // context — last of all, above its own descendants. The positioned child runs past its
+        // parent on every side (step 8); the parent's 10px outline, outside its border box, still
+        // covers it where they meet.
+        using var bitmap = Paint("<!DOCTYPE html><style>body{margin:0}" +
+            "#c{position:relative;z-index:0;width:100px;height:100px;margin:20px;outline:10px solid lime}" +
+            "#k{position:absolute;top:-5px;left:-5px;width:200px;height:200px;background:red}</style>" +
+            "<div id=\"c\"><div id=\"k\"></div></div>", 250, 250);
+        True(bitmap.GetPixel(15, 70) == SKColors.Lime,
+            $"the context's own outline paints over its child at 15,70, got {bitmap.GetPixel(15, 70)}");
+        True(bitmap.GetPixel(70, 125) == SKColors.Lime,
+            $"and at 70,125, got {bitmap.GetPixel(70, 125)}");
+        True(bitmap.GetPixel(70, 70) == SKColors.Red,
+            $"inside the box the child stays on top at 70,70, got {bitmap.GetPixel(70, 70)}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

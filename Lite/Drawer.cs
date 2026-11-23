@@ -519,6 +519,15 @@ internal static partial class Drawer
             canvas.ClipRect(cssClipRect!.Value);
         }
 
+        // Appendix E step 10: the outlines of a stacking context's boxes — its own included —
+        // paint once all of that context's content has painted. A context (and a positioned
+        // 'z-index: auto' box, which step 8 paints "as if it generated a new stacking context")
+        // queues every outline due while its content paints and draws the queue afterwards; a
+        // box inside a context queues into the context's list (PaintOutline).
+        var savedOutlines = _stepOutlines;
+        var ownsOutlines = OwnsOutlinePhase(node);
+        if (ownsOutlines) _stepOutlines = [];
+
         // §11.2: an invisible box paints nothing of its own, but still scrolls/clips its
         // descendants (which may be visibility:visible). Keep the translate, drop the paint.
         var invisible = node.IsInvisible();
@@ -587,6 +596,17 @@ internal static partial class Drawer
         else
         {
             PaintNodeContent(canvas, node, viewportWidth);
+        }
+
+        if (ownsOutlines)
+        {
+            // Still inside the box's own opacity/filter layer and 'clip' rectangle, where its
+            // outline painted before the queue existed; each queued outline brings back the
+            // overflow clip it was due under.
+            var outlines = _stepOutlines!;
+            _stepOutlines = savedOutlines;
+            foreach (var o in outlines)
+                PaintDeferred(canvas, o, () => DrawOutline(canvas, o.Box, o.Node));
         }
 
         if (predecorated) _predecorated.Remove(node);
@@ -887,7 +907,7 @@ internal static partial class Drawer
         if (node != _propagatedBackgroundNode)
             DrawBackgroundImage(canvas, node, box);
         DrawBorders(canvas, box, node);
-        DrawOutline(canvas, box, node);
+        PaintOutline(canvas, box, node);
     }
 
     /// <summary>CSS 2.1 §17.6.1.1: with <c>empty-cells: hide</c>, a table cell with no in-flow
@@ -1015,7 +1035,7 @@ internal static partial class Drawer
                 var suppressTableBorder = node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable
                                           && TableEngine.IsBorderCollapse(node);
                 if (!suppressTableBorder && !suppressTableLayerBorders) DrawBorders(canvas, box, node);
-                if (!suppressTableLayerBorders) DrawOutline(canvas, box, node);
+                if (!suppressTableLayerBorders) PaintOutline(canvas, box, node);
             }
         }
 
@@ -1401,14 +1421,52 @@ internal static partial class Drawer
     }
 
     private static void PaintDeferred(SKCanvas canvas, DeferredPaint item, Action paint)
+        => PaintInState(canvas, item.Matrix, item.DeviceClip, paint);
+
+    private static void PaintDeferred(SKCanvas canvas, DeferredOutline item, Action paint)
+        => PaintInState(canvas, item.Matrix, item.DeviceClip, paint);
+
+    private static void PaintInState(SKCanvas canvas, SKMatrix matrix, SKRectI deviceClip, Action paint)
     {
         canvas.Save();
         canvas.ResetMatrix();
-        canvas.ClipRect(SKRect.Create(item.DeviceClip.Left, item.DeviceClip.Top,
-            item.DeviceClip.Width, item.DeviceClip.Height));
-        canvas.SetMatrix(item.Matrix);
+        canvas.ClipRect(SKRect.Create(deviceClip.Left, deviceClip.Top,
+            deviceClip.Width, deviceClip.Height));
+        canvas.SetMatrix(matrix);
         paint();
         canvas.Restore();
+    }
+
+    /// <summary>The outlines queued for the stacking context being painted (Appendix E step 10;
+    /// <see cref="PaintOutline"/>).</summary>
+    private static List<DeferredOutline>? _stepOutlines;
+
+    private readonly record struct DeferredOutline(LayoutNode Node, BoxDimensions Box, SKMatrix Matrix, SKRectI DeviceClip);
+
+    /// <summary>A box that paints an outline phase of its own (Appendix E step 10): the document
+    /// root, any stacking context, and a positioned box with 'z-index: auto' (step 8, painted "as
+    /// if it generated a new stacking context"). position:fixed included: it is a stacking context
+    /// that <see cref="PaintFixedNodes"/> paints through PaintNodeInner.</summary>
+    private static bool OwnsOutlinePhase(LayoutNode node) =>
+        node.Parent is null || OwnPosition(node) == PositionType.Fixed || IsStackingItem(node);
+
+    /// <summary>Appendix E step 10: an outline paints after all of its stacking context's
+    /// content, not with its own box's decorations. Painting it in place put span1's 50px white
+    /// outline under the red text of the inline after it (outline-layout-002), and an in-flow
+    /// block's outline under the float, the inline content and the positioned boxes that follow
+    /// it (z-index-020). While a context paints, the outline is queued with the canvas state it
+    /// was due under; outside one it paints now (<see cref="PaintFixedNodes"/> reaches the fixed
+    /// boxes through PaintNodeInner, which opens their phase itself).</summary>
+    private static void PaintOutline(SKCanvas canvas, BoxDimensions box, LayoutNode node)
+    {
+        if (_stepOutlines is not { } pending || node.GetOutlineStyle() == BorderStyle.None
+            || node.GetOutlineWidth() <= 0f)
+        {
+            DrawOutline(canvas, box, node);
+            return;
+        }
+        // Not de-duplicated: an inline split over lines queues one outline per fragment.
+        pending.Add(new(node, box, canvas.TotalMatrix, canvas.DeviceClipBounds));
     }
 
     /// <summary>An in-flow, inline-level box or text run: Appendix-E step-5 content.
@@ -1563,7 +1621,7 @@ internal static partial class Drawer
             // UA may also draw the union; per-fragment is the common rendering).
             if (paintsOwnBorders)
                 for (var fi = 0; fi < fragments.Count; fi++)
-                    DrawOutline(canvas, FragmentBox(fi, BoxEngine.InlineContentArea(node, fragments[fi].Rect)), node);
+                    PaintOutline(canvas, FragmentBox(fi, BoxEngine.InlineContentArea(node, fragments[fi].Rect)), node);
             return true;
         }
         var decorated = string.IsNullOrEmpty(node.DisplayText) ? node.Box : BoxEngine.InlineContentArea(node, node.Box);
@@ -1599,9 +1657,9 @@ internal static partial class Drawer
         if (paintsOwnBorders)
         {
             if (node.InlineFragmentBoxes is { Count: > 0 } wrapperBoxes)
-                foreach (var wrapperBox in wrapperBoxes) DrawOutline(canvas, wrapperBox, node);
+                foreach (var wrapperBox in wrapperBoxes) PaintOutline(canvas, wrapperBox, node);
             else if (!node.Box.BorderBox.IsEmpty)
-                DrawOutline(canvas, decorated, node);
+                PaintOutline(canvas, decorated, node);
         }
         return false;
     }
@@ -1648,14 +1706,14 @@ internal static partial class Drawer
                 ? SliceWidth(node, node.RenderedText(), font, box.ContentBox.Width) + 1f : box.ContentBox.Width;
             DrawWrappedText(canvas, node, node.RenderedText(), box.ContentBox.Left, box.ContentBox.Top,
                             paintWidth, font, paint, lineAligned: true);
-            if (!box.BorderBox.IsEmpty) DrawOutline(canvas, box, node);
+            if (!box.BorderBox.IsEmpty) PaintOutline(canvas, box, node);
             return;
         }
 
         // Anchor wraps child nodes (e.g. #TEXT created by parser for mixed content)
         PaintChildrenSorted(canvas, node, viewportWidth);
         // §18.4: a focused link's 'a:focus { outline: ... }' (outline-pseudo-selector-001).
-        if (!node.Box.BorderBox.IsEmpty) DrawOutline(canvas, node.Box, node);
+        if (!node.Box.BorderBox.IsEmpty) PaintOutline(canvas, node.Box, node);
     }
 
     /// <summary>The link a split piece or hoisted block belongs to: the nearest anchor with an
