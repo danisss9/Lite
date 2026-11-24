@@ -104,6 +104,8 @@ internal static class ConformanceServer
             var file = ResolveFile(path);
             if (file is not null && File.Exists(file + ".headers"))
             {
+                bool hasContentType = false;
+                long? declaredContentLength = null;
                 foreach (var line in await File.ReadAllLinesAsync(file + ".headers"))
                 {
                     var colon = line.IndexOf(':');
@@ -111,11 +113,28 @@ internal static class ConformanceServer
                     var name = line[..colon].Trim();
                     var value = line[(colon + 1)..].Trim();
                     if (name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
+                    {
                         ctx.Response.ContentType = value;
+                        hasContentType = true;
+                    }
+                    else if (name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) &&
+                             long.TryParse(value, out var parsedLen) && parsedLen >= 0)
+                    {
+                        declaredContentLength = parsedLen;
+                        ctx.Response.ContentLength = parsedLen;
+                    }
                     else
+                    {
                         ctx.Response.Headers[name] = value;
+                    }
                 }
-                await ctx.Response.SendFileAsync(file);
+                if (!hasContentType && contentTypes.TryGetContentType(file, out var mappedType))
+                    ctx.Response.ContentType = mappedType;
+                var fileLength = new FileInfo(file).Length;
+                if (declaredContentLength is long limit && limit < fileLength)
+                    await ctx.Response.SendFileAsync(file, 0, limit);
+                else
+                    await ctx.Response.SendFileAsync(file);
                 return;
             }
             await next();

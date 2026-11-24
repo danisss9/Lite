@@ -775,7 +775,9 @@ internal static class WptRunner
         }
         catch (Exception ex)
         {
-            return new RunResult(Cat.Crash, $"page load crashed: {ex.Message}", 0, 0);
+            var topFrame = ex.StackTrace?.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
+            var detail = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} ({topFrame})";
+            return new RunResult(Cat.Crash, $"page load crashed: {detail}", 0, 0);
         }
         finally
         {

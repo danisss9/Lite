@@ -52,7 +52,13 @@ namespace AngleSharp.Css.Values
             if (converter is not null && converter is not AnyValueConverter)
             {
                 var value = converter.Convert(_text);
-                return value?.Compute(context);
+                // Guard against composite converters (e.g. OrValueConverter wrapping
+                // AnyValueConverter) returning another CssAnyValue and recursing forever.
+                if (value is null || value is CssAnyValue)
+                {
+                    return null;
+                }
+                return value.Compute(context);
             }
 
             return null;
