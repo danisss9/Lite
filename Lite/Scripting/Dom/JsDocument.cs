@@ -7,9 +7,9 @@ namespace Lite.Scripting.Dom;
 /// <summary>Full document proxy exposed to JavaScript.</summary>
 public class JsDocument
 {
-    private readonly Engine _engine;
-    private readonly LayoutNode _root;
-    private readonly AngleSharp.Dom.IDocument? _document;
+    private Engine _engine;
+    private LayoutNode _root;
+    private AngleSharp.Dom.IDocument? _document;
     // Title store for facades over a synthetic root (no authoritative DOM): the root is not
     // bound to the source document's element, so there is no <title> element to reflect.
     private string? _title;
@@ -22,7 +22,7 @@ public class JsDocument
 
     private DocumentState? State => JsEngine.For(_engine)?.DocumentState;
     private JsElement Wrap(INode node) => JsElement.For(_engine, State!.ForDomNode(node));
-    private readonly JsHtmlAllCollection _all;
+    private JsHtmlAllCollection _all;
 
     public JsDocument(Engine engine, LayoutNode root) : this(engine, root, null) { }
 
@@ -50,6 +50,19 @@ public class JsDocument
         "dispatchEvent() { return true; }, onloading: null, onloadingdone: null, onloadingerror: null }; " +
         "s.ready = Promise.resolve(s); return s; })()");
 
+    /// <summary>The frame-document identity contract (HTML §8.5.1): open()/write()/close() on
+    /// an iframe's document keeps the SAME Document object — the facade a script captured
+    /// before the stream began persists, with its backing (engine, root, source document)
+    /// rebound to the parsed stream so post-close reads serve the written content.</summary>
+    internal void RebindFrameDocument(Engine engine, LayoutNode root, IDocument? document)
+    {
+        _engine = engine;
+        _root = root;
+        var source = document ?? JsEngine.For(engine)?.SourceDocument;
+        _document = ReferenceEquals(root.DomNode, source?.DocumentElement) ? source : null;
+        _all = new JsHtmlAllCollection(engine, root);
+    }
+
     /// <summary>document.implementation (DOM §4.5): the DOMImplementation of this document.</summary>
     public JsDomImplementation implementation => new(_engine, _document ?? State?.Document);
 
@@ -67,6 +80,13 @@ public class JsDocument
         ? Array.Empty<JsElement>() : _document.ChildNodes.Select(Wrap).ToArray());
     public JsElement? firstChild => _document?.FirstChild is { } child ? Wrap(child) : null;
     public JsElement? lastChild => _document?.LastChild is { } child ? Wrap(child) : null;
+
+    // DOM §4.4 node-generic accessors on the document node itself: a document has no value,
+    // no text content and no siblings (Node-properties asserts null, not undefined).
+    public string? nodeValue => null;
+    public string? textContent => null;
+    public object? nextSibling => null;
+    public object? previousSibling => null;
 
     /// <summary>A stable, live legacy collection with QuickJS [[IsHTMLDDA]] behavior.</summary>
     public JsValue all => _all.Value;
@@ -184,7 +204,7 @@ public class JsDocument
     {
         var tag = tagName.ToUpperInvariant();
         return new JsHtmlCollection(() => _document is not null
-            ? _document.QuerySelectorAll("*").Where(e => (tag == "*" || e.TagName.ToUpperInvariant() == tag)
+            ? _document.QuerySelectorAll("*").Where(e => JsElement.TagNameMatches(e, tagName)
                     && !JsElement.IsOriginSheet(_engine, e))
                 .Select(Wrap).ToArray()
             : FindAll(_root, n => tag == "*" || n.TagName == tag)
@@ -249,9 +269,16 @@ public class JsDocument
     // ---- creation ----
     public JsElement createElement(string tagName)
     {
+        // DOM §4.5 createElement: the qualified name is validated as an XML Name (an HTML
+        // document does NOT relax that) — "1foo" throws InvalidCharacterError in both —
+        // and an HTML document stores it ASCII-lowercased while XML documents keep the
+        // spelling verbatim (createElement("Abc") in XHTML reads localName "Abc").
+        ValidateNameOnly(tagName);
+        var folded = string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase)
+            ? JsElement.AsciiLower(tagName) : tagName;
         if (_document is not null)
         {
-            var projection = State!.ForDomNode(CreateDomElement(_document, tagName));
+            var projection = State!.ForDomNode(CreateDomElement(_document, folded));
             projection.NeedsStyleResolution = true;
             return JsElement.For(_engine, projection);
         }
@@ -261,6 +288,14 @@ public class JsDocument
             NeedsStyleResolution = true, // cascade applied when inserted into the live tree
         };
         return JsElement.For(_engine, node);
+    }
+
+    /// <summary>The Name-production half of qualified-name validation (no namespace/prefix
+    /// rules — createElement accepts any Name, colons included, per DOM §4.5).</summary>
+    private void ValidateNameOnly(string qualifiedName)
+    {
+        if (!IsXmlName(qualifiedName))
+            throw JsErrors.Dom(_engine, "InvalidCharacterError", "The qualified name is not a valid name.");
     }
 
     /// <summary>DOM §4.5's qualified-name validation, raised as catchable DOM exceptions from
@@ -280,15 +315,47 @@ public class JsDocument
                 "A qualified name with a prefix requires a namespace.");
     }
 
+    // The XML 1.0 (5th edition) Name production, exact: DOM4's Name reference. The ranges —
+    // not a Unicode-letter approximation — decide the case matrix (U+037E is outside every
+    // NameStartChar range and must be rejected while U+0BC6 inside #x37F-#x1FFF is accepted).
+
+    private static long DecodeCodePoint(string name, ref int i)
+    {
+        var c = name[i++];
+        if (char.IsHighSurrogate(c) && i < name.Length && char.IsLowSurrogate(name[i]))
+        {
+            var pair = char.ConvertToUtf32(name, i - 1);
+            i++;
+            return pair;
+        }
+        if (char.IsSurrogate(c)) return -1; // lone surrogate is never valid
+        return c;
+    }
+
+    private static bool InRange(long c, int lo, int hi) => c >= lo && c <= hi;
+
+    private static bool IsNameStartCodePoint(long c) =>
+        c == ':' || c == '_' ||
+        (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+        InRange(c, 0xC0, 0xD6) || InRange(c, 0xD8, 0xF6) || InRange(c, 0xF8, 0x2FF) ||
+        InRange(c, 0x370, 0x37D) || InRange(c, 0x37F, 0x1FFF) || InRange(c, 0x200C, 0x200D) ||
+        InRange(c, 0x2070, 0x218F) || InRange(c, 0x2C00, 0x2FEF) || InRange(c, 0x3001, 0xD7FF) ||
+        InRange(c, 0xF900, 0xFDCF) || InRange(c, 0xFDF0, 0xFFFD) ||
+        InRange(c, 0x10000, 0xEFFFF);
+
+    private static bool IsNameCharCodePoint(long c) =>
+        IsNameStartCodePoint(c) ||
+        c == '-' || c == '.' || (c >= '0' && c <= '9') || c == 0xB7 ||
+        InRange(c, 0x300, 0x36F) || InRange(c, 0x203F, 0x2040);
+
     private static bool IsXmlName(string? name)
     {
         if (string.IsNullOrEmpty(name)) return false;
-        var start = name[0];
-        if (!(char.IsLetter(start) || start is '_' or ':' || start > 0x7F)) return false;
-        for (var i = 1; i < name.Length; i++)
+        var i = 0;
+        if (!IsNameStartCodePoint(DecodeCodePoint(name, ref i))) return false;
+        while (i < name.Length)
         {
-            var c = name[i];
-            if (!(char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or ':' || c > 0x7F)) return false;
+            if (!IsNameCharCodePoint(DecodeCodePoint(name, ref i))) return false;
         }
         return true;
     }
@@ -309,7 +376,10 @@ public class JsDocument
 
     public JsElement createElementNS(string? ns, string tagName)
     {
-        ValidateQualifiedName(ns, tagName);
+        // DOM §4.5 createElementNS: the full qualified-name rules — XML Name validity, the
+        // single-colon prefix split, and the namespace bindings (a prefixed name demands a
+        // namespace; xml/xmlns prefixes bind their namespaces).
+        ValidateNamespaceQualifiedName(ns, tagName);
         if (_document is not null)
         {
             var projection = State!.ForDomNode(_document.CreateElement(ns, tagName));
@@ -323,6 +393,29 @@ public class JsDocument
         };
         if (ns is not null) node.Attributes["xmlns"] = ns;
         return JsElement.For(_engine, node);
+    }
+
+    /// <summary>The full createElementNS/createAttributeNS-style validation:
+    /// Name validity (InvalidCharacterError) plus the DOM §4.5 namespace rules
+    /// (NamespaceError) — prefix without namespace, the xml/xmlns prefix bindings.
+    /// Shared with DOMImplementation.createDocument's qualified-name check.</summary>
+    internal void ValidateNamespaceQualifiedName(string? namespaceUri, string qualifiedName)
+    {
+        ValidateNameOnly(qualifiedName);
+        var colon = qualifiedName.IndexOf(':');
+        var prefix = colon > 0 ? qualifiedName[..colon] : null;
+        if (colon >= 0 && (colon == 0 || colon == qualifiedName.Length - 1 || qualifiedName.IndexOf(':', colon + 1) >= 0))
+            throw JsErrors.Dom(_engine, "NamespaceError", "The qualified name has an invalid prefix.");
+        if (prefix is not null && namespaceUri is null)
+            throw JsErrors.Dom(_engine, "NamespaceError",
+                "A qualified name with a prefix requires a namespace.");
+        if (prefix == "xml" && namespaceUri != "http://www.w3.org/XML/1998/namespace")
+            throw JsErrors.Dom(_engine, "NamespaceError",
+                "The xml prefix binds the XML namespace.");
+        if ((qualifiedName == "xmlns" || prefix == "xmlns") &&
+            namespaceUri != "http://www.w3.org/2000/xmlns/")
+            throw JsErrors.Dom(_engine, "NamespaceError",
+                "The xmlns prefix binds the xmlns namespace.");
     }
 
     public JsElement createTextNode(string text)
@@ -350,9 +443,16 @@ public class JsDocument
         return JsElement.For(_engine, node);
     }
 
-    /// <summary>document.createProcessingInstruction(target, data) — a PI (CharacterData) node.</summary>
+    /// <summary>document.createProcessingInstruction(target, data) — a PI (CharacterData)
+    /// node. DOM §4.5: the target must match the XML Name production and the data must not
+    /// contain the "?>" terminator — both raise InvalidCharacterError. The xml-prefix check
+    /// the older drafts had is gone: "xml:fail" is a valid target.</summary>
     public JsElement createProcessingInstruction(string target, string data)
     {
+        ValidateNameOnly(target ?? string.Empty);
+        if ((data ?? string.Empty).Contains("?>"))
+            throw JsErrors.Dom(_engine, "InvalidCharacterError",
+                "Processing instruction data cannot contain '?>'.");
         if (_document is not null) return Wrap(_document.CreateProcessingInstruction(target, data));
         var node = new LayoutNode(null, "#pi", data ?? string.Empty, _root.Style);
         node.StyleOverrides["display"] = "none";
@@ -371,26 +471,53 @@ public class JsDocument
         return Wrap(_document.CreateCDataSection(data ?? string.Empty));
     }
 
-    /// <summary>document.createAttribute(name) — a detached Attr to attach via setAttributeNode.</summary>
-    public JsAttr createAttribute(string name) => new(name);
-
-    /// <summary>The legacy createEvent alias table (DOM §4.5). All aliases map onto the superset
-    /// <see cref="JsEvent"/>; matching is ASCII case-insensitive; anything else → NotSupportedError.</summary>
-    private static readonly HashSet<string> _createEventAliases = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>document.createAttribute(name) — a detached Attr to attach via setAttributeNode.
+    /// DOM §4.5: the name is validated (InvalidCharacterError) and an HTML document stores it
+    /// ASCII-lowercased; value defaults to the empty string.</summary>
+    public JsAttr createAttribute(string name)
     {
-        "beforeunloadevent", "compositionevent", "customevent", "devicemotionevent",
-        "deviceorientationevent", "dragevent", "event", "events", "focusevent", "hashchangeevent",
-        "htmlevents", "keyboardevent", "keyevents", "messageevent", "mouseevent", "mouseevents",
-        "storageevent", "svgevents", "textevent", "touchevent", "uievent", "uievents",
+        ValidateNameOnly(name ?? string.Empty);
+        return new JsAttr(string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase)
+            ? JsElement.AsciiLower(name) : name);
+    }
+
+    /// <summary>The legacy createEvent alias table (DOM §4.5), exactly the spec's — interfaces
+    /// that exist as constructors but are absent from the table (CloseEvent, ProgressEvent,
+    /// PopStateEvent, …) must still throw NotSupportedError, and so must pluralized forms
+    /// (createEvent("CompositionEvents")) — matching is ASCII case-insensitive but only the
+    /// ordinal fold, so "UİEvent" never matches "UIEvent".</summary>
+    private static readonly Dictionary<string, string> _createEventAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["beforeunloadevent"] = "BeforeUnloadEvent",
+        ["compositionevent"] = "CompositionEvent",
+        ["customevent"] = "CustomEvent",
+        ["devicemotionevent"] = "DeviceMotionEvent",
+        ["deviceorientationevent"] = "DeviceOrientationEvent",
+        ["dragevent"] = "DragEvent",
+        ["event"] = "Event",
+        ["events"] = "Event",
+        ["focusevent"] = "FocusEvent",
+        ["hashchangeevent"] = "HashChangeEvent",
+        ["htmlevents"] = "Event",
+        ["keyboardevent"] = "KeyboardEvent",
+        ["messageevent"] = "MessageEvent",
+        ["mouseevent"] = "MouseEvent",
+        ["mouseevents"] = "MouseEvent",
+        ["storageevent"] = "StorageEvent",
+        ["svgevents"] = "Event",
+        ["textevent"] = "TextEvent",
+        ["touchevent"] = "TouchEvent",
+        ["uievent"] = "UIEvent",
+        ["uievents"] = "UIEvent",
     };
 
     public JsEvent createEvent(string type)
     {
-        if (!_createEventAliases.Contains(type ?? string.Empty))
+        if (type is null || !_createEventAliases.TryGetValue(type, out var iface))
             throw JsErrors.Dom("NotSupportedError",
                 $"Failed to execute 'createEvent' on 'Document': The provided event type ('{type}') is invalid.");
         // Born uninitialized: dispatching before initEvent() throws InvalidStateError.
-        return new JsEvent { Initialized = false };
+        return new JsEvent { Initialized = false, InterfaceName = iface };
     }
 
     /// <summary>document.createRange() — the document's Range factory (DOM4 §5).</summary>
@@ -954,6 +1081,12 @@ public class JsDocument
         ? doc.ContentType
         : State?.MediaType ?? _document?.ContentType ?? "text/html";
 
+    /// <summary>The facade document's own content type (not the page's) — the interface
+    /// mapping (XMLDocument/HTMLDocument) and the createElement case rules read it.</summary>
+    internal string InterfaceContentType => _document is { } doc && !ReferenceEquals(doc, State?.Document)
+        ? doc.ContentType
+        : State?.MediaType ?? "text/html";
+
     /// <summary>HTML §4.2.1 document.characterSet: the Encoding Standard's name for the
     /// encoding the document was decoded with; inputEncoding and charset are aliases.</summary>
     public string characterSet => State?.Charset ?? EncodingNames.Utf8;
@@ -970,6 +1103,9 @@ public class JsDocument
             engine.FrameElementWrapper is not JsElement frame) return;
         var frameNode = frame.Node;
         var navigationVersion = ++frameNode.FrameNavigationVersion;
+        // HTML §8.5.1: the same Document object persists across the open/write/close stream —
+        // a facade captured before the stream began keeps serving the frame document.
+        var persistedFacade = frameNode.CachedFrameDocument;
         try
         {
             // close() closes the parser: the written stream is parsed now, before control
@@ -979,6 +1115,16 @@ public class JsDocument
             var child = Parser.ParseChildPage(markup, isSrcdoc: true, parent.DocumentBaseUrl,
                 width, height, parent.DocumentState.Session, parent, frameNode, frameNode.ChildPage.SandboxFlags);
             frameNode.ChildPage = child;
+            if (persistedFacade is not null && child.Engine is not null)
+            {
+                // Rebind the persisted facade onto the new parse and make it THE engine's
+                // facade, so both the captured reference and future contentDocument reads
+                // resolve to one document object.
+                persistedFacade.RebindFrameDocument(child.Engine.RawEngine, child.Engine.DocumentFacade.RootNode,
+                    child.Engine.SourceDocument);
+                child.Engine.SetDocumentFacade(persistedFacade);
+                frameNode.CachedFrameDocument = persistedFacade;
+            }
             // The load event is a task, not a synchronous side effect of close().
             parent.EnqueueMacrotask(() =>
             {

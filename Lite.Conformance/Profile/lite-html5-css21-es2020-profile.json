@@ -53,7 +53,7 @@
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Section 2 is shared vocabulary; it states no independently testable obligation. Decomposed to html5.2.1-2.8, whose inventories and test mappings carry this requirement; recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.2.1",
@@ -69,7 +69,7 @@
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.1-2.1.6). Obligations: (1) elements in HTML are placed in the http://www.w3.org/1999/xhtml namespace for DOM and CSS purposes (2.1.2) — mapped: parse corpus html/syntax/parsing/resources/tests1.dat (every tree-construction case asserts HTML-namespace element creation through the engine projection) and dom/nodes/Document-createElement.html; (2) elements and attributes defined by the spec are in the HTML namespace/no namespace unless stated (2.1.2) — mapped: same corpus; (3) surrogate-pair treatment rule (2.1.6) — mapped: html/infrastructure/urls/resolving-urls/query-encoding/lone-surrogates.sub.html (isolated surrogates in URL query encoding) and the tokenizer corpus (cases are cited by file in these notes rather than the tests array, because the profile test schema has no corpus suite; the corpus gates at the html5-parse/html5-tokenizer suites measure it). Status stays untested."
     },
     {
       "id": "html5.2.2",
@@ -85,7 +85,7 @@
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.2-2.2.4). Obligations: (1) user agents must treat elements and attributes they do not understand as semantically neutral, leaving them in the DOM and styling them according to CSS (2.2.3) — mapped: html/infrastructure/conformance-requirements/extensibility/foreign.html; (2) conformance-class and dependency vocabulary (2.2.1/2.2.2) — structural; (3) XPath 1.0/XSLT 1.0 interaction rules (2.2.4) bind only implementations exposing those capabilities — recorded as optional scope with named reason 'capability outside the published engine profile; no applicable obligation today'. Status stays untested."
     },
     {
       "id": "html5.2.3",
@@ -95,13 +95,19 @@
       "title": "Case-sensitivity and string comparison",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html",
+          "assertion": "Enumerated attribute values are compared ASCII case-insensitively"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Obligation: (1) the string-comparison vocabulary (exact, ASCII case-insensitive, compatibility caseless, caseless, byte case-insensitive) is the comparison semantics every other obligation references (2.3). Mapped cross-cutting test: html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html (enumerated attribute value comparison); the rest of the semantics have no dedicated case — named reason 'cross-cutting semantics exercised by every tokenizer/DOM/reflection test; no standalone case exists'. Status stays untested."
     },
     {
       "id": "html5.2.4",
@@ -111,13 +117,34 @@
       "title": "Common microsyntaxes",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html",
+          "assertion": "Enumerated attribute state selection with ASCII case-insensitive keywords"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/lists/DOMTokenList-value.html",
+          "assertion": "Space-separated token parsing (split on spaces) via DOMTokenList"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/nodes/getElementsByClassName-whitespace-class-names.html",
+          "assertion": "Class token sets split on space characters"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html",
+          "assertion": "Hash-name reference resolves by id (case-sensitive) or name (compatibility caseless)"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.4-2.4.10). Obligations: (1) enumerated-attribute state selection — keyword match (ASCII case-insensitive, no surrounding whitespace) else invalid value default else missing value default; absent attribute falls to the missing value default (2.4.3) — mapped: html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html; (2) split-a-string-on-spaces algorithm (2.4.7) — mapped: dom/lists/DOMTokenList-value.html and dom/nodes/getElementsByClassName-whitespace-class-names.html (through the DOM dependency's token lists); (3) split-a-string-on-commas algorithm (2.4.8) — mapped: no dedicated vendored case; named reason 'no vendored coverage; obligation recorded'; (4) hash-name reference parse rules (2.4.9) — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html; (5) the numeric/date/colour microsyntaxes (2.4.4-2.4.6, 2.4.10) are authoring validity rules whose UA-side algorithms are invoked at the consuming attribute sections — mapped there (input states, dimension attributes, image maps). Status stays untested."
     },
     {
       "id": "html5.2.5",
@@ -127,13 +154,34 @@
       "title": "URLs",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html",
+          "assertion": "srcdoc documents inherit the container document's base URL"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/terminology-0/multiple-base.sub.html",
+          "assertion": "First base element with href wins; subsequent base elements ignored"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html",
+          "assertion": "URL resolution uses the document character encoding for query escaping"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/urls/dynamic-changes-to-base-urls/dynamic-urls.sub.html",
+          "assertion": "Base URL changes re-resolve affected attributes"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.5-2.5.3). Obligations: (1) fallback base URL (srcdoc inherits the container's; about:blank with a creator inherits the creator's; otherwise the document address) and document base URL (frozen base URL of the first base element with href in tree order) (2.5.1) — mapped: html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html and html/infrastructure/urls/terminology-0/multiple-base.sub.html; (2) resolve-a-URL with document/script encoding selection and UTF-16 to UTF-8 normalisation (2.5.2) — mapped: html/infrastructure/urls/resolving-urls/query-encoding/attributes.sub.html; (3) element base URL honours xml:base acting as if all Documents were XML documents (2.5.2) — mapped: html/infrastructure/urls/dynamic-changes-to-base-urls/dynamic-urls.sub.html (xml:base changes re-resolve attributes); (4) base URL change steps re-resolve hyperlink href and q/blockquote/ins/del cite, not img display (2.5.3) — mapped: html/infrastructure/urls/dynamic-changes-to-base-urls/dynamic-urls.sub.html. Status stays untested."
     },
     {
       "id": "html5.2.6",
@@ -143,13 +191,29 @@
       "title": "Fetching resources",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent",
+          "assertion": "The meta-charset extraction algorithm drives the encoding prescan"
+        },
+        {
+          "suite": "wpt",
+          "path": "mimesniff/mime-types/parsing.any.js",
+          "assertion": "Content-Type metadata parsing per MIME Sniffing"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html",
+          "assertion": "CORS settings attribute states and reflection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.6-2.6.7). Obligations (HTML-level fetch processing; HTTP protocol internals excluded per html5.profile.network-stack): (1) referrer determination including srcdoc walk-out and opaque-origin omission (2.6.2) — mapped: no dedicated vendored case; named reason 'network-side behaviour; recorded for the Milestone 4/6 evidence runs'; (2) unsupported schemes act as HTTP 204 with no metadata and about:blank fetches return the empty string immediately (2.6.2) — mapped: no dedicated vendored case; named reason 'network-side behaviour recorded for the Milestone 4/6 evidence runs'; (3) Content-Type and sniffed type per MIME Sniffing (2.6.4) — mapped: mimesniff/mime-types/parsing.any.js; (4) extract-a-character-encoding-from-a-meta-element algorithm (2.6.5) — mapped: unit Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent and #MetaPrescan_DecodesWhenTransportIsSilent (the prescan applies this algorithm to meta content); (5) CORS settings attribute state table and reflection canonical case (2.6.6) — mapped: html/infrastructure/fetching-resources/crossorigin-enumerated-ascii-case-insensitive.html; (6) potentially CORS-enabled fetch modes and labelling (2.6.7) — mapped: the fetch/cors dependency root (mapped per clause, dependency-mapped per the plan). Status stays untested."
     },
     {
       "id": "html5.2.7",
@@ -159,13 +223,64 @@
       "title": "Common DOM interfaces",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#HTMLCollection_OwnPropertyNamesAreIndicesThenSupportedNames",
+          "assertion": "Legacy platform-object own-property semantics of HTMLCollection"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#DOMStringMap_OwnNamesCoverEmptyAndHyphenForms",
+          "assertion": "DOMStringMap supported property name enumeration"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#DOMTokenList_CoverageGatesByInterfaceAndNamespace",
+          "assertion": "DOMTokenList coverage gated by interface and namespace"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/common-dom-interfaces/collections/htmlallcollection.html",
+          "assertion": "HTMLAllCollection named properties and callable undefined-ness"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/common-dom-interfaces/collections/radionodelist.html",
+          "assertion": "HTMLFormControlsCollection namedItem returns the radio group's RadioNodeList"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/common-dom-interfaces/collections/htmloptionscollection.html",
+          "assertion": "HTMLOptionsCollection semantics on select.options"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/collections/domstringmap-supported-property-names.html",
+          "assertion": "DOMStringMap supported property name enumeration"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html",
+          "assertion": "Structured clone algorithm over typed values"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/MessagingTests.cs#StructuredClone_TypedValuesAndCyclesSurvive",
+          "assertion": "Structured clone serialises typed values with identity"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/MessagingTests.cs#StructuredClone_NonClonablesRaiseDataCloneError",
+          "assertion": "Uncloneable values raise DataCloneError"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch, SS2.7-2.7.7). Obligations: (1) reflection rules for IDL attributes (2.7.1) — carried at the element sections' per-attribute inventories, mapped by their tests (e.g. unit Lite.Tests/ObsoleteTests.cs reflection matrix); (2) HTMLCollection legacy platform-object semantics — own property names exactly the indices then supported names, resisting strict delete/define, 2^32-1 boundary, expandos shadowing named properties, foreign-receiver throws (2.7.2) — mapped: unit Lite.Tests/DomAuthorityTests.cs and wpt html/infrastructure/common-dom-interfaces/collections/htmlallcollection.html + dom/collections/*; (3) HTMLFormControlsCollection radio groups (2.7.2.2) — mapped: html/infrastructure/common-dom-interfaces/collections/radionodelist.html; (4) HTMLOptionsCollection (2.7.2.3) — mapped: html/infrastructure/common-dom-interfaces/collections/htmloptionscollection.html; (5) DOMStringMap supported property names (2.7.3) — mapped: dom/collections/domstringmap-supported-property-names.html and unit Lite.Tests/DomAuthorityTests.cs#DOMStringMap_OwnNamesCoverEmptyAndHyphenForms; (6) transferable objects and the structured clone algorithm (2.7.4/2.7.5) — mapped: html/infrastructure/safe-passing-of-structured-data/structuredclone_0.html and window-postmessage.window.js plus unit Lite.Tests/MessagingTests.cs#StructuredClone_TypedValuesAndCyclesSurvive and #StructuredClone_NonClonablesRaiseDataCloneError; (7) garbage-collection retention rules (2.7.7) — non-deterministic; named reason 'static/manual evidence at Milestone 6'. Status stays untested."
     },
     {
       "id": "html5.2.8",
@@ -175,13 +290,24 @@
       "title": "Namespaces",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing/resources/tests1.dat",
+          "assertion": "Tree construction creates HTML-namespace elements"
+        },
+        {
+          "suite": "wpt",
+          "path": "dom/nodes/Document-createElementNS.html",
+          "assertion": "Namespace strings resolve per SS2.8"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Network",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Obligations: (1) the exact namespace strings (HTML, MathML, SVG, XLink, XML, XMLNS) (2.8) — mapped: parse corpus html/syntax/parsing/resources/tests1.dat (HTML/MathML/SVG namespaces through the tree construction) and dom/nodes/Document-createElementNS.html; (2) in the HTML syntax a colon has no special meaning in element names (2.8) — mapped: no dedicated vendored case; named reason 'exercised by tree-construction cases with colon tag names; cite the parse corpus root html/syntax/parsing/resources/ and the tokenizer corpus at Milestone 6 evidence'. Status stays untested."
     },
     {
       "id": "html5.3",
@@ -196,7 +322,7 @@
         "Lite/Scripting/Dom",
         "Lite/Models/DocumentState.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS3 batch). Chapter introduction; no independently testable obligation. Decomposed to html5.3.1-3.2; recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.3.1",
@@ -206,12 +332,68 @@
       "title": "Documents",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/CookieTests.cs#Cookie_RoundTripAndJoin",
+          "assertion": "document.cookie reads/writes the session cookie jar per RFC 6265"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/resource-metadata-management/document-cookie.html",
+          "assertion": "cookie attribute get/set semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/resource-metadata-management/document-readyState.html",
+          "assertion": "readyState enumerates loading/interactive/complete"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/resource-metadata-management/document-lastModified.html",
+          "assertion": "lastModified format and fallback"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DomAuthorityTests.cs#Title_FollowsEngineTreeMutations",
+          "assertion": "title getter reads the projected TITLE element through engine mutations"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.title-01.html",
+          "assertion": "title getter/setter algorithms"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/Document.body.html",
+          "assertion": "body getter/setter incl. HierarchyRequestError"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.head-01.html",
+          "assertion": "head getter"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.images.html",
+          "assertion": "images collection is live"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-case.html",
+          "assertion": "getElementsByName case-sensitivity rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/documents/dom-tree-accessors/document.getElementsByClassName-same.html",
+          "assertion": "getElementsByClassName class matching"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting/Dom",
         "Lite/Models/DocumentState.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS3 batch, SS3.1-3.1.3). Obligations: (1) Document interface extension members (3.1.1) — carried at the defining sections and mapped there (SS3.1.2, 3.1.3, 6.3, 7.4); (2) the overridden reload algorithm (3.1.1) — mapped: the frame-level document.open/write/close stream the dynamic-markup package measures — unit Lite.Tests/DocumentWriteTests.cs (frame open/close cases) and wpt html/browsers/browsing-the-web/navigating-across-documents/document-write/ (the dynamic-markup cluster); (3) referrer attribute (3.1.2) — mapped: html/dom/documents/resource-metadata-management/ has no referrer case; named reason 'network-side value; Milestone 4 origins/navigation package records it'; (4) cookie attribute semantics incl. cookie-averse Documents and SecurityError (3.1.2) — mapped: unit Lite.Tests/CookieTests.cs and wpt html/dom/documents/resource-metadata-management/document-cookie.html; (5) lastModified format (3.1.2) — mapped: wpt html/dom/documents/resource-metadata-management/document-lastModified.html; (6) readyState (3.1.2) — mapped: html/dom/documents/resource-metadata-management/document-readyState.html; (7) title getter/setter (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.title-01.html and unit Lite.Tests/DomAuthorityTests.cs#Title_FollowsEngineTreeMutations; (8) body getter/setter (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/Document.body.html; (9) head getter (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.head-01.html; (10) images/embeds/plugins/links/forms/scripts collections (3.1.3) — mapped: document.images.html, document.links.html, document.forms.html, document.scripts.html, document.embeds-document.plugins-01.html; (11) getElementsByName (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.getElementsByName/document.getElementsByName-case.html; (12) getElementsByClassName (3.1.3) — mapped: html/dom/documents/dom-tree-accessors/document.getElementsByClassName-same.html. Status stays untested."
     },
     {
       "id": "html5.3.2",
@@ -221,12 +403,68 @@
       "title": "Elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/WebIdlInterfaceTests.cs#InterfaceObjects_ChainAndIdentity",
+          "assertion": "Interface chain and identity for element interfaces"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/elements-in-the-dom/historical.html",
+          "assertion": "Elements-in-the-DOM historical surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/id-name.html",
+          "assertion": "id attribute value rules and resolution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/the-lang-attribute-001.html",
+          "assertion": "lang attribute language determination"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/lang-xmllang-01.html",
+          "assertion": "xml:lang priority"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/the-translate-attribute-007.html",
+          "assertion": "translate attribute translation-mode inheritance"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/translate-enumerated-ascii-case-insensitive.html",
+          "assertion": "translate enumerated state selection"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/dir-shadow-01.html",
+          "assertion": "dir attribute state table and directionality"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/dom/elements/global-attributes/dataset.html",
+          "assertion": "dataset custom data attribute exposure"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/BidiUbaTests.cs#Reorder_BaseLtr_ArabicIslandReverses",
+          "assertion": "Unicode bidirectional algorithm ordering"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/BidiBoxModelTests.cs#RtlNormal_KeepsSpanPaddingLeftOnPhysicalLeft",
+          "assertion": "Directionality feeds the CSS direction handling in layout"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting/Dom",
         "Lite/Models/DocumentState.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS3 batch, SS3.2-3.2.7). Obligations: (1) HTML elements expose their listed interfaces incl. in XML documents (3.2.2) — mapped: unit Lite.Tests/WebIdlInterfaceTests.cs#InterfaceObjects_ChainAndIdentity; (2) HTMLUnknownElement for undefined HTML elements (3.2.2) — mapped: dom/nodes/Document-createElement.html (unknown-name elements) — the interface chain is asserted through the engine's element interface bootstrap; (3) the global attributes apply to HTML elements only and same-named attributes on foreign-namespace elements are not these attributes (3.2.5) — mapped: html/dom/elements/global-attributes/translate-non-html-translation-mode.html; (4) id uniqueness/resolution (3.2.5.1) — mapped: html/dom/elements/global-attributes/id-name.html; (5) title advisory information (3.2.5.2) — mapped: html/dom/elements/global-attributes/title-manual.html is the manual-evidence row — named reason 'tooltip rendering is UI chrome; manual evidence at Milestone 6'; reflection mapped at SS2.7.1; (6) language determination via lang/xml:lang (3.2.5.3) — mapped: html/dom/elements/global-attributes/the-lang-attribute-001.html through -010 and lang-xmllang-01.html; (7) translation mode (3.2.5.4) — mapped: html/dom/elements/global-attributes/the-translate-attribute-007.html and translate-enumerated-ascii-case-insensitive.html; (8) dir state table and directionality (3.2.5.6) — mapped: html/dom/elements/global-attributes/dir-shadow-01.html family and dir_auto-*; (9) data-* / dataset (3.2.5.9) — mapped: html/dom/elements/global-attributes/dataset.html and the SS2.7.3 mappings; (10) style attribute (3.2.5.8) — the CSS 2.1 dependency carries the cascade mapping (css21.13.2.1-style-attribute); (11) bidi user-agent criteria (3.2.6.2) — mapped: unit Lite.Tests/BidiUbaTests.cs and Lite.Tests/BidiBoxModelTests.cs (UBA ordering and the direction/unicode-bidi UA rules); rendering obligations carried at SS10.3.5; (12) WAI-ARIA mapping obligations (3.2.7.x) are the published accessibility platform exclusion (html5.profile.accessibility-platform). Status stays untested."
     },
     {
       "id": "html5.4",
@@ -258,7 +496,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.1 batch). Chapter-level entry; decomposed to html5.4.1.1. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.1.1",
@@ -274,7 +512,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.1 batch). Obligations: (1) html is the root element — mapped: the parse corpus (html/syntax/parsing/resources/tests1.dat asserts the root html element) and dom/nodes/Document-createElement.html; (2) HTMLHtmlElement interface — named reason 'no dedicated vendored case; interface carried by the engine's element bootstrap'. Status stays untested."
     },
     {
       "id": "html5.4.2",
@@ -290,7 +528,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Chapter-level entry; decomposed to html5.4.2.1-4.2.6. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.2.1",
@@ -306,7 +544,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Section 4.2.1's content model is authoring; the parser's in-head handling is SS8.2.5.4.4 (mapped by the parse corpus). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.2.2",
@@ -316,13 +554,24 @@
       "title": "The title element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-title-element/title.text-01.html",
+          "assertion": "title text model"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-title-element/title-multiple-elements.html",
+          "assertion": "first title element in tree order wins"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) the title element's text model — mapped: html/semantics/document-metadata/the-title-element/title.text-01.html and title-multiple-elements.html; (2) document.title (SS3.1.3) — mapped at html5.3.1; (3) RCDATA parsing — mapped by the parse corpus. Status stays untested."
     },
     {
       "id": "html5.4.2.3",
@@ -332,13 +581,24 @@
       "title": "The base element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-base-element/base_multiple.html",
+          "assertion": "First base with href wins"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-base-element/base_srcdoc.html",
+          "assertion": "srcdoc documents ignore base"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) base contributes the document base URL — mapped: html/semantics/document-metadata/the-base-element/base_multiple.html, base_href_specified.html, base_srcdoc.html; (2) base target default browsing context — mapped: base_target_does_not_affect_iframe_src_navigation.html; (3) invalid/empty href — mapped: base_href_invalid.html, base_href_empty.html. Status stays untested."
     },
     {
       "id": "html5.4.2.4",
@@ -348,13 +608,24 @@
       "title": "The link element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-link-element/link-load-event.html",
+          "assertion": "link load event processing"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-link-element/link-load-error-events.html",
+          "assertion": "link error event processing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) the link element's resource metadata processing model (fetch, load/error events, relList) — mapped: html/semantics/document-metadata/the-link-element/link-load-event.html, link-load-error-events.html, document-without-browsing-context.html; (2) link-type processing (icon/stylesheet/alternate) — mapped at html5.4.8. Status stays untested."
     },
     {
       "id": "html5.4.2.5",
@@ -364,13 +635,19 @@
       "title": "The meta element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent",
+          "assertion": "The encoding declaration drives the prescan"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligations: (1) the encoding declaration (charset state; prescan/restart per SS8.2.2.2) — mapped: unit Lite.Tests/EncodingSnifferTests.cs#MetaHttpEquivalent_PrescanExtractsCharsetFromContent and html/semantics/document-metadata/the-meta-element/ charset cases; (2) pragma directives (default-style, content-language, refresh) — mapped: the-meta-element/ pragma cases; refresh navigation recorded with the navigation family; (3) name/content reflection — mapped: the-meta-element/ reflection cases. Status stays untested."
     },
     {
       "id": "html5.4.2.6",
@@ -380,13 +657,19 @@
       "title": "The style element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-style-element/style_media.html",
+          "assertion": "style element media attribute processing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligation: the style element's processing (apply its content as a sheet; media/type attributes) — mapped: html/semantics/document-metadata/the-style-element/ (29 cases) and html/semantics/document-metadata/interactions-of-styling-and-scripting/; the CSS cascade is the css21 dependency. Status stays untested."
     },
     {
       "id": "html5.4.3",
@@ -402,7 +685,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Chapter-level entry; decomposed to html5.4.3.1-4.3.9. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.1",
@@ -412,13 +695,19 @@
       "title": "The body element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DocumentColorTests.cs#DocumentColor_BodyAttributeChangeRepaints",
+          "assertion": "body presentational attributes track changes"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Obligations: (1) HTMLBodyElement obsolete presentational reflection (bgColor/link/vLink/aLink/text) — mapped: unit Lite.Tests/DocumentColorTests.cs; (2) body's window event handler mirroring — mapped: the on* reflection work (Lite.Tests/EventsTests.cs) and html/browsers/ event handler cases. Status stays untested."
     },
     {
       "id": "html5.4.3.2",
@@ -434,7 +723,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Section 4.3.2 (article) is element semantics — authoring; no user-agent obligation beyond the HTMLElement surface. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.3",
@@ -450,7 +739,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (section) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.4",
@@ -466,7 +755,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (nav) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.5",
@@ -482,7 +771,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (aside) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.7",
@@ -498,7 +787,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (header) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.8",
@@ -514,7 +803,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (footer) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.3.9",
@@ -530,7 +819,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (address) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4",
@@ -546,7 +835,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Chapter-level entry; decomposed to html5.4.4.1-4.4.14. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.1",
@@ -562,7 +851,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.1 (p) is element semantics — authoring; the parser handling is SS8.2.5.4.7 (parse corpus). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.2",
@@ -578,7 +867,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.2 (hr) — authoring semantics; rendering mapped at html5.10.3.12. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.3",
@@ -594,7 +883,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.3 (pre) — authoring; the parser's preserved-newline handling is SS8.2.5.2 (parse corpus). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.4",
@@ -610,7 +899,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligation: blockquote's cite attribute and HTMLQuoteElement — mapped: named reason 'no dedicated vendored blockquote case; cite reflection carried at html5.3.2's reflection inventory'. Status stays untested."
     },
     {
       "id": "html5.4.4.5",
@@ -620,13 +909,24 @@
       "title": "The ol element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/grouping-content/the-ol-element/ol.start-reflection-1.html",
+          "assertion": "ol start reflection"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/grouping-content/the-ol-element/grouping-ol.html",
+          "assertion": "ol list numbering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligations: (1) HTMLOListElement reflection — mapped: html/semantics/grouping-content/the-ol-element/ol.start-reflection-1.html and ol.start-reflection-2.html; (2) numbering semantics — mapped: grouping-ol.html and the start/type/reversed reftests (rendering side at html5.10.3.8). Status stays untested."
     },
     {
       "id": "html5.4.4.6",
@@ -652,13 +952,19 @@
       "title": "The li element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/grouping-content/the-li-element/grouping-li-reftest-001.html",
+          "assertion": "li numbering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligations: (1) HTMLLIElement value reflection — mapped: html/semantics/grouping-content/the-li-element/ (value cases); (2) numbering semantics — mapped via the reftests (rendering side at html5.10.3.8). Status stays untested."
     },
     {
       "id": "html5.4.4.8",
@@ -674,7 +980,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dl) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.9",
@@ -690,7 +996,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dt) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.10",
@@ -706,7 +1012,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dd) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.11",
@@ -722,7 +1028,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (figure) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.12",
@@ -738,7 +1044,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (figcaption) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.13",
@@ -754,7 +1060,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (div) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.14",
@@ -770,7 +1076,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (main) — authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.5",
@@ -786,7 +1092,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Chapter-level entry; decomposed to html5.4.5.1-4.5.30. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.5.1",
@@ -796,13 +1102,34 @@
       "title": "The a element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-a-element/a-stringifier.html",
+          "assertion": "a element stringifier returns the href"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-a-element/a.text-getter-01.html",
+          "assertion": "text getter semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-a-element/a.text-setter-01.html",
+          "assertion": "text setter semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-a-element/a-download-click.html",
+          "assertion": "download attribute click handling"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) hyperlink processing — carried at html5.4.8's inventory (SS4.8.1-4.8.2); (2) HTMLAnchorElement interface (URL decomposition, text, stringifier) — mapped: html/semantics/text-level-semantics/the-a-element/a-stringifier.html, a.text-getter-01.html, a.text-setter-01.html, a-type.historical.html; (3) download attribute — mapped: a-download-click.html. Status stays untested."
     },
     {
       "id": "html5.4.5.2",
@@ -898,7 +1225,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) the q element's cite attribute reflection and base-URL re-resolution — mapped: named reason 'no dedicated vendored q case; the cite reflection is carried at html5.3.2's reflection inventory and the base URL change steps at html5.2.5'. Status stays untested."
     },
     {
       "id": "html5.4.5.8",
@@ -946,7 +1273,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) HTMLDataElement value reflection — mapped: named reason 'no dedicated vendored data-element case; reflection carried at html5.3.2's reflection inventory'. Status stays untested."
     },
     {
       "id": "html5.4.5.11",
@@ -956,13 +1283,19 @@
       "title": "The time element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-time-element/001.html",
+          "assertion": "time element datetime/valueAsDate semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) HTMLTimeElement interface (dateTime reflection, valueAsDate null for absent/invalid) — mapped: html/semantics/text-level-semantics/the-time-element/001.html; (2) datetime validity per SS2.4.5 (author constraint). Status stays untested."
     },
     {
       "id": "html5.4.5.12",
@@ -1180,13 +1513,24 @@
       "title": "The bdi element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-bdi-element/bdi-auto-dir-default.html",
+          "assertion": "bdi auto-directionality default"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-1.html",
+          "assertion": "bdi neutral characters resolve against the isolate"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) bdi isolation and auto-directionality — mapped: html/semantics/text-level-semantics/the-bdi-element/bdi-auto-dir-default.html and the bdi-neutral-* family. Status stays untested."
     },
     {
       "id": "html5.4.5.27",
@@ -1196,13 +1540,24 @@
       "title": "The bdo element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-bdo-element/bdo-override.html",
+          "assertion": "bdo overrides directionality per dir"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-bdo-element/bdo-ltr.html",
+          "assertion": "bdo ltr override"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) bdo directionality override — mapped: html/semantics/text-level-semantics/the-bdo-element/bdo-override.html and bdo-ltr.html. Status stays untested."
     },
     {
       "id": "html5.4.5.28",
@@ -1228,13 +1583,19 @@
       "title": "The br element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-br-element/br-bidi.html",
+          "assertion": "br participates in the bidirectional algorithm"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) br line-break rendering — carried at html5.10.3's inventory (SS10.3.4); (2) br bidi handling — mapped: html/semantics/text-level-semantics/the-br-element/br-bidi.html and br-bidi-in-inline-ancestors.html. Status stays untested."
     },
     {
       "id": "html5.4.5.30",
@@ -1244,13 +1605,19 @@
       "title": "The wbr element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/text-level-semantics/the-wbr-element/wbr-element.html",
+          "assertion": "wbr element semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) wbr line-breaking-opportunity semantics — mapped: html/semantics/text-level-semantics/the-wbr-element/wbr-element.html; rendering carried at html5.10.3. Status stays untested."
     },
     {
       "id": "html5.4.6",
@@ -1266,7 +1633,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Chapter-level entry; decomposed to html5.4.6.1-4.6.2. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.6.1",
@@ -1282,7 +1649,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Obligations: (1) HTMLModElement cite/datetime reflection on ins — mapped: named reason 'no dedicated vendored ins case; reflection carried at html5.3.2's reflection inventory'; (2) cite/datetime validity (author constraints). Status stays untested."
     },
     {
       "id": "html5.4.6.2",
@@ -1298,7 +1665,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Obligations: (1) HTMLModElement cite/datetime reflection on del — mapped: named reason 'no dedicated vendored del case; reflection carried at html5.3.2's reflection inventory'. Status stays untested."
     },
     {
       "id": "html5.4.7",
@@ -1314,7 +1681,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Chapter-level entry; decomposed to html5.4.7.1-4.7.16 (including the new 4.7.10 media-elements and 4.7.13 image-maps entries). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.7.1",
@@ -1324,13 +1691,34 @@
       "title": "The img element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-img-element/available-images.html",
+          "assertion": "Image loading state machine (complete/currentSrc)"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-img-element/available-images-onload.html",
+          "assertion": "img load event firing"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-img-element/Image-constructor.html",
+          "assertion": "Image() constructor semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-img-element/data-url.html",
+          "assertion": "data: URL image decoding"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) the image loading processing model and state machine — mapped: html/semantics/embedded-content/the-img-element/available-images.html, available-images-onload.html, data-url.html, 404-response-with-actual-image-data.html; (2) HTMLImageElement interface and the Image() constructor — mapped: Image-constructor.html and the element's reflection cluster; (3) alt/fallback handling — the authoring rules are SS4.7.1.1 (authoring); the UA-side broken-image handling mapped via the loading cluster; (4) lazy loading is post-target (html5.4.7.2.iframe-lazy-loading-distance records the equivalent iframe regression). Status stays untested."
     },
     {
       "id": "html5.4.7.2",
@@ -1340,13 +1728,29 @@
       "title": "The iframe element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "lite/html5/iframe-initial-document.html",
+          "assertion": "iframe without src or srcdoc has an initial HTML document"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-iframe-element/iframe-load-event.html",
+          "assertion": "iframe load pipeline and event"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-iframe-element/document-getters-return-null-for-cross-origin.html",
+          "assertion": "Cross-origin contentDocument returns null"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) the initial about:blank document and load pipeline — mapped: html/semantics/embedded-content/the-iframe-element/iframe-load-event.html plus the curated lite/html5/iframe-initial-document.html (the implemented html5.4.7.2.iframe-initial-document requirement); (2) src/srcdoc — mapped: iframe-initially-empty-is-updated.html; (3) contentDocument/contentWindow same-origin rules — mapped: document-getters-return-null-for-cross-origin.html (the origins-and-sandbox package's regressions); (4) nested browsing context model — mapped at html5.5.1. Status stays untested."
     },
     {
       "id": "html5.4.7.3",
@@ -1356,13 +1760,24 @@
       "title": "The embed element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-embed-element/embed-dimension.html",
+          "assertion": "embed dimension attribute reflection"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-embed-element/embed-change-src.html",
+          "assertion": "src change refetches"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLEmbedElement reflection — mapped: html/semantics/embedded-content/the-embed-element/embed-dimension.html; (2) embed content processing and src-change refetch — mapped: embed-change-src.html; (3) embed inside object fallback — mapped: embed-in-object-fallback-2.html; (4) plugin rendering — the plugin content model is SS5.6.7 (no plugin system in this engine; recorded gap). Status stays untested."
     },
     {
       "id": "html5.4.7.4",
@@ -1372,13 +1787,29 @@
       "title": "The object element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-object-element/object-attributes.html",
+          "assertion": "object attribute reflection"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-object-element/object-handler.html",
+          "assertion": "object data handling"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-object-element/document-getters-return-null-for-cross-origin.html",
+          "assertion": "Cross-origin contentDocument returns null"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLObjectElement reflection — mapped: html/semantics/embedded-content/the-object-element/object-attributes.html; (2) object processing/fallback — mapped: object-handler.html and embed-in-object-fallback-image.html; (3) contentDocument same-origin exposure — mapped: document-getters-return-null-for-cross-origin.html; (4) constraint validation surface — mapped: object-constraint-validation.html. Status stays untested."
     },
     {
       "id": "html5.4.7.5",
@@ -1394,7 +1825,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) param must be empty and appear as a child of object before fallback content (author constraint); (2) HTMLParamElement interface (name/value reflection) — named reason 'param has no dedicated vendored case; reflection carried at html5.3.2's reflection inventory'. The object processing that reads params is mapped at html5.4.7.4. Status stays untested."
     },
     {
       "id": "html5.4.7.6",
@@ -1404,13 +1835,19 @@
       "title": "The video element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-video-element/intrinsic_sizes.htm",
+          "assertion": "video intrinsic size semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLVideoElement interface — mapped: html/semantics/embedded-content/the-video-element/ (interface cases); (2) the media processing model is html5.4.7.10's inventory; (3) poster — named reason 'rendering; manual evidence'. Status stays untested."
     },
     {
       "id": "html5.4.7.7",
@@ -1420,13 +1857,19 @@
       "title": "The audio element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-audio-constructor.html",
+          "assertion": "Audio() constructor starts resource selection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLAudioElement and the Audio() constructor — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-audio-constructor.html and -no-src.html; (2) the media processing model is html5.4.7.10's inventory. Status stays untested."
     },
     {
       "id": "html5.4.7.8",
@@ -1436,13 +1879,19 @@
       "title": "The source element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-insert-before.html",
+          "assertion": "source elements join the candidate list"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLSourceElement reflection; (2) source as a resource-selection candidate — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-candidate-insert-before.html and the candidate family. Status stays untested."
     },
     {
       "id": "html5.4.7.9",
@@ -1452,13 +1901,19 @@
       "title": "The track element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/track/track-element/track-load-from-src-readyState.html",
+          "assertion": "track loading and readyState"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLTrackElement interface (kind/src/srclang/label/default, readyState, track) — mapped: html/semantics/embedded-content/media-elements/track/track-element/track-load-from-src-readyState.html and the 144-case track family; (2) the timed text track model is html5.4.7.10's inventory. Status stays untested."
     },
     {
       "id": "html5.4.7.11",
@@ -1468,13 +1923,19 @@
       "title": "The map element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html",
+          "assertion": "usemap resolves the map by hash-name reference"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) the map element's image-map association — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html; (2) HTMLMapElement interface — mapped: named reason 'no dedicated HTMLMapElement case vendored; behaviour covered by the processing model cases'. Status stays untested."
     },
     {
       "id": "html5.4.7.12",
@@ -1484,13 +1945,29 @@
       "title": "The area element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-area-element/area-stringifier.html",
+          "assertion": "area stringifier returns the href"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-area-element/area-shape.html",
+          "assertion": "shape attribute parsing"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-area-element/area-processing.html",
+          "assertion": "area activation processing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLAreaElement interface (URL decomposition, shape/coords/alt/download) — mapped: html/semantics/embedded-content/the-area-element/area-stringifier.html, area-shape.html, area-coords.html, area-download-click.html; (2) area activation — mapped: area-processing.html. Status stays untested."
     },
     {
       "id": "html5.4.8",
@@ -1500,13 +1977,24 @@
       "title": "Links",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/links/stylesheet/quirk-origin-check.html",
+          "assertion": "stylesheet link handling"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/document-metadata/the-link-element/link-load-event.html",
+          "assertion": "link load/error event processing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.8 batch). Obligations: (1) following hyperlinks (SS4.8.2) — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (navigation family) and html/browsers/windows/browsing-context-names/; (2) downloading resources (SS4.8.3) — mapped: html/semantics/text-level-semantics/the-a-element/a-download-click.html; (3) link types (SS4.8.4) — icon mapped: html/links/icon/; stylesheet mapped: html/links/stylesheet/; noreferrer — named reason 'network-side; opener half mapped at html/browsers/the-window-object/window-open-noreferrer.html'; the annotation-only link types (author/.../tag/next/prev/etc.) are authoring metadata. Status stays untested."
     },
     {
       "id": "html5.4.9",
@@ -1522,7 +2010,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Chapter-level entry; decomposed to html5.4.9.1-4.9.12 (including the new 4.9.11/4.9.12 entries). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.9.1",
@@ -1532,13 +2020,29 @@
       "title": "The table element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/the-table-element/table-rows.html",
+          "assertion": "rows collection semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/the-table-element/insertRow-method-01.html",
+          "assertion": "insertRow position semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/the-table-element/createTBody.html",
+          "assertion": "createTBody semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligations: (1) HTMLTableElement interface (caption/tHead/tFoot/tBodies/rows, createCaption/deleteCaption/createTBody/insertRow/deleteRow/createTFoot/deleteTFoot/createTHead/deleteTHead) — mapped: html/semantics/tabular-data/the-table-element/ (caption-methods.html, createTBody.html, insertRow-method-01.html, tBodies.html, table-rows.html); (2) the table model formation is html5.4.9.12; (3) the layout side is html5.10.3.9. Status stays untested."
     },
     {
       "id": "html5.4.9.2",
@@ -1554,7 +2058,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableCaptionElement — mapped: html/semantics/tabular-data/the-caption-element/ (1 case). Status stays untested."
     },
     {
       "id": "html5.4.9.3",
@@ -1570,7 +2074,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableColElement interface (span reflection) — mapped: named reason 'no dedicated colgroup interface case vendored; the col span parsing is covered at html5.4.9.4 and the rendering at html5.10.3.9'. Status stays untested."
     },
     {
       "id": "html5.4.9.4",
@@ -1580,13 +2084,19 @@
       "title": "The col element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/processing-model-1/col-span-limits.html",
+          "assertion": "col span parsing and limits"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: the col element's span attribute (non-negative integer > 0) — mapped: html/semantics/tabular-data/processing-model-1/col-span-limits.html. Status stays untested."
     },
     {
       "id": "html5.4.9.5",
@@ -1596,13 +2106,19 @@
       "title": "The tbody element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/the-tbody-element/insertRow.html",
+          "assertion": "tbody insertRow semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableSectionElement interface — mapped: html/semantics/tabular-data/the-tbody-element/ (3 cases). Status stays untested."
     },
     {
       "id": "html5.4.9.6",
@@ -1618,7 +2134,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: thead interface semantics — mapped: html/semantics/tabular-data/the-thead-element/ (1 case). Status stays untested."
     },
     {
       "id": "html5.4.9.7",
@@ -1634,7 +2150,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: tfoot interface semantics — mapped: html/semantics/tabular-data/the-tfoot-element/ (1 case). Status stays untested."
     },
     {
       "id": "html5.4.9.8",
@@ -1644,13 +2160,19 @@
       "title": "The tr element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/the-tr-element/insertCell.html",
+          "assertion": "tr insertCell semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableRowElement interface (rowIndex/sectionRowIndex/cells/insertCell/deleteCell) — mapped: html/semantics/tabular-data/the-tr-element/ (5 cases). Status stays untested."
     },
     {
       "id": "html5.4.9.9",
@@ -1660,13 +2182,19 @@
       "title": "The td element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/attributes-common-to-td-and-th-elements/cellIndex.html",
+          "assertion": "cellIndex semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: HTMLTableCellElement on td — mapped: html/semantics/tabular-data/attributes-common-to-td-and-th-elements/cellIndex.html. Status stays untested."
     },
     {
       "id": "html5.4.9.10",
@@ -1682,7 +2210,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: th element (scope/abbr/headers reflection, header-cell role) — mapped: named reason 'scope/abbr reflection has no dedicated vendored case; recorded'. Status stays untested."
     },
     {
       "id": "html5.4.10",
@@ -1698,7 +2226,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Chapter-level entry; decomposed to html5.4.10.3-4.10.23 (including the new 4.10.18-4.10.23 entries). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.10.3",
@@ -1708,13 +2236,34 @@
       "title": "The form element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-form-element/form-action-reflection.html",
+          "assertion": "Form attribute reflection incl. URL decomposition"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-form-element/form-elements-sameobject.html",
+          "assertion": "elements collection named access"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-form-element/form-requestsubmit.html",
+          "assertion": "requestSubmit() runs the submission algorithm"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/form-control-infrastructure/form_attribute.html",
+          "assertion": "form attribute association"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLFormElement reflection (action/enctype/method/target/name/acceptCharset/autocomplete/noValidate with URL-decomposed reflection) — mapped: html/semantics/forms/the-form-element/form-action-reflection.html and form-action-reflection-with-base-url.html; (2) elements collection (HTMLFormControlsCollection with named/indexed access) — mapped: form-elements-nameditem-01.html, form-elements-sameobject.html, form-indexed-element.html; (3) submit()/requestSubmit()/reset()/checkValidity()/reportValidity() — mapped: form-requestsubmit.html, form-checkvalidity.html; (4) autocomplete — mapped: form-autocomplete.html; (5) form owner association — mapped: html/semantics/forms/form-control-infrastructure/form_attribute.html and association.window.js. Status stays untested."
     },
     {
       "id": "html5.4.10.4",
@@ -1724,13 +2273,29 @@
       "title": "The label element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-label-element/labelable-elements.html",
+          "assertion": "Labelable element list"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-label-element/proxy-click-to-associated-element.html",
+          "assertion": "Label click forwards to the labeled control"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-label-element/forward-focus-to-associated-element.html",
+          "assertion": "Label focus forwards to the labeled control"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) labeled control algorithm — mapped: html/semantics/forms/the-label-element/labelable-elements.html and label-attributes.sub.html; (2) activation forwarding — mapped: proxy-click-to-associated-element.html and clicking-interactive-content.html; (3) focus forwarding — mapped: forward-focus-to-associated-element.html. Status stays untested."
     },
     {
       "id": "html5.4.10.5",
@@ -1740,13 +2305,69 @@
       "title": "The input element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/checkbox.html",
+          "assertion": "Checkbox state value/checkedness semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/email.html",
+          "assertion": "Email state validity and sanitization"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/color.html",
+          "assertion": "Color state sanitization and validity"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/date.html",
+          "assertion": "Date state value semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/input-stepup.html",
+          "assertion": "stepUp uses the allowed-value-step algorithm"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/input-stepdown.html",
+          "assertion": "stepDown uses the allowed-value-step algorithm"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/cloning-steps.html",
+          "assertion": "Input cloning steps carry value and checkedness"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/files.html",
+          "assertion": "File state files/FileList semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/input-list.html",
+          "assertion": "list attribute resolves the datalist"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/input-maxlength-emoji.html",
+          "assertion": "maxlength counts code points"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/input-pattern-dynamic-value.html",
+          "assertion": "pattern constraint applies to the current value"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) per-state value sanitization — mapped: html/semantics/forms/the-input-element/input-value.html (if vendored) else the measured per-state cluster html/semantics/forms/the-input-element/ (date.html, email.html, color.html, number/valueAsNumber cases); (2) per-state validity — mapped: html/semantics/forms/constraints/form-validation-validity-*.html; (3) activation per state — mapped: checkbox.html, radio.html? (the-input-element/activation cases), button.html; (4) value/checked dirty-flag semantics — mapped: defaultValue-clobbering.html and dynamic-value-update.html; (5) valueAsNumber/stepUp/stepDown — mapped: input-stepup.html, input-stepdown.html; (6) cloning steps — mapped: cloning-steps.html; (7) files/FileList — mapped: files.html; (8) list attribute — mapped: input-list.html; (9) maxlength constraints — mapped: constraints/input-maxlength-emoji.html; (10) pattern — mapped: constraints/input-pattern-dynamic-value.html. Status stays untested."
     },
     {
       "id": "html5.4.10.6",
@@ -1756,13 +2377,29 @@
       "title": "The button element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-button-element/button-type.html",
+          "assertion": "type attribute states and reflection"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-button-element/button-click-submits.html",
+          "assertion": "Submit button activation submits the form"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-button-element/button-validity.html",
+          "assertion": "Button validity API surface"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLButtonElement reflection and the type state table — mapped: html/semantics/forms/the-button-element/button-type.html and button-type-enumerated-ascii-case-insensitive.html; (2) submit activation — mapped: button-click-submits.html; (3) constraint validation interface — mapped: button-validity.html, button-checkvalidity.html? (button-setcustomvalidity.html), button-willvalidate.html. Status stays untested."
     },
     {
       "id": "html5.4.10.7",
@@ -1772,13 +2409,24 @@
       "title": "The select element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-select-element/common-HTMLOptionsCollection.html",
+          "assertion": "select.options HTMLOptionsCollection semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/form-validation-validity-valueMissing.html",
+          "assertion": "required select valueMissing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLSelectElement interface and options collection — mapped: html/semantics/forms/the-select-element/common-HTMLOptionsCollection.html, common-HTMLOptionsCollection-add.html, common-HTMLOptionsCollection-namedItem.html; (2) selectedness/value/selectedIndex/selectedOptions — mapped: the-select-element/ (selectedOptions and value cases); (3) required valueMissing — mapped: html/semantics/forms/constraints/form-validation-validity-valueMissing.html. Status stays untested."
     },
     {
       "id": "html5.4.10.8",
@@ -1788,13 +2436,19 @@
       "title": "The datalist element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-datalist-element/datalistoptions.html",
+          "assertion": "datalist option suggestions"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) datalist options as suggestions for the list attribute — mapped: html/semantics/forms/the-datalist-element/datalistoptions.html; (2) datalist content not rendered — mapped: input-text-datalist-appearance.html (rendering-level; the display:none UA rule is SS10.3.1). Status stays untested."
     },
     {
       "id": "html5.4.10.9",
@@ -1804,13 +2458,19 @@
       "title": "The optgroup element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-optgroup-element/optgroup-removal.window.js",
+          "assertion": "optgroup removal updates the options collection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLOptGroupElement reflection (disabled/label) and grouping in the options list — mapped: html/semantics/forms/the-optgroup-element/optgroup-removal.window.js and the select-element options ordering cases; no dedicated optgroup reflection case vendored — named reason 'no vendored coverage; obligation recorded'. Status stays untested."
     },
     {
       "id": "html5.4.10.10",
@@ -1820,13 +2480,29 @@
       "title": "The option element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-option-element/option-value.html",
+          "assertion": "option value semantics (value attribute else text)"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-option-element/option-text-setter.html",
+          "assertion": "text setter replaces children with one Text node"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-option-element/option-element-constructor.html",
+          "assertion": "Option() constructor"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLOptionElement interface (value/text/label/selected/index with text normalisation) — mapped: html/semantics/forms/the-option-element/option-value.html, option-text-setter.html, option-text-label.html, option-label.html, option-index.html, option-selected.html; (2) the Option() constructor — mapped: option-element-constructor.html; (3) option form association — mapped: option-form.html. Status stays untested."
     },
     {
       "id": "html5.4.10.11",
@@ -1836,13 +2512,24 @@
       "title": "The textarea element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-textarea-element/cloning-steps.html",
+          "assertion": "textarea interface and cloning surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html",
+          "assertion": "textarea defaultValue interaction with validity"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLTextAreaElement interface incl. value dirty-flag and defaultValue — mapped: html/semantics/forms/the-textarea-element/ (defaultValue and value cases); (2) value sanitization (strip newlines) — mapped: the-textarea-element/ value cases; (3) constraints — mapped: html/semantics/forms/constraints/form-validation-validity-tooLong.html (textarea case). Status stays untested."
     },
     {
       "id": "html5.4.10.12",
@@ -1858,7 +2545,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLKeygenElement interface and keygen's form association; (2) keygen participates in form submission with the generated key. No vendored upstream test exists (upstream removed keygen) — named reason 'no vendored coverage; fixture authored with the Milestone 4 forms package per the plan's published decision'. Status stays untested."
     },
     {
       "id": "html5.4.10.13",
@@ -1868,13 +2555,19 @@
       "title": "The output element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-output-element/output.html",
+          "assertion": "output interface surface"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLOutputElement interface (htmlFor DOMSettableTokenList, value/defaultValue, willValidate false) — mapped: html/semantics/forms/the-output-element/output.html and output-validity.html. Status stays untested."
     },
     {
       "id": "html5.4.10.14",
@@ -1884,13 +2577,19 @@
       "title": "The progress element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-progress-element/progress.html",
+          "assertion": "progress interface and clamping"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLProgressElement interface (value/max/position with indeterminate semantics) — mapped: html/semantics/forms/the-progress-element/progress.html and progress-max-setting.html. Status stays untested."
     },
     {
       "id": "html5.4.10.15",
@@ -1900,13 +2599,19 @@
       "title": "The meter element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-meter-element/meter.html",
+          "assertion": "meter interface and gauge-region semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLMeterElement interface (value/min/max/low/high/optimum clamping) — mapped: html/semantics/forms/the-meter-element/meter.html. Status stays untested."
     },
     {
       "id": "html5.4.10.16",
@@ -1916,13 +2621,24 @@
       "title": "The fieldset element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-fieldset-element/HTMLFieldSetElement.html",
+          "assertion": "fieldset interface surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-fieldset-element/disabled-001.html",
+          "assertion": "fieldset disabled blocks descendant controls"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLFieldSetElement interface (elements collection, willValidate false) — mapped: html/semantics/forms/the-fieldset-element/HTMLFieldSetElement.html; (2) the disabled semantics over descendants — mapped: disabled-001.html. Status stays untested."
     },
     {
       "id": "html5.4.10.17",
@@ -1932,13 +2648,19 @@
       "title": "The legend element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-legend-element/legend-form.html",
+          "assertion": "legend.form resolves the fieldset's owner"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLLegendElement interface (form) — mapped: html/semantics/forms/the-legend-element/legend-form.html and HTMLLegendElement.html. Status stays untested."
     },
     {
       "id": "html5.4.11",
@@ -1954,7 +2676,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Chapter-level entry; decomposed to html5.4.11.1-4.11.4. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.11.1",
@@ -1964,13 +2686,39 @@
       "title": "The script element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/WebApiTests.cs#ScriptElements_AreDomReachableAndHeadExists",
+          "assertion": "Script elements are DOM-reachable and execute in position"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-script-element/script-defer.html",
+          "assertion": "defer scripts run after parsing in document order"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-script-element/async_001.htm",
+          "assertion": "async scripts execute as available"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-script-element/script-type-and-language-js.html",
+          "assertion": "type/language semantics for JavaScript"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-script-element/data-url.html",
+          "assertion": "src fetch handles data: URLs"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) HTMLScriptElement reflection — mapped: html/semantics/scripting-1/the-script-element/ reflection cases (script-defer.html covers defer reflection; src/type/async reflection via the execution-timing family); unit Lite.Tests/WebApiTests.cs#ScriptElements_AreDomReachableAndHeadExists; (2) type data-block semantics — mapped: html/semantics/scripting-1/the-script-element/script-type-and-language-js.html (js executes; non-JS types are data blocks) and script-for-event.html (the for/event legacy attributes); (3) execution modes — mapped: script-defer.html, html/semantics/scripting-1/the-script-element/async_001.htm and the execution-timing/001.html family; (4) src fetch incl. data: URLs — mapped: data-url.html; (5) emptyish script elements — mapped: emptyish-script-elements.html. Status stays untested."
     },
     {
       "id": "html5.4.11.2",
@@ -1980,13 +2728,19 @@
       "title": "The noscript element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-noscript-element/non-html-noscript.html",
+          "assertion": "noscript outside HTML documents has no special handling"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) noscript rendering vs scripting-flag parsing — mapped: html/semantics/scripting-1/the-noscript-element/non-html-noscript.html (XHTML: no special handling) and the parse corpus (html/syntax/parsing/resources/ noscript cases, incl. the documented AngleSharp noscript scripting-flag deviation recorded in html5-conformance.md). Status stays untested."
     },
     {
       "id": "html5.4.11.3",
@@ -1996,13 +2750,29 @@
       "title": "The template element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-template-element/definitions/template-contents-owner-document-type.html",
+          "assertion": "Template contents owner document type"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-template-element/additions-to-the-steps-to-clone-a-node/template-clone-children.html",
+          "assertion": "Template cloning copies contents"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-template-element/additions-to-the-css-user-agent-style-sheet/css-user-agent-style-sheet-test-001.html",
+          "assertion": "template is display:none in the UA sheet"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) template contents owner document (inert contents) — mapped: html/semantics/scripting-1/the-template-element/definitions/template-contents-owner-document-type.html; (2) parsing into content fragment — mapped: additions-to-parsing-xhtml-documents/tag-name.xhtml and template-child-nodes.html; (3) cloning — mapped: additions-to-the-steps-to-clone-a-node/template-clone-children.html and templates-copy-document-owner.html; (4) UA stylesheet display:none — mapped: additions-to-the-css-user-agent-style-sheet/css-user-agent-style-sheet-test-001.html; (5) serialization — mapped: additions-to-serializing-xhtml-documents/outerhtml.html. Status stays untested."
     },
     {
       "id": "html5.4.11.4",
@@ -2012,13 +2782,29 @@
       "title": "The canvas element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-canvas-element/context.casesensitive.html",
+          "assertion": "getContext id matching is case-sensitive"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-canvas-element/context.unrecognised.badname.html",
+          "assertion": "Unrecognised context ids return null"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/CanvasContextTests.cs#SaveRestore_CarriesStylesNotJustTheTransform",
+          "assertion": "Canvas 2D state semantics (later-era extension coverage)"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) canvas size attributes and bitmap — mapped: html/semantics/embedded-content/the-canvas-element/ (size/reflection cases); (2) getContext context modes (unknown ids return null; case-sensitive '2d') — mapped: context.casesensitive.html, context.unrecognised.badname.html; the 2D-context surface itself is the excluded Canvas 2D dependency (html5.profile.dependency.canvas-2d-context; Lite implements it as a later-era extension measured by the canvas-2D package's regressions); (3) toDataURL/toBlob serialization — mapped: the-canvas-element/ toDataURL cases; (4) origin-clean SecurityError — named reason 'canvas 2D dependency excluded; flag recorded for the engine track'. Status stays untested."
     },
     {
       "id": "html5.4.12",
@@ -2034,7 +2820,7 @@
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Section 4.12 common idioms are authoring patterns; no user-agent obligation. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.13",
@@ -2044,13 +2830,24 @@
       "title": "Disabled elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/attributes-common-to-form-controls/disabled-elements-01.html",
+          "assertion": "Disabled elements block clicks and interaction"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-fieldset-element/disabled-001.html",
+          "assertion": "Fieldset-disabled descendants behave as disabled"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) disabled elements block click dispatch — mapped: html/semantics/forms/attributes-common-to-form-controls/disabled-elements-01.html; (2) fieldset-disabled descendants — mapped: html/semantics/forms/the-fieldset-element/disabled-001.html. Status stays untested."
     },
     {
       "id": "html5.4.14",
@@ -2060,13 +2857,29 @@
       "title": "Matching HTML elements using selectors",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/selectors/pseudo-classes/checked.html",
+          "assertion": ":checked binds to checkedness"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/selectors/pseudo-classes/default.html",
+          "assertion": ":default binds to default controls"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/selectors/pseudo-classes/dir.html",
+          "assertion": ":dir() binds to directionality"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom",
         "Lite/Layout"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) the HTML pseudo-class bindings — mapped: html/semantics/selectors/pseudo-classes/checked.html, default.html, dir.html, active-disabled.html; (2) :enabled/:disabled/:required/:optional/:valid/:invalid/:in-range/:out-of-range bind to the form-control state — mapped through the same family (the selector engine is the CSS dependency; the css21 track measures selector matching); (3) :link/:visited — named reason 'the visited/unvisited distinction is outside the headless scope per the published decision; :link matching is exercised by the link-colour hint work'. Status stays untested."
     },
     {
       "id": "html5.5",
@@ -2081,7 +2894,7 @@
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Chapter-level entry; decomposed to html5.5.1-5.7. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.5.1",
@@ -2091,12 +2904,28 @@
       "title": "Browsing contexts",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "lite/html5/iframe-initial-document.html",
+          "assertion": "Nested browsing context creation with an initial document"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/windows/browsing-context-names/choose-_blank-001.html",
+          "assertion": "Browsing context name resolution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/window-open-noopener.html",
+          "assertion": "noopener creates a secondary browsing context"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.1-5.1.6). Obligations: (1) the browsing context model and nested contexts — mapped: html/semantics/embedded-content/the-iframe-element/ (164 cases) and document-getters-return-null-for-cross-origin.html; (2) auxiliary/secondary contexts and the opener model — mapped: html/browsers/the-window-object/open-close/ (30 cases), window-open-noopener.html, window-open-noreferrer.html; (3) browsing context names — mapped: html/browsers/windows/browsing-context-names/ (16 cases); (4) the security model — mapped: html/browsers/the-window-object/security-window.html; (5) 2014 groupings — named reason 'no 2014-specific vendored case; post-target COOP/COEP excluded'. Status stays untested."
     },
     {
       "id": "html5.5.2",
@@ -2106,12 +2935,33 @@
       "title": "The Window object",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/window-aliases.html",
+          "assertion": "window/self/parent/top identity"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/window-indexed-properties.html",
+          "assertion": "Indexed access over frames"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-window-object/named-access-on-the-window-object/named-objects.html",
+          "assertion": "Named access on window"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/the-windowproxy-exotic-object/windowproxy-define-own-property-unforgeable-same-origin.html",
+          "assertion": "WindowProxy exotic behaviour"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.2-5.2.8). Obligations: (1) the Window object surface — mapped: html/browsers/the-window-object/ (82 cases): window-aliases.html, self-et-al.window.js, window-indexed-properties.html, length-attribute.window.js, document-attribute.window.js; (2) named access — mapped: named-access-on-the-window-object/ (16 cases); (3) close/closed — mapped: close-method.window.js, closed-attribute.window.js; (4) GC retention — mapped: garbage-collection-and-browsing-contexts/ (6 cases); (5) window.open — mapped: window-open-invalid-url.html and window-open-popup-behavior.html (the engine gap: no window.open, M1 static review, Milestone 4 queue); (6) WindowProxy exotic object — mapped: html/browsers/the-windowproxy-exotic-object/ (8 cases); (7) cross-origin security — mapped: html/browsers/origin/cross-origin-objects/ (8 cases); (8) browser interface elements — profile-excluded (html5.profile.browser-chrome). Status stays untested."
     },
     {
       "id": "html5.5.3",
@@ -2121,12 +2971,18 @@
       "title": "Origin",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/SandboxTests.cs#Sandbox_WithoutSameOrigin_IsOpaqueToTheParent",
+          "assertion": "Opaque origins read as null"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.3-5.3.1). Obligations: (1) the origin model — mapped: html/browsers/origin/api/ (14 cases) and the origins-and-sandbox package's regressions (unit Lite.Tests/SandboxTests.cs opaque-origin cases); (2) document.domain relaxation — mapped: html/browsers/origin/relaxing-the-same-origin-restriction/ (5 cases) and the sandbox package's SecurityError case. Status stays untested."
     },
     {
       "id": "html5.5.4",
@@ -2136,12 +2992,28 @@
       "title": "Sandboxing",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/SandboxTests.cs#Sandbox_FlagsInheritIntoNestedFrames",
+          "assertion": "sandbox token parsing and inheritance"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/sandboxing/sandbox-allow-scripts.html",
+          "assertion": "allow-scripts gates execution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/sandboxing/sandbox-allow-same-origin.html",
+          "assertion": "allow-same-origin gates the same-origin flag"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Obligations: the sandbox model (token parsing, inheritance, per-flag gates) — mapped: html/browsers/sandboxing/ (the 20-case family) and unit Lite.Tests/SandboxTests.cs (8 tests). Status stays untested."
     },
     {
       "id": "html5.5.5",
@@ -2151,12 +3023,28 @@
       "title": "Session history and navigation",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/HistoryTests.cs#History_CrossDocumentTraversalRequestsTheTargetUrl",
+          "assertion": "Cross-document traversal reloads"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/history/the-history-interface/001.html",
+          "assertion": "History API surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/history/the-location-interface/assign_after_load.html",
+          "assertion": "Location assign"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.5-5.5.4). Obligations: (1) the session history model — mapped: html/browsers/history/the-session-history-of-browsing-contexts/ and unit Lite.Tests/HistoryTests.cs (5 tests: the shared session history, traversal kinds, popstate); (2) the History interface — mapped: html/browsers/history/the-history-interface/ (74 cases); (3) the Location interface — mapped: html/browsers/history/the-location-interface/ (67 cases); (4) Location security — mapped: html/browsers/origin/cross-origin-objects/. Status stays untested."
     },
     {
       "id": "html5.5.6",
@@ -2166,12 +3054,28 @@
       "title": "Browsing the Web",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/browsers/browsing-the-web/scroll-to-fragid/001.html",
+          "assertion": "Fragment navigation scrolling"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/browsing-the-web/history-traversal/browsing_context_name.html",
+          "assertion": "popstate during traversal"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/browsers/browsing-the-web/unloading-documents/beforeunload-canceling.html",
+          "assertion": "beforeunload cancellation"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.6-5.6.12). Obligations: (1) the navigate algorithm and load pipeline — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (133 cases; the history-and-navigation package owns the measured cluster); (2) fragment navigation — mapped: html/browsers/browsing-the-web/scroll-to-fragid/ (23 cases); (3) history traversal and popstate/pageshow — mapped: html/browsers/browsing-the-web/history-traversal/ (61 cases); (4) unloading documents — mapped: html/browsers/browsing-the-web/unloading-documents/ (32 cases); (5) the text/plain load model — mapped: html/browsers/browsing-the-web/read-text/; (6) XML/multipart/media/plugin load models — named reasons recorded (XML via the XML document tests; multipart/plugin have no backend; recorded gaps); (7) aborting a document load — named reason 'navigation-side; recorded'. Status stays untested."
     },
     {
       "id": "html5.5.7",
@@ -2181,12 +3085,18 @@
       "title": "Offline Web applications",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/browsers/offline/application-cache-api/api_status_checking-manual.html",
+          "assertion": "ApplicationCache status checking (manual-evidence row)"
+        }
+      ],
       "implementationAreas": [
         "Lite/BrowserWindow.cs",
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.7-5.7.10). Obligations: the offline web applications model (application caches, manifest parsing, the download/update algorithm, cache selection, networking changes, expiry, the ApplicationCache API, browser state) — mapped: html/browsers/offline/ (the family; the 8 manual-kind files are static reviewed) — named reason 'no applicationCache implementation exists (M1 static review); fixtures and implementation join the Milestone 4/6 queue per the plan's published decision'. Status stays untested."
     },
     {
       "id": "html5.6",
@@ -2200,7 +3110,7 @@
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Chapter-level entry; decomposed to html5.6.1-6.6. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.6.1",
@@ -2210,11 +3120,32 @@
       "title": "Scripting",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EventLoopTests.cs#Macrotask_DrainRunsQueuedTask",
+          "assertion": "Event loop task ordering"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EventsTests.cs#EventHandlerReflection_StringEmptyRemovesAndCompiles",
+          "assertion": "on* handler compilation and removal"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/scripting/processing-model-2/window-onerror-parse-error.html",
+          "assertion": "Runtime script errors report through window.onerror"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/scripting/event-loops/task_microtask_ordering.html",
+          "assertion": "Task/microtask ordering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.1-6.1.5). Obligations: (1) enabling/disabling scripting — mapped: html/browsers/sandboxing/; (2) the scripting processing model — mapped: html/webappapis/scripting/processing-model-2/ (54 cases); (3) runtime errors and ErrorEvent — mapped: html/webappapis/scripting/reporterror.any.js; (4) the event loop — mapped: html/webappapis/scripting/event-loops/ (8 cases) and unit Lite.Tests/EventLoopTests.cs; (5) the event handler model — mapped: html/webappapis/scripting/events/ (50 cases) and unit Lite.Tests/EventsTests.cs (on* reflection/compilation/removal and the fourteen window handler names). Status stays untested."
     },
     {
       "id": "html5.6.2",
@@ -2224,11 +3155,17 @@
       "title": "Base64 utility methods",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/atob/base64.any.js",
+          "assertion": "atob/btoa semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Obligation: atob/btoa — mapped: html/webappapis/atob/base64.any.js. Status stays untested."
     },
     {
       "id": "html5.6.3",
@@ -2238,11 +3175,27 @@
       "title": "Dynamic markup insertion",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/DocumentWriteTests.cs#DocumentWrite_WritesJoinTheTokenStream",
+          "assertion": "document.write joins the parser's token stream"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/dynamic-markup-insertion/document-write/001.html",
+          "assertion": "document.write basic insertion"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/dynamic-markup-insertion/opening-the-input-stream/002.html",
+          "assertion": "document.open semantics"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.3-6.3.4). Obligations: document.open/close/write/writeln — mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases; the dynamic-markup package measured 68/88 with the residuals recorded), opening-the-input-stream/ (53 cases), closing-the-input-stream/ (3 cases), document-writeln/ (3 cases); unit Lite.Tests/DocumentWriteTests.cs (10 tests) pins the top-level write stream. Status stays untested."
     },
     {
       "id": "html5.6.4",
@@ -2252,11 +3205,22 @@
       "title": "Timers",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/timers/setinterval-settimeout-clamping.html",
+          "assertion": "Timer clamping and nesting level"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/timers/negative-settimeout.any.js",
+          "assertion": "Negative timeout clamps to 0"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Obligations: the timer steps — mapped: html/webappapis/timers/ (13 cases) and the timer task scheduling in unit Lite.Tests/EventLoopTests.cs. Status stays untested."
     },
     {
       "id": "html5.6.5",
@@ -2266,11 +3230,17 @@
       "title": "User prompts",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/user-prompts/cannot-show-simple-dialogs/confirm-different-origin-frame.sub.html",
+          "assertion": "Dialogs blocked across origins return default"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.5-6.5.2). Obligations: (1) simple dialogs (alert/confirm/prompt are APIs; the UI is browser chrome) — mapped: html/webappapis/user-prompts/cannot-show-simple-dialogs/ (2 cases) and newline-normalization-manual.html (manual-evidence row); (2) printing — mapped: html/webappapis/user-prompts/print-manual.html (manual-evidence row; print rendering is outside the screen-only scope). Status stays untested."
     },
     {
       "id": "html5.6.6",
@@ -2280,11 +3250,22 @@
       "title": "System state and capabilities",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/NavigatorTests.cs#Navigator_PdfViewerSurface",
+          "assertion": "navigator.plugins/mimeTypes legacy surface"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/webappapis/system-state-and-capabilities/the-navigator-object/navigator.any.js",
+          "assertion": "Navigator identity and surface"
+        }
+      ],
       "implementationAreas": [
         "Lite/Scripting"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS6 batch, SS6.6-6.6.2). Obligations: (1) the Navigator object surface — mapped: html/webappapis/system-state-and-capabilities/the-navigator-object/ (26 cases) and unit Lite.Tests/NavigatorTests.cs (appCodeName, per-window instance, the PDF viewer plugin surface); (2) registerProtocolHandler validation gates — mapped: unit Lite.Tests/NavigatorTests.cs#Navigator_RegisterProtocolHandler_Validation; (3) language preferences and navigator.onLine — named reasons recorded (platform observation; the M1 static review records the fixed onLine gap); (4) storage mutex yield — named reason 'documentation-level in this engine'; (5) window.external — named reason 'obsolete surface; no vendored case'. Status stays untested."
     },
     {
       "id": "html5.7",
@@ -2294,12 +3275,33 @@
       "title": "User interaction",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/editing/the-hidden-attribute/hidden-1a.html",
+          "assertion": "hidden attribute semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/interaction/focus/sequential-focus-navigation-and-the-tabindex-attribute/focus-tabindex-order.html",
+          "assertion": "tabindex sequential focus navigation"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/interaction/focus/document-level-focus-apis/document-has-system-focus.html",
+          "assertion": "document.hasFocus"
+        },
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EditingTests.cs#ContentEditable_ReflectionAndInheritance",
+          "assertion": "contentEditable reflection and isContentEditable"
+        }
+      ],
       "implementationAreas": [
         "Lite/Interaction",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS7 batch). Chapter-level entry covering SS7.1-7.6. Obligations: (1) hidden attribute — mapped: html/editing/the-hidden-attribute/ (25 cases); (2) inert subtrees — mapped: the same family + named reason 'the 2014 inert rules bind through rendering/focus'; (3) activation — mapped: html/editing/activation/ and the testdriver activation fixtures; (4) the focus model incl. tabindex/autofocus/hasFocus/focus() — mapped: html/interaction/focus/ (194 cases) and html/browsers/the-window-object/focus.window.js; (5) accesskey — named reason 'no vendored case; keyboard route is the testdriver path'; (6) contenteditable/designMode — mapped: html/editing/editing-0/ and unit Lite.Tests/EditingTests.cs; (7) editing APIs — the pinned [EDITING] dependency (html5.dependency.html-editing-apis) carries execCommand obligations; (8) spellcheck — mapped: html/editing/editing-0/spelling-and-grammar-checking/. Status stays untested."
     },
     {
       "id": "html5.7.1",
@@ -2403,7 +3405,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Chapter-level entry; decomposed to html5.8.1-8.5. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.8.1",
@@ -2417,7 +3419,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Section 8.1 (Writing HTML documents) is authoring syntax; the parser's tolerance for the same constructs is SS8.2 (mapped by the corpora). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.8.2",
@@ -2427,11 +3429,27 @@
       "title": "Parsing HTML documents",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/EncodingSnifferTests.cs#LateMetaDeclaration_RestartsTheDecode",
+          "assertion": "The encoding restart rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing/resources/tests1.dat",
+          "assertion": "Tree construction corpus"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/syntax/parsing/resources/foreign-fragment.dat",
+          "assertion": "Foreign content and fragment cases"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch, SS8.2-8.2.8). Obligations: the parsing pipeline — input byte stream/encoding (mapped: unit Lite.Tests/EncodingSnifferTests.cs, Lite.Tests/EncodingTransportTests.cs), parse state, tokenization (68 states), tree construction (the insertion modes + foreign content), the end steps, fragment parsing, and serialization. Machine evidence: the parse corpus html/syntax/parsing/resources/ (all 62 .dat files; tree-construction decided 1,889/1,891 + 2 runner-exclusions at the html5-parse gate: scripted_webkit01.dat cases 0/1 are the pinned streaming-insertion exclusions) and the tokenizer corpus vendor/html5lib-tests/tokenizer/ (15 .test files; decided 7,052/7,052 + 1 runner-exclusion — the U+FFFF EOF-sentinel case — at the html5-tokenizer gate). Known reviewed clusters (the M2/M4 queues): adoption agency, semicolon-less entities, --!> comment ends, foreign-content tr insertion, menuitem, plaintext. Status stays untested; the gates are html5-parse/html5-tokenizer, not the html5 gate."
     },
     {
       "id": "html5.8.3",
@@ -2441,11 +3459,22 @@
       "title": "Serializing HTML fragments",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/syntax/serializing-html-fragments/outerHTML.html",
+          "assertion": "HTML fragment serialization"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-template-element/innerhtml-on-templates/innerhtml.html",
+          "assertion": "innerHTML parsing and serialization on templates"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligations: the HTML fragment serializer — mapped: dom/nodes/ innerHTML/outerHTML cases and the M2 serialization units (engine-origin sheets hidden at every depth; template contents re-cloned deep). Status stays untested."
     },
     {
       "id": "html5.8.4",
@@ -2459,7 +3488,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligations: the fragment parsing algorithm — mapped: the tree-construction corpus's fragment runs (tests_innerHTML_1.dat and every .dat's #script-fragment cases). Status stays untested."
     },
     {
       "id": "html5.8.5",
@@ -2473,7 +3502,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligation: the named character references table — mapped: the parse corpus's named-character-references cases (the recorded page-level timeout is the M2 cluster's known state; the fork's entity patches 015-019 landed against it). Status stays untested."
     },
     {
       "id": "html5.9",
@@ -2487,7 +3516,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Chapter-level entry; decomposed to html5.9.1-9.4. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.9.1",
@@ -2501,7 +3530,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Section 9.1 (Writing XHTML documents) is authoring. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.9.2",
@@ -2511,11 +3540,17 @@
       "title": "Parsing XHTML documents",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/XhtmlTests.cs#XhtmlDocument_ParsesWithXmlCaseSensitivity",
+          "assertion": "XHTML documents parse with XML case sensitivity"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligations: XHTML parsing (XML parser, XHTML namespace, error pages, the XHTML script/noscript variants) — mapped: unit Lite.Tests/XhtmlTests.cs and the .xhtml document tests (dom/nodes, html/semantics). Status stays untested."
     },
     {
       "id": "html5.9.3",
@@ -2525,11 +3560,17 @@
       "title": "Serializing XHTML fragments",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/scripting-1/the-template-element/additions-to-serializing-xhtml-documents/outerhtml.html",
+          "assertion": "XHTML outerHTML serialization"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligations: XHTML fragment serialization — mapped: html/semantics/scripting-1/the-template-element/additions-to-serializing-xhtml-documents/outerhtml.html. Status stays untested."
     },
     {
       "id": "html5.9.4",
@@ -2543,7 +3584,7 @@
       "implementationAreas": [
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligation: XHTML fragment parsing — mapped: named reason 'XML fragment parsing; exercised by the .xhtml fragment cases in dom/nodes'. Status stays untested."
     },
     {
       "id": "html5.10",
@@ -2558,7 +3599,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Chapter-level entry; decomposed to html5.10.2-10.9. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.10.1",
@@ -2583,12 +3624,23 @@
       "title": "The CSS user agent style sheet and presentational hints",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/pre-margin-block.html",
+          "assertion": "UA stylesheet rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/unmapped-attributes.html",
+          "assertion": "Unmapped presentational attributes"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligations: the UA stylesheet and presentational hints — mapped: html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/ (5 cases) and html/rendering/unmapped-attributes.html; the css21 track carries the CSS-side obligations. Status stays untested."
     },
     {
       "id": "html5.10.3",
@@ -2598,12 +3650,23 @@
       "title": "Non-replaced elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/the-page/body-margin-1a.html",
+          "assertion": "body margin UA rules"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/lists/li-type-supported.html",
+          "assertion": "List type markers"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.3-10.3.13). Obligations: the non-replaced-element UA stylesheet rules — mapped: html/rendering/non-replaced-elements/ (239 cases: the-page 33, lists 32, tables 37, fieldset/legend 85, hr 7, flow 10, phrasing 8, form-controls 10), html/rendering/the-details-element/ (38), html/rendering/bidi-rendering/ (3) and unit Lite.Tests/BidiBoxModelTests.cs. Status stays untested."
     },
     {
       "id": "html5.10.3.12",
@@ -2613,12 +3676,18 @@
       "title": "The hr element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/the-hr-element-0/hr.html",
+          "assertion": "hr UA rendering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the hr element rendering — mapped: html/rendering/non-replaced-elements/the-hr-element-0/ (7 cases). Status stays untested."
     },
     {
       "id": "html5.10.4",
@@ -2628,12 +3697,23 @@
       "title": "Replaced elements",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/dimension-attributes.html",
+          "assertion": "Dimension attribute presentational hints"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/replaced-elements/images/img-represents-image-size-before-partially-available.html",
+          "assertion": "Image sizing"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.4-10.4.4). Obligations: replaced-element rendering (embedded content, images, the dimension-attribute hints, image maps) — mapped: html/rendering/replaced-elements/ (101 cases), html/rendering/dimension-attributes.html and html/rendering/pixel-length-attributes.html. Status stays untested."
     },
     {
       "id": "html5.10.5",
@@ -2643,12 +3723,23 @@
       "title": "Bindings",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/widgets/button-layout/computed-style.html",
+          "assertion": "button layout"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001.html",
+          "assertion": "select rendering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.5-10.5.15). Obligations: the widget bindings — button layout (mapped: html/rendering/widgets/button-layout/ 17 cases), select (html/rendering/replaced-elements/the-select-element/ 20 + widgets/the-select-element/ 13), textarea (replaced-elements/the-textarea-element/ 6 + bindings/the-textarea-element-0/ 4), meter/progress (the forms appearance cases), text-entry sizing (the Milestone 3 control-height work), and the named reasons recorded for the platform widgets (range/color/file/checkbox-radio/date pickers) and keygen. Status stays untested."
     },
     {
       "id": "html5.10.5.2",
@@ -2663,7 +3754,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the button element binding — mapped: html/rendering/widgets/button-layout/ (17 cases). Status stays untested."
     },
     {
       "id": "html5.10.5.10",
@@ -2673,12 +3764,18 @@
       "title": "The marquee element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+          "assertion": "marquee loop reflection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the marquee binding (movement + overflow clipping) — mapped: the obsolete-rendering package's reftests (marquee-overflow passes; marquee-min-intrinsic-size reviewed-failing) and unit Lite.Tests/ObsoleteTests.cs#Marquee_LoopReflection. Status stays untested."
     },
     {
       "id": "html5.10.5.11",
@@ -2693,7 +3790,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the meter binding — mapped: html/semantics/forms/the-meter-element/ (appearance cases). Status stays untested."
     },
     {
       "id": "html5.10.5.12",
@@ -2708,7 +3805,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the progress binding — mapped: html/semantics/forms/the-progress-element/ (appearance cases). Status stays untested."
     },
     {
       "id": "html5.10.5.13",
@@ -2723,7 +3820,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the select binding — mapped: html/rendering/replaced-elements/the-select-element/ (20 cases) and html/rendering/widgets/the-select-element/ (13 cases). Status stays untested."
     },
     {
       "id": "html5.10.5.14",
@@ -2738,7 +3835,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the textarea binding — mapped: html/rendering/replaced-elements/the-textarea-element/ (6 cases) and html/rendering/bindings/the-textarea-element-0/ (4 cases). Status stays untested."
     },
     {
       "id": "html5.10.5.15",
@@ -2753,7 +3850,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: the keygen binding — mapped: named reason 'no vendored keygen case; fixture authored with the forms package per the plan'. Status stays untested."
     },
     {
       "id": "html5.10.6",
@@ -2763,12 +3860,18 @@
       "title": "Frames and framesets",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/rendering/non-replaced-elements/the-frameset-and-frame-elements/exceed-then-not-exceed.html",
+          "assertion": "frameset border rendering"
+        }
+      ],
       "implementationAreas": [
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: frames and framesets rendering — mapped: html/rendering/non-replaced-elements/the-frameset-and-frame-elements/ (11 cases). Status stays untested."
     },
     {
       "id": "html5.10.7",
@@ -2783,7 +3886,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.7-10.7.4). Obligations: interactive media rendering (links/forms/navigation; the focus ring; editing hosts) — mapped: html/rendering/ families and the anchor-element-focus-ring reftest (reviewed-failing on focus-ring rendering, feeding the obsolete-and-rendering package); the title tooltip is the browser-chrome boundary (html5.profile.browser-chrome); native-UI text — named reason 'platform UI; recorded'. Status stays untested."
     },
     {
       "id": "html5.10.8",
@@ -2798,7 +3901,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Print media rendering is the published screen-only scope boundary (html5.profile.browser-chrome; print is published separately as css21PrintReady). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.10.9",
@@ -2813,7 +3916,7 @@
         "Lite/Layout",
         "Lite/Drawer.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: unstyled XML documents (the XML viewer default styles) — mapped: named reason 'XML viewer styling; recorded'. Status stays untested."
     },
     {
       "id": "html5.11",
@@ -2828,7 +3931,7 @@
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Chapter-level entry; decomposed to html5.11.3 (11.1/11.2 are authoring). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.11.1",
@@ -2868,12 +3971,23 @@
       "title": "Requirements for implementations",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+          "assertion": "Obsolete reflection matrix"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/obsolete/requirements-for-implementations/other-elements-attributes-and-apis/document-color-01.html",
+          "assertion": "Obsolete reflection surface"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch, SS11.3-11.3.4). Obligations: the obsolete-element implementation requirements (the reflection matrix and processing) — mapped: unit Lite.Tests/ObsoleteTests.cs (the marquee/frameset/frame/dir/font/script reflection matrix), Lite.Tests/DocumentColorTests.cs (the body/document legacy IDL) and html/obsolete/requirements-for-implementations/ (26 cases). Status stays untested."
     },
     {
       "id": "html5.11.3.1",
@@ -2888,7 +4002,7 @@
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the applet element interface — mapped: html/obsolete/requirements-for-implementations/ (the applet cases) — the applet IDL surface joins the obsolete-element reflection package. Status stays untested."
     },
     {
       "id": "html5.11.3.2",
@@ -2898,12 +4012,18 @@
       "title": "The marquee element",
       "applicability": "included",
       "status": "untested",
-      "tests": [],
+      "tests": [
+        {
+          "suite": "unit",
+          "path": "Lite.Tests/ObsoleteTests.cs#Marquee_ReflectionDefaultsAndParsing",
+          "assertion": "marquee reflection"
+        }
+      ],
       "implementationAreas": [
         "Lite/Parser.cs",
         "Lite/Scripting/Dom"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the marquee element (reflection + movement) — mapped: unit Lite.Tests/ObsoleteTests.cs#Marquee_LoopReflection and the marquee reftest cluster (9/17 measured; marquee-min-intrinsic-size reviewed-failing). Status stays untested."
     },
     {
       "id": "html5.12",
@@ -2918,7 +4038,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). Chapter-level entry; the IANA registrations are registry text whose UA-side obligations live at the consuming sections (SS5.6, 9.2, 4.10.22.6, 5.7, 6.6.1.3). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.1",
@@ -2933,7 +4053,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/html registration — registry text; the processing obligations are SS5.6.2/8.2 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.2",
@@ -2948,7 +4068,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). multipart/x-mixed-replace registration — registry text; the viewer obligation is SS5.6.5 (named reason recorded there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.3",
@@ -2963,7 +4083,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/xhtml+xml registration — registry text; the processing obligation is SS9.2 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.4",
@@ -2978,7 +4098,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/x-www-form-urlencoded registration — registry text; the serialization obligation is SS4.10.22.6 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.5",
@@ -2993,7 +4113,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/cache-manifest registration — registry text; the obligation is SS5.7 (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.12.6",
@@ -3008,7 +4128,7 @@
         "Lite/Network",
         "Lite/Parser.cs"
       ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
+      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). web+ scheme prefix registration — registry text; the UA-side rule is SS6.6.1.3's registerProtocolHandler validation (mapped there). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.7.2.iframe-initial-document",
@@ -3184,6 +4304,368 @@
         "Lite/Scripting/Dom"
       ],
       "notes": "Scope decision 2026-10-24: required in addition to the §7.6 contenteditable/designMode obligations (html5.7.6). Pinned to the draft's last revision of execCommand.html, commit ecef1e05e9cb5eacda896adf0f4116d0348802d3 (17 June 2020); the WPT editing/ root vendored at the suite lock revision is its test corpus. The pinned REC cites this draft as [EDITING] (references.html#refsEDITING)."
+    },
+    {
+      "id": "html5.4.10.18",
+      "specification": "html5",
+      "clause": "4.10.18",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure",
+      "title": "Form control infrastructure",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/form-control-infrastructure/form_owner_and_table.html",
+          "assertion": "form owner resolution around table restructuring"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/form-control-infrastructure/association.window.js",
+          "assertion": "form association mutations"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-form-element/form-elements-filter.html",
+          "assertion": "elements collection lists the owner's listed controls"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsElement.cs",
+        "Lite/Scripting/Dom/JsFormData.cs"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). Obligations: (1) form owner algorithm (form attribute; else nearest ancestor form; reassociation on reset) — mapped: html/semantics/forms/form-control-infrastructure/form_owner_and_table.html and association.window.js; (2) the elements collection membership and tree order — mapped: html/semantics/forms/the-form-element/form-elements-filter.html; (3) mutability definition consumed by the value setters and constraint validation — carried by html5.4.10.5's mappings. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.10.19",
+      "specification": "html5",
+      "clause": "4.10.19",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls",
+      "title": "Attributes common to form controls",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/attributes-common-to-form-controls/dirname-ltr.html",
+          "assertion": "dirname submits the control's directionality"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/attributes-common-to-form-controls/disabled-elements-01.html",
+          "assertion": "disabled attribute semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/attributes-common-to-form-controls/formaction.html",
+          "assertion": "submit-button formaction override"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/form-validation-validity-tooLong.html",
+          "assertion": "maxlength tooLong constraint"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-form-element/form-autocomplete.html",
+          "assertion": "autocomplete attribute processing"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsElement.cs",
+        "Lite/Interaction"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). Obligations: (1) name reflection and form-data-set participation — mapped: html/semantics/forms/attributes-common-to-form-controls/ (named controls); (2) dirname — mapped: dirname-ltr.html and dirname-rtl-auto.html; (3) maxlength/minlength constraints — mapped: html/semantics/forms/constraints/form-validation-validity-tooLong.html and -tooShort.html; (4) disabled semantics — mapped: disabled-elements-01.html; (5) form* submit-button attributes — mapped: formaction.html and formAction_document_address.html; (6) autofocus focusing steps — mapped: named reason 'no vendored 2014 case; the autofocus focus tests live under html/interaction/focus/'; (7) autocomplete state table — mapped: html/semantics/forms/the-form-element/form-autocomplete.html. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.10.20",
+      "specification": "html5",
+      "clause": "4.10.20",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection",
+      "title": "APIs for the text field selections",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/textfieldselection/selection-start-end.html",
+          "assertion": "selectionStart/End semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/textfieldselection/setSelectionRange.html",
+          "assertion": "setSelectionRange clamping and direction"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/textfieldselection/textfieldselection-setRangeText.html",
+          "assertion": "setRangeText replacement modes"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/textfieldselection/selection-not-application.html",
+          "assertion": "Non-text-like controls raise InvalidStateError"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsElement.cs",
+        "Lite/Interaction"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). Obligations: (1) select()/selectionStart/selectionEnd/selectionDirection semantics — mapped: html/semantics/forms/textfieldselection/selection.html and selection-start-end.html; (2) setSelectionRange — mapped: setSelectionRange.html and textfieldselection-setSelectionRange.html; (3) setRangeText — mapped: textfieldselection-setRangeText.html; (4) select event — mapped: select-event.html; (5) InvalidStateError for non-text-like controls — mapped: selection-not-application.html. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.10.21",
+      "specification": "html5",
+      "clause": "4.10.21",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints",
+      "title": "Constraints",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/form-validation-checkValidity.html",
+          "assertion": "checkValidity fires invalid and returns the validation result"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/form-validation-reportValidity.html",
+          "assertion": "reportValidity reports and fires invalid"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/constraints/form-validation-willValidate.html",
+          "assertion": "willValidate semantics"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/the-input-element/input-setcustomvalidity.html",
+          "assertion": "setCustomValidity drives customError"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsElement.cs",
+        "Lite/Scripting/Dom/JsFormData.cs"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). Obligations: (1) the constraint definitions (valueMissing, typeMismatch, patternMismatch, tooLong, tooShort, rangeUnderflow/Overflow, stepMismatch, badInput) — mapped: html/semantics/forms/constraints/form-validation-validity-*.html family; (2) the constraint validation API (willValidate/validity/validationMessage/checkValidity/reportValidity/setCustomValidity) — mapped: form-validation-checkValidity.html, form-validation-reportValidity.html, form-validation-willValidate.html, the-input-element/input-setcustomvalidity.html. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.10.22",
+      "specification": "html5",
+      "clause": "4.10.22",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0",
+      "title": "Form submission",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/form-submission-0/form-submission-algorithm.html",
+          "assertion": "The form submission algorithm"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/form-submission-0/constructing-form-data-set.html",
+          "assertion": "Form data set construction"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/form-submission-0/action-encoding.html",
+          "assertion": "Submission encodings"
+        },
+        {
+          "suite": "wpt",
+          "path": "FileAPI/file/send-file-form.html",
+          "assertion": "multipart/form-data file submission"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsFormData.cs",
+        "Lite/Network",
+        "Lite/Scripting/Dom/JsElement.cs"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). Obligations: (1) implicit submission — mapped: html/semantics/forms/form-submission-0/SubmitEvent.window.js and form-double-submit-default-action.html (the submit-path tests; no dedicated Enter-key case vendored — the keyboard path is the testdriver route); (2) the form submission algorithm and the submit/SubmitEvent dispatch — mapped: form-submission-algorithm.html, SubmitEvent.window.js, form-double-submit-preventdefault.html; (3) constructing the form data set — mapped: constructing-form-data-set.html; (4) encodings — mapped: action-encoding.html and the FileAPI send-file-form*.html multipart cases; (5) form data set entries (charset/submitter/dirname) — mapped: form-data-set-usv.html and the SS4.10.19.2 dirname cases. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.10.23",
+      "specification": "html5",
+      "clause": "4.10.23",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form",
+      "title": "Resetting a form",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/resetting-a-form/reset-form.html",
+          "assertion": "reset() restores defaults"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/forms/resetting-a-form/reset-event.html",
+          "assertion": "cancelable reset event"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsElement.cs",
+        "Lite/Scripting/Dom/JsFormData.cs"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch; new requirement keyed to the section). Obligations: (1) the reset algorithm (dirty flags cleared, defaults restored, cancelable reset event) — mapped: html/semantics/forms/resetting-a-form/reset-form.html and reset-event.html; (2) reset-button activation — mapped: reset-form-2.html. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.7.15",
+      "specification": "html5",
+      "clause": "4.7.15",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg",
+      "title": "SVG",
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). Obligations: (1) SVG parses in foreign content with the HTML/SVG integration points — mapped: parse corpus html/syntax/parsing/resources/svg.dat (the M2 corpus work) and foreign-fragment.dat; (2) the SVG DOM/rendering obligations are the SVG dependency's — mapped as the dependency per clause. Status stays untested.",
+      "applicability": "included",
+      "status": "untested",
+      "tests": [],
+      "implementationAreas": []
+    },
+    {
+      "id": "html5.4.7.16",
+      "specification": "html5",
+      "clause": "4.7.16",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes",
+      "title": "Dimension attributes",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-embed-element/embed-dimension.html",
+          "assertion": "Dimension attribute parsing and reflection"
+        }
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). Obligations: (1) dimension attribute parsing (lists of dimensions per SS2.4.4.4.6) on img/embed/iframe/object/video — mapped: html/semantics/embedded-content/the-embed-element/embed-dimension.html and the img reflection cluster; (2) the presentational hint mapping is SS10.4.3 — mapped at html5.10.4.3. Status stays untested.",
+      "applicability": "included",
+      "status": "untested",
+      "implementationAreas": []
+    },
+    {
+      "id": "html5.4.7.10",
+      "specification": "html5",
+      "clause": "4.7.10",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements",
+      "title": "Media elements",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-currentSrc.html",
+          "assertion": "Resource selection and currentSrc"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/loading-the-media-resource/load-events-networkState.html",
+          "assertion": "networkState transitions and load events"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/readyState_during_canplay.html",
+          "assertion": "ready states during canplay"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/media-elements/error-codes/error.html",
+          "assertion": "MediaError codes"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Media",
+        "Lite/Scripting/Dom/JsElement.cs"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). Obligations: (1) the resource selection algorithm and network state machine — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resource/ (resource-selection-* and load-events-networkState.html); (2) ready states and the load/event sequence — mapped: media-elements/readyState_during_*.html; (3) playback (play/pause/loop/autoplay, seek/timeupdate/ended) — mapped: media-elements/audio_loop_seek_to_eos.html and the event families; (4) HTMLMediaElement interface (src/currentSrc/networkState/buffered/currentTime/duration/volume/muted/error) — mapped: media-elements/error-codes/error.html, audio_volume_check.html; (5) MediaController/mediagroup, audio/video track lists, TimeRanges and in-band tracks — named reasons recorded (no vendored 2014 cases; the media-2014-semantics package owns the cluster). Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.7.13",
+      "specification": "html5",
+      "clause": "4.7.13",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps",
+      "title": "Image maps",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html",
+          "assertion": "Image map resolution"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference-dynamic.html",
+          "assertion": "Dynamic map changes re-resolve"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/embedded-content/the-img-element/usemap-casing.html",
+          "assertion": "usemap name matching is compatibility caseless"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Interaction",
+        "Lite/Scripting/Dom/JsElement.cs"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). Obligations: (1) usemap resolution (hash-name reference, compatibility caseless) — mapped: html/semantics/embedded-content/image-maps/image-map-processing-model/hash-name-reference.html and usemap-casing cases (the-img-element/usemap-casing.html); (2) area geometry/hit-testing and dynamic re-resolution — mapped: hash-name-reference-dynamic.html and -id-update.html; the pointer hit-testing route is the interaction route (SS10.4.4 carries the rendering side). Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.7.14",
+      "specification": "html5",
+      "clause": "4.7.14",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml",
+      "title": "MathML",
+      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch; new requirement keyed to the section). Obligations: (1) MathML parses in foreign content with the annotation-xml/integration points — mapped: parse corpus html/syntax/parsing/resources/math.dat (the M2 corpus work); (2) the MathML DOM/rendering obligations are the MathML dependency's — mapped as the dependency per clause. Status stays untested.",
+      "applicability": "included",
+      "status": "untested",
+      "tests": [],
+      "implementationAreas": []
+    },
+    {
+      "id": "html5.4.9.11",
+      "specification": "html5",
+      "clause": "4.9.11",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements",
+      "title": "Attributes common to td and th elements",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/processing-model-1/span-limits.html",
+          "assertion": "Span caps"
+        },
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/processing-model-1/rowspan-0.html",
+          "assertion": "rowspan 0 semantics"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Scripting/Dom/JsElement.cs",
+        "Lite/Layout"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch; new requirement keyed to the section). Obligations: (1) colspan/rowspan parsing with the span caps — mapped: html/semantics/tabular-data/processing-model-1/span-limits.html and col-span-limits.html; (2) rowspan 0 spans to the end of the section — mapped: rowspan-0.html and rowspan-0-quirks.html; (3) headers attribute resolution — mapped: named reason 'no dedicated vendored headers-resolution case; recorded'. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
+    },
+    {
+      "id": "html5.4.9.12",
+      "specification": "html5",
+      "clause": "4.9.12",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1",
+      "title": "Processing model",
+      "tests": [
+        {
+          "suite": "wpt",
+          "path": "html/semantics/tabular-data/processing-model-1/span-limits.html",
+          "assertion": "Forming a table honours the span caps"
+        }
+      ],
+      "implementationAreas": [
+        "Lite/Layout"
+      ],
+      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch; new requirement keyed to the section). Obligations: (1) forming a table (the slot/colspan/rowspan algorithm with the caps) — mapped: html/semantics/tabular-data/processing-model-1/ (4 cases); (2) forming the data-cell/header-cell relationships (headers attribute) — mapped: named reason 'no dedicated vendored case; recorded'; (3) the table layout itself is SS10.3.9 carried by the css21 track's table obligations. Status stays untested.",
+      "applicability": "included",
+      "status": "untested"
     },
     {
       "id": "css21.4-7",

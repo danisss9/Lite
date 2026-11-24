@@ -567,6 +567,9 @@ internal static partial class Parser
         if (parentEngine is not null && frameNode is not null)
         {
             frameNode.ChildPage = page;
+            // A freshly parsed frame document installs its own facade: navigations replace
+            // the previous document identity (the open/write/close stream rebinds instead).
+            frameNode.CachedFrameDocument = jsEngine.DocumentFacade;
             jsEngine.SetParentContext(parentEngine,
                 Scripting.Dom.JsElement.For(parentEngine.RawEngine, frameNode));
         }

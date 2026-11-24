@@ -51,6 +51,30 @@ public static class DocumentWriteTests
     }
 
     [Test]
+    public static void OpenWriteClose_KeepsTheCapturedDocumentIdentity()
+    {
+        // HTML §8.5.1: the same Document object persists across the open()/write()/close()
+        // stream — the facade a script captured before the stream began still serves the
+        // written content and stays identical to frame.contentDocument afterwards.
+        var page = NewParentPage();
+        page.Engine.RawEngine.Execute("""
+            var frame = document.createElement('iframe');
+            document.body.appendChild(frame);
+            var doc = frame.contentDocument;
+            doc.open();
+            doc.write('<!DOCTYPE html><html><head></head><body><p id=written>hello</p></body></html>');
+            doc.close();
+            globalThis.__same = frame.contentDocument === doc;
+            globalThis.__body = doc.body ? doc.body.innerHTML : 'no-body';
+            globalThis.__name = doc.doctype ? doc.doctype.name : 'none';
+            """);
+        page.Engine.DrainTree();
+        Equal("true", page.Engine.RawEngine.GetValue("__same").ToString());
+        Equal("<p id=\"written\">hello</p>", page.Engine.RawEngine.GetValue("__body").ToString());
+        Equal("html", page.Engine.RawEngine.GetValue("__name").ToString());
+    }
+
+    [Test]
     public static void PerCharacterWrites_SerializeIdentically()
     {
         var page = NewParentPage();

@@ -8,765 +8,765 @@ See [implementation gaps](html5-conformance.md) for confirmed gaps, remaining fe
 
 | Section | Feature / specification topic | Review |
 | --- | --- | --- |
-| 1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#introduction) | unreviewed |
-| 1.1 | [Background](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#background) | unreviewed |
-| 1.2 | [Audience](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#audience) | unreviewed |
-| 1.3 | [Scope](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#scope) | unreviewed |
-| 1.4 | [History](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#history-0) | unreviewed |
-| 1.5 | [Design notes](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#design-notes) | unreviewed |
-| 1.5.1 | [Serializability of script execution](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#serializability-of-script-execution) | unreviewed |
-| 1.5.2 | [Compliance with other specifications](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#compliance-with-other-specifications) | unreviewed |
-| 1.5.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#extensibility) | unreviewed |
-| 1.6 | [HTML vs XHTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#html-vs-xhtml) | unreviewed |
-| 1.7 | [Structure of this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#structure-of-this-specification) | unreviewed |
-| 1.7.1 | [How to read this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-read-this-specification) | unreviewed |
-| 1.7.2 | [Typographic conventions](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#typographic-conventions) | unreviewed |
-| 1.8 | [Privacy concerns](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#fingerprint) | unreviewed |
-| 1.9 | [A quick introduction to HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#a-quick-introduction-to-html) | unreviewed |
-| 1.9.1 | [Writing secure applications with HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#writing-secure-applications-with-html) | unreviewed |
-| 1.9.2 | [Common pitfalls to avoid when using the scripting APIs](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#common-pitfalls-to-avoid-when-using-the-scripting-apis) | unreviewed |
-| 1.9.3 | [How to catch mistakes when writing HTML: validators and conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-catch-mistakes-when-writing-html:-validators-and-conformance-checkers) | unreviewed |
-| 1.10 | [Conformance requirements for authors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#conformance-requirements-for-authors) | unreviewed |
-| 1.10.1 | [Presentational markup](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#presentational-markup) | unreviewed |
-| 1.10.2 | [Syntax errors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#syntax-errors) | unreviewed |
-| 1.10.3 | [Restrictions on content models and on attribute values](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#restrictions-on-content-models-and-on-attribute-values) | unreviewed |
-| 1.11 | [Suggested reading](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#suggested-reading) | unreviewed |
-| 2 | [Common infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure) | unreviewed |
-| 2.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology) | unreviewed |
-| 2.1.1 | [Resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resources) | unreviewed |
-| 2.1.2 | [XML](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#xml) | unreviewed |
-| 2.1.3 | [DOM trees](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dom-trees) | unreviewed |
-| 2.1.4 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#scripting-0) | unreviewed |
-| 2.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#plugins) | unreviewed |
-| 2.1.6 | [Character encodings](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encoding-terminology) | unreviewed |
-| 2.2 | [Conformance requirements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-requirements) | unreviewed |
-| 2.2.1 | [Conformance classes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-classes) | unreviewed |
-| 2.2.2 | [Dependencies](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dependencies) | unreviewed |
-| 2.2.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extensibility-0) | unreviewed |
-| 2.2.4 | [Interactions with XPath and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#interactions-with-xpath-and-xslt) | unreviewed |
-| 2.3 | [Case-sensitivity and string comparison](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#case-sensitivity-and-string-comparison) | unreviewed |
-| 2.4 | [Common microsyntaxes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-microsyntaxes) | unreviewed |
-| 2.4.1 | [Common parser idioms](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-parser-idioms) | unreviewed |
-| 2.4.2 | [Boolean attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#boolean-attributes) | unreviewed |
-| 2.4.3 | [Keywords and enumerated attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#keywords-and-enumerated-attributes) | unreviewed |
-| 2.4.4 | [Numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#numbers) | unreviewed |
-| 2.4.4.1 | [Signed integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#signed-integers) | unreviewed |
-| 2.4.4.2 | [Non-negative integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#non-negative-integers) | unreviewed |
-| 2.4.4.3 | [Floating-point numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-point-numbers) | unreviewed |
-| 2.4.4.4 | [Percentages and lengths](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#percentages-and-dimensions) | unreviewed |
-| 2.4.4.5 | [Lists of integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-integers) | unreviewed |
-| 2.4.4.6 | [Lists of dimensions](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-dimensions) | unreviewed |
-| 2.4.5 | [Dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates-and-times) | unreviewed |
-| 2.4.5.1 | [Months](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#months) | unreviewed |
-| 2.4.5.2 | [Dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates) | unreviewed |
-| 2.4.5.3 | [Yearless dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#yearless-dates) | unreviewed |
-| 2.4.5.4 | [Times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#times) | unreviewed |
-| 2.4.5.5 | [Floating dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-dates-and-times) | unreviewed |
-| 2.4.5.6 | [Time zones](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#time-zones) | unreviewed |
-| 2.4.5.7 | [Global dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#global-dates-and-times) | unreviewed |
-| 2.4.5.8 | [Weeks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#weeks) | unreviewed |
-| 2.4.5.9 | [Durations](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#durations) | unreviewed |
-| 2.4.5.10 | [Vaguer moments in time](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#vaguer-moments-in-time) | unreviewed |
-| 2.4.6 | [Colors](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#colors) | unreviewed |
-| 2.4.7 | [Space-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#space-separated-tokens) | unreviewed |
-| 2.4.8 | [Comma-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#comma-separated-tokens) | unreviewed |
-| 2.4.9 | [References](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#syntax-references) | unreviewed |
-| 2.4.10 | [Media queries](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#mq) | unreviewed |
-| 2.5 | [URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#urls) | unreviewed |
-| 2.5.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-0) | unreviewed |
-| 2.5.2 | [Resolving URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resolving-urls) | unreviewed |
-| 2.5.3 | [Dynamic changes to base URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dynamic-changes-to-base-urls) | unreviewed |
-| 2.6 | [Fetching resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#fetching-resources) | unreviewed |
-| 2.6.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-1) | unreviewed |
-| 2.6.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#processing-model) | unreviewed |
-| 2.6.3 | [Encrypted HTTP and related security concerns](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encrypted-http-and-related-security-concerns) | unreviewed |
-| 2.6.4 | [Determining the type of a resource](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#content-type-sniffing) | unreviewed |
-| 2.6.5 | [Extracting character encodings from meta elements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extracting-character-encodings-from-meta-elements) | unreviewed |
-| 2.6.6 | [CORS settings attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-settings-attributes) | unreviewed |
-| 2.6.7 | [CORS-enabled fetch](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-enabled-fetch) | unreviewed |
-| 2.7 | [Common DOM interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-dom-interfaces) | unreviewed |
-| 2.7.1 | [Reflecting content attributes in IDL attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#reflecting-content-attributes-in-idl-attributes) | unreviewed |
-| 2.7.2 | [Collections](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#collections) | unreviewed |
-| 2.7.2.1 | [HTMLAllCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlallcollection) | unreviewed |
-| 2.7.2.2 | [HTMLFormControlsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlformcontrolscollection) | unreviewed |
-| 2.7.2.3 | [HTMLOptionsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmloptionscollection) | unreviewed |
-| 2.7.3 | [DOMStringMap](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#domstringmap) | unreviewed |
-| 2.7.4 | [Transferable objects](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#transferable-objects) | unreviewed |
-| 2.7.5 | [Safe passing of structured data](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#safe-passing-of-structured-data) | unreviewed |
-| 2.7.6 | [Callbacks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#callbacks) | unreviewed |
-| 2.7.7 | [Garbage collection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#garbage-collection) | unreviewed |
-| 2.8 | [Namespaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#namespaces) | unreviewed |
-| 3 | [Semantics, structure, and APIs of HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom) | unreviewed |
-| 3.1 | [Documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#documents) | unreviewed |
-| 3.1.1 | [The Document object](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-document-object) | unreviewed |
-| 3.1.2 | [Resource metadata management](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#resource-metadata-management) | unreviewed |
-| 3.1.3 | [DOM tree accessors](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom-tree-accessors) | unreviewed |
-| 3.2 | [Elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements) | unreviewed |
-| 3.2.1 | [Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#semantics-0) | unreviewed |
-| 3.2.2 | [Elements in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements-in-the-dom) | unreviewed |
-| 3.2.3 | [Element definitions](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#element-definitions) | unreviewed |
-| 3.2.3.1 | [Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#attributes) | unreviewed |
-| 3.2.4 | [Content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#content-models) | unreviewed |
-| 3.2.4.1 | [Kinds of content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#kinds-of-content) | unreviewed |
-| 3.2.4.1.1 | [Metadata content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#metadata-content) | unreviewed |
-| 3.2.4.1.2 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#flow-content) | unreviewed |
-| 3.2.4.1.3 | [Sectioning content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sectioning-content) | unreviewed |
-| 3.2.4.1.4 | [Heading content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#heading-content) | unreviewed |
-| 3.2.4.1.5 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#phrasing-content) | unreviewed |
-| 3.2.4.1.6 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedded-content) | unreviewed |
-| 3.2.4.1.7 | [Interactive content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#interactive-content) | unreviewed |
-| 3.2.4.1.8 | [Palpable content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#palpable-content) | unreviewed |
-| 3.2.4.1.9 | [Script-supporting elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#script-supporting-elements) | unreviewed |
-| 3.2.4.2 | [Transparent content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#transparent-content-models) | unreviewed |
-| 3.2.4.3 | [Paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#paragraphs) | unreviewed |
-| 3.2.5 | [Global attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#global-attributes) | unreviewed |
-| 3.2.5.1 | [The id attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-id-attribute) | unreviewed |
-| 3.2.5.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-title-attribute) | unreviewed |
-| 3.2.5.3 | [The lang and xml:lang attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-lang-and-xml:lang-attributes) | unreviewed |
-| 3.2.5.4 | [The translate attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-translate-attribute) | unreviewed |
-| 3.2.5.5 | [The xml:base attribute (XML only)](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-xml:base-attribute-(xml-only)) | unreviewed |
-| 3.2.5.6 | [The dir attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-dir-attribute) | unreviewed |
-| 3.2.5.7 | [The class attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#classes) | unreviewed |
-| 3.2.5.8 | [The style attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-style-attribute) | unreviewed |
-| 3.2.5.9 | [Embedding custom non-visible data with the data-* attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes) | unreviewed |
-| 3.2.6 | [Requirements relating to the bidirectional algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#requirements-relating-to-the-bidirectional-algorithm) | unreviewed |
-| 3.2.6.1 | [Authoring conformance criteria for bidirectional-algorithm formatting characters](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#authoring-conformance-criteria-for-bidirectional-algorithm-formatting-characters) | unreviewed |
-| 3.2.6.2 | [User agent conformance criteria](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#user-agent-conformance-criteria) | unreviewed |
-| 3.2.7 | [WAI-ARIA](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#wai-aria) | unreviewed |
-| 3.2.7.1 | [ARIA Role Attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#aria-role-attribute) | unreviewed |
-| 3.2.7.2 | [State and Property Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#state-and-property-attributes) | unreviewed |
-| 3.2.7.3 | [Strong Native Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-strong-native-semantics) | unreviewed |
-| 3.2.7.4 | [Implicit ARIA Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics) | unreviewed |
-| 3.2.7.5 | [Allowed ARIA roles, states and properties](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties) | unreviewed |
-| 4 | [The elements of HTML](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics) | unreviewed |
-| 4.1 | [The root element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element) | unreviewed |
-| 4.1.1 | [The html element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element) | unreviewed |
-| 4.2 | [Document metadata](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata) | unreviewed |
-| 4.2.1 | [The head element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-head-element) | unreviewed |
-| 4.2.2 | [The title element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-title-element) | unreviewed |
-| 4.2.3 | [The base element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-base-element) | unreviewed |
-| 4.2.4 | [The link element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-link-element) | unreviewed |
-| 4.2.5 | [The meta element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-meta-element) | unreviewed |
-| 4.2.5.1 | [Standard metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#standard-metadata-names) | unreviewed |
-| 4.2.5.2 | [Other metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-metadata-names) | unreviewed |
-| 4.2.5.3 | [Pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#pragma-directives) | unreviewed |
-| 4.2.5.4 | [Other pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-pragma-directives) | unreviewed |
-| 4.2.5.5 | [Specifying the document's character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#charset) | unreviewed |
-| 4.2.6 | [The style element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-style-element) | unreviewed |
-| 4.2.7 | [Styling](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#styling) | unreviewed |
-| 4.3 | [Sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sections) | unreviewed |
-| 4.3.1 | [The body element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-body-element) | unreviewed |
-| 4.3.2 | [The article element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-article-element) | unreviewed |
-| 4.3.3 | [The section element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-section-element) | unreviewed |
-| 4.3.4 | [The nav element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-nav-element) | unreviewed |
-| 4.3.5 | [The aside element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-aside-element) | unreviewed |
-| 4.3.6 | [The h1, h2, h3, h4, h5, and h6 elements](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) | unreviewed |
-| 4.3.7 | [The header element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-header-element) | unreviewed |
-| 4.3.8 | [The footer element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-footer-element) | unreviewed |
-| 4.3.9 | [The address element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-address-element) | unreviewed |
-| 4.3.10 | [Headings and sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#headings-and-sections) | unreviewed |
-| 4.3.10.1 | [Creating an outline](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#outlines) | unreviewed |
-| 4.3.10.2 | [Sample outlines](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sample-outlines) | unreviewed |
-| 4.3.11 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#usage-summary-0) | unreviewed |
-| 4.3.11.1 | [Article or section?](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#article-or-section?) | unreviewed |
-| 4.4 | [Grouping content](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#grouping-content) | unreviewed |
-| 4.4.1 | [The p element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-p-element) | unreviewed |
-| 4.4.2 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-hr-element) | unreviewed |
-| 4.4.3 | [The pre element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-pre-element) | unreviewed |
-| 4.4.4 | [The blockquote element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-blockquote-element) | unreviewed |
-| 4.4.5 | [The ol element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ol-element) | unreviewed |
-| 4.4.6 | [The ul element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ul-element) | unreviewed |
-| 4.4.7 | [The li element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-li-element) | unreviewed |
-| 4.4.8 | [The dl element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dl-element) | unreviewed |
-| 4.4.9 | [The dt element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dt-element) | unreviewed |
-| 4.4.10 | [The dd element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dd-element) | unreviewed |
-| 4.4.11 | [The figure element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figure-element) | unreviewed |
-| 4.4.12 | [The figcaption element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element) | unreviewed |
-| 4.4.13 | [The div element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element) | unreviewed |
-| 4.4.14 | [The main element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element) | unreviewed |
-| 4.5 | [Text-level semantics](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics) | unreviewed |
-| 4.5.1 | [The a element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-a-element) | unreviewed |
-| 4.5.2 | [The em element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element) | unreviewed |
-| 4.5.3 | [The strong element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-strong-element) | unreviewed |
-| 4.5.4 | [The small element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-small-element) | unreviewed |
-| 4.5.5 | [The s element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-s-element) | unreviewed |
-| 4.5.6 | [The cite element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-cite-element) | unreviewed |
-| 4.5.7 | [The q element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-q-element) | unreviewed |
-| 4.5.8 | [The dfn element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-dfn-element) | unreviewed |
-| 4.5.9 | [The abbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-abbr-element) | unreviewed |
-| 4.5.10 | [The data element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-data-element) | unreviewed |
-| 4.5.11 | [The time element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-time-element) | unreviewed |
-| 4.5.12 | [The code element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-code-element) | unreviewed |
-| 4.5.13 | [The var element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-var-element) | unreviewed |
-| 4.5.14 | [The samp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-samp-element) | unreviewed |
-| 4.5.15 | [The kbd element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-kbd-element) | unreviewed |
-| 4.5.16 | [The sub and sup elements](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-sub-and-sup-elements) | unreviewed |
-| 4.5.17 | [The i element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-i-element) | unreviewed |
-| 4.5.18 | [The b element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-b-element) | unreviewed |
-| 4.5.19 | [The u element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-u-element) | unreviewed |
-| 4.5.20 | [The mark element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-mark-element) | unreviewed |
-| 4.5.21 | [The ruby element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-ruby-element) | unreviewed |
-| 4.5.22 | [The rb element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rb-element) | unreviewed |
-| 4.5.23 | [The rt element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rt-element) | unreviewed |
-| 4.5.24 | [The rtc element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rtc-element) | unreviewed |
-| 4.5.25 | [The rp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rp-element) | unreviewed |
-| 4.5.26 | [The bdi element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdi-element) | unreviewed |
-| 4.5.27 | [The bdo element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdo-element) | unreviewed |
-| 4.5.28 | [The span element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-span-element) | unreviewed |
-| 4.5.29 | [The br element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-br-element) | unreviewed |
-| 4.5.30 | [The wbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-wbr-element) | unreviewed |
-| 4.5.31 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#usage-summary) | unreviewed |
-| 4.6 | [Edits](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits) | unreviewed |
-| 4.6.1 | [The ins element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-ins-element) | unreviewed |
-| 4.6.2 | [The del element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-del-element) | unreviewed |
-| 4.6.3 | [Attributes common to ins and del elements](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#attributes-common-to-ins-and-del-elements) | unreviewed |
-| 4.6.4 | [Edits and paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-paragraphs) | unreviewed |
-| 4.6.5 | [Edits and lists](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-lists) | unreviewed |
-| 4.6.6 | [Edits and tables](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-tables) | unreviewed |
-| 4.7 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0) | unreviewed |
-| 4.7.1 | [The img element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-img-element) | unreviewed |
-| 4.7.1.1 | [Requirements for providing text to act as an alternative for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#alt) | unreviewed |
-| 4.7.1.1.1 | [Examples of scenarios where users benefit from text alternatives for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#examples-of-scenarios-where-users-benefit-from-text-alternatives-for-images) | unreviewed |
-| 4.7.1.1.2 | [General guidelines](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#general-guidelines) | unreviewed |
-| 4.7.1.1.3 | [A link or button containing nothing but an image](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-link-or-button-containing-nothing-but-an-image) | unreviewed |
-| 4.7.1.1.4 | [Graphical Representations: Charts, diagrams, graphs, maps, illustrations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#graphical-representations:-charts,-diagrams,-graphs,-maps,-illustrations) | unreviewed |
-| 4.7.1.1.5 | [Images of text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-text) | unreviewed |
-| 4.7.1.1.6 | [Images that include text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-include-text) | unreviewed |
-| 4.7.1.1.7 | [Images that enhance the themes or subject matter of the page content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-enhance-the-themes-or-subject-matter-of-the-page-content) | unreviewed |
-| 4.7.1.1.8 | [A graphical representation of some of the surrounding text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-graphical-representation-of-some-of-the-surrounding-text) | unreviewed |
-| 4.7.1.1.9 | [A purely decorative image that doesn't add any information](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-purely-decorative-image-that-doesn't-add-any-information) | unreviewed |
-| 4.7.1.1.10 | [Inline images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#inline) | unreviewed |
-| 4.7.1.1.11 | [A group of images that form a single larger picture with no links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-no-links) | unreviewed |
-| 4.7.1.1.12 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps-0) | unreviewed |
-| 4.7.1.1.13 | [A group of images that form a single larger picture with links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-links) | unreviewed |
-| 4.7.1.1.14 | [Images of Pictures](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-pictures) | unreviewed |
-| 4.7.1.1.15 | [Webcam images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#webcam-images) | unreviewed |
-| 4.7.1.1.16 | [When a text alternative is not available at the time of publication](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#when-a-text-alternative-is-not-available-at-the-time-of-publication) | unreviewed |
-| 4.7.1.1.17 | [An image not intended for the user](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#an-image-not-intended-for-the-user) | unreviewed |
-| 4.7.1.1.18 | [Icon Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#icon-images) | unreviewed |
-| 4.7.1.1.19 | [Logos, insignia, flags, or emblems](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#logos,-insignia,-flags,-or-emblems) | unreviewed |
-| 4.7.1.1.20 | [CAPTCHA Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#captcha-images) | unreviewed |
-| 4.7.1.1.21 | [Guidance for markup generators](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-markup-generators) | unreviewed |
-| 4.7.1.1.22 | [Guidance for conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-conformance-checkers) | unreviewed |
-| 4.7.2 | [The iframe element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-iframe-element) | unreviewed |
-| 4.7.3 | [The embed element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-embed-element) | unreviewed |
-| 4.7.4 | [The object element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-object-element) | unreviewed |
-| 4.7.5 | [The param element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-param-element) | unreviewed |
-| 4.7.6 | [The video element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-video-element) | unreviewed |
-| 4.7.7 | [The audio element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-audio-element) | unreviewed |
-| 4.7.8 | [The source element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-source-element) | unreviewed |
-| 4.7.9 | [The track element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-track-element) | unreviewed |
-| 4.7.10 | [Media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements) | unreviewed |
-| 4.7.10.1 | [Error codes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#error-codes) | unreviewed |
-| 4.7.10.2 | [Location of the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#location-of-the-media-resource) | unreviewed |
-| 4.7.10.3 | [MIME types](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mime-types) | unreviewed |
-| 4.7.10.4 | [Network states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#network-states) | unreviewed |
-| 4.7.10.5 | [Loading the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#loading-the-media-resource) | unreviewed |
-| 4.7.10.6 | [Offsets into the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#offsets-into-the-media-resource) | unreviewed |
-| 4.7.10.7 | [Ready states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#ready-states) | unreviewed |
-| 4.7.10.8 | [Playing the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#playing-the-media-resource) | unreviewed |
-| 4.7.10.9 | [Seeking](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#seeking) | unreviewed |
-| 4.7.10.10 | [Media resources with multiple media tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-resources-with-multiple-media-tracks) | unreviewed |
-| 4.7.10.10.1 | [AudioTrackList and VideoTrackList objects](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#audiotracklist-and-videotracklist-objects) | unreviewed |
-| 4.7.10.10.2 | [Selecting specific audio and video tracks declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#selecting-specific-audio-and-video-tracks-declaratively) | unreviewed |
-| 4.7.10.11 | [Synchronising multiple media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#synchronising-multiple-media-elements) | unreviewed |
-| 4.7.10.11.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#introduction-0) | unreviewed |
-| 4.7.10.11.2 | [Media controllers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-controllers) | unreviewed |
-| 4.7.10.11.3 | [Assigning a media controller declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#assigning-a-media-controller-declaratively) | unreviewed |
-| 4.7.10.12 | [Timed text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#timed-text-tracks) | unreviewed |
-| 4.7.10.12.1 | [Text track model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-model) | unreviewed |
-| 4.7.10.12.2 | [Sourcing in-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-in-band-text-tracks) | unreviewed |
-| 4.7.10.12.3 | [Sourcing out-of-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-out-of-band-text-tracks) | unreviewed |
-| 4.7.10.12.4 | [Guidelines for exposing cues in various formats as text track cues](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidelines-for-exposing-cues-in-various-formats-as-text-track-cues) | unreviewed |
-| 4.7.10.12.5 | [Text track API](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-api) | unreviewed |
-| 4.7.10.12.6 | [Text tracks describing chapters](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-tracks-describing-chapters) | unreviewed |
-| 4.7.10.12.7 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#cue-events) | unreviewed |
-| 4.7.10.13 | [User interface](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#user-interface) | unreviewed |
-| 4.7.10.14 | [Time ranges](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#time-ranges) | unreviewed |
-| 4.7.10.15 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#event-definitions) | unreviewed |
-| 4.7.10.16 | [Event summary](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mediaevents) | unreviewed |
-| 4.7.10.17 | [Security and privacy considerations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#security-and-privacy-considerations) | unreviewed |
-| 4.7.10.18 | [Best practices for authors using media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-authors-using-media-elements) | unreviewed |
-| 4.7.10.19 | [Best practices for implementors of media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-implementors-of-media-elements) | unreviewed |
-| 4.7.11 | [The map element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-map-element) | unreviewed |
-| 4.7.12 | [The area element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-area-element) | unreviewed |
-| 4.7.13 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps) | unreviewed |
-| 4.7.13.1 | [Authoring](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#authoring) | unreviewed |
-| 4.7.13.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#processing-model-0) | unreviewed |
-| 4.7.14 | [MathML](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml) | unreviewed |
-| 4.7.15 | [SVG](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg) | unreviewed |
-| 4.7.16 | [Dimension attributes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes) | unreviewed |
-| 4.8 | [Links](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links) | unreviewed |
-| 4.8.1 | [Links created by a and area elements](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links-created-by-a-and-area-elements) | unreviewed |
-| 4.8.2 | [Following hyperlinks](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#following-hyperlinks-0) | unreviewed |
-| 4.8.3 | [Downloading resources](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#downloading-resources) | unreviewed |
-| 4.8.4 | [Link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#linkTypes) | unreviewed |
-| 4.8.4.1 | [Link type "alternate"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-alternate) | unreviewed |
-| 4.8.4.2 | [Link type "author"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-author) | unreviewed |
-| 4.8.4.3 | [Link type "bookmark"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-bookmark) | unreviewed |
-| 4.8.4.4 | [Link type "help"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-help) | unreviewed |
-| 4.8.4.5 | [Link type "icon"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-icon) | unreviewed |
-| 4.8.4.6 | [Link type "license"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-license) | unreviewed |
-| 4.8.4.7 | [Link type "nofollow"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-nofollow) | unreviewed |
-| 4.8.4.8 | [Link type "noreferrer"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-noreferrer) | unreviewed |
-| 4.8.4.9 | [Link type "prefetch"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prefetch) | unreviewed |
-| 4.8.4.10 | [Link type "search"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-search) | unreviewed |
-| 4.8.4.11 | [Link type "stylesheet"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-stylesheet) | unreviewed |
-| 4.8.4.12 | [Link type "tag"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-tag) | unreviewed |
-| 4.8.4.13 | [Sequential link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#sequential-link-types) | unreviewed |
-| 4.8.4.13.1 | [Link type "next"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-next) | unreviewed |
-| 4.8.4.13.2 | [Link type "prev"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prev) | unreviewed |
-| 4.8.4.14 | [Other link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#other-link-types) | unreviewed |
-| 4.9 | [Tabular data](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#tabular-data) | unreviewed |
-| 4.9.1 | [The table element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-table-element) | unreviewed |
-| 4.9.1.1 | [Techniques for describing tables](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-descriptions-techniques) | unreviewed |
-| 4.9.1.2 | [Techniques for table design](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-layout-techniques) | unreviewed |
-| 4.9.2 | [The caption element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-caption-element) | unreviewed |
-| 4.9.3 | [The colgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-colgroup-element) | unreviewed |
-| 4.9.4 | [The col element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-col-element) | unreviewed |
-| 4.9.5 | [The tbody element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tbody-element) | unreviewed |
-| 4.9.6 | [The thead element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-thead-element) | unreviewed |
-| 4.9.7 | [The tfoot element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tfoot-element) | unreviewed |
-| 4.9.8 | [The tr element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tr-element) | unreviewed |
-| 4.9.9 | [The td element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-td-element) | unreviewed |
-| 4.9.10 | [The th element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-th-element) | unreviewed |
-| 4.9.11 | [Attributes common to td and th elements](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements) | unreviewed |
-| 4.9.12 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1) | unreviewed |
-| 4.9.12.1 | [Forming a table](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#forming-a-table) | unreviewed |
-| 4.9.12.2 | [Forming relationships between data cells and header cells](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#header-and-data-cell-semantics) | unreviewed |
-| 4.10 | [Forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms) | unreviewed |
-| 4.10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-1) | unreviewed |
-| 4.10.1.1 | [Writing a form's user interface](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#writing-a-form's-user-interface) | unreviewed |
-| 4.10.1.2 | [Implementing the server-side processing for a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implementing-the-server-side-processing-for-a-form) | unreviewed |
-| 4.10.1.3 | [Configuring a form to communicate with a server](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#configuring-a-form-to-communicate-with-a-server) | unreviewed |
-| 4.10.1.4 | [Client-side form validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#client-side-form-validation) | unreviewed |
-| 4.10.1.5 | [Date, time, and number formats](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-author-notes) | unreviewed |
-| 4.10.2 | [Categories](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#categories) | unreviewed |
-| 4.10.3 | [The form element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-form-element) | unreviewed |
-| 4.10.4 | [The label element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-label-element) | unreviewed |
-| 4.10.5 | [The input element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-input-element) | unreviewed |
-| 4.10.5.1 | [States of the type attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#states-of-the-type-attribute) | unreviewed |
-| 4.10.5.1.1 | [Hidden state (type=hidden)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#hidden-state-(type=hidden)) | unreviewed |
-| 4.10.5.1.2 | [Text (type=text) state and Search state (type=search)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#text-(type=text)-state-and-search-state-(type=search)) | unreviewed |
-| 4.10.5.1.3 | [Telephone state (type=tel)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#telephone-state-(type=tel)) | unreviewed |
-| 4.10.5.1.4 | [URL state (type=url)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-state-(type=url)) | unreviewed |
-| 4.10.5.1.5 | [E-mail state (type=email)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#e-mail-state-(type=email)) | unreviewed |
-| 4.10.5.1.6 | [Password state (type=password)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#password-state-(type=password)) | unreviewed |
-| 4.10.5.1.7 | [Date state (type=date)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#date-state-(type=date)) | unreviewed |
-| 4.10.5.1.8 | [Time state (type=time)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#time-state-(type=time)) | unreviewed |
-| 4.10.5.1.9 | [Number state (type=number)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#number-state-(type=number)) | unreviewed |
-| 4.10.5.1.10 | [Range state (type=range)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#range-state-(type=range)) | unreviewed |
-| 4.10.5.1.11 | [Color state (type=color)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#color-state-(type=color)) | unreviewed |
-| 4.10.5.1.12 | [Checkbox state (type=checkbox)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#checkbox-state-(type=checkbox)) | unreviewed |
-| 4.10.5.1.13 | [Radio Button state (type=radio)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#radio-button-state-(type=radio)) | unreviewed |
-| 4.10.5.1.14 | [File Upload state (type=file)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#file-upload-state-(type=file)) | unreviewed |
-| 4.10.5.1.15 | [Submit Button state (type=submit)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submit-button-state-(type=submit)) | unreviewed |
-| 4.10.5.1.16 | [Image Button state (type=image)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#image-button-state-(type=image)) | unreviewed |
-| 4.10.5.1.17 | [Reset Button state (type=reset)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#reset-button-state-(type=reset)) | unreviewed |
-| 4.10.5.1.18 | [Button state (type=button)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#button-state-(type=button)) | unreviewed |
-| 4.10.5.2 | [Implemention notes regarding localization of form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-impl-notes) | unreviewed |
-| 4.10.5.3 | [Common input element attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-attributes) | unreviewed |
-| 4.10.5.3.1 | [The maxlength and minlength attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-maxlength-and-minlength-attributes) | unreviewed |
-| 4.10.5.3.2 | [The size attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-size-attribute) | unreviewed |
-| 4.10.5.3.3 | [The readonly attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-readonly-attribute) | unreviewed |
-| 4.10.5.3.4 | [The required attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-required-attribute) | unreviewed |
-| 4.10.5.3.5 | [The multiple attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-multiple-attribute) | unreviewed |
-| 4.10.5.3.6 | [The pattern attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-pattern-attribute) | unreviewed |
-| 4.10.5.3.7 | [The min and max attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-min-and-max-attributes) | unreviewed |
-| 4.10.5.3.8 | [The step attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-step-attribute) | unreviewed |
-| 4.10.5.3.9 | [The list attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-list-attribute) | unreviewed |
-| 4.10.5.3.10 | [The placeholder attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-placeholder-attribute) | unreviewed |
-| 4.10.5.4 | [Common input element APIs](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-apis) | unreviewed |
-| 4.10.5.5 | [Common event behaviors](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-events) | unreviewed |
-| 4.10.6 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-button-element) | unreviewed |
-| 4.10.7 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-select-element) | unreviewed |
-| 4.10.8 | [The datalist element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-datalist-element) | unreviewed |
-| 4.10.9 | [The optgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-optgroup-element) | unreviewed |
-| 4.10.10 | [The option element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-option-element) | unreviewed |
-| 4.10.11 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-textarea-element) | unreviewed |
-| 4.10.12 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-keygen-element) | unreviewed |
-| 4.10.13 | [The output element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-output-element) | unreviewed |
-| 4.10.14 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-progress-element) | unreviewed |
-| 4.10.15 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-meter-element) | unreviewed |
-| 4.10.16 | [The fieldset element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-fieldset-element) | unreviewed |
-| 4.10.17 | [The legend element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-legend-element) | unreviewed |
-| 4.10.18 | [Form control infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure) | unreviewed |
-| 4.10.18.1 | [A form control's value](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#a-form-control's-value) | unreviewed |
-| 4.10.18.2 | [Mutability](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#mutability) | unreviewed |
-| 4.10.18.3 | [Association of controls and forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#association-of-controls-and-forms) | unreviewed |
-| 4.10.19 | [Attributes common to form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls) | unreviewed |
-| 4.10.19.1 | [Naming form controls: the name attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#naming-form-controls:-the-name-attribute) | unreviewed |
-| 4.10.19.2 | [Submitting element directionality: the dirname attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submitting-element-directionality:-the-dirname-attribute) | unreviewed |
-| 4.10.19.3 | [Limiting user input length: the maxlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#limiting-user-input-length:-the-maxlength-attribute) | unreviewed |
-| 4.10.19.4 | [Setting minimum input length requirements: the minlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#setting-minimum-input-length-requirements:-the-minlength-attribute) | unreviewed |
-| 4.10.19.5 | [Enabling and disabling form controls: the disabled attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#enabling-and-disabling-form-controls:-the-disabled-attribute) | unreviewed |
-| 4.10.19.6 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission) | unreviewed |
-| 4.10.19.7 | [Autofocusing a form control: the autofocus attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofocusing-a-form-control:-the-autofocus-attribute) | unreviewed |
-| 4.10.19.8 | [Autofilling form controls: the autocomplete attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofilling-form-controls:-the-autocomplete-attribute) | unreviewed |
-| 4.10.20 | [APIs for the text field selections](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection) | unreviewed |
-| 4.10.21 | [Constraints](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints) | unreviewed |
-| 4.10.21.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#definitions) | unreviewed |
-| 4.10.21.2 | [Constraint validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraint-validation) | unreviewed |
-| 4.10.21.3 | [The constraint validation API](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-constraint-validation-api) | unreviewed |
-| 4.10.21.4 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#security-forms) | unreviewed |
-| 4.10.22 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0) | unreviewed |
-| 4.10.22.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-2) | unreviewed |
-| 4.10.22.2 | [Implicit submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implicit-submission) | unreviewed |
-| 4.10.22.3 | [Form submission algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-algorithm) | unreviewed |
-| 4.10.22.4 | [Constructing the form data set](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constructing-form-data-set) | unreviewed |
-| 4.10.22.5 | [Selecting a form submission encoding](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#selecting-a-form-submission-encoding) | unreviewed |
-| 4.10.22.6 | [URL-encoded form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-encoded-form-data) | unreviewed |
-| 4.10.22.7 | [Multipart form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#multipart-form-data) | unreviewed |
-| 4.10.22.8 | [Plain text form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#plain-text-form-data) | unreviewed |
-| 4.10.23 | [Resetting a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form) | unreviewed |
-| 4.11 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scripting-1) | unreviewed |
-| 4.11.1 | [The script element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-script-element) | unreviewed |
-| 4.11.1.1 | [Scripting languages](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptingLanguages) | unreviewed |
-| 4.11.1.2 | [Restrictions for contents of script elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#restrictions-for-contents-of-script-elements) | unreviewed |
-| 4.11.1.3 | [Inline documentation for external scripts](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#inline-documentation-for-external-scripts) | unreviewed |
-| 4.11.1.4 | [Interaction of script elements and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptTagXSLT) | unreviewed |
-| 4.11.2 | [The noscript element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-noscript-element) | unreviewed |
-| 4.11.3 | [The template element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-template-element) | unreviewed |
-| 4.11.3.1 | [Interaction of template elements with XSLT and XPath](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#template-XSLT-XPath) | unreviewed |
-| 4.11.4 | [The canvas element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-canvas-element) | unreviewed |
-| 4.11.4.1 | [Color spaces and color correction](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#color-spaces-and-color-correction) | unreviewed |
-| 4.11.4.2 | [Serializing bitmaps to a file](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#serializing-bitmaps-to-a-file) | unreviewed |
-| 4.11.4.3 | [Security with canvas elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#security-with-canvas-elements) | unreviewed |
-| 4.12 | [Common idioms without dedicated elements](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#common-idioms) | unreviewed |
-| 4.12.1 | [Subheadings, subtitles, alternative titles and taglines](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#sub-head) | unreviewed |
-| 4.12.2 | [Bread crumb navigation](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#rel-up) | unreviewed |
-| 4.12.3 | [Tag clouds](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#tag-clouds) | unreviewed |
-| 4.12.4 | [Conversations](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#conversations) | unreviewed |
-| 4.12.5 | [Footnotes](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#footnotes) | unreviewed |
-| 4.13 | [Disabled elements](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#disabled-elements) | unreviewed |
-| 4.14 | [Matching HTML elements using selectors](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#selectors) | unreviewed |
-| 4.14.1 | [Case-sensitivity](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#case-sensitivity) | unreviewed |
-| 4.14.2 | [Pseudo-classes](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#pseudo-classes) | unreviewed |
-| 5 | [Loading Web pages](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsers) | unreviewed |
-| 5.1 | [Browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#windows) | unreviewed |
-| 5.1.1 | [Nested browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#nested-browsing-contexts) | unreviewed |
-| 5.1.1.1 | [Navigating nested browsing contexts in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-nested-browsing-contexts-in-the-dom) | unreviewed |
-| 5.1.2 | [Auxiliary browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#auxiliary-browsing-contexts) | unreviewed |
-| 5.1.2.1 | [Navigating auxiliary browsing contexts in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-auxiliary-browsing-contexts-in-the-dom) | unreviewed |
-| 5.1.3 | [Secondary browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#secondary-browsing-contexts) | unreviewed |
-| 5.1.4 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-nav) | unreviewed |
-| 5.1.5 | [Groupings of browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#groupings-of-browsing-contexts) | unreviewed |
-| 5.1.6 | [Browsing context names](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsing-context-names) | unreviewed |
-| 5.2 | [The Window object](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-window-object) | unreviewed |
-| 5.2.1 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-window) | unreviewed |
-| 5.2.2 | [APIs for creating and navigating browsing contexts by name](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#apis-for-creating-and-navigating-browsing-contexts-by-name) | unreviewed |
-| 5.2.3 | [Accessing other browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#accessing-other-browsing-contexts) | unreviewed |
-| 5.2.4 | [Named access on the Window object](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#named-access-on-the-window-object) | unreviewed |
-| 5.2.5 | [Garbage collection and browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#garbage-collection-and-browsing-contexts) | unreviewed |
-| 5.2.6 | [Closing browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#closing-browsing-contexts) | unreviewed |
-| 5.2.7 | [Browser interface elements](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-interface-elements) | unreviewed |
-| 5.2.8 | [The WindowProxy object](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-windowproxy-object) | unreviewed |
-| 5.3 | [Origin](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#origin) | unreviewed |
-| 5.3.1 | [Relaxing the same-origin restriction](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#relaxing-the-same-origin-restriction) | unreviewed |
-| 5.4 | [Sandboxing](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#sandboxing) | unreviewed |
-| 5.5 | [Session history and navigation](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history) | unreviewed |
-| 5.5.1 | [The session history of browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-session-history-of-browsing-contexts) | unreviewed |
-| 5.5.2 | [The History interface](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-history-interface) | unreviewed |
-| 5.5.3 | [The Location interface](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-location-interface) | unreviewed |
-| 5.5.3.1 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-location) | unreviewed |
-| 5.5.4 | [Implementation notes for session history](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history-notes) | unreviewed |
-| 5.6 | [Browsing the Web](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsing-the-web) | unreviewed |
-| 5.6.1 | [Navigating across documents](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-across-documents) | unreviewed |
-| 5.6.2 | [Page load processing model for HTML files](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-html) | unreviewed |
-| 5.6.3 | [Page load processing model for XML files](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-xml) | unreviewed |
-| 5.6.4 | [Page load processing model for text files](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-text) | unreviewed |
-| 5.6.5 | [Page load processing model for multipart/x-mixed-replace resources](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-multipart-x-mixed-replace) | unreviewed |
-| 5.6.6 | [Page load processing model for media](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-media) | unreviewed |
-| 5.6.7 | [Page load processing model for content that uses plugins](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-plugin) | unreviewed |
-| 5.6.8 | [Page load processing model for inline content that doesn't have a DOM](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-ua-inline) | unreviewed |
-| 5.6.9 | [Navigating to a fragment identifier](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#scroll-to-fragid) | unreviewed |
-| 5.6.10 | [History traversal](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history-traversal) | unreviewed |
-| 5.6.10.1 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#event-definitions-0) | unreviewed |
-| 5.6.11 | [Unloading documents](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#unloading-documents) | unreviewed |
-| 5.6.11.1 | [Event definition](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#event-definition) | unreviewed |
-| 5.6.12 | [Aborting a document load](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#aborting-a-document-load) | unreviewed |
-| 5.7 | [Offline Web applications](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#offline) | unreviewed |
-| 5.7.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#introduction-3) | unreviewed |
-| 5.7.1.1 | [Supporting offline caching for legacy applications](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#supporting-offline-caching-for-legacy-applications) | unreviewed |
-| 5.7.1.2 | [Event summary](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#appcacheevents) | unreviewed |
-| 5.7.2 | [Application caches](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#appcache) | unreviewed |
-| 5.7.3 | [The cache manifest syntax](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#manifests) | unreviewed |
-| 5.7.3.1 | [Some sample manifests](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#some-sample-manifests) | unreviewed |
-| 5.7.3.2 | [Writing cache manifests](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#writing-cache-manifests) | unreviewed |
-| 5.7.3.3 | [Parsing cache manifests](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#parsing-cache-manifests) | unreviewed |
-| 5.7.4 | [Downloading or updating an application cache](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#downloading-or-updating-an-application-cache) | unreviewed |
-| 5.7.5 | [The application cache selection algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-application-cache-selection-algorithm) | unreviewed |
-| 5.7.6 | [Changes to the networking model](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#changesToNetworkingModel) | unreviewed |
-| 5.7.7 | [Expiring application caches](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#expiring-application-caches) | unreviewed |
-| 5.7.8 | [Disk space](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#disk-space) | unreviewed |
-| 5.7.9 | [Application cache API](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#application-cache-api) | unreviewed |
-| 5.7.10 | [Browser state](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-state) | unreviewed |
-| 6 | [Web application APIs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#webappapis) | unreviewed |
-| 6.1 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#scripting) | unreviewed |
-| 6.1.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#introduction-4) | unreviewed |
-| 6.1.2 | [Enabling and disabling scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#enabling-and-disabling-scripting) | unreviewed |
-| 6.1.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-2) | unreviewed |
-| 6.1.3.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-0) | unreviewed |
-| 6.1.3.2 | [Script settings for browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#script-settings-for-browsing-contexts) | unreviewed |
-| 6.1.3.3 | [Calling scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#calling-scripts) | unreviewed |
-| 6.1.3.4 | [Creating scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#creating-scripts) | unreviewed |
-| 6.1.3.5 | [Killing scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#killing-scripts) | unreviewed |
-| 6.1.3.6 | [Runtime script errors](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors) | unreviewed |
-| 6.1.3.6.1 | [Runtime script errors in documents](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors-in-documents) | unreviewed |
-| 6.1.3.6.2 | [The ErrorEvent interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-errorevent-interface) | unreviewed |
-| 6.1.4 | [Event loops](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-loops) | unreviewed |
-| 6.1.4.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-1) | unreviewed |
-| 6.1.4.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-3) | unreviewed |
-| 6.1.4.3 | [Generic task sources](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#generic-task-sources) | unreviewed |
-| 6.1.5 | [Events](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events) | unreviewed |
-| 6.1.5.1 | [Event handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handler-attributes) | unreviewed |
-| 6.1.5.2 | [Event handlers on elements, Document objects, and Window objects](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects) | unreviewed |
-| 6.1.5.2.1 | [IDL definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#idl-definitions) | unreviewed |
-| 6.1.5.3 | [Event firing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-firing) | unreviewed |
-| 6.1.5.4 | [Events and the Window object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events-and-the-window-object) | unreviewed |
-| 6.2 | [Base64 utility methods](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#atob) | unreviewed |
-| 6.3 | [Dynamic markup insertion](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#dynamic-markup-insertion) | unreviewed |
-| 6.3.1 | [Opening the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#opening-the-input-stream) | unreviewed |
-| 6.3.2 | [Closing the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#closing-the-input-stream) | unreviewed |
-| 6.3.3 | [document.write()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.write()) | unreviewed |
-| 6.3.4 | [document.writeln()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.writeln()) | unreviewed |
-| 6.4 | [Timers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#timers) | unreviewed |
-| 6.5 | [User prompts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#user-prompts) | unreviewed |
-| 6.5.1 | [Simple dialogs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#simple-dialogs) | unreviewed |
-| 6.5.2 | [Printing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#printing) | unreviewed |
-| 6.6 | [System state and capabilities](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#system-state-and-capabilities) | unreviewed |
-| 6.6.1 | [The Navigator object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-navigator-object) | unreviewed |
-| 6.6.1.1 | [Client identification](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#client-identification) | unreviewed |
-| 6.6.1.2 | [Language preferences](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#language-preferences) | unreviewed |
-| 6.6.1.3 | [Custom scheme and content handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#custom-handlers) | unreviewed |
-| 6.6.1.3.1 | [Security and privacy](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#security-and-privacy) | unreviewed |
-| 6.6.1.3.2 | [Sample user interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#sample-handler-impl) | unreviewed |
-| 6.6.1.4 | [Manually releasing the storage mutex](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#manually-releasing-the-storage-mutex) | unreviewed |
-| 6.6.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#plugins-0) | unreviewed |
-| 6.6.2 | [The External interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-external-interface) | unreviewed |
-| 7 | [User interaction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing) | unreviewed |
-| 7.1 | [The hidden attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute) | unreviewed |
-| 7.2 | [Inert subtrees](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees) | unreviewed |
-| 7.3 | [Activation](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#activation) | unreviewed |
-| 7.4 | [Focus](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus) | unreviewed |
-| 7.4.1 | [Sequential focus navigation and the tabindex attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#sequential-focus-navigation-and-the-tabindex-attribute) | unreviewed |
-| 7.4.2 | [Focus management](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus-management) | unreviewed |
-| 7.4.3 | [Document-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#document-level-focus-apis) | unreviewed |
-| 7.4.4 | [Element-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#element-level-focus-apis) | unreviewed |
-| 7.5 | [Assigning keyboard shortcuts](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#assigning-keyboard-shortcuts) | unreviewed |
-| 7.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#introduction-5) | unreviewed |
-| 7.5.2 | [The accesskey attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-accesskey-attribute) | unreviewed |
-| 7.5.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#processing-model-4) | unreviewed |
-| 7.6 | [Editing](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-0) | unreviewed |
-| 7.6.1 | [Making document regions editable: The contenteditable content attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#contenteditable) | unreviewed |
-| 7.6.2 | [Making entire documents editable: The designMode IDL attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#making-entire-documents-editable:-the-designmode-idl-attribute) | unreviewed |
-| 7.6.3 | [Best practices for in-page editors](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#best-practices-for-in-page-editors) | unreviewed |
-| 7.6.4 | [Editing APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-apis) | unreviewed |
-| 7.6.5 | [Spelling and grammar checking](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#spelling-and-grammar-checking) | unreviewed |
-| 8 | [The HTML syntax](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#syntax) | unreviewed |
-| 8.1 | [Writing HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#writing) | unreviewed |
-| 8.1.1 | [The DOCTYPE](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-doctype) | unreviewed |
-| 8.1.2 | [Elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#elements-0) | unreviewed |
-| 8.1.2.1 | [Start tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#start-tags) | unreviewed |
-| 8.1.2.2 | [End tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#end-tags) | unreviewed |
-| 8.1.2.3 | [Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attributes-0) | unreviewed |
-| 8.1.2.4 | [Optional tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#optional-tags) | unreviewed |
-| 8.1.2.5 | [Restrictions on content models](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#element-restrictions) | unreviewed |
-| 8.1.2.6 | [Restrictions on the contents of raw text and escapable raw text elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-rcdata-restrictions) | unreviewed |
-| 8.1.3 | [Text](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#text) | unreviewed |
-| 8.1.3.1 | [Newlines](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#newlines) | unreviewed |
-| 8.1.4 | [Character references](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-references) | unreviewed |
-| 8.1.5 | [CDATA sections](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-sections) | unreviewed |
-| 8.1.6 | [Comments](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comments) | unreviewed |
-| 8.2 | [Parsing HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing) | unreviewed |
-| 8.2.1 | [Overview of the parsing model](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#overview-of-the-parsing-model) | unreviewed |
-| 8.2.2 | [The input byte stream](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-input-byte-stream) | unreviewed |
-| 8.2.2.1 | [Parsing with a known character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-with-a-known-character-encoding) | unreviewed |
-| 8.2.2.2 | [Determining the character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#determining-the-character-encoding) | unreviewed |
-| 8.2.2.3 | [Character encodings](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-encodings) | unreviewed |
-| 8.2.2.4 | [Changing the encoding while parsing](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#changing-the-encoding-while-parsing) | unreviewed |
-| 8.2.2.5 | [Preprocessing the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#preprocessing-the-input-stream) | unreviewed |
-| 8.2.3 | [Parse state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parse-state) | unreviewed |
-| 8.2.3.1 | [The insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-insertion-mode) | unreviewed |
-| 8.2.3.2 | [The stack of open elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-stack-of-open-elements) | unreviewed |
-| 8.2.3.3 | [The list of active formatting elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-list-of-active-formatting-elements) | unreviewed |
-| 8.2.3.4 | [The element pointers](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-element-pointers) | unreviewed |
-| 8.2.3.5 | [Other parsing state flags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#other-parsing-state-flags) | unreviewed |
-| 8.2.4 | [Tokenization](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenization) | unreviewed |
-| 8.2.4.1 | [Data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#data-state) | unreviewed |
-| 8.2.4.2 | [Character reference in data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-data-state) | unreviewed |
-| 8.2.4.3 | [RCDATA state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-state) | unreviewed |
-| 8.2.4.4 | [Character reference in RCDATA state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-rcdata-state) | unreviewed |
-| 8.2.4.5 | [RAWTEXT state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-state) | unreviewed |
-| 8.2.4.6 | [Script data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-state) | unreviewed |
-| 8.2.4.7 | [PLAINTEXT state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#plaintext-state) | unreviewed |
-| 8.2.4.8 | [Tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tag-open-state) | unreviewed |
-| 8.2.4.9 | [End tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#end-tag-open-state) | unreviewed |
-| 8.2.4.10 | [Tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tag-name-state) | unreviewed |
-| 8.2.4.11 | [RCDATA less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-less-than-sign-state) | unreviewed |
-| 8.2.4.12 | [RCDATA end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-end-tag-open-state) | unreviewed |
-| 8.2.4.13 | [RCDATA end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-end-tag-name-state) | unreviewed |
-| 8.2.4.14 | [RAWTEXT less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-less-than-sign-state) | unreviewed |
-| 8.2.4.15 | [RAWTEXT end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-end-tag-open-state) | unreviewed |
-| 8.2.4.16 | [RAWTEXT end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-end-tag-name-state) | unreviewed |
-| 8.2.4.17 | [Script data less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-less-than-sign-state) | unreviewed |
-| 8.2.4.18 | [Script data end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-end-tag-open-state) | unreviewed |
-| 8.2.4.19 | [Script data end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-end-tag-name-state) | unreviewed |
-| 8.2.4.20 | [Script data escape start state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escape-start-state) | unreviewed |
-| 8.2.4.21 | [Script data escape start dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escape-start-dash-state) | unreviewed |
-| 8.2.4.22 | [Script data escaped state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-state) | unreviewed |
-| 8.2.4.23 | [Script data escaped dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-dash-state) | unreviewed |
-| 8.2.4.24 | [Script data escaped dash dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-dash-dash-state) | unreviewed |
-| 8.2.4.25 | [Script data escaped less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-less-than-sign-state) | unreviewed |
-| 8.2.4.26 | [Script data escaped end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-end-tag-open-state) | unreviewed |
-| 8.2.4.27 | [Script data escaped end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-end-tag-name-state) | unreviewed |
-| 8.2.4.28 | [Script data double escape start state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escape-start-state) | unreviewed |
-| 8.2.4.29 | [Script data double escaped state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-state) | unreviewed |
-| 8.2.4.30 | [Script data double escaped dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-dash-state) | unreviewed |
-| 8.2.4.31 | [Script data double escaped dash dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-dash-dash-state) | unreviewed |
-| 8.2.4.32 | [Script data double escaped less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-less-than-sign-state) | unreviewed |
-| 8.2.4.33 | [Script data double escape end state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escape-end-state) | unreviewed |
-| 8.2.4.34 | [Before attribute name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-attribute-name-state) | unreviewed |
-| 8.2.4.35 | [Attribute name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-name-state) | unreviewed |
-| 8.2.4.36 | [After attribute name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-attribute-name-state) | unreviewed |
-| 8.2.4.37 | [Before attribute value state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-attribute-value-state) | unreviewed |
-| 8.2.4.38 | [Attribute value (double-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(double-quoted)-state) | unreviewed |
-| 8.2.4.39 | [Attribute value (single-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(single-quoted)-state) | unreviewed |
-| 8.2.4.40 | [Attribute value (unquoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(unquoted)-state) | unreviewed |
-| 8.2.4.41 | [Character reference in attribute value state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-attribute-value-state) | unreviewed |
-| 8.2.4.42 | [After attribute value (quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-attribute-value-(quoted)-state) | unreviewed |
-| 8.2.4.43 | [Self-closing start tag state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#self-closing-start-tag-state) | unreviewed |
-| 8.2.4.44 | [Bogus comment state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#bogus-comment-state) | unreviewed |
-| 8.2.4.45 | [Markup declaration open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#markup-declaration-open-state) | unreviewed |
-| 8.2.4.46 | [Comment start state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-start-state) | unreviewed |
-| 8.2.4.47 | [Comment start dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-start-dash-state) | unreviewed |
-| 8.2.4.48 | [Comment state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-state) | unreviewed |
-| 8.2.4.49 | [Comment end dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-dash-state) | unreviewed |
-| 8.2.4.50 | [Comment end state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-state) | unreviewed |
-| 8.2.4.51 | [Comment end bang state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-bang-state) | unreviewed |
-| 8.2.4.52 | [DOCTYPE state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-state) | unreviewed |
-| 8.2.4.53 | [Before DOCTYPE name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-name-state) | unreviewed |
-| 8.2.4.54 | [DOCTYPE name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-name-state) | unreviewed |
-| 8.2.4.55 | [After DOCTYPE name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-name-state) | unreviewed |
-| 8.2.4.56 | [After DOCTYPE public keyword state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-public-keyword-state) | unreviewed |
-| 8.2.4.57 | [Before DOCTYPE public identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-public-identifier-state) | unreviewed |
-| 8.2.4.58 | [DOCTYPE public identifier (double-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-public-identifier-(double-quoted)-state) | unreviewed |
-| 8.2.4.59 | [DOCTYPE public identifier (single-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-public-identifier-(single-quoted)-state) | unreviewed |
-| 8.2.4.60 | [After DOCTYPE public identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-public-identifier-state) | unreviewed |
-| 8.2.4.61 | [Between DOCTYPE public and system identifiers state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#between-doctype-public-and-system-identifiers-state) | unreviewed |
-| 8.2.4.62 | [After DOCTYPE system keyword state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-system-keyword-state) | unreviewed |
-| 8.2.4.63 | [Before DOCTYPE system identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-system-identifier-state) | unreviewed |
-| 8.2.4.64 | [DOCTYPE system identifier (double-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-system-identifier-(double-quoted)-state) | unreviewed |
-| 8.2.4.65 | [DOCTYPE system identifier (single-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-system-identifier-(single-quoted)-state) | unreviewed |
-| 8.2.4.66 | [After DOCTYPE system identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-system-identifier-state) | unreviewed |
-| 8.2.4.67 | [Bogus DOCTYPE state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#bogus-doctype-state) | unreviewed |
-| 8.2.4.68 | [CDATA section state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-section-state) | unreviewed |
-| 8.2.4.69 | [Tokenizing character references](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenizing-character-references) | unreviewed |
-| 8.2.5 | [Tree construction](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tree-construction) | unreviewed |
-| 8.2.5.1 | [Creating and inserting nodes](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#creating-and-inserting-nodes) | unreviewed |
-| 8.2.5.2 | [Parsing elements that contain only text](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-elements-that-contain-only-text) | unreviewed |
-| 8.2.5.3 | [Closing elements that have implied end tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#closing-elements-that-have-implied-end-tags) | unreviewed |
-| 8.2.5.4 | [The rules for parsing tokens in HTML content](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inhtml) | unreviewed |
-| 8.2.5.4.1 | [The "initial" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-initial-insertion-mode) | unreviewed |
-| 8.2.5.4.2 | [The "before html" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-before-html-insertion-mode) | unreviewed |
-| 8.2.5.4.3 | [The "before head" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-before-head-insertion-mode) | unreviewed |
-| 8.2.5.4.4 | [The "in head" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inhead) | unreviewed |
-| 8.2.5.4.5 | [The "in head noscript" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inheadnoscript) | unreviewed |
-| 8.2.5.4.6 | [The "after head" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-head-insertion-mode) | unreviewed |
-| 8.2.5.4.7 | [The "in body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inbody) | unreviewed |
-| 8.2.5.4.8 | [The "text" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incdata) | unreviewed |
-| 8.2.5.4.9 | [The "in table" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intable) | unreviewed |
-| 8.2.5.4.10 | [The "in table text" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intabletext) | unreviewed |
-| 8.2.5.4.11 | [The "in caption" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incaption) | unreviewed |
-| 8.2.5.4.12 | [The "in column group" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incolgroup) | unreviewed |
-| 8.2.5.4.13 | [The "in table body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intbody) | unreviewed |
-| 8.2.5.4.14 | [The "in row" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intr) | unreviewed |
-| 8.2.5.4.15 | [The "in cell" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intd) | unreviewed |
-| 8.2.5.4.16 | [The "in select" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inselect) | unreviewed |
-| 8.2.5.4.17 | [The "in select in table" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inselectintable) | unreviewed |
-| 8.2.5.4.18 | [The "in template" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intemplate) | unreviewed |
-| 8.2.5.4.19 | [The "after body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-afterbody) | unreviewed |
-| 8.2.5.4.20 | [The "in frameset" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inframeset) | unreviewed |
-| 8.2.5.4.21 | [The "after frameset" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-afterframeset) | unreviewed |
-| 8.2.5.4.22 | [The "after after body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-after-body-insertion-mode) | unreviewed |
-| 8.2.5.4.23 | [The "after after frameset" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-after-frameset-insertion-mode) | unreviewed |
-| 8.2.5.5 | [The rules for parsing tokens in foreign content](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inforeign) | unreviewed |
-| 8.2.6 | [The end](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-end) | unreviewed |
-| 8.2.7 | [Coercing an HTML DOM into an infoset](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#coercing-an-html-dom-into-an-infoset) | unreviewed |
-| 8.2.8 | [An introduction to error handling and strange cases in the parser](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#an-introduction-to-error-handling-and-strange-cases-in-the-parser) | unreviewed |
-| 8.2.8.1 | [Misnested tags: <b><i></b></i>](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#misnested-tags:-b-i-/b-/i) | unreviewed |
-| 8.2.8.2 | [Misnested tags: <b><p></b></p>](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#misnested-tags:-b-p-/b-/p) | unreviewed |
-| 8.2.8.3 | [Unexpected markup in tables](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#unexpected-markup-in-tables) | unreviewed |
-| 8.2.8.4 | [Scripts that modify the page as it is being parsed](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#scripts-that-modify-the-page-as-it-is-being-parsed) | unreviewed |
-| 8.2.8.5 | [The execution of scripts that are moving across multiple documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-execution-of-scripts-that-are-moving-across-multiple-documents) | unreviewed |
-| 8.2.8.6 | [Unclosed formatting elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#unclosed-formatting-elements) | unreviewed |
-| 8.3 | [Serializing HTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#serializing-html-fragments) | unreviewed |
-| 8.4 | [Parsing HTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-html-fragments) | unreviewed |
-| 8.5 | [Named character references](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#named-character-references) | unreviewed |
-| 9 | [The XHTML syntax](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#the-xhtml-syntax) | unreviewed |
-| 9.1 | [Writing XHTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#writing-xhtml-documents) | unreviewed |
-| 9.2 | [Parsing XHTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-documents) | unreviewed |
-| 9.3 | [Serializing XHTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#serializing-xhtml-fragments) | unreviewed |
-| 9.4 | [Parsing XHTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-fragments) | unreviewed |
-| 10 | [Rendering](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#rendering) | unreviewed |
-| 10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-6) | unreviewed |
-| 10.2 | [The CSS user agent style sheet and presentational hints](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-css-user-agent-style-sheet-and-presentational-hints) | unreviewed |
-| 10.3 | [Non-replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#non-replaced-elements) | unreviewed |
-| 10.3.1 | [Hidden elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#hidden-elements) | unreviewed |
-| 10.3.2 | [The page](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-page) | unreviewed |
-| 10.3.3 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#flow-content-0) | unreviewed |
-| 10.3.4 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#phrasing-content-0) | unreviewed |
-| 10.3.5 | [Bidirectional text](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bidi-rendering) | unreviewed |
-| 10.3.6 | [Quotes](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#quotes) | unreviewed |
-| 10.3.7 | [Sections and headings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#sections-and-headings) | unreviewed |
-| 10.3.8 | [Lists](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#lists) | unreviewed |
-| 10.3.9 | [Tables](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#tables) | unreviewed |
-| 10.3.10 | [Margin collapsing quirks](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#margin-collapsing-quirks) | unreviewed |
-| 10.3.11 | [Form controls](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#form-controls) | unreviewed |
-| 10.3.12 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-hr-element-0) | unreviewed |
-| 10.3.13 | [The fieldset and legend elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-fieldset-and-legend-elements) | unreviewed |
-| 10.4 | [Replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#replaced-elements) | unreviewed |
-| 10.4.1 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#embedded-content-1) | unreviewed |
-| 10.4.2 | [Images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#images) | unreviewed |
-| 10.4.3 | [Attributes for embedded content and images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#attributes-for-embedded-content-and-images) | unreviewed |
-| 10.4.4 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#image-maps-1) | unreviewed |
-| 10.5 | [Bindings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bindings) | unreviewed |
-| 10.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-7) | unreviewed |
-| 10.5.2 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-button-element-0) | unreviewed |
-| 10.5.3 | [The input element as a text entry widget](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-text-entry-widget) | unreviewed |
-| 10.5.4 | [The input element as domain-specific widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-domain-specific-widgets) | unreviewed |
-| 10.5.5 | [The input element as a range control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-range-control) | unreviewed |
-| 10.5.6 | [The input element as a color well](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-color-well) | unreviewed |
-| 10.5.7 | [The input element as a checkbox and radio button widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-checkbox-and-radio-button-widgets) | unreviewed |
-| 10.5.8 | [The input element as a file upload control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-file-upload-control) | unreviewed |
-| 10.5.9 | [The input element as a button](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-button) | unreviewed |
-| 10.5.10 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-marquee-element) | unreviewed |
-| 10.5.11 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-meter-element-0) | unreviewed |
-| 10.5.12 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-progress-element-0) | unreviewed |
-| 10.5.13 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-select-element-0) | unreviewed |
-| 10.5.14 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-textarea-element-0) | unreviewed |
-| 10.5.15 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-keygen-element-0) | unreviewed |
-| 10.6 | [Frames and framesets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#frames-and-framesets) | unreviewed |
-| 10.7 | [Interactive media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#interactive-media) | unreviewed |
-| 10.7.1 | [Links, forms, and navigation](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#links,-forms,-and-navigation) | unreviewed |
-| 10.7.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-title-attribute-0) | unreviewed |
-| 10.7.3 | [Editing hosts](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#editing-hosts) | unreviewed |
-| 10.7.4 | [Text rendered in native user interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#text-rendered-in-native-user-interfaces) | unreviewed |
-| 10.8 | [Print media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#print-media) | unreviewed |
-| 10.9 | [Unstyled XML documents](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#unstyled-xml-documents) | unreviewed |
-| 11 | [Obsolete features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete) | unreviewed |
-| 11.1 | [Obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete-but-conforming-features) | unreviewed |
-| 11.1.1 | [Warnings for obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#warnings-for-obsolete-but-conforming-features) | unreviewed |
-| 11.2 | [Non-conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#non-conforming-features) | unreviewed |
-| 11.3 | [Requirements for implementations](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#requirements-for-implementations) | unreviewed |
-| 11.3.1 | [The applet element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-applet-element) | unreviewed |
-| 11.3.2 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-marquee-element-0) | unreviewed |
-| 11.3.3 | [Frames](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#frames) | unreviewed |
-| 11.3.4 | [Other elements, attributes and APIs](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#other-elements,-attributes-and-apis) | unreviewed |
-| 12 | [IANA considerations](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#iana) | unreviewed |
-| 12.1 | [text/html](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/html) | unreviewed |
-| 12.2 | [multipart/x-mixed-replace](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#multipart/x-mixed-replace) | unreviewed |
-| 12.3 | [application/xhtml+xml](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/xhtml+xml) | unreviewed |
-| 12.4 | [application/x-www-form-urlencoded](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/x-www-form-urlencoded) | unreviewed |
-| 12.5 | [text/cache-manifest](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/cache-manifest) | unreviewed |
-| 12.6 | [web+ scheme prefix](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#web+-scheme-prefix) | unreviewed |
+| 1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#introduction) | informative |
+| 1.1 | [Background](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#background) | informative |
+| 1.2 | [Audience](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#audience) | informative |
+| 1.3 | [Scope](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#scope) | informative |
+| 1.4 | [History](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#history-0) | informative |
+| 1.5 | [Design notes](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#design-notes) | informative |
+| 1.5.1 | [Serializability of script execution](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#serializability-of-script-execution) | informative |
+| 1.5.2 | [Compliance with other specifications](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#compliance-with-other-specifications) | informative |
+| 1.5.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#extensibility) | informative |
+| 1.6 | [HTML vs XHTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#html-vs-xhtml) | informative |
+| 1.7 | [Structure of this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#structure-of-this-specification) | informative |
+| 1.7.1 | [How to read this specification](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-read-this-specification) | informative |
+| 1.7.2 | [Typographic conventions](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#typographic-conventions) | informative |
+| 1.8 | [Privacy concerns](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#fingerprint) | informative |
+| 1.9 | [A quick introduction to HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#a-quick-introduction-to-html) | informative |
+| 1.9.1 | [Writing secure applications with HTML](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#writing-secure-applications-with-html) | informative |
+| 1.9.2 | [Common pitfalls to avoid when using the scripting APIs](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#common-pitfalls-to-avoid-when-using-the-scripting-apis) | informative |
+| 1.9.3 | [How to catch mistakes when writing HTML: validators and conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#how-to-catch-mistakes-when-writing-html:-validators-and-conformance-checkers) | author |
+| 1.10 | [Conformance requirements for authors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#conformance-requirements-for-authors) | author |
+| 1.10.1 | [Presentational markup](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#presentational-markup) | author |
+| 1.10.2 | [Syntax errors](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#syntax-errors) | author |
+| 1.10.3 | [Restrictions on content models and on attribute values](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#restrictions-on-content-models-and-on-attribute-values) | author |
+| 1.11 | [Suggested reading](https://www.w3.org/TR/2014/REC-html5-20141028/introduction.html#suggested-reading) | informative |
+| 2 | [Common infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure) | informative |
+| 2.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology) | informative |
+| 2.1.1 | [Resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resources) | informative |
+| 2.1.2 | [XML](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#xml) | reviewed: 2 obligations — elements in HTML are placed in the http://www.w3.org/1999/xhtml namespace for DOM and CSS purposes -> html5.2.1 |
+| 2.1.3 | [DOM trees](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dom-trees) | informative |
+| 2.1.4 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#scripting-0) | informative |
+| 2.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#plugins) | informative |
+| 2.1.6 | [Character encodings](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encoding-terminology) | reviewed: 2 obligations — surrogate-pair treatment rule — where a requirement is defined in terms of code points, a high+low surrogate pair must be treated as the ... -> html5.2.1 |
+| 2.2 | [Conformance requirements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-requirements) | informative |
+| 2.2.1 | [Conformance classes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#conformance-classes) | informative |
+| 2.2.2 | [Dependencies](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dependencies) | informative |
+| 2.2.3 | [Extensibility](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extensibility-0) | reviewed: 1 obligations — user agents must treat elements and attributes they do not understand as semantically neutral — leaving them in the DOM (for DOM processo... -> html5.2.2 |
+| 2.2.4 | [Interactions with XPath and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#interactions-with-xpath-and-xslt) | optional |
+| 2.3 | [Case-sensitivity and string comparison](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#case-sensitivity-and-string-comparison) | reviewed: 2 obligations — the string-comparison vocabulary (exact, ASCII case-insensitive, compatibility caseless, caseless, byte case-insensitive) is the normativ... -> html5.2.3 |
+| 2.4 | [Common microsyntaxes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-microsyntaxes) | informative |
+| 2.4.1 | [Common parser idioms](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-parser-idioms) | informative |
+| 2.4.2 | [Boolean attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#boolean-attributes) | author |
+| 2.4.3 | [Keywords and enumerated attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#keywords-and-enumerated-attributes) | reviewed: 3 obligations — enumerated-attribute state selection — a specified value matches a keyword (ASCII case-insensitive, no leading/trailing whitespace) or th... -> html5.2.4 |
+| 2.4.4 | [Numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#numbers) | author |
+| 2.4.4.1 | [Signed integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#signed-integers) | author |
+| 2.4.4.2 | [Non-negative integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#non-negative-integers) | author |
+| 2.4.4.3 | [Floating-point numbers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-point-numbers) | author |
+| 2.4.4.4 | [Percentages and lengths](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#percentages-and-dimensions) | author |
+| 2.4.4.5 | [Lists of integers](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-integers) | author |
+| 2.4.4.6 | [Lists of dimensions](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#lists-of-dimensions) | author |
+| 2.4.5 | [Dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates-and-times) | author |
+| 2.4.5.1 | [Months](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#months) | author |
+| 2.4.5.2 | [Dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dates) | author |
+| 2.4.5.3 | [Yearless dates](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#yearless-dates) | author |
+| 2.4.5.4 | [Times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#times) | author |
+| 2.4.5.5 | [Floating dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#floating-dates-and-times) | author |
+| 2.4.5.6 | [Time zones](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#time-zones) | author |
+| 2.4.5.7 | [Global dates and times](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#global-dates-and-times) | author |
+| 2.4.5.8 | [Weeks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#weeks) | author |
+| 2.4.5.9 | [Durations](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#durations) | author |
+| 2.4.5.10 | [Vaguer moments in time](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#vaguer-moments-in-time) | author |
+| 2.4.6 | [Colors](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#colors) | author |
+| 2.4.7 | [Space-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#space-separated-tokens) | reviewed: 2 obligations — the split-a-string-on-spaces algorithm (the DOMTokenList base operation per the DOM dependency and the operation HTML consumers name) -> html5.2.4 |
+| 2.4.8 | [Comma-separated tokens](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#comma-separated-tokens) | reviewed: 2 obligations — the split-a-string-on-commas algorithm (whitespace-stripped tokens, empty tokens allowed) -> html5.2.4 |
+| 2.4.9 | [References](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#syntax-references) | reviewed: 2 obligations — the hash-name reference parse rules — content after the first #, matched against the first element of the given type whose id matches cas... -> html5.2.4 |
+| 2.4.10 | [Media queries](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#mq) | author |
+| 2.5 | [URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#urls) | informative |
+| 2.5.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-0) | reviewed: 3 obligations — fallback base URL algorithm (srcdoc documents use the container document's base -> html5.2.5 |
+| 2.5.2 | [Resolving URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#resolving-urls) | reviewed: 2 obligations — resolve-a-URL algorithm — encoding selection (explicit, script API encoding, or the node's document character encoding), UTF-16 encodings... -> html5.2.5 |
+| 2.5.3 | [Dynamic changes to base URLs](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#dynamic-changes-to-base-urls) | reviewed: 2 obligations — base URL change steps — when xml:base or the document base URL changes, hyperlink href values and q/blockquote/ins/del cite values that a... -> html5.2.5 |
+| 2.6 | [Fetching resources](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#fetching-resources) | informative |
+| 2.6.1 | [Terminology](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#terminology-1) | informative |
+| 2.6.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#processing-model) | mixed |
+| 2.6.3 | [Encrypted HTTP and related security concerns](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#encrypted-http-and-related-security-concerns) | browser-chrome |
+| 2.6.4 | [Determining the type of a resource](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#content-type-sniffing) | reviewed: 2 obligations — Content-Type metadata must be obtained and interpreted consistently with the MIME Sniffing specification -> html5.2.6 |
+| 2.6.5 | [Extracting character encodings from meta elements](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#extracting-character-encodings-from-meta-elements) | reviewed: 2 obligations — the extract-a-character-encoding-from-a-meta-element algorithm — charset keyword search, space skipping, equals sign, quoted values up to... -> html5.2.6 |
+| 2.6.6 | [CORS settings attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-settings-attributes) | reviewed: 2 obligations — CORS settings attribute state table — anonymous and use-credentials keywords, empty string is Anonymous, invalid value default Anonymous,... -> html5.2.6 |
+| 2.6.7 | [CORS-enabled fetch](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#cors-enabled-fetch) | reviewed: 1 obligations — potentially CORS-enabled fetch — same-origin, data: and about:blank short-circuits, No-CORS mode with the taint/fail default origin behav... -> html5.2.6 |
+| 2.7 | [Common DOM interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#common-dom-interfaces) | informative |
+| 2.7.1 | [Reflecting content attributes in IDL attributes](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#reflecting-content-attributes-in-idl-attributes) | reviewed: 1 obligations — reflection rules for IDL attributes — enumerated attributes reflect the canonical keyword of the selected state (empty string when no sta... -> html5.2.7 |
+| 2.7.2 | [Collections](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#collections) | reviewed: 3 obligations — HTMLCollection semantics — live collections with length, item()/namedItem(), supported property names in document order and legacy platfo... -> html5.2.7 |
+| 2.7.2.1 | [HTMLAllCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlallcollection) | reviewed: 1 obligations — HTMLAllCollection legacy platform-object behaviour — callable with [[IsHTMLDDA]] truthiness (document.all is undefined-like), named gette... -> html5.2.7 |
+| 2.7.2.2 | [HTMLFormControlsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmlformcontrolscollection) | reviewed: 1 obligations — HTMLFormControlsCollection — namedItem on radio groups returns a live RadioNodeList of the group's controls whose value getter/setter rea... -> html5.2.7 |
+| 2.7.2.3 | [HTMLOptionsCollection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#htmloptionscollection) | reviewed: 1 obligations — HTMLOptionsCollection — live option list for select.options with length/item/namedItem/add/remove and the selectedIndex setters. -> html5.2.7 |
+| 2.7.3 | [DOMStringMap](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#domstringmap) | reviewed: 1 obligations — DOMStringMap — the data-* attribute mapping with supported property names derived per the conversion rules (bare data- attribute and trai... -> html5.2.7 |
+| 2.7.4 | [Transferable objects](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#transferable-objects) | reviewed: 1 obligations — the transferable-object list and the transfer semantics (ArrayBuffer and platform objects with a transfer step -> html5.2.7 |
+| 2.7.5 | [Safe passing of structured data](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#safe-passing-of-structured-data) | reviewed: 1 obligations — the structured clone algorithm — typed values with identity (Date, RegExp, Map, Set, ArrayBuffer and views, Error types), index back-refe... -> html5.2.7 |
+| 2.7.6 | [Callbacks](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#callbacks) | informative |
+| 2.7.7 | [Garbage collection](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#garbage-collection) | reviewed: 2 obligations — a user agent must not garbage-collect a Document while it is active or while the user agent has reasons to keep it (registered event list... -> html5.2.7 |
+| 2.8 | [Namespaces](https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#namespaces) | reviewed: 2 obligations — the namespace strings this specification defines (HTML, MathML, SVG, XLink, XML, XMLNS) are exact -> html5.2.8 |
+| 3 | [Semantics, structure, and APIs of HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom) | informative |
+| 3.1 | [Documents](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#documents) | informative |
+| 3.1.1 | [The Document object](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-document-object) | reviewed: 2 obligations — the Document interface members this specification extends the DOM with (resource metadata management, DOM tree accessors, dynamic markup ... -> html5.3.1 |
+| 3.1.2 | [Resource metadata management](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#resource-metadata-management) | reviewed: 7 obligations — referrer attribute returns the document's referrer (empty when blocked or absent) -> html5.3.1 |
+| 3.1.3 | [DOM tree accessors](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom-tree-accessors) | reviewed: 7 obligations — the html element of a document (root element when an html element) -> html5.3.1 |
+| 3.2 | [Elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements) | informative |
+| 3.2.1 | [Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#semantics-0) | author |
+| 3.2.2 | [Elements in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#elements-in-the-dom) | reviewed: 3 obligations — HTML elements implement and expose to scripts the interfaces listed for them (including HTML elements in XML documents) -> html5.3.2 |
+| 3.2.3 | [Element definitions](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#element-definitions) | informative |
+| 3.2.3.1 | [Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#attributes) | informative |
+| 3.2.4 | [Content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#content-models) | author |
+| 3.2.4.1 | [Kinds of content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#kinds-of-content) | author |
+| 3.2.4.1.1 | [Metadata content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#metadata-content) | author |
+| 3.2.4.1.2 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#flow-content) | author |
+| 3.2.4.1.3 | [Sectioning content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sectioning-content) | author |
+| 3.2.4.1.4 | [Heading content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#heading-content) | author |
+| 3.2.4.1.5 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#phrasing-content) | author |
+| 3.2.4.1.6 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedded-content) | author |
+| 3.2.4.1.7 | [Interactive content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#interactive-content) | author |
+| 3.2.4.1.8 | [Palpable content](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#palpable-content) | author |
+| 3.2.4.1.9 | [Script-supporting elements](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#script-supporting-elements) | author |
+| 3.2.4.2 | [Transparent content models](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#transparent-content-models) | author |
+| 3.2.4.3 | [Paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#paragraphs) | author |
+| 3.2.5 | [Global attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#global-attributes) | reviewed: 2 obligations — the global attribute list applies to all HTML elements (even those this specification does not define) -> html5.3.2 |
+| 3.2.5.1 | [The id attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-id-attribute) | reviewed: 1 obligations — the id attribute's value must not contain space characters and must be unique among the tree's ids (authoring), and (2) the identifier is... -> html5.3.2 |
+| 3.2.5.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-title-attribute) | mixed |
+| 3.2.5.3 | [The lang and xml:lang attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-lang-and-xml:lang-attributes) | reviewed: 3 obligations — lang/xml:lang determine the element's language for CSS :lang matching, platform behaviors (speech, spellcheck) and consumer behaviours -> html5.3.2 |
+| 3.2.5.4 | [The translate attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-translate-attribute) | reviewed: 2 obligations — the translate attribute selects the element's translation mode (yes/no/inherit per the enumeration rules) and (2) HTMLElement.translate r... -> html5.3.2 |
+| 3.2.5.5 | [The xml:base attribute (XML only)](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-xml:base-attribute-(xml-only)) | mixed |
+| 3.2.5.6 | [The dir attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-dir-attribute) | reviewed: 3 obligations — the dir attribute state table (ltr/rtl/auto with the auto-state directionality algorithm on text/input/textarea) -> html5.3.2 |
+| 3.2.5.7 | [The class attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#classes) | author |
+| 3.2.5.8 | [The style attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#the-style-attribute) | mixed |
+| 3.2.5.9 | [Embedding custom non-visible data with the data-* attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes) | reviewed: 2 obligations — any attribute whose name starts with data- followed by at least one character not in A-Z is a valid custom data attribute (authoring) -> html5.3.2 |
+| 3.2.6 | [Requirements relating to the bidirectional algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#requirements-relating-to-the-bidirectional-algorithm) | informative |
+| 3.2.6.1 | [Authoring conformance criteria for bidirectional-algorithm formatting characters](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#authoring-conformance-criteria-for-bidirectional-algorithm-formatting-characters) | author |
+| 3.2.6.2 | [User agent conformance criteria](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#user-agent-conformance-criteria) | reviewed: 2 obligations — user agents must implement the Unicode bidirectional algorithm for ordering -> html5.3.2 |
+| 3.2.7 | [WAI-ARIA](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#wai-aria) | browser-chrome |
+| 3.2.7.1 | [ARIA Role Attribute](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#aria-role-attribute) | browser-chrome |
+| 3.2.7.2 | [State and Property Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#state-and-property-attributes) | browser-chrome |
+| 3.2.7.3 | [Strong Native Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-strong-native-semantics) | browser-chrome |
+| 3.2.7.4 | [Implicit ARIA Semantics](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#sec-implicit-aria-semantics) | browser-chrome |
+| 3.2.7.5 | [Allowed ARIA roles, states and properties](https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#allowed-aria-roles,-states-and-properties) | browser-chrome |
+| 4 | [The elements of HTML](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics) | informative |
+| 4.1 | [The root element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element) | informative |
+| 4.1.1 | [The html element](https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-html-element) | reviewed: 3 obligations — the html element is the document's root element -> html5.4.1.1 |
+| 4.2 | [Document metadata](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata) | informative |
+| 4.2.1 | [The head element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-head-element) | author |
+| 4.2.2 | [The title element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-title-element) | reviewed: 3 obligations — the title element's text is the concatenation of its child Text nodes' data (markup inside is not text) -> html5.4.2.2 |
+| 4.2.3 | [The base element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-base-element) | reviewed: 3 obligations — base contributes the document base URL (first base with href in tree order, frozen per SS2.5.1) — mapped: html/semantics/document-metadat... -> html5.4.2.3 |
+| 4.2.4 | [The link element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-link-element) | reviewed: 2 obligations — the link element's resource metadata processing model — fetching and applying stylesheets, load/error events, the relList (DOMTokenList p... -> html5.4.2.4 |
+| 4.2.5 | [The meta element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-meta-element) | reviewed: 3 obligations — meta charset/http-equiv processing — the encoding declaration (SS4.2.5.5/8.2.2.2) and pragma directives (SS4.2.5.3) -> html5.4.2.5 |
+| 4.2.5.1 | [Standard metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#standard-metadata-names) | author |
+| 4.2.5.2 | [Other metadata names](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-metadata-names) | author |
+| 4.2.5.3 | [Pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#pragma-directives) | reviewed: 3 obligations — the pragma directive processing — charset (encoding declaration -> html5.4.2.5 |
+| 4.2.5.4 | [Other pragma directives](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#other-pragma-directives) | author |
+| 4.2.5.5 | [Specifying the document's character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#charset) | reviewed: 1 obligations — the character encoding declaration — the charset state feeds SS8.2.2.2's encoding determination (prescan and restart) — mapped: unit Lite... -> html5.4.2.5 |
+| 4.2.6 | [The style element](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-style-element) | reviewed: 2 obligations — the style element's processing — the element's children are a CSS sheet applied to the document (media attribute, type attribute, blockin... -> html5.4.2.6 |
+| 4.2.7 | [Styling](https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#styling) | informative |
+| 4.3 | [Sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sections) | informative |
+| 4.3.1 | [The body element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-body-element) | reviewed: 2 obligations — HTMLBodyElement interface (bgColor/link/vLink/aLink/text obsolete reflection per SS11.3.4/SS10.3.1 presentational hints -> html5.4.3.1 |
+| 4.3.2 | [The article element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-article-element) | author |
+| 4.3.3 | [The section element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-section-element) | author |
+| 4.3.4 | [The nav element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-nav-element) | author |
+| 4.3.5 | [The aside element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-aside-element) | author |
+| 4.3.6 | [The h1, h2, h3, h4, h5, and h6 elements](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) | author |
+| 4.3.7 | [The header element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-header-element) | author |
+| 4.3.8 | [The footer element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-footer-element) | author |
+| 4.3.9 | [The address element](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-address-element) | author |
+| 4.3.10 | [Headings and sections](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#headings-and-sections) | author |
+| 4.3.10.1 | [Creating an outline](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#outlines) | author |
+| 4.3.10.2 | [Sample outlines](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sample-outlines) | informative |
+| 4.3.11 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#usage-summary-0) | informative |
+| 4.3.11.1 | [Article or section?](https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#article-or-section?) | informative |
+| 4.4 | [Grouping content](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#grouping-content) | informative |
+| 4.4.1 | [The p element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-p-element) | author |
+| 4.4.2 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-hr-element) | author |
+| 4.4.3 | [The pre element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-pre-element) | author |
+| 4.4.4 | [The blockquote element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-blockquote-element) | mixed |
+| 4.4.5 | [The ol element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ol-element) | reviewed: 2 obligations — HTMLOListElement interface (reversed/start/type reflection with start parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/the... -> html5.4.4.5 |
+| 4.4.6 | [The ul element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ul-element) | author |
+| 4.4.7 | [The li element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-li-element) | reviewed: 2 obligations — HTMLLIElement interface (value reflection parsed per SS2.4.4.1) — mapped: html/semantics/grouping-content/the-li-element/ (18 cases incl.... -> html5.4.4.7 |
+| 4.4.8 | [The dl element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dl-element) | author |
+| 4.4.9 | [The dt element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dt-element) | author |
+| 4.4.10 | [The dd element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dd-element) | author |
+| 4.4.11 | [The figure element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figure-element) | author |
+| 4.4.12 | [The figcaption element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element) | author |
+| 4.4.13 | [The div element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element) | author |
+| 4.4.14 | [The main element](https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element) | author |
+| 4.5 | [Text-level semantics](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics) | informative |
+| 4.5.1 | [The a element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-a-element) | reviewed: 3 obligations — an a element with an href is a hyperlink whose processing is SS4.8.1-4.8.2 (download, target, rel, hreflang, type attributes on the hyper... -> html5.4.5.1 |
+| 4.5.2 | [The em element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element) | author |
+| 4.5.3 | [The strong element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-strong-element) | author |
+| 4.5.4 | [The small element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-small-element) | author |
+| 4.5.5 | [The s element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-s-element) | author |
+| 4.5.6 | [The cite element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-cite-element) | author |
+| 4.5.7 | [The q element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-q-element) | mixed |
+| 4.5.8 | [The dfn element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-dfn-element) | author |
+| 4.5.9 | [The abbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-abbr-element) | author |
+| 4.5.10 | [The data element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-data-element) | mixed |
+| 4.5.11 | [The time element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-time-element) | mixed |
+| 4.5.12 | [The code element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-code-element) | author |
+| 4.5.13 | [The var element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-var-element) | author |
+| 4.5.14 | [The samp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-samp-element) | author |
+| 4.5.15 | [The kbd element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-kbd-element) | author |
+| 4.5.16 | [The sub and sup elements](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-sub-and-sup-elements) | author |
+| 4.5.17 | [The i element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-i-element) | author |
+| 4.5.18 | [The b element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-b-element) | author |
+| 4.5.19 | [The u element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-u-element) | author |
+| 4.5.20 | [The mark element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-mark-element) | author |
+| 4.5.21 | [The ruby element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-ruby-element) | author |
+| 4.5.22 | [The rb element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rb-element) | author |
+| 4.5.23 | [The rt element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rt-element) | author |
+| 4.5.24 | [The rtc element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rtc-element) | author |
+| 4.5.25 | [The rp element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rp-element) | author |
+| 4.5.26 | [The bdi element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdi-element) | reviewed: 1 obligations — the bdi element isolates its contents for the bidirectional algorithm (UA must treat it as an isolate per SS3.2.6.2) and its auto-directi... -> html5.4.5.26 |
+| 4.5.27 | [The bdo element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-bdo-element) | reviewed: 1 obligations — the bdo element overrides directionality per its dir attribute (explicit directionality override -> html5.4.5.27 |
+| 4.5.28 | [The span element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-span-element) | author |
+| 4.5.29 | [The br element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-br-element) | reviewed: 1 obligations — the br element represents a line break (rendering per SS10.3.4) and participates in the bidirectional algorithm per SS3.2.6.2. -> html5.4.5.29 |
+| 4.5.30 | [The wbr element](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-wbr-element) | author |
+| 4.5.31 | [Usage summary](https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#usage-summary) | informative |
+| 4.6 | [Edits](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits) | informative |
+| 4.6.1 | [The ins element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-ins-element) | mixed |
+| 4.6.2 | [The del element](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#the-del-element) | mixed |
+| 4.6.3 | [Attributes common to ins and del elements](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#attributes-common-to-ins-and-del-elements) | author |
+| 4.6.4 | [Edits and paragraphs](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-paragraphs) | author |
+| 4.6.5 | [Edits and lists](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-lists) | author |
+| 4.6.6 | [Edits and tables](https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits-and-tables) | author |
+| 4.7 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0) | informative |
+| 4.7.1 | [The img element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-img-element) | reviewed: 4 obligations — the image loading processing model — src/srcset sizes decode, the available-images state machine, decode/event firing — mapped: html/sema... -> html5.4.7.1 |
+| 4.7.1.1 | [Requirements for providing text to act as an alternative for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#alt) | author |
+| 4.7.1.1.1 | [Examples of scenarios where users benefit from text alternatives for images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#examples-of-scenarios-where-users-benefit-from-text-alternatives-for-images) | author |
+| 4.7.1.1.2 | [General guidelines](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#general-guidelines) | author |
+| 4.7.1.1.3 | [A link or button containing nothing but an image](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-link-or-button-containing-nothing-but-an-image) | author |
+| 4.7.1.1.4 | [Graphical Representations: Charts, diagrams, graphs, maps, illustrations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#graphical-representations:-charts,-diagrams,-graphs,-maps,-illustrations) | author |
+| 4.7.1.1.5 | [Images of text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-text) | author |
+| 4.7.1.1.6 | [Images that include text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-include-text) | author |
+| 4.7.1.1.7 | [Images that enhance the themes or subject matter of the page content](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-that-enhance-the-themes-or-subject-matter-of-the-page-content) | author |
+| 4.7.1.1.8 | [A graphical representation of some of the surrounding text](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-graphical-representation-of-some-of-the-surrounding-text) | author |
+| 4.7.1.1.9 | [A purely decorative image that doesn't add any information](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-purely-decorative-image-that-doesn't-add-any-information) | author |
+| 4.7.1.1.10 | [Inline images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#inline) | author |
+| 4.7.1.1.11 | [A group of images that form a single larger picture with no links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-no-links) | author |
+| 4.7.1.1.12 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps-0) | author |
+| 4.7.1.1.13 | [A group of images that form a single larger picture with links](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#a-group-of-images-that-form-a-single-larger-picture-with-links) | author |
+| 4.7.1.1.14 | [Images of Pictures](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#images-of-pictures) | author |
+| 4.7.1.1.15 | [Webcam images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#webcam-images) | author |
+| 4.7.1.1.16 | [When a text alternative is not available at the time of publication](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#when-a-text-alternative-is-not-available-at-the-time-of-publication) | author |
+| 4.7.1.1.17 | [An image not intended for the user](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#an-image-not-intended-for-the-user) | author |
+| 4.7.1.1.18 | [Icon Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#icon-images) | author |
+| 4.7.1.1.19 | [Logos, insignia, flags, or emblems](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#logos,-insignia,-flags,-or-emblems) | author |
+| 4.7.1.1.20 | [CAPTCHA Images](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#captcha-images) | author |
+| 4.7.1.1.21 | [Guidance for markup generators](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-markup-generators) | author |
+| 4.7.1.1.22 | [Guidance for conformance checkers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidance-for-conformance-checkers) | author |
+| 4.7.2 | [The iframe element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-iframe-element) | reviewed: 4 obligations — nested browsing context creation — the iframe's initial about:blank document (the load pipeline and load event) — mapped: html/semantics/... -> html5.4.7.2 |
+| 4.7.3 | [The embed element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-embed-element) | mixed |
+| 4.7.4 | [The object element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-object-element) | reviewed: 5 obligations — HTMLObjectElement interface (data/type/name/useMap/width/height/contentDocument/contentWindow/validity surface) — mapped: html/semantics/... -> html5.4.7.4 |
+| 4.7.5 | [The param element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-param-element) | author |
+| 4.7.6 | [The video element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-video-element) | reviewed: 4 obligations — HTMLVideoElement interface (width/height/videoWidth/videoHeight/poster/playsInline? (post-2014) reflection) — mapped: html/semantics/embe... -> html5.4.7.6 |
+| 4.7.7 | [The audio element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-audio-element) | reviewed: 2 obligations — HTMLAudioElement interface and the Audio() constructor — mapped: html/semantics/embedded-content/media-elements/loading-the-media-resourc... -> html5.4.7.7 |
+| 4.7.8 | [The source element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-source-element) | reviewed: 2 obligations — HTMLSourceElement interface (src/type/media/srcset? sizes? (post-2014 for img) reflection) -> html5.4.7.8 |
+| 4.7.9 | [The track element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-track-element) | reviewed: 2 obligations — HTMLTrackElement interface (kind/src/srclang/label/default reflection, readyState, track getter) — mapped: html/semantics/embedded-conten... -> html5.4.7.9 |
+| 4.7.10 | [Media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-elements) | reviewed: 6 obligations — the resource selection algorithm (await stable state, candidate selection, network state machine) — mapped: html/semantics/embedded-conte... -> html5.4.7.10 |
+| 4.7.10.1 | [Error codes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#error-codes) | reviewed: 1 obligations — the MediaError codes (MEDIA_ERR_ABORTED/NETWORK/DECODE/SRC_NOT_SUPPORTED) and the error getter — mapped: html/semantics/embedded-content/... -> html5.4.7.10 |
+| 4.7.10.2 | [Location of the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#location-of-the-media-resource) | reviewed: 1 obligations — src/currentSrc/sync-with-server semantics — mapped: media-elements/loading-the-media-resource/resource-selection-currentSrc.html. -> html5.4.7.10 |
+| 4.7.10.3 | [MIME types](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mime-types) | author |
+| 4.7.10.4 | [Network states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#network-states) | reviewed: 1 obligations — networkState enumeration and transitions — mapped: media-elements/loading-the-media-resource/load-events-networkState.html. -> html5.4.7.10 |
+| 4.7.10.5 | [Loading the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#loading-the-media-resource) | reviewed: 1 obligations — the resource selection/load algorithm — mapped: media-elements/loading-the-media-resource/ family. -> html5.4.7.10 |
+| 4.7.10.6 | [Offsets into the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#offsets-into-the-media-resource) | reviewed: 2 obligations — offsets (currentTime/duration/seekable) — mapped: media-elements/ (duration/seek cases) -> html5.4.7.10 |
+| 4.7.10.7 | [Ready states](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#ready-states) | reviewed: 1 obligations — ready states (HAVE_NOTHING..HAVE_ENOUGH_DATA) — mapped: media-elements/readyState_during_*.html. -> html5.4.7.10 |
+| 4.7.10.8 | [Playing the media resource](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#playing-the-media-resource) | reviewed: 1 obligations — playing (play/pause/loop/autoplay) — mapped: media-elements/ (play cases -> html5.4.7.10 |
+| 4.7.10.9 | [Seeking](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#seeking) | reviewed: 1 obligations — seeking (seek algorithm, seeking/seeked/timeupdate) — mapped: media-elements/ (seek cases). -> html5.4.7.10 |
+| 4.7.10.10 | [Media resources with multiple media tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-resources-with-multiple-media-tracks) | reviewed: 2 obligations — AudioTrackList/VideoTrackList — mapped: named reason 'audio/video track lists have no dedicated vendored 2014 case -> html5.4.7.10 |
+| 4.7.10.10.1 | [AudioTrackList and VideoTrackList objects](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#audiotracklist-and-videotracklist-objects) | reviewed: 2 obligations — AudioTrack/VideoTrack interfaces — named reason 'no vendored coverage -> html5.4.7.10 |
+| 4.7.10.10.2 | [Selecting specific audio and video tracks declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#selecting-specific-audio-and-video-tracks-declaratively) | author |
+| 4.7.10.11 | [Synchronising multiple media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#synchronising-multiple-media-elements) | reviewed: 2 obligations — synchronising media via MediaController — named reason 'media 2014-semantics package -> html5.4.7.10 |
+| 4.7.10.11.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#introduction-0) | informative |
+| 4.7.10.11.2 | [Media controllers](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#media-controllers) | reviewed: 2 obligations — MediaController interface — named reason 'no vendored coverage -> html5.4.7.10 |
+| 4.7.10.11.3 | [Assigning a media controller declaratively](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#assigning-a-media-controller-declaratively) | reviewed: 2 obligations — mediagroup attribute controller assignment — named reason 'no vendored coverage -> html5.4.7.10 |
+| 4.7.10.12 | [Timed text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#timed-text-tracks) | reviewed: 1 obligations — the timed text track model (track kinds, modes, cues) — mapped: media-elements/track/track-element/ (the 144-case track family). -> html5.4.7.10 |
+| 4.7.10.12.1 | [Text track model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-model) | reviewed: 1 obligations — text track model (modes/cue lists) — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.12.2 | [Sourcing in-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-in-band-text-tracks) | reviewed: 2 obligations — in-band text track sourcing — named reason 'no in-band media backend -> html5.4.7.10 |
+| 4.7.10.12.3 | [Sourcing out-of-band text tracks](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#sourcing-out-of-band-text-tracks) | reviewed: 1 obligations — out-of-band track sourcing from track elements — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.12.4 | [Guidelines for exposing cues in various formats as text track cues](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#guidelines-for-exposing-cues-in-various-formats-as-text-track-cues) | informative |
+| 4.7.10.12.5 | [Text track API](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-track-api) | reviewed: 1 obligations — the text track API (TextTrack, TextTrackCue, TextTrackList) — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.12.6 | [Text tracks describing chapters](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#text-tracks-describing-chapters) | author |
+| 4.7.10.12.7 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#cue-events) | reviewed: 1 obligations — text track event definitions (cuechange etc.) — mapped via the track family. -> html5.4.7.10 |
+| 4.7.10.13 | [User interface](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#user-interface) | reviewed: 1 obligations — the media element user interface (controls attribute -> html5.4.7.10 |
+| 4.7.10.14 | [Time ranges](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#time-ranges) | reviewed: 2 obligations — TimeRanges — mapped: named reason 'no dedicated vendored TimeRanges case -> html5.4.7.10 |
+| 4.7.10.15 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#event-definitions) | reviewed: 1 obligations — the media event definitions (loadstart/progress/suspend/abort/error/emptied/stalled/loadedmetadata/loadeddata/canplay/canplaythrough/play... -> html5.4.7.10 |
+| 4.7.10.16 | [Event summary](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mediaevents) | informative |
+| 4.7.10.17 | [Security and privacy considerations](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#security-and-privacy-considerations) | reviewed: 2 obligations — media security/privacy notes (cross-origin media exposure -> html5.4.7.10 |
+| 4.7.10.18 | [Best practices for authors using media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-authors-using-media-elements) | informative |
+| 4.7.10.19 | [Best practices for implementors of media elements](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#best-practices-for-implementors-of-media-elements) | informative |
+| 4.7.11 | [The map element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-map-element) | reviewed: 3 obligations — HTMLMapElement interface (areas collection, name) — mapped: named reason 'no dedicated HTMLMapElement case vendored -> html5.4.7.11 |
+| 4.7.12 | [The area element](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-area-element) | reviewed: 2 obligations — HTMLAreaElement interface (href/target/download/rel/hreflang/type reflection with URL decomposition, shape/coords, alt) — mapped: html/se... -> html5.4.7.12 |
+| 4.7.13 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#image-maps) | reviewed: 2 obligations — image maps processing — usemap resolution (hash-name reference per SS2.4.9), area geometry (shape/coords parsing), hit-testing and the fa... -> html5.4.7.13 |
+| 4.7.13.1 | [Authoring](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#authoring) | author |
+| 4.7.13.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#processing-model-0) | reviewed: 1 obligations — the image map processing model — finding the first matching area (hit-testing over the map's areas), the usemap case-sensitivity rules (c... -> html5.4.7.13 |
+| 4.7.14 | [MathML](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#mathml) | mixed |
+| 4.7.15 | [SVG](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#svg) | mixed |
+| 4.7.16 | [Dimension attributes](https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#dimension-attributes) | reviewed: 2 obligations — the width/height dimension attributes parse per SS2.4.4.4.6 (lists of dimensions -> html5.4.7.16 |
+| 4.8 | [Links](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links) | informative |
+| 4.8.1 | [Links created by a and area elements](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#links-created-by-a-and-area-elements) | mixed |
+| 4.8.2 | [Following hyperlinks](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#following-hyperlinks-0) | reviewed: 2 obligations — following hyperlinks — the anchor activation/following algorithm (event fires, target resolution, navigate) — mapped: html/browsers/brows... -> html5.4.8 |
+| 4.8.3 | [Downloading resources](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#downloading-resources) | reviewed: 1 obligations — the download attribute — downloading resources instead of navigating (same-origin gate -> html5.4.8 |
+| 4.8.4 | [Link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#linkTypes) | mixed |
+| 4.8.4.1 | [Link type "alternate"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-alternate) | mixed |
+| 4.8.4.2 | [Link type "author"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-author) | author |
+| 4.8.4.3 | [Link type "bookmark"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-bookmark) | author |
+| 4.8.4.4 | [Link type "help"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-help) | author |
+| 4.8.4.5 | [Link type "icon"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#rel-icon) | reviewed: 0 obligations — icon: the UA fetches and uses the linked icon (favicon) — mapped: html/links/icon/ (3 cases) — the UI display itself is browser chrome. -> html5.4.8 |
+| 4.8.4.6 | [Link type "license"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-license) | author |
+| 4.8.4.7 | [Link type "nofollow"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-nofollow) | author |
+| 4.8.4.8 | [Link type "noreferrer"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-noreferrer) | reviewed: 0 obligations — noreferrer: the UA must omit the Referer header and set no opener when following the link — mapped: named reason 'network-side; exercised... -> html5.4.8 |
+| 4.8.4.9 | [Link type "prefetch"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prefetch) | reviewed: 0 obligations — prefetch: a UA hint (fetching ahead is UA-optional) — named reason 'optional hint; no obligation beyond the fetch hook'. -> html5.4.8 |
+| 4.8.4.10 | [Link type "search"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-search) | author |
+| 4.8.4.11 | [Link type "stylesheet"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-stylesheet) | reviewed: 0 obligations — stylesheet: fetch and apply the linked CSS (the resource metadata processing model; blocking/failed-sheet semantics) — mapped: html/links... -> html5.4.8 |
+| 4.8.4.12 | [Link type "tag"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-tag) | author |
+| 4.8.4.13 | [Sequential link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#sequential-link-types) | author |
+| 4.8.4.13.1 | [Link type "next"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-next) | author |
+| 4.8.4.13.2 | [Link type "prev"](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#link-type-prev) | author |
+| 4.8.4.14 | [Other link types](https://www.w3.org/TR/2014/REC-html5-20141028/links.html#other-link-types) | author |
+| 4.9 | [Tabular data](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#tabular-data) | informative |
+| 4.9.1 | [The table element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-table-element) | reviewed: 1 obligations — HTMLTableElement interface (caption/tHead/tFoot/tBodies/rows collections, createCaption/deleteCaption/createTBody/insertRow/deleteRow/cre... -> html5.4.9.1 |
+| 4.9.1.1 | [Techniques for describing tables](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-descriptions-techniques) | author |
+| 4.9.1.2 | [Techniques for table design](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#table-layout-techniques) | author |
+| 4.9.2 | [The caption element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-caption-element) | reviewed: 2 obligations — HTMLTableCaptionElement interface — mapped: html/semantics/tabular-data/the-caption-element/ (1 case) -> html5.4.9.2 |
+| 4.9.3 | [The colgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-colgroup-element) | reviewed: 3 obligations — HTMLTableColElement interface (span reflection) and the colgroup content model — mapped: named reason 'no dedicated colgroup interface ca... -> html5.4.9.3 |
+| 4.9.4 | [The col element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-col-element) | reviewed: 1 obligations — col element's span attribute (valid non-negative integer > 0) — mapped: html/semantics/tabular-data/processing-model-1/col-span-limits.html. -> html5.4.9.4 |
+| 4.9.5 | [The tbody element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tbody-element) | reviewed: 1 obligations — HTMLTableSectionElement interface (rows, insertRow/deleteRow) — mapped: html/semantics/tabular-data/the-tbody-element/ (3 cases). -> html5.4.9.5 |
+| 4.9.6 | [The thead element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-thead-element) | reviewed: 1 obligations — thead semantics/interface (same section interface) — mapped: html/semantics/tabular-data/the-thead-element/ (1 case). -> html5.4.9.6 |
+| 4.9.7 | [The tfoot element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tfoot-element) | reviewed: 1 obligations — tfoot semantics/interface — mapped: html/semantics/tabular-data/the-tfoot-element/ (1 case). -> html5.4.9.7 |
+| 4.9.8 | [The tr element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-tr-element) | reviewed: 1 obligations — HTMLTableRowElement interface (rowIndex, sectionRowIndex, cells, insertCell/deleteCell) — mapped: html/semantics/tabular-data/the-tr-elem... -> html5.4.9.8 |
+| 4.9.9 | [The td element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-td-element) | reviewed: 1 obligations — HTMLTableCellElement interface on td (colSpan/rowSpan/cellIndex/headers) — mapped: html/semantics/tabular-data/attributes-common-to-td-an... -> html5.4.9.9 |
+| 4.9.10 | [The th element](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#the-th-element) | reviewed: 2 obligations — th element (scope/abbr/headers -> html5.4.9.10 |
+| 4.9.11 | [Attributes common to td and th elements](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#attributes-common-to-td-and-th-elements) | reviewed: 2 obligations — colspan/rowspan parsing (valid non-negative integers -> html5.4.9.11 |
+| 4.9.12 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#processing-model-1) | reviewed: 2 obligations — the table processing model — forming a table from the DOM (the table model algorithm with the span limits), forming the cell/header relat... -> html5.4.9.12 |
+| 4.9.12.1 | [Forming a table](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#forming-a-table) | reviewed: 1 obligations — forming a table — the algorithm's row/colspan slots, spans exceeding limits clamped (colspan cap 1000, rowspan cap 65534) — mapped: html/... -> html5.4.9.12 |
+| 4.9.12.2 | [Forming relationships between data cells and header cells](https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#header-and-data-cell-semantics) | reviewed: 2 obligations — forming relationships between data cells and header cells (headers attribute resolution, the list of header cells) — mapped: named reason... -> html5.4.9.12 |
+| 4.10 | [Forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms) | informative |
+| 4.10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-1) | informative |
+| 4.10.1.1 | [Writing a form's user interface](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#writing-a-form's-user-interface) | informative |
+| 4.10.1.2 | [Implementing the server-side processing for a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implementing-the-server-side-processing-for-a-form) | informative |
+| 4.10.1.3 | [Configuring a form to communicate with a server](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#configuring-a-form-to-communicate-with-a-server) | informative |
+| 4.10.1.4 | [Client-side form validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#client-side-form-validation) | informative |
+| 4.10.1.5 | [Date, time, and number formats](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-author-notes) | informative |
+| 4.10.2 | [Categories](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#categories) | author |
+| 4.10.3 | [The form element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-form-element) | reviewed: 4 obligations — the form element's DOM interface (HTMLFormElement: acceptCharset, action, autocomplete, enctype, encoding, method, name, noValidate, target -> html5.4.10.3 |
+| 4.10.4 | [The label element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-label-element) | reviewed: 5 obligations — labelable element list -> html5.4.10.4 |
+| 4.10.5 | [The input element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-input-element) | reviewed: 9 obligations — the input element's per-state value sanitization algorithms -> html5.4.10.5 |
+| 4.10.5.1 | [States of the type attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#states-of-the-type-attribute) | author |
+| 4.10.5.1.1 | [Hidden state (type=hidden)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#hidden-state-(type=hidden)) | author |
+| 4.10.5.1.2 | [Text (type=text) state and Search state (type=search)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#text-(type=text)-state-and-search-state-(type=search)) | author |
+| 4.10.5.1.3 | [Telephone state (type=tel)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#telephone-state-(type=tel)) | author |
+| 4.10.5.1.4 | [URL state (type=url)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-state-(type=url)) | author |
+| 4.10.5.1.5 | [E-mail state (type=email)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#e-mail-state-(type=email)) | author |
+| 4.10.5.1.6 | [Password state (type=password)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#password-state-(type=password)) | author |
+| 4.10.5.1.7 | [Date state (type=date)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#date-state-(type=date)) | author |
+| 4.10.5.1.8 | [Time state (type=time)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#time-state-(type=time)) | author |
+| 4.10.5.1.9 | [Number state (type=number)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#number-state-(type=number)) | author |
+| 4.10.5.1.10 | [Range state (type=range)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#range-state-(type=range)) | author |
+| 4.10.5.1.11 | [Color state (type=color)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#color-state-(type=color)) | author |
+| 4.10.5.1.12 | [Checkbox state (type=checkbox)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#checkbox-state-(type=checkbox)) | author |
+| 4.10.5.1.13 | [Radio Button state (type=radio)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#radio-button-state-(type=radio)) | author |
+| 4.10.5.1.14 | [File Upload state (type=file)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#file-upload-state-(type=file)) | author |
+| 4.10.5.1.15 | [Submit Button state (type=submit)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submit-button-state-(type=submit)) | author |
+| 4.10.5.1.16 | [Image Button state (type=image)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#image-button-state-(type=image)) | author |
+| 4.10.5.1.17 | [Reset Button state (type=reset)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#reset-button-state-(type=reset)) | author |
+| 4.10.5.1.18 | [Button state (type=button)](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#button-state-(type=button)) | author |
+| 4.10.5.2 | [Implemention notes regarding localization of form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#input-impl-notes) | informative |
+| 4.10.5.3 | [Common input element attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-attributes) | informative |
+| 4.10.5.3.1 | [The maxlength and minlength attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-maxlength-and-minlength-attributes) | reviewed: 2 obligations — maxlength/minlength are mutable strings limiting value length for text-like states with code-point semantics and the tooLong/tooShort con... -> html5.4.10.5 |
+| 4.10.5.3.2 | [The size attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-size-attribute) | reviewed: 2 obligations — size is a valid non-negative integer setting the rendered width hint for text-like states -> html5.4.10.5 |
+| 4.10.5.3.3 | [The readonly attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-readonly-attribute) | reviewed: 4 obligations — readonly applies only to text-like states -> html5.4.10.5 |
+| 4.10.5.3.4 | [The required attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-required-attribute) | reviewed: 2 obligations — required applies to the specified states -> html5.4.10.5 |
+| 4.10.5.3.5 | [The multiple attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-multiple-attribute) | reviewed: 2 obligations — multiple applies to email/file states -> html5.4.10.5 |
+| 4.10.5.3.6 | [The pattern attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-pattern-attribute) | reviewed: 3 obligations — pattern applies to text/search/tel/url/email states -> html5.4.10.5 |
+| 4.10.5.3.7 | [The min and max attributes](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-min-and-max-attributes) | reviewed: 2 obligations — min/max apply to the date-time/number/range states with per-state parsing -> html5.4.10.5 |
+| 4.10.5.3.8 | [The step attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-step-attribute) | reviewed: 2 obligations — step applies to date-time/number/range states -> html5.4.10.5 |
+| 4.10.5.3.9 | [The list attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-list-attribute) | reviewed: 2 obligations — list references a datalist by id -> html5.4.10.5 |
+| 4.10.5.3.10 | [The placeholder attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-placeholder-attribute) | reviewed: 2 obligations — placeholder applies to text-like states with author constraints -> html5.4.10.5 |
+| 4.10.5.4 | [Common input element APIs](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-apis) | reviewed: 3 obligations — valueAsNumber/valueAsDate getters/setters with InvalidStateError outside the numeric/date-time states -> html5.4.10.5 |
+| 4.10.5.5 | [Common event behaviors](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#common-input-element-events) | reviewed: 2 obligations — the input and change event firing rules (input on value changes -> html5.4.10.5 |
+| 4.10.6 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-button-element) | reviewed: 3 obligations — HTMLButtonElement interface (autofocus, disabled, form, formAction/formEnctype/formMethod/formNoValidate/formTarget with URL-decomposed r... -> html5.4.10.6 |
+| 4.10.7 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-select-element) | reviewed: 4 obligations — HTMLSelectElement interface (autocomplete, autofocus, disabled, form, multiple, name, required, size, type, options (HTMLOptionsCollectio... -> html5.4.10.7 |
+| 4.10.8 | [The datalist element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-datalist-element) | reviewed: 3 obligations — HTMLDataListElement interface -> html5.4.10.8 |
+| 4.10.9 | [The optgroup element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-optgroup-element) | reviewed: 2 obligations — HTMLOptGroupElement interface (disabled, label) -> html5.4.10.9 |
+| 4.10.10 | [The option element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-option-element) | reviewed: 3 obligations — HTMLOptionElement interface (disabled, form, label, defaultSelected/selected, selectedness, value/text with the text normalisation rules,... -> html5.4.10.10 |
+| 4.10.11 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-textarea-element) | reviewed: 3 obligations — HTMLTextAreaElement interface (autocomplete, cols, dirname, disabled, form, maxLength, minLength, name, placeholder, readOnly, required, ... -> html5.4.10.11 |
+| 4.10.12 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-keygen-element) | reviewed: 3 obligations — HTMLKeygenElement interface (autofocus, challenge, disabled, form, keytype, name, type) -> html5.4.10.12 |
+| 4.10.13 | [The output element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-output-element) | reviewed: 2 obligations — HTMLOutputElement interface (htmlFor (DOMSettableTokenList), form, name, type, defaultValue, value, willValidate (false), validity, valid... -> html5.4.10.13 |
+| 4.10.14 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-progress-element) | reviewed: 3 obligations — HTMLProgressElement interface (value, max, position (indeterminate when no value), labels) -> html5.4.10.14 |
+| 4.10.15 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-meter-element) | reviewed: 2 obligations — HTMLMeterElement interface (value, min, max, low, high, optimum with the clamping and gauge-region semantics, labels) -> html5.4.10.15 |
+| 4.10.16 | [The fieldset element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-fieldset-element) | reviewed: 2 obligations — HTMLFieldSetElement interface (disabled, form, name, type, elements (HTMLFormControlsCollection of its form-associated descendants), will... -> html5.4.10.16 |
+| 4.10.17 | [The legend element](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-legend-element) | reviewed: 2 obligations — HTMLLegendElement interface (form) -> html5.4.10.17 |
+| 4.10.18 | [Form control infrastructure](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-control-infrastructure) | reviewed: 3 obligations — a form control's value (the value definition per control) -> html5.4.10.18 |
+| 4.10.18.1 | [A form control's value](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#a-form-control's-value) | reviewed: 2 obligations — the per-control 'value' definition consumed by submission/validation -> html5.4.10.18 |
+| 4.10.18.2 | [Mutability](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#mutability) | reviewed: 1 obligations — the mutable definition — a control is NOT mutable when readonly or disabled or a hidden/checkbox/radio/button state — consumed by the inp... -> html5.4.10.18 |
+| 4.10.18.3 | [Association of controls and forms](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#association-of-controls-and-forms) | reviewed: 2 obligations — the form-owner algorithm (form attribute reference -> html5.4.10.18 |
+| 4.10.19 | [Attributes common to form controls](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#attributes-common-to-form-controls) | informative |
+| 4.10.19.1 | [Naming form controls: the name attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#naming-form-controls:-the-name-attribute) | reviewed: 2 obligations — the name attribute's value participates in the form data set and named access (no constraint beyond non-empty) -> html5.4.10.19 |
+| 4.10.19.2 | [Submitting element directionality: the dirname attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#submitting-element-directionality:-the-dirname-attribute) | reviewed: 1 obligations — dirname contributes the element's directionality as a submission field for input/textarea when the attribute is present and the control's... -> html5.4.10.19 |
+| 4.10.19.3 | [Limiting user input length: the maxlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#limiting-user-input-length:-the-maxlength-attribute) | reviewed: 1 obligations — maxlength parsing (valid non-negative integer) and the tooLong constraint semantics for input/textarea. -> html5.4.10.19 |
+| 4.10.19.4 | [Setting minimum input length requirements: the minlength attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#setting-minimum-input-length-requirements:-the-minlength-attribute) | reviewed: 1 obligations — minlength parsing and the tooShort constraint semantics. -> html5.4.10.19 |
+| 4.10.19.5 | [Enabling and disabling form controls: the disabled attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#enabling-and-disabling-form-controls:-the-disabled-attribute) | reviewed: 2 obligations — the disabled attribute's boolean semantics -> html5.4.10.19 |
+| 4.10.19.6 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission) | reviewed: 2 obligations — form attribute association overriding the ancestor rule (mapped at SS4.10.18.3) -> html5.4.10.19 |
+| 4.10.19.7 | [Autofocusing a form control: the autofocus attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofocusing-a-form-control:-the-autofocus-attribute) | reviewed: 1 obligations — autofocus — on element insertion into a document, run the focusing steps when the document is still loading and no higher-priority autofo... -> html5.4.10.19 |
+| 4.10.19.8 | [Autofilling form controls: the autocomplete attribute](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#autofilling-form-controls:-the-autocomplete-attribute) | reviewed: 2 obligations — the autocomplete attribute state table (on/off + autofill detail tokens) with the invalid-value-default 'default' and the per-control aut... -> html5.4.10.19 |
+| 4.10.20 | [APIs for the text field selections](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#textFieldSelection) | reviewed: 5 obligations — the select()/selectionStart/selectionEnd/selectionDirection IDL for text-like controls with the exact text-control selection semantics -> html5.4.10.20 |
+| 4.10.21 | [Constraints](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraints) | informative |
+| 4.10.21.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#definitions) | reviewed: 1 obligations — the constraint-validation model definitions (barred from constraint validation, suffering from being missing/type mismatch/pattern mismat... -> html5.4.10.21 |
+| 4.10.21.2 | [Constraint validation](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constraint-validation) | reviewed: 2 obligations — constraint validation runs when the user agent is asked to validate (per form submission and the API) -> html5.4.10.21 |
+| 4.10.21.3 | [The constraint validation API](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#the-constraint-validation-api) | reviewed: 2 obligations — the constraint validation API — willValidate, validity (ValidityState with the eleven flags + validationMessage), checkValidity() (firing... -> html5.4.10.21 |
+| 4.10.21.4 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#security-forms) | informative |
+| 4.10.22 | [Form submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-0) | informative |
+| 4.10.22.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#introduction-2) | informative |
+| 4.10.22.2 | [Implicit submission](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#implicit-submission) | reviewed: 2 obligations — implicit submission — pressing Enter in a text-like control submits the form's default button or the first submit button -> html5.4.10.22 |
+| 4.10.22.3 | [Form submission algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#form-submission-algorithm) | reviewed: 2 obligations — the form submission algorithm — validate, fire submit/SubmitEvent, build and mutate the form data set, resolve the action, apply method/t... -> html5.4.10.22 |
+| 4.10.22.4 | [Constructing the form data set](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#constructing-form-data-set) | reviewed: 1 obligations — constructing the form data set — entry ordering, disabled/no-name/file/checkbox-radio/hidden/submitter entries, the charset and submit en... -> html5.4.10.22 |
+| 4.10.22.5 | [Selecting a form submission encoding](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#selecting-a-form-submission-encoding) | reviewed: 1 obligations — selecting a form submission encoding (application/x-www-form-urlencoded default, multipart/form-data for file entries with POST, text/pla... -> html5.4.10.22 |
+| 4.10.22.6 | [URL-encoded form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#url-encoded-form-data) | reviewed: 1 obligations — the urlencoded serialization algorithm (percent-encoding per the 2014 letter, space to '+', name/value ordering). -> html5.4.10.22 |
+| 4.10.22.7 | [Multipart form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#multipart-form-data) | reviewed: 1 obligations — the multipart/form-data serialization (boundary generation, content-disposition parts, _charset_ handling). -> html5.4.10.22 |
+| 4.10.22.8 | [Plain text form data](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#plain-text-form-data) | reviewed: 1 obligations — the text/plain serialization (raw name=value pairs). -> html5.4.10.22 |
+| 4.10.23 | [Resetting a form](https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#resetting-a-form) | reviewed: 2 obligations — the reset algorithm — resettable controls return to their default (dirty flags cleared, value from the content attribute, checkedness res... -> html5.4.10.23 |
+| 4.11 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scripting-1) | informative |
+| 4.11.1 | [The script element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-script-element) | reviewed: 6 obligations — HTMLScriptElement interface (src/type/charset/async/defer/crossOrigin/text reflection) — mapped through the script-element test family an... -> html5.4.11.1 |
+| 4.11.1.1 | [Scripting languages](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptingLanguages) | informative |
+| 4.11.1.2 | [Restrictions for contents of script elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#restrictions-for-contents-of-script-elements) | author |
+| 4.11.1.3 | [Inline documentation for external scripts](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#inline-documentation-for-external-scripts) | author |
+| 4.11.1.4 | [Interaction of script elements and XSLT](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scriptTagXSLT) | informative |
+| 4.11.2 | [The noscript element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-noscript-element) | reviewed: 3 obligations — in HTML documents with scripting DISABLED the noscript element's content is parsed and rendered -> html5.4.11.2 |
+| 4.11.3 | [The template element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-template-element) | reviewed: 5 obligations — template contents are owned by a separate template-contents-owner document (inert: scripts do not run, media does not load) -> html5.4.11.3 |
+| 4.11.3.1 | [Interaction of template elements with XSLT and XPath](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#template-XSLT-XPath) | informative |
+| 4.11.4 | [The canvas element](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-canvas-element) | mixed |
+| 4.11.4.1 | [Color spaces and color correction](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#color-spaces-and-color-correction) | informative |
+| 4.11.4.2 | [Serializing bitmaps to a file](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#serializing-bitmaps-to-a-file) | informative |
+| 4.11.4.3 | [Security with canvas elements](https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#security-with-canvas-elements) | reviewed: 2 obligations — the origin-clean flag — reading pixels or serialising a tainted canvas throws SecurityError — named reason 'canvas 2D context dependency ... -> html5.4.11.4 |
+| 4.12 | [Common idioms without dedicated elements](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#common-idioms) | author |
+| 4.12.1 | [Subheadings, subtitles, alternative titles and taglines](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#sub-head) | author |
+| 4.12.2 | [Bread crumb navigation](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#rel-up) | author |
+| 4.12.3 | [Tag clouds](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#tag-clouds) | author |
+| 4.12.4 | [Conversations](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#conversations) | author |
+| 4.12.5 | [Footnotes](https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#footnotes) | author |
+| 4.13 | [Disabled elements](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#disabled-elements) | reviewed: 3 obligations — a form control that is disabled must prevent any click events queued on the user interaction task source from being dispatched on the ele... -> html5.4.13 |
+| 4.14 | [Matching HTML elements using selectors](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#selectors) | reviewed: 1 obligations — the selector-matching definitions for HTML elements — the pseudo-classes :link, :visited, :active, :hover, :focus, :enabled, :disabled, :... -> html5.4.14 |
+| 4.14.1 | [Case-sensitivity](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#case-sensitivity) | reviewed: 2 obligations — attribute selectors on HTML documents match ASCII case-insensitively for the listed attributes — named reason 'selector engine surface -> html5.4.14 |
+| 4.14.2 | [Pseudo-classes](https://www.w3.org/TR/2014/REC-html5-20141028/disabled-elements.html#pseudo-classes) | reviewed: 3 obligations — the defined pseudo-class bindings for HTML elements — :checked/:default/:dir() and the form-state pseudo-classes -> html5.4.14 |
+| 5 | [Loading Web pages](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsers) | informative |
+| 5.1 | [Browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#windows) | reviewed: 3 obligations — the browsing context model — a browsing context's active document, its Window, the related browsing contexts, the view, the session history -> html5.5.1 |
+| 5.1.1 | [Nested browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#nested-browsing-contexts) | reviewed: 3 obligations — nested browsing contexts — an iframe/embed/object creates a nested context with its own Document -> html5.5.1 |
+| 5.1.1.1 | [Navigating nested browsing contexts in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-nested-browsing-contexts-in-the-dom) | reviewed: 1 obligations — navigating nested browsing contexts in the DOM — the frameElement/parent/top chain and the window's proxy identity — mapped: html/browser... -> html5.5.1 |
+| 5.1.2 | [Auxiliary browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#auxiliary-browsing-contexts) | reviewed: 1 obligations — auxiliary browsing contexts — window.open creates an auxiliary context with the opener relationship — mapped: html/browsers/the-window-ob... -> html5.5.1 |
+| 5.1.2.1 | [Navigating auxiliary browsing contexts in the DOM](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-auxiliary-browsing-contexts-in-the-dom) | reviewed: 1 obligations — navigating auxiliary browsing contexts in the DOM — opener/WindowProxy semantics — mapped: html/browsers/the-window-object/open-close/ an... -> html5.5.1 |
+| 5.1.3 | [Secondary browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#secondary-browsing-contexts) | reviewed: 1 obligations — secondary browsing contexts — a context opened with noopener has no opener — mapped: html/browsers/the-window-object/window-open-noopener... -> html5.5.1 |
+| 5.1.4 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-nav) | reviewed: 1 obligations — the security model of browsing contexts — cross-origin access to Window/Location members is restricted to the defined safe list, and docu... -> html5.5.1 |
+| 5.1.5 | [Groupings of browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#groupings-of-browsing-contexts) | reviewed: 3 obligations — groupings of browsing contexts (the 2014 top-level/auxiliary grouping rules for script access) — mapped: named reason '2014 grouping sema... -> html5.5.1 |
+| 5.1.6 | [Browsing context names](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsing-context-names) | reviewed: 1 obligations — browsing context names (the name rules, invalid names starting with '_', the name<->WindowProxy lookup) — mapped: html/browsers/windows/b... -> html5.5.1 |
+| 5.2 | [The Window object](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-window-object) | reviewed: 3 obligations — the Window object — the global scope proxy, the window property, document/defaultView identity, stop(), close(), closed, window.frames/se... -> html5.5.2 |
+| 5.2.1 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-window) | reviewed: 1 obligations — security of the Window object — cross-origin Window and Location expose only the safe members (closed/frames/length/location/opener/paren... -> html5.5.2 |
+| 5.2.2 | [APIs for creating and navigating browsing contexts by name](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#apis-for-creating-and-navigating-browsing-contexts-by-name) | reviewed: 2 obligations — window.open — the browsing-context creation/navigating-by-name API (URL parsing, name, features, noopener, the popup behaviours) — mapped... -> html5.5.2 |
+| 5.2.3 | [Accessing other browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#accessing-other-browsing-contexts) | reviewed: 1 obligations — accessing other browsing contexts — frames/self/parent/top, the length attribute and indexed access, the document-attribute identity — ma... -> html5.5.2 |
+| 5.2.4 | [Named access on the Window object](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#named-access-on-the-window-object) | reviewed: 1 obligations — named access on the Window object — the supported property names rules (name/id of embed/form/iframe/img/object) and shadowing rules — ma... -> html5.5.2 |
+| 5.2.5 | [Garbage collection and browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#garbage-collection-and-browsing-contexts) | reviewed: 1 obligations — GC and browsing contexts — a user agent must not collect a browsing context whose Window is reachable (opener/frames) — mapped: html/brow... -> html5.5.2 |
+| 5.2.6 | [Closing browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#closing-browsing-contexts) | reviewed: 1 obligations — closing browsing contexts — close() only scripts-opened contexts, closed attribute, the closing steps — mapped: html/browsers/the-window-... -> html5.5.2 |
+| 5.2.7 | [Browser interface elements](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-interface-elements) | browser-chrome |
+| 5.2.8 | [The WindowProxy object](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-windowproxy-object) | reviewed: 1 obligations — the WindowProxy exotic object — [[GetPrototypeOf]]/[[DefineOwnProperty]]/prototype-setting behaviours, same-origin vs cross-origin distin... -> html5.5.2 |
+| 5.3 | [Origin](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#origin) | reviewed: 1 obligations — the origin model — scheme/host/port tuples, opaque origins, the origin of a Document/URL, and the origin-checking hooks — mapped: html/br... -> html5.5.3 |
+| 5.3.1 | [Relaxing the same-origin restriction](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#relaxing-the-same-origin-restriction) | reviewed: 2 obligations — relaxing the same-origin restriction — document.domain's getter/setter semantics (the sandbox and opaque-origin gates) — mapped: html/bro... -> html5.5.3 |
+| 5.4 | [Sandboxing](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#sandboxing) | reviewed: 1 obligations — the sandboxing model — the iframe sandbox attribute parses the token set (allow-forms, allow-pointer-lock, allow-popups, allow-same-origi... -> html5.5.4 |
+| 5.5 | [Session history and navigation](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history) | reviewed: 2 obligations — the session history model — the joint session history, entries (same-document/cross-document), the current entry, and traversal — mapped:... -> html5.5.5 |
+| 5.5.1 | [The session history of browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-session-history-of-browsing-contexts) | reviewed: 1 obligations — the session history of browsing contexts — entry kinds, the document state object, traversal state (the restored-document rules) — mapped... -> html5.5.5 |
+| 5.5.2 | [The History interface](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-history-interface) | reviewed: 1 obligations — the History interface — length/state/go/back/forward/pushState/replaceState (the same-document entry creation, popstate firing, the state... -> html5.5.5 |
+| 5.5.3 | [The Location interface](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-location-interface) | reviewed: 1 obligations — the Location interface — href/assign/replace/reload, the URL reflection, the [OverrideBuiltins] named access removal, and the document-id... -> html5.5.5 |
+| 5.5.3.1 | [Security](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#security-location) | reviewed: 1 obligations — security of the Location interface — cross-origin access restricted to href/replace — mapped: html/browsers/history/the-location-interfac... -> html5.5.5 |
+| 5.5.4 | [Implementation notes for session history](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history-notes) | informative |
+| 5.6 | [Browsing the Web](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsing-the-web) | informative |
+| 5.6.1 | [Navigating across documents](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#navigating-across-documents) | reviewed: 2 obligations — navigating across documents — the navigate algorithm (early aborts, the about:blank/srcdoc handling, redirect handling, the load event, t... -> html5.5.6 |
+| 5.6.2 | [Page load processing model for HTML files](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-html) | reviewed: 1 obligations — page load processing model for HTML files — parse per SS8.2, deferred scripts before load, the load event, and the encoding decision — ma... -> html5.5.6 |
+| 5.6.3 | [Page load processing model for XML files](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-xml) | reviewed: 2 obligations — page load processing model for XML files — parse as XML (an XML parse error renders the error page), load event — mapped: named reason 'X... -> html5.5.6 |
+| 5.6.4 | [Page load processing model for text files](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-text) | reviewed: 1 obligations — page load processing model for text files — render the text with the UA stylesheet — mapped: html/browsers/browsing-the-web/read-text/ (1... -> html5.5.6 |
+| 5.6.5 | [Page load processing model for multipart/x-mixed-replace resources](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-multipart-x-mixed-replace) | reviewed: 2 obligations — multipart/x-mixed-replace processing — mapped: named reason 'no multipart viewer backend -> html5.5.6 |
+| 5.6.6 | [Page load processing model for media](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-media) | reviewed: 2 obligations — page load processing model for media — mapped: named reason 'media viewer -> html5.5.6 |
+| 5.6.7 | [Page load processing model for content that uses plugins](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-plugin) | reviewed: 2 obligations — page load processing model for plugin content — named reason 'no plugin system -> html5.5.6 |
+| 5.6.8 | [Page load processing model for inline content that doesn't have a DOM](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#read-ua-inline) | reviewed: 1 obligations — inline content without a DOM (e.g -> html5.5.6 |
+| 5.6.9 | [Navigating to a fragment identifier](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#scroll-to-fragid) | reviewed: 1 obligations — navigating to a fragment identifier — the scroll-to-fragment steps, the :target semantics, and the same-document fragment navigation — ma... -> html5.5.6 |
+| 5.6.10 | [History traversal](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#history-traversal) | reviewed: 1 obligations — history traversal — the traversal algorithm (same-document vs cross-document entries, popstate/pageshow/hashchange firing, the pending tr... -> html5.5.6 |
+| 5.6.10.1 | [Event definitions](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#event-definitions-0) | reviewed: 1 obligations — the popstate/pageshow/hashchange event definitions — mapped: html/browsers/browsing-the-web/history-traversal/. -> html5.5.6 |
+| 5.6.11 | [Unloading documents](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#unloading-documents) | reviewed: 1 obligations — unloading documents — the unload steps (beforeunload prompt with the allow-unloaders rules, unload event, the pagehide ordering) — mapped... -> html5.5.6 |
+| 5.6.11.1 | [Event definition](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#event-definition) | reviewed: 1 obligations — the pagehide event definition — mapped via the unloading family. -> html5.5.6 |
+| 5.6.12 | [Aborting a document load](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#aborting-a-document-load) | reviewed: 2 obligations — aborting a document load (the abort algorithm and the navigate re-entrancy rules) — mapped: named reason 'navigation-side -> html5.5.6 |
+| 5.7 | [Offline Web applications](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#offline) | reviewed: 2 obligations — the offline web applications model — application caches, the cache manifest format and parsing, the download/update algorithm, the select... -> html5.5.7 |
+| 5.7.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#introduction-3) | informative |
+| 5.7.1.1 | [Supporting offline caching for legacy applications](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#supporting-offline-caching-for-legacy-applications) | reviewed: 1 obligations — supporting offline caching for legacy applications (the obsolete attribute handling) — mapped via the offline family. -> html5.5.7 |
+| 5.7.1.2 | [Event summary](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#appcacheevents) | informative |
+| 5.7.2 | [Application caches](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#appcache) | reviewed: 1 obligations — application caches (the cache group semantics, the ABSENT/etc status lifecycle) — mapped: html/browsers/offline/application-cache-api/ (5... -> html5.5.7 |
+| 5.7.3 | [The cache manifest syntax](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#manifests) | reviewed: 1 obligations — the cache manifest syntax — mapped: html/browsers/offline/introduction-4/ (5 cases). -> html5.5.7 |
+| 5.7.3.1 | [Some sample manifests](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#some-sample-manifests) | informative |
+| 5.7.3.2 | [Writing cache manifests](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#writing-cache-manifests) | author |
+| 5.7.3.3 | [Parsing cache manifests](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#parsing-cache-manifests) | reviewed: 1 obligations — parsing cache manifests — mapped: the offline family's parsing cases. -> html5.5.7 |
+| 5.7.4 | [Downloading or updating an application cache](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#downloading-or-updating-an-application-cache) | reviewed: 2 obligations — the download/update algorithm — mapped: the offline family -> html5.5.7 |
+| 5.7.5 | [The application cache selection algorithm](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#the-application-cache-selection-algorithm) | reviewed: 1 obligations — the application cache selection algorithm — mapped: the offline family. -> html5.5.7 |
+| 5.7.6 | [Changes to the networking model](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#changesToNetworkingModel) | reviewed: 2 obligations — changes to the networking model — mapped: the offline family -> html5.5.7 |
+| 5.7.7 | [Expiring application caches](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#expiring-application-caches) | reviewed: 1 obligations — expiring application caches — mapped: the offline family. -> html5.5.7 |
+| 5.7.8 | [Disk space](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#disk-space) | informative |
+| 5.7.9 | [Application cache API](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#application-cache-api) | reviewed: 1 obligations — the application cache API (ApplicationCache interface) — mapped: html/browsers/offline/application-cache-api/ (5 cases). -> html5.5.7 |
+| 5.7.10 | [Browser state](https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browser-state) | reviewed: 2 obligations — browser state (the online/offline events and navigator.onLine) — mapped: html/browsers/offline/browser-state/ (2 cases) -> html5.5.7 |
+| 6 | [Web application APIs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#webappapis) | informative |
+| 6.1 | [Scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#scripting) | reviewed: 6 obligations — enabling and disabling scripting (the scripting flag per browsing context, sandboxed frames without allow-scripts) — mapped: html/browser... -> html5.6.1 |
+| 6.1.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#introduction-4) | informative |
+| 6.1.2 | [Enabling and disabling scripting](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#enabling-and-disabling-scripting) | reviewed: 1 obligations — enabling and disabling scripting — the scripting flag per browsing context (sandbox without allow-scripts -> html5.6.1 |
+| 6.1.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-2) | reviewed: 1 obligations — the scripting processing model — the script settings object, calling/creating/killing scripts (the script's execution context, the clean-... -> html5.6.1 |
+| 6.1.3.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-0) | reviewed: 1 obligations — definitions (script settings objects, the API URL character encoding) — carried by SS6.1.3's inventory. -> html5.6.1 |
+| 6.1.3.2 | [Script settings for browsing contexts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#script-settings-for-browsing-contexts) | reviewed: 1 obligations — script settings for browsing contexts (the settings object's responsible document/browsing context) — carried by SS6.1.3's inventory. -> html5.6.1 |
+| 6.1.3.3 | [Calling scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#calling-scripts) | reviewed: 1 obligations — calling scripts — mapped: html/webappapis/scripting/processing-model-2/ (callback invocation cases). -> html5.6.1 |
+| 6.1.3.4 | [Creating scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#creating-scripts) | reviewed: 1 obligations — creating scripts (the compiled script callback with its settings object) — mapped: html/webappapis/scripting/processing-model-2/. -> html5.6.1 |
+| 6.1.3.5 | [Killing scripts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#killing-scripts) | reviewed: 2 obligations — killing scripts (the terminate-a-script rules) — mapped: named reason 'engine-side termination -> html5.6.1 |
+| 6.1.3.6 | [Runtime script errors](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors) | reviewed: 1 obligations — runtime script errors and the report-the-error algorithm — mapped: html/webappapis/scripting/reporterror.any.js and reporterror-cross-rea... -> html5.6.1 |
+| 6.1.3.6.1 | [Runtime script errors in documents](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#runtime-script-errors-in-documents) | reviewed: 1 obligations — runtime script errors in documents (window onerror) — mapped via reporterror.any.js. -> html5.6.1 |
+| 6.1.3.6.2 | [The ErrorEvent interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-errorevent-interface) | reviewed: 1 obligations — the ErrorEvent interface — mapped: html/webappapis/scripting/reporterror.any.js (the error event shape). -> html5.6.1 |
+| 6.1.4 | [Event loops](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-loops) | reviewed: 1 obligations — the event loop — task queues, the event loop processing model (select a task queue, run the task, the microtask checkpoint, update the re... -> html5.6.1 |
+| 6.1.4.1 | [Definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#definitions-1) | reviewed: 1 obligations — event loop definitions (task queues, microtask queue checkpoint flag) — carried by SS6.1.4's inventory. -> html5.6.1 |
+| 6.1.4.2 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#processing-model-3) | reviewed: 1 obligations — the event loop processing model — mapped: html/webappapis/scripting/event-loops/ and unit Lite.Tests/EventLoopTests.cs. -> html5.6.1 |
+| 6.1.4.3 | [Generic task sources](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#generic-task-sources) | reviewed: 1 obligations — generic task sources (DOM manipulation task source etc.) — carried by SS6.1.4's inventory. -> html5.6.1 |
+| 6.1.5 | [Events](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events) | reviewed: 1 obligations — events — the event handler processing model (internal raw value/compiled value/getting-setting the on* handlers, the invocation with the ... -> html5.6.1 |
+| 6.1.5.1 | [Event handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handler-attributes) | reviewed: 1 obligations — event handlers (the internal raw/compiled value, the invocation algorithm) — mapped: html/webappapis/scripting/events/ and unit Lite.Test... -> html5.6.1 |
+| 6.1.5.2 | [Event handlers on elements, Document objects, and Window objects](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-handlers-on-elements,-document-objects,-and-window-objects) | reviewed: 1 obligations — event handlers on elements, Document and Window (the event handler IDL attribute tables incl -> html5.6.1 |
+| 6.1.5.2.1 | [IDL definitions](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#idl-definitions) | informative |
+| 6.1.5.3 | [Event firing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#event-firing) | reviewed: 1 obligations — event firing — mapped: the DOM dependency's dispatch (SS3.1's events work -> html5.6.1 |
+| 6.1.5.4 | [Events and the Window object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#events-and-the-window-object) | reviewed: 1 obligations — events and the Window object (body mirrors the window handlers, the load event) — mapped: html/webappapis/scripting/events/. -> html5.6.1 |
+| 6.2 | [Base64 utility methods](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#atob) | reviewed: 1 obligations — atob/btoa — the 2014 base64 algorithms (btoa encodes, atob decodes, InvalidCharacterError on invalid input -> html5.6.2 |
+| 6.3 | [Dynamic markup insertion](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#dynamic-markup-insertion) | reviewed: 2 obligations — dynamic markup insertion — document.open (types and replace), document.close, document.write/writeln (the parser-blocking insertion, the ... -> html5.6.3 |
+| 6.3.1 | [Opening the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#opening-the-input-stream) | reviewed: 1 obligations — opening the input stream (the algorithm incl -> html5.6.3 |
+| 6.3.2 | [Closing the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#closing-the-input-stream) | reviewed: 1 obligations — closing the input stream — mapped: html/webappapis/dynamic-markup-insertion/closing-the-input-stream/ (3 cases). -> html5.6.3 |
+| 6.3.3 | [document.write()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.write()) | reviewed: 1 obligations — document.write() — mapped: html/webappapis/dynamic-markup-insertion/document-write/ (88 cases). -> html5.6.3 |
+| 6.3.4 | [document.writeln()](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#document.writeln()) | reviewed: 1 obligations — document.writeln() — mapped: html/webappapis/dynamic-markup-insertion/document-writeln/ (3 cases). -> html5.6.3 |
+| 6.4 | [Timers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#timers) | reviewed: 1 obligations — the timer steps — setTimeout/setInterval semantics (clamping, the nesting level, the interval cancellation on document unload, the argume... -> html5.6.4 |
+| 6.5 | [User prompts](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#user-prompts) | informative |
+| 6.5.1 | [Simple dialogs](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#simple-dialogs) | mixed |
+| 6.5.2 | [Printing](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#printing) | mixed |
+| 6.6 | [System state and capabilities](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#system-state-and-capabilities) | informative |
+| 6.6.1 | [The Navigator object](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-navigator-object) | reviewed: 1 obligations — the Navigator object — appCodeName/appName/appVersion/platform/userAgent/product/productSub/vendorSub reflection and the per-window insta... -> html5.6.6 |
+| 6.6.1.1 | [Client identification](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#client-identification) | reviewed: 1 obligations — client identification (userAgent/appVersion/platform/product strings -> html5.6.6 |
+| 6.6.1.2 | [Language preferences](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#language-preferences) | reviewed: 1 obligations — language preferences (navigator.language/languages? (languages is post-2014) — mapped: named reason 'platform preference -> html5.6.6 |
+| 6.6.1.3 | [Custom scheme and content handlers](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#custom-handlers) | reviewed: 1 obligations — custom scheme and content handlers — registerProtocolHandler/unregisterProtocolHandler/isProtocolHandlerRegistered with the validation ga... -> html5.6.6 |
+| 6.6.1.3.1 | [Security and privacy](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#security-and-privacy) | reviewed: 1 obligations — security and privacy of protocol handlers (the indicator/chrome rules are browser chrome) — mapped: the validation gates at the-navigator... -> html5.6.6 |
+| 6.6.1.3.2 | [Sample user interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#sample-handler-impl) | informative |
+| 6.6.1.4 | [Manually releasing the storage mutex](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#manually-releasing-the-storage-mutex) | reviewed: 2 obligations — manually releasing the storage mutex (the yield function -> html5.6.6 |
+| 6.6.1.5 | [Plugins](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#plugins-0) | reviewed: 1 obligations — the navigator plugins (the 2014 PluginArray/MimeTypeArray interface with the navigator.plugins/mimeTypes indexed/named access) — mapped: ... -> html5.6.6 |
+| 6.6.2 | [The External interface](https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#the-external-interface) | reviewed: 2 obligations — the External interface (window.external — the obsolete surface -> html5.6.6 |
+| 7 | [User interaction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing) | informative |
+| 7.1 | [The hidden attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute) | reviewed: 1 obligations — the hidden attribute — hidden elements must not render (the UA stylesheet display:none per SS10.3.1) and HTMLElement.hidden reflects pres... -> html5.7 |
+| 7.2 | [Inert subtrees](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees) | reviewed: 2 obligations — inert subtrees — a subtree made inert (hidden elements, the 2014 inert rules for blocked elements) is untargetable and unfocusable — mapp... -> html5.7 |
+| 7.3 | [Activation](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#activation) | reviewed: 1 obligations — activation — the activation behaviour model (run synthetic click, pre/post-click activation steps, the click event's trusted/disabled rul... -> html5.7 |
+| 7.4 | [Focus](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus) | reviewed: 2 obligations — the focus model — the focusing steps, focus/focusin/blur/focusout firing, document.activeElement and the focusable-area model — mapped: h... -> html5.7 |
+| 7.4.1 | [Sequential focus navigation and the tabindex attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#sequential-focus-navigation-and-the-tabindex-attribute) | reviewed: 1 obligations — sequential focus navigation and tabindex (the sequential-focus-navigation order, tabindex parsing and its states) — mapped: html/interact... -> html5.7 |
+| 7.4.2 | [Focus management](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus-management) | reviewed: 1 obligations — focus management — the autofocus processing (SS4.10.19.7 consumes the focusing steps) — mapped: html/interaction/focus/the-autofocus-attr... -> html5.7 |
+| 7.4.3 | [Document-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#document-level-focus-apis) | reviewed: 1 obligations — document-level focus APIs (document.hasFocus, document.activeElement) — mapped: html/interaction/focus/document-level-focus-apis/ (2 cases). -> html5.7 |
+| 7.4.4 | [Element-level focus APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#element-level-focus-apis) | reviewed: 1 obligations — element-level focus APIs (focus()/blur(), the tabindex focusability rule) — mapped: html/interaction/focus/processing-model/ (8 cases) an... -> html5.7 |
+| 7.5 | [Assigning keyboard shortcuts](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#assigning-keyboard-shortcuts) | informative |
+| 7.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#introduction-5) | informative |
+| 7.5.2 | [The accesskey attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-accesskey-attribute) | reviewed: 2 obligations — the accesskey attribute (accessKeyLabel computation -> html5.7 |
+| 7.5.3 | [Processing model](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#processing-model-4) | reviewed: 2 obligations — the accesskey processing model (key events run the activation behaviour of the focused-vs-inactive-element rules) — mapped: named reason ... -> html5.7 |
+| 7.6 | [Editing](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-0) | informative |
+| 7.6.1 | [Making document regions editable: The contenteditable content attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#contenteditable) | reviewed: 1 obligations — contenteditable — the inherit/true/false/plaintext-only states, isContentEditable resolution, the editing host model — mapped: html/editi... -> html5.7 |
+| 7.6.2 | [Making entire documents editable: The designMode IDL attribute](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#making-entire-documents-editable:-the-designmode-idl-attribute) | reviewed: 1 obligations — designMode (the getter/setter over the document's editing state) — mapped: html/editing/editing-0/making-entire-documents-editable-the-de... -> html5.7 |
+| 7.6.3 | [Best practices for in-page editors](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#best-practices-for-in-page-editors) | informative |
+| 7.6.4 | [Editing APIs](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-apis) | reviewed: 1 obligations — the editing APIs ([EDITING] — execCommand/queryCommand* -> html5.7 |
+| 7.6.5 | [Spelling and grammar checking](https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#spelling-and-grammar-checking) | reviewed: 1 obligations — spelling and grammar checking (the spellcheck attribute's states and reflection -> html5.7 |
+| 8 | [The HTML syntax](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#syntax) | mixed |
+| 8.1 | [Writing HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#writing) | informative |
+| 8.1.1 | [The DOCTYPE](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-doctype) | author |
+| 8.1.2 | [Elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#elements-0) | author |
+| 8.1.2.1 | [Start tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#start-tags) | author |
+| 8.1.2.2 | [End tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#end-tags) | author |
+| 8.1.2.3 | [Attributes](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attributes-0) | author |
+| 8.1.2.4 | [Optional tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#optional-tags) | author |
+| 8.1.2.5 | [Restrictions on content models](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#element-restrictions) | author |
+| 8.1.2.6 | [Restrictions on the contents of raw text and escapable raw text elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-rcdata-restrictions) | author |
+| 8.1.3 | [Text](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#text) | author |
+| 8.1.3.1 | [Newlines](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#newlines) | author |
+| 8.1.4 | [Character references](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-references) | author |
+| 8.1.5 | [CDATA sections](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-sections) | author |
+| 8.1.6 | [Comments](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comments) | author |
+| 8.2 | [Parsing HTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing) | reviewed: 2 obligations — parsing HTML documents — the parsing model, the input byte stream and encoding determination, parse state, tokenization, tree constructio... -> html5.8.2 |
+| 8.2.1 | [Overview of the parsing model](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#overview-of-the-parsing-model) | informative |
+| 8.2.2 | [The input byte stream](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-input-byte-stream) | reviewed: 1 obligations — the input byte stream — decoding per the encoding determination, the BOM, the change-the-encoding restart, the preprocessing (CRLF/CR nor... -> html5.8.2 |
+| 8.2.2.1 | [Parsing with a known character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-with-a-known-character-encoding) | reviewed: 1 obligations — parsing with a known character encoding (decode with the given encoding) — mapped: the EncodingTransportTests transport-decode cases. -> html5.8.2 |
+| 8.2.2.2 | [Determining the character encoding](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#determining-the-character-encoding) | reviewed: 1 obligations — determining the character encoding (BOM, transport, prescan, meta charset, the UTF-8 fallback and restart) — mapped: unit Lite.Tests/Enco... -> html5.8.2 |
+| 8.2.2.3 | [Character encodings](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-encodings) | reviewed: 1 obligations — character encodings (the supported encoding table -> html5.8.2 |
+| 8.2.2.4 | [Changing the encoding while parsing](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#changing-the-encoding-while-parsing) | reviewed: 1 obligations — changing the encoding while parsing (the restart rules and the abort conditions) — mapped: unit Lite.Tests/EncodingSnifferTests.cs#LateMe... -> html5.8.2 |
+| 8.2.2.5 | [Preprocessing the input stream](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#preprocessing-the-input-stream) | reviewed: 1 obligations — preprocessing the input stream (CRLF/CR normalisation, NUL handling) — mapped: the parse corpus. -> html5.8.2 |
+| 8.2.3 | [Parse state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parse-state) | reviewed: 2 obligations — parse state — the insertion mode, the stack of open elements, the list of active formatting elements, the element pointers and the other ... -> html5.8.2 |
+| 8.2.3.1 | [The insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-insertion-mode) | reviewed: 1 obligations — the insertion mode (the mode switch rules) — carried by the tree-construction corpus. -> html5.8.2 |
+| 8.2.3.2 | [The stack of open elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-stack-of-open-elements) | reviewed: 1 obligations — the stack of open elements (the stack operations, the in-scope checks, the special-element categories) — carried by the tree-construction... -> html5.8.2 |
+| 8.2.3.3 | [The list of active formatting elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-list-of-active-formatting-elements) | reviewed: 1 obligations — the list of active formatting elements (the Noah's Ark clause, the reconstruction, markers) — carried by the tree-construction corpus (ad... -> html5.8.2 |
+| 8.2.3.4 | [The element pointers](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-element-pointers) | reviewed: 1 obligations — the element pointers (head/form pointers) — carried by the tree-construction corpus. -> html5.8.2 |
+| 8.2.3.5 | [Other parsing state flags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#other-parsing-state-flags) | reviewed: 1 obligations — other parsing state flags (scripting flag, frameset-ok, already-started script, quirks/compatMode) — mapped: the parse corpus's scripting... -> html5.8.2 |
+| 8.2.4 | [Tokenization](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenization) | reviewed: 2 obligations — tokenization — the tokenizer state machine (68 states) and its error reporting -> html5.8.2 |
+| 8.2.4.1 | [Data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#data-state) | reviewed: 2 obligations — the Data state (character and EOF emission) of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.2 | [Character reference in data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-data-state) | reviewed: 2 obligations — the Character reference in data state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.3 | [RCDATA state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-state) | reviewed: 2 obligations — the RCDATA state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.4 | [Character reference in RCDATA state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-rcdata-state) | reviewed: 2 obligations — the Character reference in RCDATA state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.5 | [RAWTEXT state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-state) | reviewed: 2 obligations — the RAWTEXT state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.6 | [Script data state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-state) | reviewed: 2 obligations — the Script data state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.7 | [PLAINTEXT state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#plaintext-state) | reviewed: 2 obligations — the PLAINTEXT state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.8 | [Tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tag-open-state) | reviewed: 2 obligations — the Tag open state (any-other → bogus comment -> html5.8.2 |
+| 8.2.4.9 | [End tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#end-tag-open-state) | reviewed: 2 obligations — the End tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.10 | [Tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tag-name-state) | reviewed: 2 obligations — the Tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.11 | [RCDATA less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-less-than-sign-state) | reviewed: 2 obligations — the RCDATA less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.12 | [RCDATA end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-end-tag-open-state) | reviewed: 2 obligations — the RCDATA end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.13 | [RCDATA end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rcdata-end-tag-name-state) | reviewed: 2 obligations — the RCDATA end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.14 | [RAWTEXT less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-less-than-sign-state) | reviewed: 2 obligations — the RAWTEXT less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.15 | [RAWTEXT end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-end-tag-open-state) | reviewed: 2 obligations — the RAWTEXT end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.16 | [RAWTEXT end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#rawtext-end-tag-name-state) | reviewed: 2 obligations — the RAWTEXT end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.17 | [Script data less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-less-than-sign-state) | reviewed: 2 obligations — the Script data less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.18 | [Script data end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-end-tag-open-state) | reviewed: 2 obligations — the Script data end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.19 | [Script data end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-end-tag-name-state) | reviewed: 2 obligations — the Script data end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.20 | [Script data escape start state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escape-start-state) | reviewed: 2 obligations — the Script data escape start state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.21 | [Script data escape start dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escape-start-dash-state) | reviewed: 2 obligations — the Script data escape start dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.22 | [Script data escaped state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-state) | reviewed: 2 obligations — the Script data escaped state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.23 | [Script data escaped dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-dash-state) | reviewed: 2 obligations — the Script data escaped dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.24 | [Script data escaped dash dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-dash-dash-state) | reviewed: 2 obligations — the Script data escaped dash dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.25 | [Script data escaped less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-less-than-sign-state) | reviewed: 2 obligations — the Script data escaped less-than sign state of the tokenizer (token emission, error conditions and state transitions per the state's let... -> html5.8.2 |
+| 8.2.4.26 | [Script data escaped end tag open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-end-tag-open-state) | reviewed: 2 obligations — the Script data escaped end tag open state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.27 | [Script data escaped end tag name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-escaped-end-tag-name-state) | reviewed: 2 obligations — the Script data escaped end tag name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.28 | [Script data double escape start state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escape-start-state) | reviewed: 2 obligations — the Script data double escape start state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.29 | [Script data double escaped state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-state) | reviewed: 2 obligations — the Script data double escaped state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.30 | [Script data double escaped dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-dash-state) | reviewed: 2 obligations — the Script data double escaped dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.31 | [Script data double escaped dash dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-dash-dash-state) | reviewed: 2 obligations — the Script data double escaped dash dash state of the tokenizer (token emission, error conditions and state transitions per the state's l... -> html5.8.2 |
+| 8.2.4.32 | [Script data double escaped less-than sign state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escaped-less-than-sign-state) | reviewed: 2 obligations — the Script data double escaped less-than sign state of the tokenizer (token emission, error conditions and state transitions per the stat... -> html5.8.2 |
+| 8.2.4.33 | [Script data double escape end state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#script-data-double-escape-end-state) | reviewed: 2 obligations — the Script data double escape end state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.34 | [Before attribute name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-attribute-name-state) | reviewed: 2 obligations — the Before attribute name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.35 | [Attribute name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-name-state) | reviewed: 2 obligations — the Attribute name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.36 | [After attribute name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-attribute-name-state) | reviewed: 2 obligations — the After attribute name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.37 | [Before attribute value state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-attribute-value-state) | reviewed: 2 obligations — the Before attribute value state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.38 | [Attribute value (double-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(double-quoted)-state) | reviewed: 2 obligations — the Attribute value (double-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.39 | [Attribute value (single-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(single-quoted)-state) | reviewed: 2 obligations — the Attribute value (single-quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.40 | [Attribute value (unquoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#attribute-value-(unquoted)-state) | reviewed: 2 obligations — the Attribute value (unquoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.41 | [Character reference in attribute value state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#character-reference-in-attribute-value-state) | reviewed: 2 obligations — the Character reference in attribute value state of the tokenizer (token emission, error conditions and state transitions per the state's... -> html5.8.2 |
+| 8.2.4.42 | [After attribute value (quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-attribute-value-(quoted)-state) | reviewed: 2 obligations — the After attribute value (quoted) state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.43 | [Self-closing start tag state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#self-closing-start-tag-state) | reviewed: 2 obligations — the Self-closing start tag state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.44 | [Bogus comment state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#bogus-comment-state) | reviewed: 2 obligations — the Bogus comment state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.45 | [Markup declaration open state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#markup-declaration-open-state) | reviewed: 2 obligations — the Markup declaration open state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.46 | [Comment start state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-start-state) | reviewed: 2 obligations — the Comment start state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.47 | [Comment start dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-start-dash-state) | reviewed: 2 obligations — the Comment start dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.48 | [Comment state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-state) | reviewed: 2 obligations — the Comment state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.49 | [Comment end dash state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-dash-state) | reviewed: 2 obligations — the Comment end dash state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.50 | [Comment end state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-state) | reviewed: 2 obligations — the Comment end state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.51 | [Comment end bang state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#comment-end-bang-state) | reviewed: 2 obligations — the Comment end bang state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.52 | [DOCTYPE state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-state) | reviewed: 2 obligations — the DOCTYPE state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.53 | [Before DOCTYPE name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-name-state) | reviewed: 2 obligations — the Before DOCTYPE name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.54 | [DOCTYPE name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-name-state) | reviewed: 2 obligations — the DOCTYPE name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.55 | [After DOCTYPE name state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-name-state) | reviewed: 2 obligations — the After DOCTYPE name state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.56 | [After DOCTYPE public keyword state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-public-keyword-state) | reviewed: 2 obligations — the After DOCTYPE public keyword state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.57 | [Before DOCTYPE public identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-public-identifier-state) | reviewed: 2 obligations — the Before DOCTYPE public identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.58 | [DOCTYPE public identifier (double-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-public-identifier-(double-quoted)-state) | reviewed: 2 obligations — the DOCTYPE public identifier (double-quoted) state of the tokenizer (token emission, error conditions and state transitions per the stat... -> html5.8.2 |
+| 8.2.4.59 | [DOCTYPE public identifier (single-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-public-identifier-(single-quoted)-state) | reviewed: 2 obligations — the DOCTYPE public identifier (single-quoted) state of the tokenizer (token emission, error conditions and state transitions per the stat... -> html5.8.2 |
+| 8.2.4.60 | [After DOCTYPE public identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-public-identifier-state) | reviewed: 2 obligations — the After DOCTYPE public identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.61 | [Between DOCTYPE public and system identifiers state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#between-doctype-public-and-system-identifiers-state) | reviewed: 2 obligations — the Between DOCTYPE public and system identifiers state of the tokenizer (token emission, error conditions and state transitions per the ... -> html5.8.2 |
+| 8.2.4.62 | [After DOCTYPE system keyword state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-system-keyword-state) | reviewed: 2 obligations — the After DOCTYPE system keyword state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.63 | [Before DOCTYPE system identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#before-doctype-system-identifier-state) | reviewed: 2 obligations — the Before DOCTYPE system identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.64 | [DOCTYPE system identifier (double-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-system-identifier-(double-quoted)-state) | reviewed: 2 obligations — the DOCTYPE system identifier (double-quoted) state of the tokenizer (token emission, error conditions and state transitions per the stat... -> html5.8.2 |
+| 8.2.4.65 | [DOCTYPE system identifier (single-quoted) state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#doctype-system-identifier-(single-quoted)-state) | reviewed: 2 obligations — the DOCTYPE system identifier (single-quoted) state of the tokenizer (token emission, error conditions and state transitions per the stat... -> html5.8.2 |
+| 8.2.4.66 | [After DOCTYPE system identifier state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#after-doctype-system-identifier-state) | reviewed: 2 obligations — the After DOCTYPE system identifier state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.67 | [Bogus DOCTYPE state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#bogus-doctype-state) | reviewed: 2 obligations — the Bogus DOCTYPE state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.68 | [CDATA section state](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#cdata-section-state) | reviewed: 2 obligations — the CDATA section state of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.4.69 | [Tokenizing character references](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tokenizing-character-references) | reviewed: 2 obligations — the Tokenizing character references of the tokenizer (token emission, error conditions and state transitions per the state's letter) -> html5.8.2 |
+| 8.2.5 | [Tree construction](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#tree-construction) | reviewed: 2 obligations — tree construction — node creation and insertion, the insertion modes, foreign content, and the end steps -> html5.8.2 |
+| 8.2.5.1 | [Creating and inserting nodes](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#creating-and-inserting-nodes) | reviewed: 1 obligations — creating and inserting nodes — createElementNS in the right namespace, the adjusted local names, document.write-time insertion, foster pa... -> html5.8.2 |
+| 8.2.5.2 | [Parsing elements that contain only text](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-elements-that-contain-only-text) | reviewed: 1 obligations — parsing elements that contain only text (title/textarea RCDATA, style/xmp/iframe/noembed/noframes RAWTEXT, script/plaintext handling) — c... -> html5.8.2 |
+| 8.2.5.3 | [Closing elements that have implied end tags](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#closing-elements-that-have-implied-end-tags) | reviewed: 1 obligations — closing elements that have implied end tags (the generate-implied-end-tags list) — carried by the tree-construction corpus. -> html5.8.2 |
+| 8.2.5.4 | [The rules for parsing tokens in HTML content](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inhtml) | reviewed: 3 obligations — the rules for parsing tokens in HTML content — the insertion mode dispatch -> html5.8.2 |
+| 8.2.5.4.1 | [The "initial" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-initial-insertion-mode) | reviewed: 2 obligations — the initial insertion mode — the DOCTYPE/com-comment/whitespace rules and the quirks switch -> html5.8.2 |
+| 8.2.5.4.2 | [The "before html" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-before-html-insertion-mode) | reviewed: 2 obligations — the before html insertion mode — html element synthesis, the any-other reprocessing -> html5.8.2 |
+| 8.2.5.4.3 | [The "before head" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-before-head-insertion-mode) | reviewed: 3 obligations — the before head insertion mode — head synthesis -> html5.8.2 |
+| 8.2.5.4.4 | [The "in head" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inhead) | reviewed: 2 obligations — the in head insertion mode — meta/link/style/base/title/script handling and the in-head end rules -> html5.8.2 |
+| 8.2.5.4.5 | [The "in head noscript" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inheadnoscript) | reviewed: 2 obligations — the in head noscript insertion mode — the scripting-disabled noscript handling -> html5.8.2 |
+| 8.2.5.4.6 | [The "after head" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-head-insertion-mode) | reviewed: 2 obligations — the after head insertion mode — body/frameset synthesis and reprocessing -> html5.8.2 |
+| 8.2.5.4.7 | [The "in body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inbody) | reviewed: 2 obligations — the in body insertion mode — the largest mode: text, formatting elements, the adoption agency, tables/framesets dispatch, implied end tag... -> html5.8.2 |
+| 8.2.5.4.8 | [The "text" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incdata) | reviewed: 2 obligations — the text insertion mode — raw-text/RCDATA element closing -> html5.8.2 |
+| 8.2.5.4.9 | [The "in table" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intable) | reviewed: 2 obligations — the in table insertion mode — table-content dispatch and the foster-parenting fallback -> html5.8.2 |
+| 8.2.5.4.10 | [The "in table text" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intabletext) | reviewed: 2 obligations — the in table text insertion mode — table text buffering and whitespace discrimination -> html5.8.2 |
+| 8.2.5.4.11 | [The "in caption" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incaption) | reviewed: 2 obligations — the in caption insertion mode — caption closing rules -> html5.8.2 |
+| 8.2.5.4.12 | [The "in column group" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-incolgroup) | reviewed: 2 obligations — the in column group insertion mode — col/colgroup handling -> html5.8.2 |
+| 8.2.5.4.13 | [The "in table body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intbody) | reviewed: 2 obligations — the in table body insertion mode — tbody/tr transitions -> html5.8.2 |
+| 8.2.5.4.14 | [The "in row" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intr) | reviewed: 2 obligations — the in row insertion mode — cell insertion and the cell-end pop rules -> html5.8.2 |
+| 8.2.5.4.15 | [The "in cell" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intd) | reviewed: 2 obligations — the in cell insertion mode — cell content and cell-end popping -> html5.8.2 |
+| 8.2.5.4.16 | [The "in select" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inselect) | reviewed: 2 obligations — the in select insertion mode — select content handling (the fork's ignore-unlisted rule, patch 012) -> html5.8.2 |
+| 8.2.5.4.17 | [The "in select in table" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inselectintable) | reviewed: 2 obligations — the in select in table insertion mode — table-token dispatch inside select -> html5.8.2 |
+| 8.2.5.4.18 | [The "in template" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-intemplate) | reviewed: 2 obligations — the in template insertion mode — template mode dispatch and the template insertion mode stack -> html5.8.2 |
+| 8.2.5.4.19 | [The "after body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-afterbody) | reviewed: 2 obligations — the after body insertion mode — the body-end and any-other rules -> html5.8.2 |
+| 8.2.5.4.20 | [The "in frameset" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inframeset) | reviewed: 2 obligations — the in frameset insertion mode — frameset/frame content -> html5.8.2 |
+| 8.2.5.4.21 | [The "after frameset" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-afterframeset) | reviewed: 2 obligations — the after frameset insertion mode — the whitespace filtering (patch 014) -> html5.8.2 |
+| 8.2.5.4.22 | [The "after after body" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-after-body-insertion-mode) | reviewed: 2 obligations — the after after body insertion mode — the trailing comment/DOCTYPE rules -> html5.8.2 |
+| 8.2.5.4.23 | [The "after after frameset" insertion mode](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-after-after-frameset-insertion-mode) | reviewed: 2 obligations — the after after frameset insertion mode — the frameset trailing rules -> html5.8.2 |
+| 8.2.5.5 | [The rules for parsing tokens in foreign content](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-main-inforeign) | reviewed: 1 obligations — the rules for parsing tokens in foreign content — the MathML/SVG integration points, the breakout/tags-to-adjust tables, and the namespac... -> html5.8.2 |
+| 8.2.6 | [The end](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-end) | reviewed: 1 obligations — the end (the stop-parsing steps: delayed load event, the queue interaction) — mapped: the load-event cases in the browsers family. -> html5.8.2 |
+| 8.2.7 | [Coercing an HTML DOM into an infoset](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#coercing-an-html-dom-into-an-infoset) | reviewed: 2 obligations — coercing an HTML DOM into an infoset (the rules for XML tool interop: attributes, doctype, text runs) — named reason 'XML-tool interop co... -> html5.8.2 |
+| 8.2.8 | [An introduction to error handling and strange cases in the parser](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#an-introduction-to-error-handling-and-strange-cases-in-the-parser) | informative |
+| 8.2.8.1 | [Misnested tags: <b><i></b></i>](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#misnested-tags:-b-i-/b-/i) | informative |
+| 8.2.8.2 | [Misnested tags: <b><p></b></p>](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#misnested-tags:-b-p-/b-/p) | informative |
+| 8.2.8.3 | [Unexpected markup in tables](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#unexpected-markup-in-tables) | informative |
+| 8.2.8.4 | [Scripts that modify the page as it is being parsed](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#scripts-that-modify-the-page-as-it-is-being-parsed) | informative |
+| 8.2.8.5 | [The execution of scripts that are moving across multiple documents](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#the-execution-of-scripts-that-are-moving-across-multiple-documents) | informative |
+| 8.2.8.6 | [Unclosed formatting elements](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#unclosed-formatting-elements) | informative |
+| 8.3 | [Serializing HTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#serializing-html-fragments) | reviewed: 1 obligations — serializing HTML fragments — the serializer algorithm (the escaping rules, the attribute quoting, void/empty elements, the outerHTML/inne... -> html5.8.3 |
+| 8.4 | [Parsing HTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#parsing-html-fragments) | reviewed: 1 obligations — parsing HTML fragments — the fragment parsing algorithm, the context element state (the fragment case's stack/reset) and the form pointer... -> html5.8.4 |
+| 8.5 | [Named character references](https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#named-character-references) | reviewed: 1 obligations — the named character references table (the entity names and values -> html5.8.5 |
+| 9 | [The XHTML syntax](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#the-xhtml-syntax) | informative |
+| 9.1 | [Writing XHTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#writing-xhtml-documents) | author |
+| 9.2 | [Parsing XHTML documents](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-documents) | reviewed: 1 obligations — parsing XHTML documents — XML documents labelled with an XML MIME type parse with an XML parser, XHTML namespace handling, the error page... -> html5.9.2 |
+| 9.3 | [Serializing XHTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#serializing-xhtml-fragments) | reviewed: 1 obligations — serializing XHTML fragments — the XML serialization rules (the template/content additions) — mapped: html/semantics/scripting-1/the-templ... -> html5.9.3 |
+| 9.4 | [Parsing XHTML fragments](https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#parsing-xhtml-fragments) | reviewed: 2 obligations — parsing XHTML fragments — the fragment parsing algorithm in XML (context element, the namespace rules) — mapped: named reason 'XML fragme... -> html5.9.4 |
+| 10 | [Rendering](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#rendering) | informative |
+| 10.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-6) | informative |
+| 10.2 | [The CSS user agent style sheet and presentational hints](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-css-user-agent-style-sheet-and-presentational-hints) | reviewed: 2 obligations — the CSS user agent style sheet and presentational hints — the UA stylesheet rules and the presentational-hint layer are normative parts o... -> html5.10.2 |
+| 10.3 | [Non-replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#non-replaced-elements) | reviewed: 1 obligations — non-replaced elements — the per-group UA stylesheet rules (hidden elements, the page, flow/phrasing content, bidi, quotes, sections and h... -> html5.10.3 |
+| 10.3.1 | [Hidden elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#hidden-elements) | reviewed: 1 obligations — hidden elements (the display:none rules for area/base/colgroup/command/datalist/head/source/track/template and the input type=hidden family -> html5.10.3 |
+| 10.3.2 | [The page](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-page) | reviewed: 1 obligations — the page (body/html display, the margin rules, the onbeforeunload-focused styling) — mapped: html/rendering/non-replaced-elements/the-pag... -> html5.10.3 |
+| 10.3.3 | [Flow content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#flow-content-0) | reviewed: 1 obligations — flow content display rules (address/article/aside/.../div block display -> html5.10.3 |
+| 10.3.4 | [Phrasing content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#phrasing-content-0) | reviewed: 1 obligations — phrasing content rendering (ruby/wbr/br/nobr? rules -> html5.10.3 |
+| 10.3.5 | [Bidirectional text](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bidi-rendering) | reviewed: 1 obligations — bidirectional text — the dir/bdi/bdo/br/pre/textarea/wbr UA rules with unicode-bidi/direction (requirements on all UAs per SS3.2.6.2) — m... -> html5.10.3 |
+| 10.3.6 | [Quotes](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#quotes) | reviewed: 2 obligations — quotes (the q/blockquote/ins/del quote rules with the content property) — mapped: named reason 'no dedicated quote reftest vendored -> html5.10.3 |
+| 10.3.7 | [Sections and headings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#sections-and-headings) | reviewed: 1 obligations — sections and headings (the h1-h6/font-weight/font-size ladder) — mapped: html/rendering/sections/ (1 case) and named reason 'the heading ... -> html5.10.3 |
+| 10.3.8 | [Lists](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#lists) | reviewed: 1 obligations — lists (ul/ol/li/menu/dir display and the numbering markers) — mapped: html/rendering/non-replaced-elements/lists/ (32 cases). -> html5.10.3 |
+| 10.3.9 | [Tables](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#tables) | reviewed: 2 obligations — tables (the table model display chain, caption, colgroup, alignment, border rules) — mapped: html/rendering/non-replaced-elements/tables/... -> html5.10.3 |
+| 10.3.10 | [Margin collapsing quirks](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#margin-collapsing-quirks) | reviewed: 2 obligations — margin collapsing quirks (the body margin quirk) — mapped: named reason 'quirks-mode margin rules -> html5.10.3 |
+| 10.3.11 | [Form controls](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#form-controls) | reviewed: 1 obligations — form controls (the fieldset/legend select rules) — mapped: html/rendering/non-replaced-elements/form-controls/ (10 cases). -> html5.10.3 |
+| 10.3.12 | [The hr element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-hr-element-0) | reviewed: 1 obligations — the hr element rendering (the border/margin UA rules) — mapped: html/rendering/non-replaced-elements/the-hr-element-0/ (7 cases). -> html5.10.3.12 |
+| 10.3.13 | [The fieldset and legend elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-fieldset-and-legend-elements) | reviewed: 1 obligations — the fieldset and legend rendering (the fieldset border and legend positioning) — mapped: html/rendering/non-replaced-elements/the-fieldse... -> html5.10.3 |
+| 10.4 | [Replaced elements](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#replaced-elements) | reviewed: 1 obligations — replaced elements — embedded content sizing, image sizing, the dimension-attribute mapping, and image map hit-testing regions — mapped: h... -> html5.10.4 |
+| 10.4.1 | [Embedded content](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#embedded-content-1) | reviewed: 1 obligations — embedded content rendering (iframe/object/embed/video sizing and content) — mapped: html/rendering/replaced-elements/embedded-content/ (1... -> html5.10.4 |
+| 10.4.2 | [Images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#images) | reviewed: 1 obligations — images (img/canvas sizing, the aspect-ratio rules) — mapped: html/rendering/replaced-elements/images/ (10 cases). -> html5.10.4 |
+| 10.4.3 | [Attributes for embedded content and images](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#attributes-for-embedded-content-and-images) | reviewed: 1 obligations — attributes for embedded content and images (width/height presentational hints over img/embed/iframe/object/video/input-image) — mapped: h... -> html5.10.4 |
+| 10.4.4 | [Image maps](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#image-maps-1) | reviewed: 2 obligations — image maps rendering (the pointer-events and hit-testing regions) — mapped: named reason 'hit-testing is the interaction route -> html5.10.4 |
+| 10.5 | [Bindings](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#bindings) | informative |
+| 10.5.1 | [Introduction](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-7) | informative |
+| 10.5.2 | [The button element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-button-element-0) | reviewed: 1 obligations — the button element binding (the button-layout rules) — mapped: html/rendering/widgets/button-layout/ (17 cases). -> html5.10.5.2 |
+| 10.5.3 | [The input element as a text entry widget](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-text-entry-widget) | reviewed: 1 obligations — the input element as a text entry widget — mapped: html/rendering/widgets/ (the text-entry cases -> html5.10.5 |
+| 10.5.4 | [The input element as domain-specific widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-domain-specific-widgets) | reviewed: 2 obligations — the input element as domain-specific widgets (date/time pickers etc -> html5.10.5 |
+| 10.5.5 | [The input element as a range control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-range-control) | reviewed: 2 obligations — the input element as a range control — mapped: named reason 'range widget rendering -> html5.10.5 |
+| 10.5.6 | [The input element as a color well](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-color-well) | reviewed: 2 obligations — the input element as a color well — mapped: named reason 'color well rendering -> html5.10.5 |
+| 10.5.7 | [The input element as a checkbox and radio button widgets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-checkbox-and-radio-button-widgets) | reviewed: 2 obligations — the input element as checkbox/radio widgets — mapped: named reason 'checkbox/radio rendering -> html5.10.5 |
+| 10.5.8 | [The input element as a file upload control](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-file-upload-control) | reviewed: 2 obligations — the input element as a file upload control — mapped: named reason 'file widget rendering -> html5.10.5 |
+| 10.5.9 | [The input element as a button](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-input-element-as-a-button) | reviewed: 1 obligations — the input element as a button — mapped: html/rendering/widgets/button-layout/ (17 cases). -> html5.10.5 |
+| 10.5.10 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-marquee-element) | reviewed: 1 obligations — the marquee element binding (the marquee movement and the overflow clipping rules) — mapped: the marquee cluster (the obsolete-rendering ... -> html5.10.5.10 |
+| 10.5.11 | [The meter element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-meter-element-0) | reviewed: 1 obligations — the meter element binding (the gauge-region rendering) — mapped: html/semantics/forms/the-meter-element/ (appearance cases). -> html5.10.5.11 |
+| 10.5.12 | [The progress element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-progress-element-0) | reviewed: 1 obligations — the progress element binding — mapped: html/semantics/forms/the-progress-element/ (appearance cases). -> html5.10.5.12 |
+| 10.5.13 | [The select element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-select-element-0) | reviewed: 1 obligations — the select element binding (the listbox rendering) — mapped: html/rendering/replaced-elements/the-select-element/ (20 cases) and html/ren... -> html5.10.5.13 |
+| 10.5.14 | [The textarea element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-textarea-element-0) | reviewed: 1 obligations — the textarea element binding — mapped: html/rendering/replaced-elements/the-textarea-element/ (6 cases) and html/rendering/bindings/the-t... -> html5.10.5.14 |
+| 10.5.15 | [The keygen element](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-keygen-element-0) | reviewed: 2 obligations — the keygen element binding — mapped: named reason 'no vendored keygen case -> html5.10.5.15 |
+| 10.6 | [Frames and framesets](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#frames-and-framesets) | reviewed: 1 obligations — frames and framesets (the frameset/frame rendering rules) — mapped: html/rendering/non-replaced-elements/the-frameset-and-frame-elements/... -> html5.10.6 |
+| 10.7 | [Interactive media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#interactive-media) | reviewed: 1 obligations — interactive media — the focus outline, activation and the rendering of interactive content — mapped: html/rendering/ (the interactive fam... -> html5.10.7 |
+| 10.7.1 | [Links, forms, and navigation](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#links,-forms,-and-navigation) | reviewed: 1 obligations — links, forms and navigation rendering — mapped: html/rendering/ (the link/form families). -> html5.10.7 |
+| 10.7.2 | [The title attribute](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#the-title-attribute-0) | mixed |
+| 10.7.3 | [Editing hosts](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#editing-hosts) | reviewed: 2 obligations — editing hosts (the caret/selection rendering of contenteditable) — mapped: named reason 'caret rendering -> html5.10.7 |
+| 10.7.4 | [Text rendered in native user interfaces](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#text-rendered-in-native-user-interfaces) | reviewed: 2 obligations — text rendered in native user interfaces — mapped: named reason 'platform UI -> html5.10.7 |
+| 10.8 | [Print media](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#print-media) | browser-chrome |
+| 10.9 | [Unstyled XML documents](https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#unstyled-xml-documents) | reviewed: 2 obligations — unstyled XML documents (the XML viewer default styles for well-formed XML without a stylesheet) — mapped: named reason 'XML viewer styling -> html5.10.9 |
+| 11 | [Obsolete features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete) | informative |
+| 11.1 | [Obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete-but-conforming-features) | author |
+| 11.1.1 | [Warnings for obsolete but conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#warnings-for-obsolete-but-conforming-features) | author |
+| 11.2 | [Non-conforming features](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#non-conforming-features) | author |
+| 11.3 | [Requirements for implementations](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#requirements-for-implementations) | reviewed: 1 obligations — requirements for implementations — the obsolete elements' IDL surfaces and processing (applet, marquee, frames, the reflection matrix) — ... -> html5.11.3 |
+| 11.3.1 | [The applet element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-applet-element) | reviewed: 2 obligations — the applet element (HTMLAppletElement interface reflection) — mapped: html/obsolete/requirements-for-implementations/ and named reason 'a... -> html5.11.3.1 |
+| 11.3.2 | [The marquee element](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#the-marquee-element-0) | reviewed: 1 obligations — the marquee element (the full marquee reflection + the movement behavior) — mapped: unit Lite.Tests/ObsoleteTests.cs (behavior/direction/... -> html5.11.3.2 |
+| 11.3.3 | [Frames](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#frames) | reviewed: 2 obligations — frames (frameset/frame processing: the parser's frameset modes, the frame element's nested context, the reflection) — mapped: html/render... -> html5.11.3 |
+| 11.3.4 | [Other elements, attributes and APIs](https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#other-elements,-attributes-and-apis) | reviewed: 1 obligations — other elements, attributes and APIs (the reflection matrix table: the deprecated members across elements, the dir/font elements, the body... -> html5.11.3 |
+| 12 | [IANA considerations](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#iana) | informative |
+| 12.1 | [text/html](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/html) | informative |
+| 12.2 | [multipart/x-mixed-replace](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#multipart/x-mixed-replace) | informative |
+| 12.3 | [application/xhtml+xml](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/xhtml+xml) | informative |
+| 12.4 | [application/x-www-form-urlencoded](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/x-www-form-urlencoded) | informative |
+| 12.5 | [text/cache-manifest](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/cache-manifest) | informative |
+| 12.6 | [web+ scheme prefix](https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#web+-scheme-prefix) | informative |

@@ -202,7 +202,20 @@ public class JsElement
     public int DOCUMENT_FRAGMENT_NODE => 11;
 
     // ---- ownerDocument ----
-    public JsDocument? ownerDocument => JsEngine.For(_engine)?.DocumentFacade;
+    /// <summary>The node's REAL owner decides: a node adopted into an implementation-created
+    /// document (createDocument's doctype) reads that document's registered facade, not the
+    /// page's (DOMImplementation-createDocumentType asserts doc.doctype.ownerDocument === doc).</summary>
+    public JsDocument? ownerDocument
+    {
+        get
+        {
+            var engine = JsEngine.For(_engine);
+            if (engine is null) return null;
+            if (Node.DomNode?.Owner is { } owner && !ReferenceEquals(owner, engine.SourceDocument))
+                return engine.FacadeFor(owner);
+            return engine.DocumentFacade;
+        }
+    }
 
     private LayoutNode GetRootNode()
     {
@@ -237,9 +250,21 @@ public class JsElement
     /// textContent (document.write-02 reads documentElement.textContent).</summary>
     private string VisibleTextContent(INode dom)
     {
-        if (dom is ICharacterData data && dom is not IComment) return data.Data ?? string.Empty;
+        // CharacterData's own textContent is its data — a Comment wrapper reads its own
+        // data verbatim (createComment("a -- b").textContent is "a -- b"); it is the
+        // DESCENDANT walk below that excludes comment/PI data from ancestors.
+        if (dom is ICharacterData data) return data.Data ?? string.Empty;
+        return WalkTextContent(dom);
+    }
+
+    private string WalkTextContent(INode dom)
+    {
         var text = new System.Text.StringBuilder();
-        foreach (var child in VisibleDomChildren(dom)) text.Append(VisibleTextContent(child));
+        foreach (var child in VisibleDomChildren(dom))
+        {
+            if (child is IComment or IProcessingInstruction) continue;
+            text.Append(child is ICharacterData data ? data.Data ?? string.Empty : WalkTextContent(child));
+        }
         return text.ToString();
     }
 
@@ -926,7 +951,11 @@ public class JsElement
     /// genuinely cross-origin frame reads null (HTML §6.5.2, §4.8.5).</summary>
     public JsDocument? contentDocument =>
         Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng && eng.IsSameOriginAs(p.Engine)
-            ? p.Engine.DocumentFacade : null;
+            // The facade is cached on the frame element so a script's captured reference
+            // stays THE frame document across the open/write/close stream (HTML §8.5.1);
+            // frame loads install each new document's facade into the same slot.
+            ? Node.CachedFrameDocument ??= p.Engine.DocumentFacade
+            : null;
 
     /// <summary>HTMLImageElement.src / HTMLSourceElement.src — reflects the <c>src</c> attribute.</summary>
     public string src
@@ -1374,12 +1403,35 @@ public class JsElement
     }
 
     // ---- attributes ----
-    public string? getAttribute(string name) =>
-        DomNode is IElement element ? element.GetAttribute(name) :
-        Node.Attributes.TryGetValue(name, out var v) ? v : null;
+
+    /// <summary>DOM §4.6 attribute-name case rules: for an HTML-namespace element in an HTML
+    /// document the qualified name is stored and matched ASCII-lowercased (setAttribute("Abc")
+    /// stores "abc"; SVG attributes in the same document stay case-sensitive); every other
+    /// document keeps names verbatim. case.js drives the matrix.</summary>
+    internal static string AsciiLower(string input)
+    {
+        var chars = input.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+            if (chars[i] is >= 'A' and <= 'Z') chars[i] = (char)(chars[i] + 32);
+        return new string(chars);
+    }
+
+    private bool FoldsAttributeNames =>
+        (Node.DomNode as IElement)?.NamespaceUri == "http://www.w3.org/1999/xhtml" &&
+        State is { } state && string.Equals(state.MediaType, "text/html", StringComparison.OrdinalIgnoreCase);
+
+    private string FoldAttributeName(string name) => FoldsAttributeNames ? AsciiLower(name) : name;
+
+    public string? getAttribute(string name)
+    {
+        name = FoldAttributeName(name);
+        return DomNode is IElement element ? element.GetAttribute(name) :
+            Node.Attributes.TryGetValue(name, out var v) ? v : null;
+    }
 
     public void setAttribute(string name, string val)
     {
+        name = FoldAttributeName(name);
         var old = Node.Attributes.TryGetValue(name, out var o) ? o : null;
         if (DomNode is IElement element) element.SetAttribute(name, val);
         Node.Attributes[name] = val;
@@ -1388,6 +1440,7 @@ public class JsElement
 
     public void removeAttribute(string name)
     {
+        name = FoldAttributeName(name);
         var old = Node.Attributes.TryGetValue(name, out var o) ? o : null;
         if (DomNode is IElement element) element.RemoveAttribute(name);
         if (!Node.Attributes.Remove(name)) return;
@@ -1538,8 +1591,11 @@ public class JsElement
         return attr;
     }
 
-    public bool hasAttribute(string name) => DomNode is IElement element
-        ? element.HasAttribute(name) : Node.Attributes.ContainsKey(name);
+    public bool hasAttribute(string name)
+    {
+        name = FoldAttributeName(name);
+        return DomNode is IElement element ? element.HasAttribute(name) : Node.Attributes.ContainsKey(name);
+    }
 
     /// <summary>NamedNodeMap of this element's attributes (Element.attributes).</summary>
     public JsNamedNodeMap attributes => new(Node);
@@ -2464,6 +2520,21 @@ public class JsElement
 
     public JsElement cloneNode(bool deep = false)
     {
+        // The authoritative-DOM clone (DOM §4.4 cloneNode): AngleSharp's own Clone preserves
+        // the namespace, the verbatim tag spelling, the attribute store and the child
+        // structure — facts the projection-only copy cannot reconstruct (a clone of a
+        // createElement'd element lost its namespaceURI). Fresh projections are minted for
+        // the detached clone subtree, so script reads and later insertion both derive from
+        // the real clone.
+        if (Node.DomNode is INode dom && State is { } state)
+        {
+            var projection = state.ForDomNode(dom.Clone(deep));
+            // Parse-time font-size resolution (§15.7) is carried across: a cloned subtree
+            // keeps its em basis instead of re-resolving against no parent.
+            projection.ComputedFontSize = Node.ComputedFontSize;
+            return For(_engine, projection);
+        }
+
         var clone = new LayoutNode(Node.Id, Node.TagName, Node.Text, Node.Style, Node.Href);
         foreach (var kvp in Node.Attributes) clone.Attributes[kvp.Key] = kvp.Value;
         foreach (var kvp in Node.StyleOverrides) clone.StyleOverrides[kvp.Key] = kvp.Value;
@@ -2484,13 +2555,31 @@ public class JsElement
         return JsElement.For(_engine, clone);
     }
 
-    public bool contains(JsElement other)
+    public bool contains(JsValue? other)
     {
-        if (other.Node == Node) return true;
-        return Node.Children.Any(c => JsElement.For(_engine, c).contains(other));
+        if (other is null || other.IsNull() || other.IsUndefined()) return false;
+        var otherNode = NodeOf(_engine, other);
+        // The authoritative-DOM answer: walk the other node's real ancestor chain — the
+        // projection's folded representation cannot decide containment across #text children.
+        var selfDom = Node.DomNode;
+        var otherDom = otherNode.DomNode;
+        if (selfDom is not null && otherDom is not null)
+        {
+            for (var n = otherDom; n is not null; n = n.Parent)
+                if (ReferenceEquals(n, selfDom)) return true;
+            return false;
+        }
+        for (var n = (LayoutNode?)otherNode; n is not null; n = n.Parent)
+            if (ReferenceEquals(n, Node)) return true;
+        return false;
     }
 
-    public bool hasChildNodes() => Node.Children.Count > 0;
+    /// <summary>node.hasChildNodes() (DOM §4.4): the DOM's child list decides — the projection
+    /// folds an element's pure-text content into its own text (no #text child), so the child
+    /// list alone would report false for a detached text-bearing element.</summary>
+    public bool hasChildNodes() => Node.DomNode is { } dom
+        ? dom.HasChildNodes
+        : Node.Children.Count > 0;
 
     // ---- DOM §3.7 namespace lookup (in-scope namespace resolution) ----
 
@@ -2598,6 +2687,91 @@ public class JsElement
         return NodeOf(_engine, other) == Node;
     }
 
+    // ---- DOM §4.4 compareDocumentPosition ----
+
+    private const int PositionDisconnected = 1;
+    private const int PositionPreceding = 2;
+    private const int PositionFollowing = 4;
+    private const int PositionContains = 8;
+    private const int PositionContainedBy = 16;
+    private const int PositionImplementationSpecific = 32;
+
+    /// <summary>node.compareDocumentPosition(other) (DOM §4.4): the bitmask over real tree
+    /// order — computed through the authoritative DOM whenever both sides carry one (the
+    /// projection's folded text and synthetic wrappers cannot represent document order across
+    /// #text children and foreign documents), the projection walk otherwise. The
+    /// disconnected case carries DISCONNECTED | IMPLEMENTATION_SPECIFIC and a stable
+    /// PRECEDING/FOLLOWING tie-break so repeated queries answer consistently.</summary>
+    public int compareDocumentPosition(JsValue? other)
+    {
+        if (other is null || other.IsNull() || other.IsUndefined())
+            throw JsErrors.Dom(_engine, "TypeError", "The value is not a Node.");
+        var otherNode = NodeOf(_engine, other);
+        if (ReferenceEquals(otherNode, Node)) return 0;
+        var selfDom = Node.DomNode;
+        var otherDom = otherNode.DomNode;
+        if (selfDom is not null && otherDom is not null)
+            return ComparePositionDom(selfDom, otherDom, Node.NodeKey, otherNode.NodeKey);
+        return ComparePositionLayout(Node, otherNode);
+    }
+
+    private int ComparePositionDom(INode self, INode other, Guid selfKey, Guid otherKey)
+    {
+        var selfChain = AncestorChain(self);
+        var otherChain = AncestorChain(other);
+        if (!ReferenceEquals(selfChain[0], otherChain[0]))
+            return PositionDisconnected | PositionImplementationSpecific |
+                   (selfKey.CompareTo(otherKey) < 0 ? PositionPreceding : PositionFollowing);
+        var common = 0;
+        while (common < selfChain.Count && common < otherChain.Count &&
+               ReferenceEquals(selfChain[common], otherChain[common])) common++;
+        if (common == otherChain.Count) return PositionContains | PositionPreceding;
+        if (common == selfChain.Count) return PositionContainedBy | PositionFollowing;
+        // Siblings below the common ancestor: the pre-order position of the first differing
+        // children decides. ChildNodes includes text and comments — real tree order.
+        var selfIndex = IndexInParent(selfChain[common]);
+        var otherIndex = IndexInParent(otherChain[common]);
+        return selfIndex < otherIndex ? PositionPreceding : PositionFollowing;
+    }
+
+    private static int ComparePositionLayout(LayoutNode self, LayoutNode other)
+    {
+        var selfChain = new List<LayoutNode>();
+        for (var p = (LayoutNode?)self; p is not null; p = p.Parent) selfChain.Add(p);
+        selfChain.Reverse();
+        var otherChain = new List<LayoutNode>();
+        for (var p = (LayoutNode?)other; p is not null; p = p.Parent) otherChain.Add(p);
+        otherChain.Reverse();
+        if (!ReferenceEquals(selfChain[0], otherChain[0]))
+            return PositionDisconnected | PositionImplementationSpecific |
+                   (self.NodeKey.CompareTo(other.NodeKey) < 0 ? PositionPreceding : PositionFollowing);
+        var common = 0;
+        while (common < selfChain.Count && common < otherChain.Count &&
+               ReferenceEquals(selfChain[common], otherChain[common])) common++;
+        if (common == otherChain.Count) return PositionContains | PositionPreceding;
+        if (common == selfChain.Count) return PositionContainedBy | PositionFollowing;
+        var selfIndex = selfChain[common].Parent!.Children.IndexOf(selfChain[common]);
+        var otherIndex = otherChain[common].Parent!.Children.IndexOf(otherChain[common]);
+        return selfIndex < otherIndex ? PositionPreceding : PositionFollowing;
+    }
+
+    private static List<INode> AncestorChain(INode node)
+    {
+        var chain = new List<INode>();
+        for (var p = (INode?)node; p is not null; p = p.Parent) chain.Add(p);
+        chain.Reverse(); // root-first, self last
+        return chain;
+    }
+
+    private static int IndexInParent(INode node)
+    {
+        var siblings = node.Parent?.ChildNodes;
+        if (siblings is null) return -1;
+        for (var i = 0; i < siblings.Length; i++)
+            if (ReferenceEquals(siblings[i], node)) return i;
+        return -1;
+    }
+
     /// <summary>node.isEqualNode(other): deep structural equality — same type and name, equal
     /// data for character nodes, equal attribute sets, and equal child recursion (DOM §4.2).</summary>
     public bool isEqualNode(JsValue? other)
@@ -2682,11 +2856,29 @@ public class JsElement
     public void normalize() => NormalizeNode(Node);
 
     /// <summary>element.closest(selectors): the closest ancestor-or-self matching the selector
-    /// (DOM §4.4.2); null when nothing matches.</summary>
+    /// (DOM §4.4.2); null when nothing matches. Selector matching runs through the ONE
+    /// authoritative route — the mirror's engine for an element whose page has an authoritative
+    /// DOM, the projection engine only for synthetic roots — so closest/matches/querySelector
+    /// can never disagree about the same element and selector string.</summary>
     public JsElement? closest(string selectors)
     {
         if (selectors is null || selectors.Trim().Length == 0)
             ThrowDom("SyntaxError", "'closest' called on an object that does not implement interface Element.");
+        if (DomNode is IElement dom)
+        {
+            for (var node = (IElement?)dom; node is not null; node = node.ParentElement)
+            {
+                try
+                {
+                    if (node.Matches(selectors)) return Wrap(node);
+                }
+                catch (Exception)
+                {
+                    ThrowDom("SyntaxError", $"'{selectors}' is not a valid selector.");
+                }
+            }
+            return null;
+        }
         for (var node = Node; node is not null; node = node.Parent)
         {
             if (node.TagName.StartsWith('#') && node.TagName != "#document") continue;
@@ -2700,6 +2892,27 @@ public class JsElement
             }
         }
         return null;
+    }
+
+    /// <summary>element.matches(selectors) (DOM §4.4) and its webkitMatchesSelector alias: the
+    /// same authoritative route as closest/querySelector — the mirror's engine when one exists,
+    /// the projection engine for synthetic roots — with invalid selectors raising catchable
+    /// SyntaxErrors on both paths.</summary>
+    public bool matches(string selectors) => MatchesSelector(selectors);
+
+    public bool webkitMatchesSelector(string selectors) => MatchesSelector(selectors);
+
+    private bool MatchesSelector(string selectors)
+    {
+        if (selectors is null || selectors.Trim().Length == 0)
+            ThrowDom("SyntaxError", $"'{selectors}' is not a valid selector.");
+        if (DomNode is IElement dom)
+        {
+            try { return dom.Matches(selectors); }
+            catch (Exception) { throw JsErrors.Dom(_engine, "SyntaxError", $"'{selectors}' is not a valid selector."); }
+        }
+        try { return SelectorEngine.Matches(Node, selectors); }
+        catch (Exception) { throw JsErrors.Dom(_engine, "SyntaxError", $"'{selectors}' is not a valid selector."); }
     }
 
     internal static void NormalizeNode(LayoutNode node)
@@ -2929,7 +3142,7 @@ public class JsElement
     {
         var tag = tagName.ToUpperInvariant();
         return new JsHtmlCollection(() => DomNode is IElement element
-            ? element.QuerySelectorAll("*").Where(e => (tag == "*" || e.TagName.ToUpperInvariant() == tag)
+            ? element.QuerySelectorAll("*").Where(e => TagNameMatches(e, tagName)
                     && !IsOriginSheet(_engine, e))
                 .Select(Wrap).ToArray()
             : FindAll(Node, n => tag == "*" || n.TagName == tag)
@@ -2955,6 +3168,19 @@ public class JsElement
     internal static bool MatchesNamespace(INode? node, string? namespaceURI) => node as IElement is not { } element
         ? namespaceURI is null or "*"
         : namespaceURI == "*" || element.NamespaceUri == (namespaceURI.Length == 0 ? null : namespaceURI);
+
+    /// <summary>DOM §4.2 getElementsByTagName match: an HTML-namespace element matches when its
+    /// qualified name equals the ASCII-lowercased search (case.js: createElementNS'd SVG and
+    /// foreign elements in an HTML document match their name VERBATIM, while HTML elements
+    /// match any case); other namespaces compare exactly. "*" matches everything.</summary>
+    internal static bool TagNameMatches(IElement element, string search)
+    {
+        if (search == "*") return true;
+        var qualified = element.Prefix is { } prefix ? prefix + ":" + element.LocalName : element.LocalName;
+        if (element.NamespaceUri == "http://www.w3.org/1999/xhtml")
+            return qualified == AsciiLower(search);
+        return qualified == search;
+    }
 
     internal static string NodeLocalName(LayoutNode node) => (node.DomNode as IElement)?.LocalName
         ?? node.TagName.ToLowerInvariant();

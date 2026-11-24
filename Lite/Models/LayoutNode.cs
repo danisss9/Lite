@@ -84,6 +84,11 @@ public class LayoutNode
     /// <summary>For an &lt;iframe&gt;: the nested browsing context (child Page) it hosts. The
     /// iframe is laid out as a replaced box and the child Page is painted clipped into it.</summary>
     internal Page? ChildPage { get; set; }
+    /// <summary>The frame element's document facade, cached so document identity survives the
+    /// open()/write()/close() stream (HTML §8.5.1: the same Document object persists; its
+    /// backing rebinds to the parsed stream). A frame NAVIGATION installs the new document's
+    /// facade, replacing the previous identity.</summary>
+    internal Scripting.Dom.JsDocument? CachedFrameDocument { get; set; }
     internal long FrameNavigationVersion { get; set; }
     /// <summary>For an &lt;audio&gt;/&lt;video&gt;: the media backend driving its timeline. Created
     /// lazily when the element's media API is first used (or on autoplay).</summary>

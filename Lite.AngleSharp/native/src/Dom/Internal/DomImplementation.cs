@@ -51,25 +51,14 @@ namespace AngleSharp.Dom
 
         public IDocumentType CreateDocumentType(String qualifiedName, String publicId, String systemId)
         {
-            if (qualifiedName is null)
+            // DOM §4.5 createDocumentType performs NO validation: the Name/QName checks the
+            // older drafts had are gone (createDocumentType("", "", "") must work), so any
+            // non-null name is taken verbatim. The WebIDL DOMString conversion happens in the
+            // caller, so a null here means the "null" string reached it unconverted.
+            return new DocumentType(_owner, qualifiedName ?? "null")
             {
-                throw new ArgumentNullException(nameof(qualifiedName));
-            }
-
-            if (!qualifiedName.IsXmlName())
-            {
-                throw new DomException(DomError.InvalidCharacter);
-            }
-
-            if (!qualifiedName.IsQualifiedName())
-            {
-                throw new DomException(DomError.Namespace);
-            }
-
-            return new DocumentType(_owner, qualifiedName) 
-            { 
-                PublicIdentifier = publicId, 
-                SystemIdentifier = systemId 
+                PublicIdentifier = publicId ?? "null",
+                SystemIdentifier = systemId ?? "null"
             };
         }
 

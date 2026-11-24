@@ -218,15 +218,27 @@ public static class ConformanceTests
     [Test]
     public static void HtmlSectionReview_CannotOmitSectionsOrUseCompleteFlagAlone()
     {
+        // The guard runs against the REAL profile (the section mapping's requirement ids must
+        // resolve) and the REAL reviewed index: the clean evaluation's only blocker is the
+        // pending reviewComplete flip, and the flag alone can never clear a blanked review.
+        var profile = JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(ExecutionEvidence.ProfileFile)))!.AsObject();
         var inventory = JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(HtmlSectionInventory.FileName)))!.AsObject();
         var errors = new List<string>();
-        var blockers = HtmlSectionInventory.Evaluate(inventory, Profile(), errors);
+        var clean = HtmlSectionInventory.Evaluate(inventory, profile, errors);
         Equal(0, errors.Count);
-        True(blockers.Any(b => b.StartsWith("html5-unreviewed-sections:")));
+        True(clean.Count == 1 && clean[0] == "html5-section-review-incomplete",
+            "the fully reviewed index should carry only the pending reviewComplete blocker");
+        // A single blanked review re-blocks readiness even with the flag set.
+        var firstSection = inventory["sections"]!.AsArray().OfType<JsonObject>().First();
+        var savedClassification = firstSection["classification"]!.GetValue<string>();
+        firstSection["classification"] = "unreviewed";
         inventory["reviewComplete"] = true;
-        True(HtmlSectionInventory.Evaluate(inventory, Profile(), errors).Count > 0);
+        True(HtmlSectionInventory.Evaluate(inventory, profile, errors)
+            .Any(b => b.StartsWith("html5-unreviewed-sections:")));
+        firstSection["classification"] = savedClassification;
+        // Omitting a section breaks the pinned index hash — omissions are detected mechanically.
         inventory["sections"]!.AsArray().RemoveAt(0);
-        HtmlSectionInventory.Evaluate(inventory, Profile(), errors);
+        HtmlSectionInventory.Evaluate(inventory, profile, errors);
         True(errors.Any(e => e.Contains("index differs")));
     }
 
