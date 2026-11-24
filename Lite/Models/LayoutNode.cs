@@ -78,20 +78,33 @@ public class LayoutNode
     /// <summary>K1: reuses a LayoutNode that a live parse-phase script already accessed
     /// (via DocumentState.ForDomNode) when Traverse builds the real render tree. Resets
     /// tree/style/attribute projection fields while preserving object identity, event
-    /// listeners, media backend, and frame state.</summary>
+    /// listeners, media backend, JS-assigned inline styles, and frame state.</summary>
     internal LayoutNode RebindForTraverse(string? id, string text, ICssStyleDeclaration style, string? href)
     {
+        List<KeyValuePair<string, string>>? savedJsInline = null;
+        if (JsInlineStyleProps.Count > 0)
+        {
+            savedJsInline = [];
+            foreach (var key in JsInlineStyleProps)
+                if (StyleOverrides.TryGetValue(key, out var val))
+                    savedJsInline.Add(new KeyValuePair<string, string>(key, val));
+        }
         DomNode = null;
         Parent = null;
         Children.Clear();
         StyleOverrides.Clear();
+        if (savedJsInline is not null)
+            foreach (var kv in savedJsInline)
+                StyleOverrides[kv.Key] = kv.Value;
         CascadeAppliedProps.Clear();
         HintAppliedProps.Clear();
         Attributes.Clear();
         if (!string.IsNullOrEmpty(id)) Attributes["id"] = id;
         if (href is not null) Attributes["href"] = href;
         Text = text;
+        TextOverride = null;
         Style = style;
+        FirstLetterStyles = null;
         OwnTextMigratedToChild = false;
         TrimmedLeadingSpace = false;
         TrimmedTrailingSpace = false;
@@ -131,6 +144,9 @@ public class LayoutNode
     /// <summary>Properties stamped by the HTML presentational-hint pass: retracted before a
     /// hint attribute change re-runs the pass, so bgcolor yellow → green replaces the value.</summary>
     internal HashSet<string> HintAppliedProps { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>StyleOverrides keys explicitly written via JS <c>element.style.*</c>: preserved
+    /// across K1 mid-parse/post-parse <see cref="RebindForTraverse"/> passes.</summary>
+    public HashSet<string> JsInlineStyleProps { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The dynamic pseudo-class rules that can apply to this element, in cascade
     /// order (a later rule's declaration wins); shared by the inline pieces split from it.</summary>
     internal List<DynamicRule>? DynamicRules { get; set; }

@@ -951,19 +951,38 @@ public class JsElement
 
     // ---- iframe nested browsing context (Phase C) ----
     /// <summary>HTMLIFrameElement.contentWindow — a WindowProxy into the child Page (same-origin).</summary>
-    public object? contentWindow =>
-        Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng ? eng.GetWindowProxy(p.Engine) : null;
+    private void EnsureLiveIframe()
+    {
+        if (Node.TagName == "IFRAME" && Node.ChildPage is null &&
+            JsEngine.For(_engine) is { LiveParserMode: true } liveParent)
+            Parser.EnsureLiveIframeLoaded(Node, liveParent);
+    }
+
+    public object? contentWindow
+    {
+        get
+        {
+            EnsureLiveIframe();
+            return Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng ? eng.GetWindowProxy(p.Engine) : null;
+        }
+    }
 
     /// <summary>HTMLIFrameElement.contentDocument — the child Page's document, exposed only
     /// same-origin: a sandboxed frame without allow-same-origin (opaque child origin) or a
     /// genuinely cross-origin frame reads null (HTML §6.5.2, §4.8.5).</summary>
-    public JsDocument? contentDocument =>
-        Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng && eng.IsSameOriginAs(p.Engine)
-            // The facade is cached on the frame element so a script's captured reference
-            // stays THE frame document across the open/write/close stream (HTML §8.5.1);
-            // frame loads install each new document's facade into the same slot.
-            ? Node.CachedFrameDocument ??= p.Engine.DocumentFacade
-            : null;
+    public JsDocument? contentDocument
+    {
+        get
+        {
+            EnsureLiveIframe();
+            return Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng && eng.IsSameOriginAs(p.Engine)
+                // The facade is cached on the frame element so a script's captured reference
+                // stays THE frame document across the open/write/close stream (HTML §8.5.1);
+                // frame loads install each new document's facade into the same slot.
+                ? Node.CachedFrameDocument ??= p.Engine.DocumentFacade
+                : null;
+        }
+    }
 
     /// <summary>HTMLImageElement.src / HTMLSourceElement.src — reflects the <c>src</c> attribute.</summary>
     public string src
@@ -979,8 +998,20 @@ public class JsElement
 
     /// <summary>HTMLImageElement.currentSrc — the URL actually chosen for display (after
     /// &lt;picture&gt;/&lt;source&gt; selection), falling back to the <c>src</c> attribute.</summary>
-    public string currentSrc =>
-        Node.Attributes.TryGetValue("_currentSrc", out var c) ? c : Node.Attributes.GetValueOrDefault("src", string.Empty);
+    public string currentSrc
+    {
+        get
+        {
+            if (Node.Attributes.TryGetValue("_currentSrc", out var c)) return c;
+            if (IsMedia && DomNode is IElement mediaEl &&
+                Parser.ResolveMediaCurrentSrc(mediaEl, JsEngine.For(_engine)) is { Length: > 0 } resolved)
+            {
+                Node.Attributes["_currentSrc"] = resolved;
+                return resolved;
+            }
+            return Node.Attributes.GetValueOrDefault("src", string.Empty);
+        }
+    }
 
     public string name
     {
@@ -1882,6 +1913,10 @@ public class JsElement
         if (Node.TagName != "SCRIPT") return;
         var js = JsEngine.For(_engine);
         if (js is null) return;
+        // Dynamically-inserted scripts execute via this hook; mark them in LiveExecutedScripts
+        // so post-parse Traverse/CollectScript never executes them a second time.
+        if (State?.ParserContext is { LiveParserScripts: true } ctx && DomNode is IElement scriptEl)
+            ctx.LiveExecutedScripts.Add(scriptEl);
         var type = Node.Attributes.GetValueOrDefault("type");
         if (type?.Equals("module", StringComparison.OrdinalIgnoreCase) == true)
         {

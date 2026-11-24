@@ -137,18 +137,26 @@ public class JsStyle
         if (string.IsNullOrEmpty(value))
         {
             _node.StyleOverrides.Remove(property);
+            _node.JsInlineStyleProps.Remove(property);
             foreach (var (longhand, _) in Expand(property, Get(property)))
+            {
                 _node.StyleOverrides.Remove(longhand);
+                _node.JsInlineStyleProps.Remove(longhand);
+            }
         }
         else
         {
             _node.StyleOverrides[property] = value;
+            _node.JsInlineStyleProps.Add(property);
             // The cascade store keeps shorthands expanded into longhands; every reader (border
             // widths/colors, margins, the table's §17.6.2.1 conflict resolution) queries the
             // longhands, so a shorthand mutation must expand or it never shows — the
             // border-collapse-dynamic families read stale green through exactly this gap.
             foreach (var (longhand, longhandValue) in Expand(property, value))
+            {
                 _node.StyleOverrides[longhand] = longhandValue;
+                _node.JsInlineStyleProps.Add(longhand);
+            }
         }
         // This is now an author *inline* style: drop any cascade marking so a later
         // re-resolution treats it as inline (normal rules can't override it; it isn't

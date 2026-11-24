@@ -198,6 +198,11 @@ internal static partial class Parser
                 return Task.CompletedTask;
             }
             if (string.IsNullOrWhiteSpace(code)) return Task.CompletedTask;
+            code = StripCdata(code);
+            if (string.IsNullOrWhiteSpace(code)) return Task.CompletedTask;
+            // Mark BEFORE executing so an on-demand RefreshLiveProjection() inside this script
+            // (or post-parse CollectScript) can never schedule this script a second time.
+            Current.LiveExecutedScripts.Add(scriptEl);
             try
             {
                 var engine = EnsureParsePhaseEngine(options.Document);
@@ -206,7 +211,6 @@ internal static partial class Parser
                 // before an inline test() block).
                 ExecutePrecedingBlockingExternalScripts(options.Document, scriptEl, engine);
                 engine.ExecuteLiveParserScript(scriptEl, code, _documentBaseUrl ?? _baseUrl ?? "");
-                Current.LiveExecutedScripts.Add(scriptEl);
             }
             catch (Exception ex)
             {
@@ -329,16 +333,20 @@ internal static partial class Parser
         var saved = Current;
         var ctx = engine.DocumentState.ParserContext;
         if (ctx is not null) Current = ctx;
+        var wasFragment = Current.IsFragment;
+        Current.IsFragment = true;
         try
         {
             if (!Current.LiveOriginSheetsInjected)
             {
-                if (!Current.LiveOriginSheetsInjected)
-        {
-            InjectOriginSheetsDom(document);
-            Current.LiveOriginSheetsInjected = true;
-        }
+                InjectOriginSheetsDom(document);
                 Current.LiveOriginSheetsInjected = true;
+            }
+            if (!Current.LivePseudoNeutralized)
+            {
+                CollectFontFaces(document);
+                NeutralizePseudoElementRules(document);
+                Current.LivePseudoNeutralized = true;
             }
             CollectCssRules(document);
             var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
@@ -346,8 +354,77 @@ internal static partial class Parser
         }
         finally
         {
+            Current.IsFragment = wasFragment;
             Current = saved;
         }
+    }
+
+    /// <summary>K1: lazily initializes a parsed &lt;iframe&gt;'s ChildPage when a live script
+    /// accesses contentDocument/contentWindow before post-parse Traverse has run.</summary>
+    internal static void EnsureLiveIframeLoaded(LayoutNode node, JsEngine parent)
+    {
+        if (node.ChildPage is not null || node.DomNode is not IElement element) return;
+        var saved = Current;
+        var ctx = parent.DocumentState.ParserContext;
+        if (ctx is not null) Current = ctx;
+        try
+        {
+            var srcdoc = element.GetAttribute("srcdoc");
+            var src = element.GetAttribute("src");
+            var baseForChild = _documentBaseUrl ?? _baseUrl ?? parent.DocumentBaseUrl ?? "about://lite/";
+            int cw = int.TryParse(element.GetAttribute("width")?.Replace("px", ""), out var pw) && pw > 0 ? pw : 300;
+            int ch = int.TryParse(element.GetAttribute("height")?.Replace("px", ""), out var ph) && ph > 0 ? ph : 150;
+            var childSandbox = ParseSandboxFlags(element.GetAttribute("sandbox"), Current.InheritedSandbox);
+            if (srcdoc is not null)
+                node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch,
+                    sandboxFlags: childSandbox, parentEngine: parent, frameNode: node);
+            else if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+            {
+                var childUrl = ResolveUrl(src) ?? src;
+                node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch,
+                    sandboxFlags: childSandbox, parentEngine: parent, frameNode: node);
+            }
+            else
+            {
+                node.ChildPage = ParseChildPage("<!doctype html><html><head></head><body></body></html>",
+                    isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox,
+                    parentEngine: parent, frameNode: node);
+                node.ChildPage.IsInitialAboutBlank = true;
+                node.ChildPage.Engine.SetCurrentUrl("about:blank");
+            }
+            if (node.ChildPage is not null)
+                node.ChildPage.SandboxFlags = childSandbox;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Iframe live load error] {ex.Message}");
+        }
+        finally
+        {
+            Current = saved;
+        }
+    }
+
+    /// <summary>Resolves the chosen media resource URL for an &lt;audio&gt;/&lt;video&gt; element
+    /// from its <c>src</c> attribute or first playable &lt;source&gt; child (also usable mid-parse
+    /// before Traverse has run).</summary>
+    internal static string? ResolveMediaCurrentSrc(IElement element, JsEngine? engine = null)
+    {
+        var currentSrc = element.GetAttribute("src");
+        if (string.IsNullOrEmpty(currentSrc))
+        {
+            foreach (var s in element.QuerySelectorAll("source"))
+            {
+                var ss = s.GetAttribute("src");
+                if (string.IsNullOrEmpty(ss)) continue;
+                if (IsPlayableMediaType(s.GetAttribute("type"))) { currentSrc = ss; break; }
+            }
+        }
+        if (string.IsNullOrEmpty(currentSrc)) return null;
+        var baseUrl = _documentBaseUrl ?? _baseUrl ?? engine?.DocumentBaseUrl;
+        if (!string.IsNullOrEmpty(baseUrl) && Uri.TryCreate(new Uri(baseUrl), currentSrc, out var resolved))
+            return resolved.AbsoluteUri;
+        return ResolveAgainstBase(currentSrc);
     }
 
     /// <summary>The live write's sync flush (WPT document-write/script_002: "document.write
@@ -459,7 +536,7 @@ internal static partial class Parser
         /// scripts execute in position through the fork's live pause path and document.write
         /// splices the live token stream. Real pages keep the post-parse execution model until
         /// the K1 projection sweep unifies the parse-phase and render projections.</summary>
-        internal bool LiveParserScripts = Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") == "1";
+        internal bool LiveParserScripts = Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") != "0";
         /// <summary>Whether this parse carries a sandboxing flag set AT ALL (HTML §6.5): an
         /// EMPTY set is the strongest sandbox — nothing is allowed — and must be distinguishable
         /// from an unsandboxed page, whose set is also empty. The live-script gate reads this.</summary>
@@ -503,6 +580,9 @@ internal static partial class Parser
         /// <summary>True once InjectOriginSheetsDom has run on this document (avoids duplicate
         /// UA sheet injection if RefreshLiveProjection ran mid-parse before ParseOpenedDocument).</summary>
         internal bool LiveOriginSheetsInjected;
+        /// <summary>True once NeutralizePseudoElementRules has run on this document (avoids
+        /// running it twice when RefreshLiveProjection ran mid-parse before ParseOpenedDocument).</summary>
+        internal bool LivePseudoNeutralized;
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -827,7 +907,11 @@ internal static partial class Parser
         // Lift ::before/::after/::first-letter/::first-line rules out of the sheets BEFORE any
         // element style is computed — AngleSharp would otherwise match them against the element
         // itself. They are re-applied per element inside Traverse.
-        NeutralizePseudoElementRules(document);
+        if (!Current.LivePseudoNeutralized)
+        {
+            NeutralizePseudoElementRules(document);
+            Current.LivePseudoNeutralized = true;
+        }
 
         // Collect all CSS rules for dynamic class-based style re-evaluation — and, before the
         // traversal, so it can ask which elements declare their own 'font-size'.
@@ -1022,11 +1106,11 @@ internal static partial class Parser
     /// position while the parse runs, with document.write splicing the live token stream.</param>
     internal static Page ParseChildPage(string content, bool isSrcdoc, string baseUrl, int viewportWidth, int viewportHeight,
         BrowserSession? session = null, JsEngine? parentEngine = null, LayoutNode? frameNode = null,
-        HashSet<string>? sandboxFlags = null, bool liveScripts = false)
+        HashSet<string>? sandboxFlags = null, bool liveScripts = true)
     {
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
-        var useLiveScripts = liveScripts || Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") == "1";
+        var useLiveScripts = liveScripts && Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") != "0";
         Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = useLiveScripts };
         if (useLiveScripts && parentEngine is not null && frameNode is not null)
         {
@@ -1740,30 +1824,33 @@ internal static partial class Parser
 
             try
             {
-                var srcdoc = element.GetAttribute("srcdoc");
-                var src = element.GetAttribute("src");
-                var baseForChild = _documentBaseUrl ?? _baseUrl ?? "about://lite/";
-                // HTML §6.5: the frame's sandbox flag set is the parsed sandbox attribute unioned
-                // with the flags the frame itself inherited; the child page enforces the set.
-                var childSandbox = ParseSandboxFlags(element.GetAttribute("sandbox"), Current.InheritedSandbox);
-                if (srcdoc is not null)
-                    node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch,
-                        sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
-                else if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+                if (node.ChildPage is null)
                 {
-                    var childUrl = ResolveUrl(src) ?? src;
-                    node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch,
-                        sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                    var srcdoc = element.GetAttribute("srcdoc");
+                    var src = element.GetAttribute("src");
+                    var baseForChild = _documentBaseUrl ?? _baseUrl ?? "about://lite/";
+                    // HTML §6.5: the frame's sandbox flag set is the parsed sandbox attribute unioned
+                    // with the flags the frame itself inherited; the child page enforces the set.
+                    var childSandbox = ParseSandboxFlags(element.GetAttribute("sandbox"), Current.InheritedSandbox);
+                    if (srcdoc is not null)
+                        node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch,
+                            sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                    else if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var childUrl = ResolveUrl(src) ?? src;
+                        node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch,
+                            sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                    }
+                    else
+                    {
+                        node.ChildPage = ParseChildPage("<!doctype html><html><head></head><body></body></html>",
+                            isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox,
+                            parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                        node.ChildPage.IsInitialAboutBlank = true;
+                        node.ChildPage.Engine.SetCurrentUrl("about:blank");
+                    }
+                    node.ChildPage.SandboxFlags = childSandbox;
                 }
-                else
-                {
-                    node.ChildPage = ParseChildPage("<!doctype html><html><head></head><body></body></html>",
-                        isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox,
-                        parentEngine: Current.ParsePhaseEngine, frameNode: node);
-                    node.ChildPage.IsInitialAboutBlank = true;
-                    node.ChildPage.Engine.SetCurrentUrl("about:blank");
-                }
-                node.ChildPage.SandboxFlags = childSandbox;
             }
             catch (Exception ex) { Console.WriteLine($"[iframe load] {ex.Message}"); }
         }
