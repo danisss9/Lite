@@ -74,6 +74,29 @@ public class LayoutNode
     /// not <see cref="TextOverride"/> — is what the anonymous-table fixup migrates and the
     /// painter draws for an element whose content is its own text.</summary>
     internal void SetOwnText(string text) => Text = text;
+
+    /// <summary>K1: reuses a LayoutNode that a live parse-phase script already accessed
+    /// (via DocumentState.ForDomNode) when Traverse builds the real render tree. Resets
+    /// tree/style/attribute projection fields while preserving object identity, event
+    /// listeners, media backend, and frame state.</summary>
+    internal LayoutNode RebindForTraverse(string? id, string text, ICssStyleDeclaration style, string? href)
+    {
+        DomNode = null;
+        Parent = null;
+        Children.Clear();
+        StyleOverrides.Clear();
+        CascadeAppliedProps.Clear();
+        HintAppliedProps.Clear();
+        Attributes.Clear();
+        if (!string.IsNullOrEmpty(id)) Attributes["id"] = id;
+        if (href is not null) Attributes["href"] = href;
+        Text = text;
+        Style = style;
+        OwnTextMigratedToChild = false;
+        TrimmedLeadingSpace = false;
+        TrimmedTrailingSpace = false;
+        return this;
+    }
     public ICssStyleDeclaration Style { get; internal set; }
     /// <summary>The element's href. Backed by <see cref="Attributes"/> (see <see cref="Id"/>).</summary>
     public string? Href => Attributes.GetValueOrDefault("href");
@@ -84,6 +107,9 @@ public class LayoutNode
     /// <summary>For an &lt;iframe&gt;: the nested browsing context (child Page) it hosts. The
     /// iframe is laid out as a replaced box and the child Page is painted clipped into it.</summary>
     internal Page? ChildPage { get; set; }
+    /// <summary>K1: the child frame's parse-phase engine while its live scripts are running
+    /// inside ParseChildPage (before ChildPage is assigned). Cleared once ChildPage is set.</summary>
+    internal Scripting.JsEngine? LiveChildEngine { get; set; }
     /// <summary>The frame element's document facade, cached so document identity survives the
     /// open()/write()/close() stream (HTML §8.5.1: the same Document object persists; its
     /// backing rebinds to the parsed stream). A frame NAVIGATION installs the new document's

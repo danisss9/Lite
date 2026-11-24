@@ -340,7 +340,15 @@ public class JsElement
         }
         set
         {
-            if (DomNode is IElement element) element.InnerHtml = value ?? string.Empty;
+            if (DomNode is IElement element)
+            {
+                element.InnerHtml = value ?? string.Empty;
+                // Fragment-inserted <script> elements are non-parser-inserted and must never
+                // execute when post-parse Traverse collects scripts (HTML §4.11.1).
+                if (State?.ParserContext is { LiveParserScripts: true } ctx)
+                    foreach (var script in element.QuerySelectorAll("script"))
+                        ctx.LiveExecutedScripts.Add(script);
+            }
             Node.Children.Clear();
             Node.TextOverride = string.Empty;
             foreach (var child in DomNode is IElement source && State is { } owner

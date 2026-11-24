@@ -1005,6 +1005,8 @@ namespace AngleSharp.Dom
         }
 
         /// <inheritdoc />
+        internal Func<String, Boolean>? SyncWriteConsumer { get; set; }
+
         public void Write(String content)
         {
             if (IsReady)
@@ -1015,6 +1017,10 @@ namespace AngleSharp.Dom
             }
             else
             {
+                if (content is not null && SyncWriteConsumer is { } consumer && consumer(content))
+                {
+                    return;
+                }
                 if (_source is ITextSource wts)
                 {
                     wts.InsertText(content);

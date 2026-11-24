@@ -201,6 +201,10 @@ internal static partial class Parser
             try
             {
                 var engine = EnsureParsePhaseEngine(options.Document);
+                // K1 S3: execute any preceding unexecuted parser-blocking external <script src>
+                // elements in document order before this inline script runs (e.g. testharness.js
+                // before an inline test() block).
+                ExecutePrecedingBlockingExternalScripts(options.Document, scriptEl, engine);
                 engine.ExecuteLiveParserScript(scriptEl, code, _documentBaseUrl ?? _baseUrl ?? "");
                 Current.LiveExecutedScripts.Add(scriptEl);
             }
@@ -211,6 +215,51 @@ internal static partial class Parser
                 options.Document.Context.TrackError(ex);
             }
             return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>K1 S3: fetches and executes any preceding unexecuted parser-blocking external
+    /// classic &lt;script src&gt; elements in document order before an inline script executes live,
+    /// so libraries like testharness.js are defined before inline scripts that follow them.</summary>
+    private static void ExecutePrecedingBlockingExternalScripts(IDocument document, IElement currentScript, JsEngine engine)
+    {
+        foreach (var el in document.QuerySelectorAll("script"))
+        {
+            if (ReferenceEquals(el, currentScript)) break;
+            if (Current.LiveExecutedScripts.Contains(el)) continue;
+            if (el.HasAttribute("async") || el.HasAttribute("defer") || el.HasAttribute("nomodule")) continue;
+            var type = el.GetAttribute("type");
+            if (!string.IsNullOrEmpty(type) &&
+                !type.Equals("text/javascript", StringComparison.OrdinalIgnoreCase) &&
+                !type.Equals("application/javascript", StringComparison.OrdinalIgnoreCase) &&
+                !type.Equals("application/x-javascript", StringComparison.OrdinalIgnoreCase) &&
+                !type.Equals("application/ecmascript", StringComparison.OrdinalIgnoreCase) &&
+                !type.Equals("text/ecmascript", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var src = el.GetAttribute("src");
+            if (string.IsNullOrEmpty(src)) continue;
+            Current.LiveExecutedScripts.Add(el);
+            if (DataUri.TryDecodeText(src, out var dataCode, out _))
+            {
+                if (!string.IsNullOrWhiteSpace(dataCode))
+                    engine.ExecuteLiveParserScript(el, dataCode, src);
+                continue;
+            }
+            var scriptUrl = ResolveUrl(src);
+            if (scriptUrl is null) continue;
+            try
+            {
+                using var response = Session.Client.GetAsync(scriptUrl).Result;
+                var code = response.Content.ReadAsStringAsync().Result;
+                var responseUrl = response.RequestMessage?.RequestUri?.AbsoluteUri ?? scriptUrl;
+                if (!string.IsNullOrWhiteSpace(code))
+                    engine.ExecuteLiveParserScript(el, code, responseUrl);
+            }
+            catch (Exception ex)
+            {
+                Session.Diagnostics.Enqueue($"script {scriptUrl}: {ex.Message}");
+                Console.WriteLine($"[Script load error] {scriptUrl}: {ex.Message}");
+            }
         }
     }
 
@@ -241,10 +290,64 @@ internal static partial class Parser
         Current.ParsePhaseEngine = engine;
         // A frame parse wires its parent browsing context BEFORE the parse runs (HTML: the
         // nested context exists, with its parent relationship, before any of the child
-        // document's scripts) — the child's first live script must see parent/top/frameElement.
+        // document's scripts) — the child's first live script must see parent/top/frameElement
+        // and parent.frames[name] must already resolve to this live child engine.
         if (Current.PendingParentEngine is { } parentEngine && Current.PendingFrameNode is { } frameNode)
+        {
+            frameNode.LiveChildEngine = engine;
             engine.SetParentContext(parentEngine, Scripting.Dom.JsElement.For(parentEngine.RawEngine, frameNode));
+        }
+        // Queue initial toggle notifications for any <details open> elements parsed BEFORE
+        // the first live script runs so script-initiated open=false toggles coalesce/order
+        // after them per HTML §4.11.1 (Details_ParsedDocumentsKeepSeparateNotificationQueues).
+        QueueParsedDetailsFromDom(document.DocumentElement, engine);
         return engine;
+    }
+
+    /// <summary>K1: queues initial toggle notifications for &lt;details open&gt; elements already
+    /// in the DOM before a live script executes (skipping inert &lt;template&gt; contents).</summary>
+    private static void QueueParsedDetailsFromDom(IElement? root, JsEngine engine)
+    {
+        if (root is null) return;
+        if (TagOf(root) == "TEMPLATE") return;
+        if (TagOf(root) == "DETAILS" && root.HasAttribute("open") && Current.QueuedDetailsElements.Add(root))
+        {
+            var node = engine.DocumentState.ForDomNode(root);
+            Scripting.Dom.JsElement.QueueDetailsToggle(node, engine);
+        }
+        foreach (var child in root.Children)
+            QueueParsedDetailsFromDom(child, engine);
+    }
+
+    /// <summary>K1: on-demand mid-parse projection when a live script queries layout
+    /// (offsetLeft, scrollTop, getBoundingClientRect, etc.). Collects current styles and
+    /// traverses the partial DOM reusing existing LayoutNodes via FindBound.</summary>
+    internal static void RefreshLiveProjection(JsEngine engine)
+    {
+        var document = engine.SourceDocument;
+        if (document?.DocumentElement is null) return;
+        var saved = Current;
+        var ctx = engine.DocumentState.ParserContext;
+        if (ctx is not null) Current = ctx;
+        try
+        {
+            if (!Current.LiveOriginSheetsInjected)
+            {
+                if (!Current.LiveOriginSheetsInjected)
+        {
+            InjectOriginSheetsDom(document);
+            Current.LiveOriginSheetsInjected = true;
+        }
+                Current.LiveOriginSheetsInjected = true;
+            }
+            CollectCssRules(document);
+            var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
+            engine.RebindLiveRoot(root);
+        }
+        finally
+        {
+            Current = saved;
+        }
     }
 
     /// <summary>The live write's sync flush (WPT document-write/script_002: "document.write
@@ -356,7 +459,7 @@ internal static partial class Parser
         /// scripts execute in position through the fork's live pause path and document.write
         /// splices the live token stream. Real pages keep the post-parse execution model until
         /// the K1 projection sweep unifies the parse-phase and render projections.</summary>
-        internal bool LiveParserScripts;
+        internal bool LiveParserScripts = Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") == "1";
         /// <summary>Whether this parse carries a sandboxing flag set AT ALL (HTML §6.5): an
         /// EMPTY set is the strongest sandbox — nothing is allowed — and must be distinguishable
         /// from an unsandboxed page, whose set is also empty. The live-script gate reads this.</summary>
@@ -393,6 +496,13 @@ internal static partial class Parser
         /// jump must account for it (the fork's index restore re-reads from the original
         /// insertion point, so only relative positions matter).</summary>
         internal long SyncFlushInserted;
+        /// <summary>Elements whose initial parsed &lt;details open&gt; toggle notification has
+        /// already been queued (before a live script ran), so post-parse QueueParsedDetailsNotifications
+        /// does not double-queue them.</summary>
+        internal HashSet<IElement> QueuedDetailsElements = [];
+        /// <summary>True once InjectOriginSheetsDom has run on this document (avoids duplicate
+        /// UA sheet injection if RefreshLiveProjection ran mid-parse before ParseOpenedDocument).</summary>
+        internal bool LiveOriginSheetsInjected;
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -491,9 +601,9 @@ internal static partial class Parser
         // reason, so the author's declaration is left intact in the tree.
         if (Current.IsXmlDocument)
             html = AlignXmlDeclarationCharset(html, "utf-8");
-        var document = OpenDocument(config, response, address, html, mediaType);
         _baseUrl = address;
         _documentBaseUrl = address;
+        var document = OpenDocument(config, response, address, html, mediaType);
         return ParseOpenedDocument(document, address, viewportWidth, viewportHeight, sessionHistory: sessionHistory);
     }
 
@@ -510,6 +620,7 @@ internal static partial class Parser
         Current.Source = html;
         Current.SourceCursor = 0;
         var context = BrowsingContext.New(config.WithOnly<IDocumentFactory>(new XmlDispatchDocumentFactory()));
+        Current.ParseContext = context;
         return context.OpenAsync(req =>
         {
             req.Address(address);
@@ -547,7 +658,11 @@ internal static partial class Parser
         // parsed document: every sheet is registered before CollectCssRules, so the document
         // order the cascade sees matches the DOM (UA < user < author). The marker attributes
         // come off once tracked so the DOM carries no engine fingerprints.
-        InjectOriginSheetsDom(document);
+        if (!Current.LiveOriginSheetsInjected)
+        {
+            InjectOriginSheetsDom(document);
+            Current.LiveOriginSheetsInjected = true;
+        }
         foreach (var el in document.QuerySelectorAll("style[data-lite-origin]").ToList())
         {
             var origin = el.GetAttribute("data-lite-origin");
@@ -749,6 +864,7 @@ internal static partial class Parser
         };
         if (parentEngine is not null && frameNode is not null)
         {
+            frameNode.LiveChildEngine = null;
             frameNode.ChildPage = page;
             // A freshly parsed frame document installs its own facade: navigations replace
             // the previous document identity (the open/write/close stream rebinds instead).
@@ -756,7 +872,6 @@ internal static partial class Parser
             jsEngine.SetParentContext(parentEngine,
                 Scripting.Dom.JsElement.For(parentEngine.RawEngine, frameNode));
         }
-        QueueParsedDetailsNotifications(root, jsEngine);
         QueueParsedDetailsNotifications(root, jsEngine);
 
         // The body's link presentational hint paints its anchors (HTML §15.3.2): the anchor
@@ -911,8 +1026,9 @@ internal static partial class Parser
     {
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
-        Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = liveScripts };
-        if (liveScripts && parentEngine is not null && frameNode is not null)
+        var useLiveScripts = liveScripts || Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") == "1";
+        Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = useLiveScripts };
+        if (useLiveScripts && parentEngine is not null && frameNode is not null)
         {
             Current.PendingParentEngine = parentEngine;
             Current.PendingFrameNode = frameNode;
@@ -1277,7 +1393,9 @@ internal static partial class Parser
             : preservesSpaces || tag == "SCRIPT" ? directTextRaw : directTextRaw.Trim(CssWhiteSpace);
 
         var href = tag == "A" ? element.GetAttribute("href") : null;
-        var node = new LayoutNode(element.Id, tag, directText, elementStyle, href);
+        var node = Current.ParsePhaseEngine?.DocumentState.FindBound(element) is { } existing
+            ? existing.RebindForTraverse(element.Id, directText, elementStyle, href)
+            : new LayoutNode(element.Id, tag, directText, elementStyle, href);
         if (directText.Length > 0 && directText.Length != directTextRaw.Length && !preservesSpaces && tag != "SCRIPT")
         {
             node.TrimmedLeadingSpace = Array.IndexOf(CssWhiteSpace, directTextRaw[0]) >= 0;
@@ -3233,7 +3351,8 @@ internal static partial class Parser
 
     private static void QueueParsedDetailsNotifications(LayoutNode node, JsEngine engine)
     {
-        if (node.TagName == "DETAILS" && node.Attributes.ContainsKey("open"))
+        if (node.TagName == "DETAILS" && node.Attributes.ContainsKey("open") &&
+            (node.DomNode is not IElement el || Current.QueuedDetailsElements.Add(el)))
             Scripting.Dom.JsElement.QueueDetailsToggle(node, engine);
         // Template contents are inert; child frame documents own their task queues.
         foreach (var child in node.Children) QueueParsedDetailsNotifications(child, engine);

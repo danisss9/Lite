@@ -1148,6 +1148,7 @@ internal class JsEngine : IDisposable
         LiveParserMode = true;
         try
         {
+            SyncWindowNamedProperties();
             CurrentScriptNode = DocumentState.ForDomNode(scriptEl);
             _engine.Execute(code, sourceUrl);
         }
@@ -1432,7 +1433,12 @@ internal class JsEngine : IDisposable
     {
         if (_layingOut) return; // guard against re-entrancy
         _layingOut = true;
-        try { Lite.Layout.BoxEngine.Layout(_root, _jsWindow.innerWidth, _jsWindow.innerHeight); }
+        try
+        {
+            if (LiveParserMode)
+                Parser.RefreshLiveProjection(this);
+            Lite.Layout.BoxEngine.Layout(_root, _jsWindow.innerWidth, _jsWindow.innerHeight);
+        }
         catch (Exception ex) { Console.WriteLine($"[layout-on-demand] {ex.Message}"); }
         finally { _layingOut = false; }
     }
@@ -1526,8 +1532,7 @@ internal class JsEngine : IDisposable
             {
                 // The frame being parsed RIGHT NOW has no ChildPage yet (the assignment
                 // follows ParseChildPage's return) — its parse-phase engine is the proxy.
-                var engine = node.ChildPage?.Engine
-                    ?? (ReferenceEquals(node, state?.PendingFrameNode) ? state?.ParsePhaseEngine : null);
+                var engine = node.ChildPage?.Engine ?? node.LiveChildEngine;
                 if (engine is not null)
                 {
                     var proxy = source.GetWindowProxy(engine);
@@ -1553,28 +1558,56 @@ internal class JsEngine : IDisposable
     private JsValue? _removeWindowName;
     private readonly HashSet<string> _syncedWindowNames = new(StringComparer.Ordinal);
 
+    internal void RebindLiveRoot(LayoutNode newRoot)
+    {
+        _root = newRoot;
+        DocumentState.Bind(newRoot);
+        DocumentFacade.Adopt(newRoot, DocumentState.Document);
+    }
+
     internal void SyncWindowNamedProperties()
     {
         if (_disposed || _addWindowName is null || _removeWindowName is null) return;
         var current = new HashSet<string>(StringComparer.Ordinal);
-        var stack = new Stack<LayoutNode>();
-        stack.Push(_root);
-        var visited = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
-        while (stack.Count > 0)
+        if (LiveParserMode && SourceDocument?.DocumentElement is { } docEl)
         {
-            var node = stack.Pop();
-            if (!visited.Add(node)) continue;
-            if (!node.TagName.StartsWith('#'))
+            var domStack = new Stack<AngleSharp.Dom.IElement>();
+            domStack.Push(docEl);
+            while (domStack.Count > 0)
             {
-                if (node.Id is { Length: > 0 } id) current.Add(id);
-                if ((node.TagName == "IFRAME" && node.ChildPage is not null) || IsWindowNamedElement(node.TagName))
+                var el = domStack.Pop();
+                if (el.Id is { Length: > 0 } id) current.Add(id);
+                var tag = el.TagName.ToUpperInvariant();
+                if (tag == "IFRAME" || IsWindowNamedElement(tag))
                 {
-                    if (node.Attributes.GetValueOrDefault("name") is { Length: > 0 } elName)
+                    if (el.GetAttribute("name") is { Length: > 0 } elName)
                         current.Add(elName);
                 }
+                for (var i = el.Children.Length - 1; i >= 0; i--)
+                    domStack.Push(el.Children[i]);
             }
-            for (var i = node.Children.Count - 1; i >= 0; i--)
-                stack.Push(node.Children[i]);
+        }
+        else
+        {
+            var stack = new Stack<LayoutNode>();
+            stack.Push(_root);
+            var visited = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
+            while (stack.Count > 0)
+            {
+                var node = stack.Pop();
+                if (!visited.Add(node)) continue;
+                if (!node.TagName.StartsWith('#'))
+                {
+                    if (node.Id is { Length: > 0 } id) current.Add(id);
+                    if ((node.TagName == "IFRAME" && (node.ChildPage is not null || node.LiveChildEngine is not null)) || IsWindowNamedElement(node.TagName))
+                    {
+                        if (node.Attributes.GetValueOrDefault("name") is { Length: > 0 } elName)
+                            current.Add(elName);
+                    }
+                }
+                for (var i = node.Children.Count - 1; i >= 0; i--)
+                    stack.Push(node.Children[i]);
+            }
         }
 
         foreach (var name in current)
@@ -1612,6 +1645,34 @@ internal class JsEngine : IDisposable
     internal object? ResolveNamedWindowProperty(string name)
     {
         if (string.IsNullOrEmpty(name)) return null;
+
+        if (LiveParserMode && SourceDocument?.DocumentElement is { } docEl)
+        {
+            var matches = new List<LayoutNode>();
+            var domStack = new Stack<AngleSharp.Dom.IElement>();
+            domStack.Push(docEl);
+            while (domStack.Count > 0)
+            {
+                var el = domStack.Pop();
+                var tag = el.TagName.ToUpperInvariant();
+                if (tag == "IFRAME" && string.Equals(el.GetAttribute("name"), name, StringComparison.Ordinal))
+                {
+                    var frameNode = DocumentState.FindBound(el);
+                    if ((frameNode?.ChildPage?.Engine ?? frameNode?.LiveChildEngine) is { } childEng)
+                        return GetWindowProxy(childEng);
+                }
+                if (string.Equals(el.Id, name, StringComparison.Ordinal) ||
+                    (IsWindowNamedElement(tag) && string.Equals(el.GetAttribute("name"), name, StringComparison.Ordinal)))
+                {
+                    matches.Add(DocumentState.ForDomNode(el));
+                }
+                for (var i = el.Children.Length - 1; i >= 0; i--)
+                    domStack.Push(el.Children[i]);
+            }
+            if (matches.Count == 0) return null;
+            if (matches.Count == 1) return Dom.JsElement.For(_engine, matches[0]);
+            return new JsHtmlCollection(() => CollectNamedWindowElements(name));
+        }
 
         LayoutNode? firstMatch = null;
         bool multiple = false;
@@ -1676,6 +1737,22 @@ internal class JsEngine : IDisposable
     private IReadOnlyList<JsElement> CollectNamedWindowElements(string name)
     {
         var results = new List<JsElement>();
+        if (LiveParserMode && SourceDocument?.DocumentElement is { } docEl)
+        {
+            var domStack = new Stack<AngleSharp.Dom.IElement>();
+            domStack.Push(docEl);
+            while (domStack.Count > 0)
+            {
+                var el = domStack.Pop();
+                var tag = el.TagName.ToUpperInvariant();
+                if (string.Equals(el.Id, name, StringComparison.Ordinal) ||
+                    (IsWindowNamedElement(tag) && string.Equals(el.GetAttribute("name"), name, StringComparison.Ordinal)))
+                    results.Add(JsElement.For(_engine, DocumentState.ForDomNode(el)));
+                for (var i = el.Children.Length - 1; i >= 0; i--)
+                    domStack.Push(el.Children[i]);
+            }
+            return results;
+        }
         var stack = new Stack<LayoutNode>();
         stack.Push(_root);
         var visited = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);

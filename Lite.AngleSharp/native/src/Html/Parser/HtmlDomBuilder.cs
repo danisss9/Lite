@@ -182,34 +182,44 @@ namespace AngleSharp.Html.Parser
         {
             var source = _document.Source;
             SetOptions(options);
+            _hasPendingStreamWrite = false;
+            if (_document is Document syncDoc) syncDoc.SyncWriteConsumer = TryConsumeSyncWrite;
             middleware ??= static (ref StructHtmlToken token, TokenConsumer next) =>
             {
                 next(ref token);
                 return TokenConsumptionResult.Continue;
             };
 
-            do
+            try
             {
-                if (source.Length - source.Index < 1024)
+                do
                 {
-                    await source.PrefetchAsync(8192, cancelToken).ConfigureAwait(false);
-                }
-                cancelToken.ThrowIfCancellationRequested();
+                    if (source.Length - source.Index < 1024)
+                    {
+                        await source.PrefetchAsync(8192, cancelToken).ConfigureAwait(false);
+                    }
+                    cancelToken.ThrowIfCancellationRequested();
 
-                var @break = Worker(middleware);
-                if (@break) { break; }
+                    _hasPendingStreamWrite = false;
+                    var @break = Worker(middleware);
+                    if (@break) { break; }
+
+                    if (_waiting is not null)
+                    {
+                        await _waiting.ConfigureAwait(false);
+                        _waiting = null;
+                    }
+                } while (!_ended);
 
                 if (_waiting is not null)
                 {
                     await _waiting.ConfigureAwait(false);
                     _waiting = null;
                 }
-            } while (!_ended);
-
-            if (_waiting is not null)
+            }
+            finally
             {
-                await _waiting.ConfigureAwait(false);
-                _waiting = null;
+                if (_document is Document syncDocEnd) syncDocEnd.SyncWriteConsumer = null;
             }
 
             return _document;
@@ -232,6 +242,25 @@ namespace AngleSharp.Html.Parser
 
                 return false;
             }
+        }
+
+        private Boolean _hasPendingStreamWrite;
+
+        private Boolean TryConsumeSyncWrite(String text)
+        {
+            if (String.IsNullOrEmpty(text))
+            {
+                return true;
+            }
+            if (_hasPendingStreamWrite || _ended || _tokenizer.State != HtmlParseMode.PCData ||
+                text.IndexOfAny(['<', '&', '\0', '\r']) >= 0)
+            {
+                _hasPendingStreamWrite = true;
+                return false;
+            }
+            var token = StructHtmlToken.Character(new StringOrMemory(text), TextPosition.Empty);
+            Consume(ref token);
+            return true;
         }
 
         /// <summary>
@@ -2465,7 +2494,7 @@ namespace AngleSharp.Html.Parser
                         // (html5lib-tests webkit02.dat #26-47, tests9 #5, tests10 #4).
                         if (tagName.Memory.Span.Contains('<'))
                         {
-                            System.Console.Error.WriteLine($"[xh] IN-SELECT ignore tag={tagName} mode={_currentMode}");
+                            // Ignored in-select start tag per HTML 5.0 §8.2.5.4.15.
                         }
 
                         RaiseErrorOccurred(HtmlParseError.IllegalElementInSelectDetected, ref token);
