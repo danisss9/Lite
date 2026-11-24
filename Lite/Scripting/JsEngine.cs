@@ -44,7 +44,7 @@ internal class JsEngine : IDisposable
     private readonly Dictionary<JsEngine, Dom.JsWindowProxy> _windowProxies = new();
     private Dom.JsMessagePortContext? _messagePortContext;
     internal Dom.JsMessagePortContext MessagePortContext => _messagePortContext ??= new(this);
-    private readonly LayoutNode _root;
+    private LayoutNode _root;
     private Viewport? _viewport;
 
     // ---- navigation state (Phase 2) ----
@@ -58,7 +58,7 @@ internal class JsEngine : IDisposable
     /// <summary>The frame open()/write/close() identity: a persisted facade rebinding to the
     /// re-parsed stream becomes this engine's one document facade.</summary>
     internal void SetDocumentFacade(JsDocument facade) => DocumentFacade = facade;
-    internal DocumentState DocumentState { get; }
+    internal DocumentState DocumentState { get; private set; }
     internal AngleSharp.Dom.IDocument? SourceDocument => DocumentState.Document;
     internal string DocumentBaseUrl => DocumentState.BaseUrl;
 
@@ -1103,6 +1103,26 @@ internal class JsEngine : IDisposable
         return Instance;
     }
 
+    /// <summary>K1 slice 2a: a parse-phase engine (created mid-parse for a live parser-inserted
+    /// script) BECOMES the page's engine: the runtime, its globals, registered event handlers,
+    /// timers and module loader carry over, and only the projection root and document state are
+    /// swapped for the render tree the post-parse Traverse built. Without adoption a second
+    /// engine would replace this one and everything a mid-parse script registered (an onload
+    /// handler, a global, a microtask) would silently vanish. Identity note: wrappers a script
+    /// captured mid-parse (ForDomNode projections over the parse-phase DocumentState) stay valid
+    /// views of the same DOM nodes but keep their empty-children projection; comparing them
+    /// against the post-parse wrappers by identity reads unequal. The parse-phase engine is
+    /// already the static Instance (child-frame parses save/restore it), so no OnCreated re-run.
+    /// Returns the engine for the pipeline's existing `var jsEngine = ...` shape.</summary>
+    internal JsEngine Adopt(LayoutNode newRoot, DocumentState newState)
+    {
+        newState.Bind(newRoot);
+        DocumentState = newState;
+        _root = newRoot;
+        DocumentFacade.Adopt(newRoot, newState.Document);
+        return this;
+    }
+
     internal event Action<JsEngine>? ScriptExecuted;
 
     public void Execute(string script) => Execute(script, DocumentBaseUrl);    /// <summary>The script element currently being executed (HTML §4.11.1): exposed as
@@ -1111,7 +1131,70 @@ internal class JsEngine : IDisposable
     /// <summary>The raw source after the currently executing parser-inserted script (up to the
     /// next script start): document.write appends it so a write that leaves a tag, entity or
     /// rawtext run open is completed by the words that followed the script in the source.</summary>
-    internal string? CurrentScriptContinuation { get; set; }    private LayoutNode? FindScriptNode(string script, string sourceUrl, string? alsoMatchUrl)
+    internal string? CurrentScriptContinuation { get; set; }
+    /// <summary>K1 slice 1: true on a parse-phase engine while an inline parser-inserted script
+    /// executes in position (the fork's parse loop is paused inside HandleScript). JsDocument's
+    /// write routes to the fork's Document.Write in this mode, splicing the LIVE token stream at
+    /// the insertion point instead of driving the post-parse write-region emulation.</summary>
+    internal bool LiveParserMode { get; set; }
+    /// <summary>K1 slice 1: runs an inline parser-inserted classic script in position, while the
+    /// fork's parse loop waits on this engine inside HandleScript. The script element's
+    /// projection supplies document.currentScript; the error reporting mirrors Execute.</summary>
+    internal void ExecuteLiveParserScript(IElement scriptEl, string code, string sourceUrl)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return;
+        var previousScript = CurrentScriptNode;
+        var previousLive = LiveParserMode;
+        LiveParserMode = true;
+        try
+        {
+            CurrentScriptNode = DocumentState.ForDomNode(scriptEl);
+            _engine.Execute(code, sourceUrl);
+        }
+        catch (JavaScriptException ex) { ReportScriptError(ex.Error); }
+        catch (QuickJsException ex)
+        {
+            ReportScriptError(ex.ErrorValue is { } value ?
+            new JsValue(_engine, value.Clone()) : (JsValue)ex.Message); ex.Dispose();
+        }
+        catch (Exception ex) { ReportScriptError((JsValue)ex.Message); }
+        finally
+        {
+            CurrentScriptNode = previousScript;
+            LiveParserMode = previousLive;
+            FlushMicrotasks();
+        }
+    }
+    /// <summary>K1: runs a written script's code during the live write's sync flush (WPT
+    /// document-write/script_002). The tokenizer-built element does not exist yet, so
+    /// document.currentScript is null for the sync pass (recorded residual); LiveParserMode is
+    /// armed so a write inside the written script takes the live route, and the error reporting
+    /// mirrors Execute.</summary>
+    internal void ExecuteWrittenScriptCode(string code, string sourceUrl)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return;
+        var previousScript = CurrentScriptNode;
+        var previousLive = LiveParserMode;
+        LiveParserMode = true;
+        try
+        {
+            _engine.Execute(code, sourceUrl);
+        }
+        catch (JavaScriptException ex) { ReportScriptError(ex.Error); }
+        catch (QuickJsException ex)
+        {
+            ReportScriptError(ex.ErrorValue is { } value ?
+            new JsValue(_engine, value.Clone()) : (JsValue)ex.Message); ex.Dispose();
+        }
+        catch (Exception ex) { ReportScriptError((JsValue)ex.Message); }
+        finally
+        {
+            CurrentScriptNode = previousScript;
+            LiveParserMode = previousLive;
+            FlushMicrotasks();
+        }
+    }
+    private LayoutNode? FindScriptNode(string script, string sourceUrl, string? alsoMatchUrl)
     {
         var stack = new Stack<LayoutNode>();
         stack.Push(_root);
@@ -1140,6 +1223,12 @@ internal class JsEngine : IDisposable
 
     internal void Execute(string script, string sourceUrl, string? requestedUrl = null)
     {
+        if (Environment.GetEnvironmentVariable("LITE_TRACE_MSG") == "1" && script.TrimStart().StartsWith("globalThis.unexpected"))
+        {
+            var stack = string.Join(" <- ", new System.Diagnostics.StackTrace(1, false)
+                .GetFrames().Take(10).Select(f => f.GetMethod()?.DeclaringType?.Name + "." + f.GetMethod()?.Name));
+            Console.WriteLine($"[host-exec] engine={GetHashCode():X}\n  stack: {stack}");
+        }
         if (string.IsNullOrWhiteSpace(script)) return;
         SyncWindowNamedProperties();
         var previousScript = CurrentScriptNode;
@@ -1430,16 +1519,29 @@ internal class JsEngine : IDisposable
     {
         var frames = new Dictionary<string, object>(StringComparer.Ordinal);
         var index = 0;
+        var state = DocumentState?.ParserContext;
         void AddFrames(LayoutNode node)
         {
-            if (node.TagName == "IFRAME" && node.ChildPage is { } page)
+            if (node.TagName == "IFRAME")
             {
-                var proxy = source.GetWindowProxy(page.Engine);
-                frames[(index++).ToString(System.Globalization.CultureInfo.InvariantCulture)] = proxy;
-                if (node.Attributes.GetValueOrDefault("name") is { Length: > 0 } name)
-                    frames[name] = proxy;
-                return;
+                // The frame being parsed RIGHT NOW has no ChildPage yet (the assignment
+                // follows ParseChildPage's return) — its parse-phase engine is the proxy.
+                var engine = node.ChildPage?.Engine
+                    ?? (ReferenceEquals(node, state?.PendingFrameNode) ? state?.ParsePhaseEngine : null);
+                if (engine is not null)
+                {
+                    var proxy = source.GetWindowProxy(engine);
+                    frames[(index++).ToString(System.Globalization.CultureInfo.InvariantCulture)] = proxy;
+                    if (node.Attributes.GetValueOrDefault("name") is { Length: > 0 } name)
+                        frames[name] = proxy;
+                    return;
+                }
             }
+            // K1: the parse-phase projection has no children yet — descend the authoritative
+            // DOM so parent.frames sees the embedder's iframes while the parse is live.
+            if (node.Children.Count == 0 && node.DomNode is AngleSharp.Dom.IElement domElement)
+                foreach (var child in domElement.Children)
+                    AddFrames(DocumentState.ForDomNode(child));
             foreach (var child in node.Children) AddFrames(child);
         }
         AddFrames(_root);
@@ -1601,6 +1703,10 @@ internal class JsEngine : IDisposable
 
     internal void SetParentContext(JsEngine parent, object frameElement)
     {
+        // K1: a frame parse wires its parse-phase engine's parent context BEFORE the parse
+        // runs; the pipeline's later wiring passes must not chain TaskEnqueued (or reset the
+        // parent globals) a second time for the same engine.
+        if (ParentContextEngine is not null) return;
         ParentContextEngine = parent;
         FrameElementWrapper = frameElement;
         TaskEnqueued += () => parent.TaskEnqueued?.Invoke();

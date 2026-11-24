@@ -133,7 +133,7 @@ internal static partial class Parser
     private static IConfiguration BaseParseConfiguration() => Configuration.Default
         .Without<AngleSharp.Browser.IMetaHandler>()
         .WithCss()
-        .With(new ScriptingFlagOnlyService())
+        .With(new ParserScriptService())
         // AngleSharp's ':lang()' falls back to the browsing context's culture when no lang
         // attribute is in scope (HtmlElement.Language -> GetLanguage() -> CurrentUICulture),
         // so 'p:lang(en)' matched every <p> on an en-US host and nothing on a pt-BR one: the
@@ -145,7 +145,16 @@ internal static partial class Parser
         // reporting no language, so the host locale can never decide a selector.
         .With(System.Globalization.CultureInfo.InvariantCulture);
 
-    private sealed class ScriptingFlagOnlyService : IScriptingService
+    /// <summary>The scripting service the fork's parse loop calls when a parser-inserted script
+    /// reaches the pause point. The fork pauses the tokenizer at every parser-inserted script
+    /// (HandleScript → Prepare → WaitFor(RunScript)); this service decides what the pause does.
+    /// With <see cref="ParseState.LiveParserScripts"/> unset it stays the historical no-op and
+    /// the post-parse pump runs every script; with the flag set (parse-gate corpus runs, K1
+    /// slice 1) inline parser-inserted classic scripts execute in position through the
+    /// parse-phase engine, and document.write splices the live token stream. External scripts
+    /// never reach the service (the fork has no loader, so the fetch produces no download) and
+    /// defer/async park before Prepare returns, so both keep their post-parse buckets.</summary>
+    private sealed class ParserScriptService : IScriptingService
     {
         public bool IsScripting => true;
 
@@ -153,8 +162,136 @@ internal static partial class Parser
             or "application/x-javascript" or "application/ecmascript" or "text/ecmascript" or "module";
 
         public Task EvaluateScriptAsync(IResponse response, ScriptOptions options,
-            CancellationToken cancellationToken) => Task.CompletedTask;
+            CancellationToken cancellationToken)
+        {
+            if (!Current.LiveParserScripts) return Task.CompletedTask;
+            if (Current.IsFragment) return Task.CompletedTask;
+            var scriptEl = options.Element as IElement;
+            if (scriptEl is null || Current.LiveExecutedScripts.Contains(scriptEl)) return Task.CompletedTask;
+            // A written script the sync flush already executed (WPT script_002): the tokenizer
+            // tree-builds the element later and HandleScript reaches the service again — skip
+            // by the source-text mark and release the count.
+            var elementCode = scriptEl.TextContent ?? "";
+            // Skip only — the collector owns the decrement (one per written occurrence); both
+            // passes must see the mark for the same occurrence or the pump re-runs the script.
+            if (Current.SyncExecutedScriptTexts.TryGetValue(elementCode, out var pending) && pending > 0)
+                return Task.CompletedTask;
+            var type = scriptEl.GetAttribute("type");
+            if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
+            if (Current.Sandboxed && !Current.InheritedSandbox.Contains("allow-scripts"))
+                return Task.CompletedTask;
+            // Only scripts of the document THIS flagged parse owns: the fork's iframe machinery
+            // parses an iframe's srcdoc content into its own child context synchronously during
+            // the embedder's parse (SetupElement → FrameRequestProcessor), and those duplicate
+            // documents' scripts must never run here — the host's Traverse-side child parse is
+            // authoritative and executes on the child's own engine.
+            if (!ReferenceEquals(options.Document?.Context, Current.ParseContext))
+                return Task.CompletedTask;
+            string code;
+            try
+            {
+                using var reader = new System.IO.StreamReader(response.Content, System.Text.Encoding.UTF8);
+                code = reader.ReadToEnd();
+            }
+            catch
+            {
+                return Task.CompletedTask;
+            }
+            if (string.IsNullOrWhiteSpace(code)) return Task.CompletedTask;
+            try
+            {
+                var engine = EnsureParsePhaseEngine(options.Document);
+                engine.ExecuteLiveParserScript(scriptEl, code, _documentBaseUrl ?? _baseUrl ?? "");
+                Current.LiveExecutedScripts.Add(scriptEl);
+            }
+            catch (Exception ex)
+            {
+                // The fork tracks engine faults on the context without letting them break the
+                // parse; a failed live script must not either (the pump skips it either way).
+                options.Document.Context.TrackError(ex);
+            }
+            return Task.CompletedTask;
+        }
     }
+
+    /// <summary>The parse-phase engine: created on the first live script of a flagged parse, over
+    /// a minimal root whose DOM access projects the mid-parse tree lazily
+    /// (<see cref="DocumentState.ForDomNode"/>). It is discarded with the parse state; the
+    /// post-parse pipeline builds the real engine exactly as before, and the parse-gate dumps
+    /// read the AngleSharp tree, so the projection identity divergence costs nothing here.</summary>
+    private static JsEngine EnsureParsePhaseEngine(IDocument document)
+    {
+        if (Current.ParsePhaseEngine is { } engine) return engine;
+        var address = _documentBaseUrl ?? _baseUrl ?? "";
+        var docState = new DocumentState(document, address, address, [])
+            { ParserContext = Current, Session = Session, Charset = Current.Charset, MediaType = Current.MediaType };
+        var rootElement = document.DocumentElement ?? throw new InvalidOperationException(
+            "The live parse reached a script before the document element existed.");
+        var root = new LayoutNode(null, "HTML", string.Empty, ComputeCurrentStyleFor(rootElement))
+            { DocumentState = docState };
+        // The JsDocument facade adopts a backing document only when the root's DomNode IS the
+        // source document's document element (see JsDocument's ctor): without this the DOM
+        // queries fall back to the (empty) projection walk and every mid-parse getElementById
+        // miss behaves like a script that never touched the tree.
+        root.DomNode = rootElement;
+        docState.Bind(root);
+        engine = JsEngine.Create(root, Current.ViewportWidth, Current.ViewportHeight, docState);
+        docState.Engine = engine;
+        engine.LiveParserMode = true;
+        Current.ParsePhaseEngine = engine;
+        // A frame parse wires its parent browsing context BEFORE the parse runs (HTML: the
+        // nested context exists, with its parent relationship, before any of the child
+        // document's scripts) — the child's first live script must see parent/top/frameElement.
+        if (Current.PendingParentEngine is { } parentEngine && Current.PendingFrameNode is { } frameNode)
+            engine.SetParentContext(parentEngine, Scripting.Dom.JsElement.For(parentEngine.RawEngine, frameNode));
+        return engine;
+    }
+
+    /// <summary>The live write's sync flush (WPT document-write/script_002: "document.write
+    /// script executed synchronously" — a script element in the written markup runs before the
+    /// writing script's next statement). The written text was already spliced into the token
+    /// stream at the insertion point; this pass scans it for COMPLETE script elements and runs
+    /// each one now, jumping the fork source's index past the script's own text first so a
+    /// write INSIDE it lands after it in the stream (mirroring the fork's per-script
+    /// save/restore at HandleScript). The fork's post-execution index restore then makes the
+    /// tokenizer re-read the whole written span: the tree grows in place and the service skips
+    /// the already-run scripts by their SyncExecutedScriptTexts mark. Incomplete scripts (a
+    /// close tag the following source completes) are NOT sync-executed — the tokenizer reaches
+    /// them with their full text and the service runs them then, after the writing script.</summary>
+    internal static void FlushWrittenScriptsSync(Scripting.JsEngine engine, AngleSharp.Dom.IDocument forkDoc, string written, int insertPoint)
+    {
+        if (string.IsNullOrEmpty(written) || !written.Contains("script", StringComparison.OrdinalIgnoreCase)) return;
+        var source = forkDoc.Source;
+        var p = insertPoint;
+        var baseUrl = _documentBaseUrl ?? _baseUrl ?? "";
+        var delta = 0L;
+        var cursor = 0;
+        while (cursor < written.Length)
+        {
+            var open = written.IndexOf("<script", cursor, StringComparison.OrdinalIgnoreCase);
+            if (open < 0) return;
+            var gt = written.IndexOf('>', open);
+            if (gt < 0) return;
+            var close = written.IndexOf("</script", gt, StringComparison.OrdinalIgnoreCase);
+            if (close < 0) return;
+            var closeEnd = written.IndexOf('>', close);
+            if (closeEnd < 0) return;
+            var code = written[(gt + 1)..close];
+            if (Environment.GetEnvironmentVariable("LITE_TRACE_MSG") == "1")
+                Console.WriteLine($"[sync-flush] code='{code}' marksBefore={string.Join(";", Current.SyncExecutedScriptTexts.Select(kv => kv.Key + "=" + kv.Value))}");
+            source.Index = p + closeEnd + 1 + (int)delta;
+            Current.SyncExecutedScriptTexts[code] =
+                (Current.SyncExecutedScriptTexts.TryGetValue(code, out var n) ? n : 0) + 1;
+            var before = Current.SyncFlushInserted;
+            engine.ExecuteWrittenScriptCode(code, baseUrl);
+            delta += Current.SyncFlushInserted - before;
+            cursor = closeEnd + 1;
+        }
+    }
+
+    /// <summary>The live write's splice reports its length so an enclosing sync flush can
+    /// track how far the interleaved writes shift the written spans (see FlushWrittenScriptsSync).</summary>
+    internal static void NoteSyncFlushInsert(int length) => Current.SyncFlushInserted += length;
 
     internal sealed record ScriptRecord(string? Code, string Url, bool IsModule = false, bool Inline = false,
         string? CrossOrigin = null, string? RequestedUrl = null, LayoutNode? Node = null,
@@ -215,6 +352,47 @@ internal static partial class Parser
         /// recascade retracts exactly the properties these rules set on each element, because
         /// the AngleSharp style store never invalidates its parse-time computed reports.</summary>
         internal Dictionary<IElement, List<CssRule>> SuspendedRuleSnapshots = new();
+        /// <summary>K1 slice 1: when set (parse-gate corpus runs), parser-inserted INLINE classic
+        /// scripts execute in position through the fork's live pause path and document.write
+        /// splices the live token stream. Real pages keep the post-parse execution model until
+        /// the K1 projection sweep unifies the parse-phase and render projections.</summary>
+        internal bool LiveParserScripts;
+        /// <summary>Whether this parse carries a sandboxing flag set AT ALL (HTML §6.5): an
+        /// EMPTY set is the strongest sandbox — nothing is allowed — and must be distinguishable
+        /// from an unsandboxed page, whose set is also empty. The live-script gate reads this.</summary>
+        internal bool Sandboxed;
+        /// <summary>The browsing context THIS parse runs in. The fork parses an iframe's srcdoc
+        /// content into its own child context SYNCHRONOUSLY during the embedder's parse
+        /// (HtmlFrameElementBase.SetupElement → FrameRequestProcessor), so a flagged parse sees
+        /// service calls for scripts of documents it does not own — the live-script gate reads
+        /// the context identity and skips those (the host's Traverse-side child parse is
+        /// authoritative and runs on the child's own engine).</summary>
+        internal AngleSharp.IBrowsingContext? ParseContext;
+        /// <summary>The parser-inserted inline scripts that already executed live during this
+        /// parse: CollectScript skips them so the post-parse pump never re-runs them.</summary>
+        internal HashSet<IElement> LiveExecutedScripts = [];
+        /// <summary>The parse-phase engine created on the first live script of this parse
+        /// (discarded with the state; see EnsureParsePhaseEngine).</summary>
+        internal JsEngine? ParsePhaseEngine;
+        /// <summary>Frame-parse parameters stashed so the parse-phase engine wires its parent
+        /// browsing context BEFORE the first live script runs (HTML: a nested browsing context
+        /// exists, with its parent relationship, before any of the child document's scripts).
+        /// Without the early wiring the child's first live script sees `parent === window`.</summary>
+        internal JsEngine? PendingParentEngine;
+        internal LayoutNode? PendingFrameNode;
+        /// <summary>Inline script sources the live write's sync flush already executed (WPT
+        /// document-write/script_002: a written script runs before the writing script's next
+        /// statement). When the tokenizer later tree-builds the written element and HandleScript
+        /// reaches the service, a positive count skips the re-execution and is decremented.
+        /// Count-keyed on the source text: a written script's tokenizer-built element is a
+        /// DIFFERENT object from the sync pass's source span.</summary>
+        internal Dictionary<string, int> SyncExecutedScriptTexts = new(StringComparer.Ordinal);
+        /// <summary>Running total of characters the live writes spliced into the stream. The
+        /// sync flush reads the delta around each script's execution: a write INSIDE a
+        /// sync-executed script shifts every later span, so the next script's insertion-point
+        /// jump must account for it (the fork's index restore re-reads from the original
+        /// insertion point, so only relative positions matter).</summary>
+        internal long SyncFlushInserted;
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -543,11 +721,16 @@ internal static partial class Parser
         var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
 
         // Always create the JS engine so inline onclick/on* handlers work,
-        // even when there are no external or inline script blocks.
+        // even when there are no external or inline script blocks. A parse-phase engine
+        // (K1 slice 2a: the live parser-inserted scripts created one mid-parse) is ADOPTED
+        // instead of replaced, so everything those scripts registered — globals, event
+        // handlers, timers — stays live on the page's engine.
         var state = new DocumentState(document, address, _documentBaseUrl ?? address, CssRules.ToArray())
         { ParserContext = Current, Session = Session, Charset = Current.Charset, MediaType = Current.MediaType };
         Session?.Attach(state);
-        var jsEngine = JsEngine.Create(root, viewportWidth, viewportHeight, state);
+        var jsEngine = Current.ParsePhaseEngine is { } liveEngine
+            ? liveEngine.Adopt(root, state)
+            : JsEngine.Create(root, viewportWidth, viewportHeight, state);
         // The sandbox enforcement reads the flags mid-parse (the script pump gates on them),
         // so the engine carries the set before any script executes.
         jsEngine.SandboxFlags = sandboxFlags;
@@ -720,15 +903,27 @@ internal static partial class Parser
     /// the child Page keeps its own engine (reachable via <see cref="JsEngine.For"/>).
     /// </summary>
     /// <param name="content">A URL when <paramref name="isSrcdoc"/> is false, else inline HTML.</param>
+    /// <param name="liveScripts">K1: execute parser-inserted inline classic scripts in
+    /// position while the parse runs, with document.write splicing the live token stream.</param>
     internal static Page ParseChildPage(string content, bool isSrcdoc, string baseUrl, int viewportWidth, int viewportHeight,
         BrowserSession? session = null, JsEngine? parentEngine = null, LayoutNode? frameNode = null,
-        HashSet<string>? sandboxFlags = null)
+        HashSet<string>? sandboxFlags = null, bool liveScripts = false)
     {
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
-        Current = new ParseState { Session = session ?? savedContext.Session };
-        if (sandboxFlags is { Count: > 0 })
+        Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = liveScripts };
+        if (liveScripts && parentEngine is not null && frameNode is not null)
+        {
+            Current.PendingParentEngine = parentEngine;
+            Current.PendingFrameNode = frameNode;
+        }
+        // sandboxFlags non-null MEANS sandboxed (an empty set is the strongest sandbox); the
+        // engine carries the same null-vs-empty distinction for the post-parse pump.
+        if (sandboxFlags is not null)
+        {
+            Current.Sandboxed = true;
             Current.InheritedSandbox = new HashSet<string>(sandboxFlags, StringComparer.Ordinal);
+        }
 
         try
         {
@@ -788,6 +983,7 @@ internal static partial class Parser
             Current.SourceCursor = 0;
             var childConfig = Current.IsXmlDocument ? config.WithXml() : config;
             var context = BrowsingContext.New(childConfig.WithOnly<IDocumentFactory>(new XmlDispatchDocumentFactory()));
+            Current.ParseContext = context;
             var document = OpenDocument(context, address, parsedSource, mediaType);
             return ParseOpenedDocument(document, address, viewportWidth, viewportHeight, parentEngine, frameNode, sandboxFlags);
         }
@@ -1433,16 +1629,19 @@ internal static partial class Parser
                 // with the flags the frame itself inherited; the child page enforces the set.
                 var childSandbox = ParseSandboxFlags(element.GetAttribute("sandbox"), Current.InheritedSandbox);
                 if (srcdoc is not null)
-                    node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox);
+                    node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch,
+                        sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
                 else if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
                 {
                     var childUrl = ResolveUrl(src) ?? src;
-                    node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch, sandboxFlags: childSandbox);
+                    node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch,
+                        sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
                 }
                 else
                 {
                     node.ChildPage = ParseChildPage("<!doctype html><html><head></head><body></body></html>",
-                        isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox);
+                        isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox,
+                        parentEngine: Current.ParsePhaseEngine, frameNode: node);
                     node.ChildPage.IsInitialAboutBlank = true;
                     node.ChildPage.Engine.SetCurrentUrl("about:blank");
                 }
@@ -2119,6 +2318,19 @@ internal static partial class Parser
     private static void CollectScript(IElement scriptEl, LayoutNode scriptNode)
     {
         if (Current.IsFragment) return;
+        // K1 slice 1: an inline script that already executed live during the parse (the fork's
+        // pause path ran it in position, with document.write splicing the token stream) never
+        // re-runs from the post-parse pump.
+        if (Current.LiveExecutedScripts.Contains(scriptEl)) return;
+        // K1 sync flush: a WRITTEN script's code already ran during the write (WPT script_002)
+        // and the service skipped its tokenizer-built element; the collector releases the mark
+        // here — one decrement per written occurrence — so the pump never re-runs it.
+        var writtenCode = scriptEl.TextContent ?? "";
+        if (Current.SyncExecutedScriptTexts.TryGetValue(writtenCode, out var pending) && pending > 0)
+        {
+            Current.SyncExecutedScriptTexts[writtenCode] = pending - 1;
+            return;
+        }
         var continuation = ScriptContinuation(scriptEl);
         var type = scriptEl.GetAttribute("type");
         bool isModule = string.Equals(type, "module", StringComparison.OrdinalIgnoreCase);

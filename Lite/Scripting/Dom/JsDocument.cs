@@ -63,6 +63,18 @@ public class JsDocument
         _all = new JsHtmlAllCollection(engine, root);
     }
 
+    /// <summary>K1 slice 2a: rebind the facade onto the render tree (see JsEngine.Adopt). The
+    /// document adoption rule is the constructor's: the facade is authoritative only when the
+    /// new root's DomNode IS the source document's document element. document.all's collection
+    /// captured the old root and is rebuilt.</summary>
+    internal void Adopt(LayoutNode root, IDocument? document)
+    {
+        var source = document ?? JsEngine.For(_engine)?.SourceDocument;
+        _root = root;
+        _document = ReferenceEquals(root.DomNode, source?.DocumentElement) ? source : _document;
+        _all.Rebind(root);
+    }
+
     /// <summary>document.implementation (DOM §4.5): the DOMImplementation of this document.</summary>
     public JsDomImplementation implementation => new(_engine, _document ?? State?.Document);
 
@@ -677,6 +689,29 @@ public class JsDocument
             throw JsErrors.Dom(_engine, "InvalidStateError",
                 "document.write() is not allowed in XML documents.");
         var text = markup is null || markup.IsNull() ? "null" : markup.IsUndefined() ? "undefined" : markup.AsString();
+        // K1 slice 1: a live parser script executes while the fork's parse loop is paused inside
+        // HandleScript, so the spec insertion point IS the tokenizer's read position — the fork's
+        // Document.Write inserts the characters into the tokenizer's source there (HTML §8.4.3),
+        // and the tree grows exactly where the spec puts it. The post-parse region emulation
+        // below remains the path for scripts that run after the parse.
+        if (JsEngine.For(_engine) is { LiveParserMode: true } liveEngine && liveEngine.SourceDocument is { } liveDoc)
+        {
+            // The fork's InsertText advances the insertion mark by the written length, so the
+            // span's start must be captured BEFORE the splice for the sync flush's positions.
+            var insertPoint = liveDoc.Source.Index;
+            liveDoc.Write(text);
+            Parser.NoteSyncFlushInsert(text.Length);
+            // WPT document-write/script_002: a script element in the written markup executes
+            // synchronously, before the writing script's next statement. The splice above puts
+            // the text in the stream (the tokenizer tree-builds it when the parse resumes); the
+            // sync flush runs the COMPLETE script elements now, advancing the insertion point
+            // past each (adjusted for the interleaved writes' lengths) so a write inside them
+            // lands after the script's own text — the fork's post-execution index restore then
+            // re-reads the whole span and the service skips the already-run scripts by their
+            // text mark.
+            Parser.FlushWrittenScriptsSync(liveEngine, liveDoc, text, insertPoint);
+            return;
+        }
         if (_writeBuffer is not null)
         {
             _writeBuffer += text;

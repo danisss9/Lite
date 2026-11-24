@@ -9,8 +9,12 @@ namespace Lite.Scripting.Dom;
 internal sealed class JsHtmlAllCollection
 {
     private readonly Engine _engine;
-    private readonly LayoutNode _root;
+    private LayoutNode _root;
     private readonly QuickJsValue _collection;
+
+    /// <summary>K1 slice 2a: rebind onto the render tree (see JsEngine.Adopt). The bound host
+    /// functions close over `this`, so the walks see the new root immediately.</summary>
+    internal void Rebind(LayoutNode root) => _root = root;
 
     internal JsHtmlAllCollection(Engine engine, LayoutNode root)
     {

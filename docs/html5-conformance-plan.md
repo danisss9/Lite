@@ -164,6 +164,276 @@ Remaining dom/ queue (1,705 failing subtests, measured): the createElementNS XML
 
 **Exit:** each reviewed-failing entry in the package's cluster becomes `included` (passing) or receives a reviewed `profile-excluded`/`post-target` classification with justification.
 
+## Keystone K1: parser-integrated script execution (design, written 19 November 2026)
+
+K1 is the shared architectural change that unblocks the scripting cluster (scripting-1 356,
+speculative-parsing 126, the dynamic-markup residual, webappapis/scripting 74) and retires the
+parse gate's two runner-exclusions. The 18 November recon established the mechanics; this
+section sequences them into gated slices.
+
+**What exists today.** The fork's parse loop already pauses at every parser-inserted script:
+`</script>` reaches `HtmlDomBuilder.HandleScript`, which calls `script.Prepare(_document)` and,
+for an inline classic script with a scripting service, `WaitFor(RunScript(script))` — the parse
+loop awaits that task between tokens. The host registers `ScriptingFlagOnlyService`, whose
+`EvaluateScriptAsync` is `Task.CompletedTask`, so the pause executes nothing and the post-parse
+pump runs every script after `Traverse` builds the LayoutNode tree and `JsEngine.Create(root, …)`
+binds the engine to it. `document.write` is emulated post-parse by JsDocument's write regions,
+anchored at each script's stream position with the raw suffix re-parsed at the anchor. The fork
+ALSO retains the spec insertion point intact but dormant: `ScriptRequestProcessor.RunAsync` saves
+`_document.Source.Index` around execution and restores it, and `Document.Write` splices characters
+into the tokenizer's source with `InsertText` while the document is loading. External
+parser-inserted scripts never execute in the fork (no `IResourceLoader` is registered, so the
+fetch produces no download); defer/async park in the fork's script list and `Prepare` returns
+false before the pause.
+
+**The K2 entanglement.** The post-parse engine binds to the LayoutNode projection
+(`JsEngine.Create(root, …)`), which exists only after `Traverse`. Mid-parse DOM access cannot use
+today's engine — but the K2-era lazy projection already covers the gap:
+`DocumentState.ForDomNode(node)` builds a LayoutNode over any DOM node on demand, with attributes
+and a computed style, first-bind-wins per node. A parse-phase engine over a minimal root can
+therefore execute real scripts mid-parse; what it cannot yet do is SHARE projection identity with
+the render tree `Traverse` builds — script-created LayoutNodes would diverge from the render
+tree's nodes for the same DOM node. That unification (`Traverse` adopting bound projections
+instead of creating parallel ones) is the next slice's work and is also K2's core.
+
+**Slices, each gated (units + tokenizer gate + parse gate + the ES2020 supervisor):**
+
+1. **S1 — the streaming insertion point, corpus-first.** `ParseState` gains a
+   `LiveParserScripts` flag the parse-gate pipeline runs set (a `ParseChildPage` parameter; real
+   pages keep the post-parse model until the sweep). The scripting service executes inline
+   parser-inserted classic scripts in position through a parse-phase engine created on first use
+   (minimal root, lazy DOM projections, readyState "loading"); `JsDocument.write` routes to the
+   fork's `Document.Write` while the engine is in live mode, so written markup splices the live
+   token stream and the tree grows exactly where the spec puts it. `CollectScript` skips
+   live-executed scripts so the pump never re-runs them. External/defer/async/module and dynamic
+   scripts keep today's routes byte-for-byte (the fork cannot reach the service for them). Exit:
+   the parse gate's two runner-exclusions retire and the scripted corpus's ledger is re-reviewed
+   against live dumps.
+2. **S2 — projection unification (K2's core).** `Traverse` reuses
+   `DocumentState.FindBound(node)` LayoutNodes instead of creating parallel ones, making the
+   parse-phase projection the render projection; then `LiveParserScripts` flips on for every page
+   and the post-parse pump executes only what the parse deferred (defer/async/module plus
+   scripts created after the parse).
+3. **S3 — parser-blocking external scripts.** The tokenizer pauses on the fetch: the fork's
+   loading path hands the request to the host's `Session.Client` (a fetch task in the `_waiting`
+   slot), classic src scripts execute at their position, defer/async keep their buckets.
+4. **S4 — style sheets block scripts.** A `<link rel=stylesheet>` fetch parks in the same
+   `_waiting` slot before the first script that needs the cascade (the render-blocking rule,
+   scoped to what the corpus measures).
+5. **S5 — speculative parsing.** A preload scanner over the unused `HtmlParserOptions.OnToken`
+   tap fires resource fetches ahead of the tree constructor; the speculative-parsing cluster
+   (126 reviewed-failing) drains against the upstream-serving route.
+6. **S6 — the write-region retirement.** Once live execution covers every parser-inserted
+   script, JsDocument's post-parse region machinery serves only post-parse writers (dynamic
+   script insertions), and `FlushParserWrites` becomes the frame-level path's flush.
+
+**S1 mechanics (the implementation contract):**
+- `ParseState.LiveParserScripts` (a `ParseChildPage` parameter, set by the parse gate's pipeline
+  runs) + `LiveExecutedScripts` (the skip set) + `ParsePhaseEngine`.
+- The service: inline (no src) + parser-inserted + classic (type is not "module") + sandbox
+  allows + not already live-executed → ensure the parse-phase engine (`JsEngine.Create` over a
+  minimal `LayoutNode` root bound as the DocumentState's render root, so `ForDomNode` projections
+  have a home), execute synchronously with `CurrentScriptNode` = the script element's projection
+  (document.currentScript), mirror `Execute`'s error reporting, record the element.
+- `JsDocument.write/writeln`: when the engine is in live mode, call the fork's `IDocument.Write`
+  — mid-parse `IsReady` is false, so it inserts at the tokenizer's read position. `open()` and
+  `close()` keep today's no-op/stream rules (the residual is recorded).
+- `CollectScript` returns early for live-executed elements.
+- The parse gate: `RunnerExclusions` empties; the scripted corpus's ledger entries are
+  re-reviewed against the live dumps with per-case reasons; native runs stay untouched.
+
+**S1 blast radius (measured, not assumed):** with the flag off, every route is byte-identical
+(the service still returns CompletedTask); with the flag on, only parser-inserted inline classic
+scripts change execution position. The gates decide whether S2 follows immediately.
+
+**S1 landed 19 November 2026** (worktree commit `36688eba`, on the `html5-k1` branch over the CI
+plumbing commit). What the slice actually was: the fork's pause was already complete —
+`HandleScript` awaits `RunScript` through the `_waiting` slot for every parser-inserted script,
+and the host's no-op service made the pause execute nothing. Arming it needed no fork change:
+
+- `ParserScriptService` (replacing `ScriptingFlagOnlyService`) executes inline parser-inserted
+  classic scripts through a parse-phase engine when `ParseChildPage` runs with
+  `liveScripts: true` (the parse gate's pipeline runs only). The engine's root must bind the
+  live document element (`root.DomNode = document.DocumentElement`): the JsDocument facade
+  adopts a backing document only when that identity holds, and without it every mid-parse DOM
+  query silently walked an empty projection — the corpus caught it (scripted_adoption01 and
+  scripted_ark produced trees identical to the script-less parse until the fix).
+- `JsDocument.write` routes to the fork's `Document.Write` in live mode: the characters splice
+  the tokenizer's source at the insertion point (HTML §8.4.3), nested writes recurse through
+  the paused parser, and the tree grows exactly where the corpus expects it.
+- `CollectScript` skips live-executed elements; external/defer/async/module and dynamic scripts
+  keep their routes untouched (the fork cannot reach the service for them).
+
+Gates: **the html5-parse gate is fully decided — 1891/1891, +0 runner-exclusions, exit 0** — the
+two `scripted_webkit01` exclusions pinned since Milestone 2 produce the corpus tree exactly
+(`pipeline-fixes`); tokenizer gate 7,052/7,053 (+1 pinned sentinel), exit 0; units green;
+document-write cluster 68/88 (the documented 11 November baseline — flag-off equivalence on the
+write path); the CI smoke gate held its banked baseline 166/166 with 0 regressions and 2 new
+passes. Two scripted cases whose 2011-era expectations freeze pre-script attribute state
+(`scripted_adoption01` #0, `scripted_ark` #0) now carry reviewed `corpus-invalid` ledger
+entries: the mutation lands at the stream position, so the §8.2.4.5 reconstruction carries the
+current attribute state (id="B", size="5") where the 2011 reference tree kept the values as
+parsed. The ES2020 supervisor rerun joins the slice's integration gate (the flag-off path is
+byte-identical; the units' Es2020Tests cover the host behaviors).
+
+**S2 note from the slice:** the parse-phase engine's DOM access works through lazy
+`ForDomNode` projections with empty `Children` — enough for the corpus's query-and-mutate
+scripts, but a script that WALKS the tree (childNodes, traversal) sees nothing. S2's projection
+unification (Traverse adopting bound projections, children populated live) is the gate before
+`liveScripts` can flip on for real pages.
+
+**S2a — engine adoption — landed 19 November 2026.** The parse-phase engine BECOMES the page's
+engine: `ParseOpenedDocument` adopts it (`JsEngine.Adopt(root, state)`) instead of building a
+second one, so everything a mid-parse script registered — globals, event handlers, timers, the
+module loader — stays live on the page. Adoption swaps the projection root and DocumentState for
+the render tree the post-parse Traverse built (the facade and its document.all collection
+rebind; the render root's DomNode is the document element, so the facade's authoritative-document
+rule holds). Probes prove the continuity: a global set and a `load` listener registered by a
+mid-parse inline script survive adoption and the listener fires with the post-parse load event;
+live-written nodes are exactly where the stream put them and post-adoption queries walk the
+render tree. Known residual, recorded: wrappers a script captured mid-parse (ForDomNode
+projections over the parse-phase DocumentState) stay valid views of their DOM nodes but keep
+their empty-children shape and compare unequal to the post-parse wrappers — full projection
+unification (S2b) is the fix. Gates: units 628/628; parse gate 1,891/1,891 (+0 exclusions);
+document-write cluster 68/88 (the documented baseline); CI smoke gate 166/166 held with 0
+regressions; curated css21 and wpt gates exit 0. Real pages keep the flag-off post-parse model;
+the measured `liveScripts` flip for real pages is the next commit after the html5 suite runs
+flag-on.
+
+**S2b — the flag-on measurement (19 November 2026) — verdict: the flip waits.** With
+`liveScripts` defaulted ON, the measured surfaces were: document-write cluster 68/88
+(unchanged in both modes), CI smoke gate 166/166 banked paths held with **0 regressed and 0
+gained** (the 210-scope totals are byte-identical at 168 passes in both modes), and the unit
+suite **615/628 — 13 failures** spanning four shapes: (1) a REAL sandbox-gate bug the
+measurement flushed out — an EMPTY sandboxing flag set is the strongest sandbox, but
+`ParseChildPage` only assigned the flag set when non-empty and the live-script gate inferred
+"sandboxed" from set emptiness, so a sandboxed frame's inline script executed on the live path
+(`ParseState.Sandboxed` now carries the null-vs-empty distinction the engine's pump already
+models; probes confirm the empty sandbox blocks and `allow-scripts` runs); (2) frame message
+routing (a postMessage echo loop ×10 — the child re-delivered its own wildcard echo, a
+child-engine identity/routing change adoption exposes); (3) ordering-contract tests whose
+expectations encode the post-parse emulation order (write-region detach semantics,
+written inline/external ordering, details toggle queues, media event sequences); (4) the
+empty-children projection limits on mid-parse walks. The default reverts to OFF and the
+measurement is recorded; S2c (populated projections, the frame routing fix, then re-measure)
+is the flip's path. The sandbox fix is real regardless of the flip — it guards the live path
+the parse gate runs.
+
+**S2c investigation, first pass (19 November 2026, instrumentation traces in the worktree —
+instrumentation removed, tree clean at `843f4d63`).** The frame postMessage echo loop is now
+mechanism-explained. Traced facts (probe = the `Iframe_PostMessageRoundTrip` shape with
+`liveScripts: true`): the PARENT's window acquires **three** `message` listeners from ONE
+parent-script run — the script's own handler (`fn-name=parentHandler` under a named-function
+probe) plus **two anonymous listeners that are the CHILD's srcdoc script handler, executed on
+the PARENT's parse-phase engine** before the child engine even exists (one C#-initiated call
+whose stack has no QuickJS host frame, one via the JS host). Every delivery to the parent then
+fires the two foreign child-handlers, each echoing to `e.source` (the child proxy) → the child
+receives its own echo, echoes again → geometric doubling (childEchoes 4,095 = 2¹²−1;
+parentMessages 2,047). The child's OWN registration on its own window is exactly one — no
+double-registration there — and `DeliverMessage` routing itself is point-to-point correct.
+
+**S2c fixed 19 November 2026: the rogue parse is the fork's OWN iframe machinery, and the
+service now guards by browsing-context identity.** The route the traces missed first:
+`HtmlFrameElementBase.SetupElement` (fork element creation, mid-parse) creates the nested
+browsing context and runs `FrameRequestProcessor.ProcessAsync`, which — for a srcdoc frame —
+opens the srcdoc content in that child context (`context.OpenAsync(content)`) SYNCHRONOUSLY
+inside the embedder's parse. The thread-static `Current` still carries the flagged parent
+state, so the child document's scripts reached the live path and executed against the parent's
+parse-phase engine (twice — the fork runs the frame load from element setup AND from the
+srcdoc attribute's change handler; the two binder-variant stacks in the earlier trace). The
+host's authoritative child parse (Traverse-side `ParseChildPage`, or `LoadInsertedIframe`'s
+macrotask for script-inserted frames) then parses the same content AGAIN into the host-owned
+child page — so the fork-side parses are duplicate documents whose scripts must never run.
+Fix: `ParseState.ParseContext` captures the context `ParseChildPage` opens BEFORE
+`OpenDocument`, and the service executes only scripts whose `options.Document.Context` IS that
+context. Probe after the fix: the round trip reads exactly `child-got:hello` — no echo loop,
+no foreign registrations. **S2c re-measurement (flag-on): units 618/628 — the guard fixed 3
+of the 13 (both sandbox tests and one iframe test).** The remaining 10 sort into: 3
+write-region contract tests (detach semantics, head insert position, written inline/external
+ordering — they encode the post-parse emulation's exact semantics), 1 details
+notification-queue separation, 4 script-inserted-iframe paths (fragment-script queue,
+message-source identity, window-name/parent wiring, first-script parent timing), 2 media
+event-order tests. The flag default stays OFF; the flip needs the write-region semantics
+reconciled with live execution, the script-inserted-frame paths under flag-on, and the
+projection-children work — each is a focused package. Flag-off gates after the fix: units
+628/628; parse gate 1,891/1,891 (+0 exclusions).
+
+**S2c round 2 (19 November 2026): the frame paths under flag-on are built and three more
+shapes fixed.** (1) **Early parent wiring**: `ParseChildPage` stashes `PendingParentEngine`/
+`PendingFrameNode` and the parse-phase engine wires `SetParentContext` at creation — the
+child's first live script sees `parent`/`top`/`frameElement`/`name` (HTML: a nested browsing
+context exists, with its parent relationship, before any of the child document's scripts);
+the pipeline's later wiring passes are now no-ops (`SetParentContext` returns early when
+already wired). The Traverse-side frame loads pass `parentEngine: Current.ParsePhaseEngine`.
+(2) **The fork's dynamic-script route is retired** (`HtmlScriptElement.OnParentChanged` no
+longer Prepares/Runs): the host's insertion hooks own dynamic script execution, and the fork
+route raced them — fragment parses (innerHTML) attach script elements under the live document
+and the route executed them although fragment scripts are already-started per the fragment
+algorithm, with `Current` restored by the time the async continuation ran (the thread-static
+guard could not see the fragment). (3) **`parent.frames` sees live frames**: `GetFrameProxies`
+descends the authoritative DOM when the projection has no children yet and resolves the frame
+being parsed right now to its parse-phase engine (its `ChildPage` assignment follows the
+parse). (4) A debug-probe lesson recorded: a diagnostic StreamReader over `response.Content`
+consumed the shared stream, silently disabled live execution (the real read got an empty
+string), and shifted every script to the post-parse emulation — the corpus's write cases
+corrupted and the units' emulation-contract tests "passed" for the wrong reason; probes must
+never share an instance's stream. **Re-measurement: the html5-parse gate is fully decided
+flag-on (1,891/1,891, +0 exclusions — the scripted_webkit01 pipeline-fixes hold with live
+writes); units flag-on 621/628** — the remaining 8 are the documented flip queue: 3
+write-region contract tests, 1 details notification-queue separation, 1 order-dependent
+fragment-script case (passes filtered, fails after other tests — leaked static state between
+tests), 1 `parent.frames[name]` named-access shape, 2 media event-order tests. Flag-off
+gates: units 628/628. The flag default stays OFF; the flip's remaining queue is exactly these
+8, each a focused fix.
+
+**S2d (19 November 2026): the write's sync flush — WPT document-write/script_002's
+synchronous written-script execution.** The corpus settled the ordering question: script_002
+("document.write script executed synchronously") requires a script element in the written
+markup to run BEFORE the writing script's next statement — real-browser behavior. The live
+write now runs a sync flush after its stream splice: `FlushWrittenScriptsSync` scans the
+written text for COMPLETE script elements and executes each immediately, jumping the fork
+source's insertion point past the script's own text first (mirroring the fork's per-script
+save/restore at HandleScript) so a write INSIDE a written script lands after it — and a
+per-parse `SyncFlushInserted` counter tracks the interleaved writes' lengths so each later
+span's jump stays aligned (the fork's InsertText advances the mark by the written length, so
+the span start is captured BEFORE the splice). The fork's post-execution index restore then
+makes the tokenizer re-read the whole written span: the tree grows in place, and the
+already-run scripts are skipped twice-over — the service skips while the mark is positive,
+and `CollectScript` releases one mark per written occurrence so the post-parse pump never
+re-runs them. Incomplete scripts (a close tag the following source completes) are not
+sync-executed — the tokenizer reaches them with their full text and the service runs them
+then, after the writing script (the corpus's "external ones wait" semantics). Recorded
+residual: `document.currentScript` is null during a sync-executed written script (its
+tokenizer-built element does not exist yet), and duplicate source texts share one mark.
+**Measurement: parse gate flag-on 1,891/1,891 (+0 exclusions) — the nested-write torture
+case (scripted_webkit01 #1) produces the corpus tree exactly; units flag-on 621/628** — the
+written-script duplicate is fixed; the remaining 7 (2 head-write `document.body` reads —
+the written text tree-builds when the tokenizer resumes, so a mid-callback body read is
+spec-null — 1 details notification-queue, 1 order-dependent fragment case, 1
+`parent.frames[name]` shape, 2 media event-order) are the flip's remaining queue, each a
+focused fix. Flag-off gates: units 628/628. The flag default stays OFF pending those 7.
+
+**Flip status (corrected 19 November 2026): the flip waits, and an earlier "landed" note in
+this section was WRONG.** The first post-S2d full-suite run read 628/628 — but with the flag
+default still OFF (a flag-state mix-up in the verification, caught on the next run: flipping
+the default reproduces the 7 failures deterministically — units flag-on 621/628 across
+repeated runs). The seven are real, reproducible flag-on gaps, not flake: 2 head-write
+`document.body` mid-callback reads (the written text tree-builds at tokenizer resume, so the
+callback sees a null body — the tests pin the emulation's mid-script visibility; the corpus
+does not force synchronous tree-building of written text, so these are review-or-implement
+work), 1 details notification-queue separation, 1 order-dependent fragment-script case
+(passes filtered — leaked static state between tests), 1 `parent.frames[name]` named-access
+shape, 2 media event-order tests. What the S2d work DID establish flag-on: the parse gate is
+fully decided (1,891/1,891, +0 exclusions — the parse-gate pipeline passes liveScripts
+explicitly), the curated css21/wpt gates hold, and the CI smoke gate holds 166/166. The
+document-write cluster stays 68/88 (its 20 remaining are the parser-blocking tokenizer-order
+residuals: not-yet-fetched external scripts holding later written markup out of the DOM,
+written modules and top-level await, MutationObserver delivery — S3/S5 territory). Flag-off
+gates: units 628/628. The flip's path: fix the leaked-static test isolation (the
+order-dependent fragment case), review-or-implement the two head-write visibility contracts,
+the frames named access, the details queues and the media ordering — then re-measure and
+flip.
+
 ## Milestone 5: section and obligation review closure
 
 Work the 762-section backlog into atomic user-agent obligations with the existing importer workflow (`scripts/import-html5-sections.py`; reviews survive only when number/title/URL match). Author/informative rules, optional capabilities, and browser-chrome items are classified with explicit decisions; every applicable obligation maps to a profile requirement and at least one test or a named reason for having none. Keep unmapped obligations untested rather than inventing coverage.
