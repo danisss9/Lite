@@ -48,6 +48,7 @@ public class JsEvent
     public string type { get; internal set; } = string.Empty;
     public bool bubbles { get; internal set; }
     public bool cancelable { get; internal set; }
+    public double timeStamp { get; } = JsEngine.Instance?.PerformanceNow() ?? 0.0;
 
     /// <summary>CustomEvent payload.</summary>
     public object? detail { get; internal set; }

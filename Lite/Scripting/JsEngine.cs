@@ -430,11 +430,10 @@ internal class JsEngine : IDisposable
         _engine.SetValue("btoa", new Func<string, string>(Dom.JsBase64.Encode));
 
         var startedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var elapsed = System.Diagnostics.Stopwatch.StartNew();
         _engine.SetValue("performance", new
         {
             timeOrigin = (double)startedAt,
-            now = new Func<double>(() => elapsed.Elapsed.TotalMilliseconds),
+            now = new Func<double>(() => _elapsed.Elapsed.TotalMilliseconds),
             timing = new
             {
                 navigationStart = startedAt,
@@ -1909,6 +1908,9 @@ internal class JsEngine : IDisposable
     /// <summary>True if this engine or any nested iframe engine has pending rAF callbacks.</summary>
     internal bool HasPendingTreeRAF => HasPendingRAF || NestedEngines().Any(e => e.HasPendingTreeRAF);
 
+    private readonly System.Diagnostics.Stopwatch _elapsed = System.Diagnostics.Stopwatch.StartNew();
+    internal double PerformanceNow() => _elapsed.Elapsed.TotalMilliseconds;
+
     /// <summary>document.readyState: "loading" while parsing/in-position scripts run,
     /// "interactive" once DOMContentLoaded fires, "complete" once the load event fires.</summary>
     internal string DocumentReadyState { get; private set; } = "loading";
@@ -1939,7 +1941,7 @@ internal class JsEngine : IDisposable
         loadEvt.target = DocumentFacade;
         _jsWindow.DispatchEvent("load", JsValue.FromObject(RawEngine, loadEvt));
 
-        var pageshowEvt = new JsEvent();
+        var pageshowEvt = new JsEvent { InterfaceName = "PageTransitionEvent" };
         pageshowEvt.Init("pageshow", true, true);
         pageshowEvt.isTrusted = true;
         pageshowEvt.persisted = false;

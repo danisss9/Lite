@@ -3181,39 +3181,21 @@ public class JsElement
         Node.EventListeners.Add(new EventListenerEntry(name[2..], handler, null, Capture: false));
     }
 
-    public void addEventListener(string type, JsValue handler, JsValue? options = null)
+    public void addEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        bool capture = false, once = false;
-        if (options is not null)
-        {
-            if (options.IsBoolean()) capture = options.AsBoolean();
-            else if (options.IsObject())
-            {
-                var o = options.AsObject();
-                var captureVal = o.Get("capture");
-                if (captureVal.IsBoolean()) capture = captureVal.AsBoolean();
-                var onceVal = o.Get("once");
-                if (onceVal.IsBoolean()) once = onceVal.AsBoolean();
-            }
-        }
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
+        var (capture, once) = EventDispatcher.ParseListenerOptions(options, readOnce: true);
         // Event types are case-sensitive (DOM §2.7) — "DOMContentLoaded" must not be folded.
+        if (Node.EventListeners.Any(l => l.EventType == type && l.Capture == capture && Equals(l.Handler, handler))) return;
         Node.EventListeners.Add(new EventListenerEntry(type, handler, null, capture, once));
     }
 
-    public void removeEventListener(string type, JsValue handler, JsValue? options = null)
+    public void removeEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        bool capture = false;
-        if (options is not null)
-        {
-            if (options.IsBoolean()) capture = options.AsBoolean();
-            else if (options.IsObject())
-            {
-                var captureVal = options.AsObject().Get("capture");
-                if (captureVal.IsBoolean()) capture = captureVal.AsBoolean();
-            }
-        }
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
+        var (capture, _) = EventDispatcher.ParseListenerOptions(options, readOnce: false);
         Node.EventListeners.RemoveAll(l =>
-            l.EventType == type && l.Capture == capture && l.Handler == handler);
+            l.EventType == type && l.Capture == capture && Equals(l.Handler, handler));
     }
 
     // ---- dispatchEvent ----
@@ -3225,6 +3207,7 @@ public class JsElement
         if (!evt.Initialized)
             throw JsErrors.Dom("InvalidStateError",
                 "Failed to execute 'dispatchEvent': The event provided is uninitialized.");
+        evt.isTrusted = false;
         evt.target = this;
         if (JsEngine.For(_engine) is { } engine)
             EventDispatcher.DispatchEvent(Node, evt, engine);

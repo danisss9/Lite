@@ -76,15 +76,18 @@ internal class JsWindow
         _ => false,
     };
 
-    public void addEventListener(string type, JsValue fn, JsValue? options = null)
+    public void addEventListener(string type, JsValue? fn, JsValue? options = null)
     {
-        if (fn is null || fn.IsUndefined()) return;
-        _listeners.Add(new EventListenerEntry(type, fn, null, CaptureOf(options)));
+        if (fn is null || fn.IsUndefined() || fn.IsNull()) return;
+        var (capture, once) = EventDispatcher.ParseListenerOptions(options, readOnce: true);
+        if (_listeners.Any(l => l.EventType == type && Equals(l.Handler, fn) && l.Capture == capture)) return;
+        _listeners.Add(new EventListenerEntry(type, fn, null, capture, once));
     }
 
-    public void removeEventListener(string type, JsValue fn, JsValue? options = null)
+    public void removeEventListener(string type, JsValue? fn, JsValue? options = null)
     {
-        var capture = CaptureOf(options);
+        if (fn is null || fn.IsUndefined() || fn.IsNull()) return;
+        var (capture, _) = EventDispatcher.ParseListenerOptions(options, readOnce: false);
         _listeners.RemoveAll(l => l.EventType == type && Equals(l.Handler, fn) && l.Capture == capture);
     }
 
@@ -93,18 +96,20 @@ internal class JsWindow
     internal bool InvokePathListeners(string type, JsEvent evt, bool capturePhase, JsEngine engine)
     {
         var handled = false;
+        var evtVal = JsValue.FromObject(engine.RawEngine, evt);
         foreach (var listener in _listeners.ToList())
         {
             if (listener.EventType != type) continue;
             if (listener.Capture != capturePhase) continue;
             if (evt.ImmediatePropagationStopped) break;
-            if (!_listeners.Contains(listener)) continue;
-            try { engine.RawEngine.Invoke(listener.Handler, evt); }
+            if (listener.Handler is null || !_listeners.Contains(listener)) continue;
+            if (listener.Once) _listeners.Remove(listener);
+            try { EventDispatcher.InvokeListener(engine, engine.RawEngine, listener.Handler, evt.currentTarget, evtVal); }
             catch (Exception ex) { engine.ReportListenerError(ex); }
             handled = true;
         }
         if (!capturePhase && !evt.ImmediatePropagationStopped)
-            handled |= InvokeWindowOnProperty(type, JsValue.FromObject(engine.RawEngine, evt));
+            handled |= InvokeWindowOnProperty(type, evtVal);
         return handled;
     }
 

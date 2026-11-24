@@ -577,15 +577,18 @@ public class JsDocument
         _ => false,
     };
 
-    public void addEventListener(string type, JsValue handler, JsValue? options = null)
+    public void addEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null || handler.IsUndefined()) return;
-        _listeners.Add(new EventListenerEntry(type, handler, null, CaptureOf(options)));
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
+        var (capture, once) = EventDispatcher.ParseListenerOptions(options, readOnce: true);
+        if (_listeners.Any(l => l.EventType == type && Equals(l.Handler, handler) && l.Capture == capture)) return;
+        _listeners.Add(new EventListenerEntry(type, handler, null, capture, once));
     }
 
-    public void removeEventListener(string type, JsValue handler, JsValue? options = null)
+    public void removeEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        var capture = CaptureOf(options);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
+        var (capture, _) = EventDispatcher.ParseListenerOptions(options, readOnce: false);
         _listeners.RemoveAll(l => l.EventType == type && Equals(l.Handler, handler) && l.Capture == capture);
     }
 
@@ -604,19 +607,33 @@ public class JsDocument
         if (evt.Dispatching)
             throw JsErrors.Dom(_engine, "InvalidStateError",
                 "Failed to execute 'dispatchEvent': The event is already being dispatched.");
-        var handled = false;
+        evt.isTrusted = false;
+        evt.target = this;
+        evt.currentTarget = this;
+        evt.Dispatching = true;
+        evt.eventPhase = 2;
         var report = JsEngine.For(_engine);
-        foreach (var listener in _listeners.ToList())
+        var evtVal = JsValue.FromObject(_engine, evt);
+        try
         {
-            if (listener.EventType != evt.type) continue;
-            if (listener.Handler is null) continue;
-            try { _engine.Invoke(listener.Handler, JsValue.FromObject(_engine, evt)); }
-            catch (Exception ex) { report?.ReportListenerError(ex); }
-            handled = true;
+            foreach (var listener in _listeners.ToList())
+            {
+                if (listener.EventType != evt.type) continue;
+                if (evt.ImmediatePropagationStopped) break;
+                if (listener.Handler is null || !_listeners.Contains(listener)) continue;
+                if (listener.Once) _listeners.Remove(listener);
+                try { EventDispatcher.InvokeListener(report, _engine, listener.Handler, this, evtVal); }
+                catch (Exception ex) { report?.ReportListenerError(ex); }
+            }
         }
-        evt.Dispatching = false;
-        evt.ResetPropagationFlags();
-        return handled;
+        finally
+        {
+            evt.eventPhase = 0;
+            evt.currentTarget = null;
+            evt.Dispatching = false;
+            evt.ResetPropagationFlags();
+        }
+        return !evt.DefaultPrevented;
     }
 
     /// <summary>The document's slice of a node-targeted dispatch path (DOM §2.9).</summary>
@@ -624,13 +641,15 @@ public class JsDocument
     {
         var handled = false;
         var report = JsEngine.For(_engine);
+        var evtVal = JsValue.FromObject(_engine, evt);
         foreach (var listener in _listeners.ToList())
         {
             if (listener.EventType != type) continue;
             if (listener.Capture != capturePhase) continue;
             if (evt.ImmediatePropagationStopped) break;
-            if (!_listeners.Contains(listener)) continue;
-            try { _engine.Invoke(listener.Handler, JsValue.FromObject(_engine, evt)); }
+            if (listener.Handler is null || !_listeners.Contains(listener)) continue;
+            if (listener.Once) _listeners.Remove(listener);
+            try { EventDispatcher.InvokeListener(report, _engine, listener.Handler, evt.currentTarget ?? this, evtVal); }
             catch (Exception ex) { report?.ReportListenerError(ex); }
             handled = true;
         }

@@ -214,9 +214,60 @@ internal static class EventDispatcher
         return true;
     }
 
+    internal static bool ToJsBool(JsValue? v)
+    {
+        if (v is null || v.IsUndefined() || v.IsNull()) return false;
+        if (v.IsBoolean()) return v.AsBoolean();
+        if (v.IsNumber()) { var n = v.AsNumber(); return n != 0 && !double.IsNaN(n); }
+        if (v.IsString()) return v.AsString().Length > 0;
+        return true;
+    }
+
+    internal static (bool Capture, bool Once) ParseListenerOptions(JsValue? options, bool readOnce = true)
+    {
+        if (options is null || options.IsUndefined() || options.IsNull()) return (false, false);
+        if (options.IsObject())
+        {
+            var o = options.AsObject();
+            var capture = ToJsBool(o.Get("capture"));
+            var once = readOnce && ToJsBool(o.Get("once"));
+            return (capture, once);
+        }
+        return (ToJsBool(options), false);
+    }
+
+    /// <summary>Invokes a DOM EventListener (function or { handleEvent } object) with the
+    /// spec's <c>this</c> binding and <c>window.event</c> saved/restored around lookup+call.</summary>
+    internal static void InvokeListener(JsEngine? engine, Engine raw, JsValue handler, object? currentTarget, JsValue evtVal)
+    {
+        var prevEvent = raw.GetValue("event");
+        raw.SetValue("event", evtVal);
+        try
+        {
+            if (handler.IsCallable())
+            {
+                var thisVal = currentTarget is JsValue jv ? jv
+                    : currentTarget is not null ? JsValue.FromObject(raw, currentTarget)
+                    : raw.GetValue("window");
+                raw.Call(handler, thisVal, evtVal);
+            }
+            else if (handler.IsObject())
+            {
+                var handleEvent = handler.AsObject().Get("handleEvent");
+                if (handleEvent.IsCallable())
+                    raw.Call(handleEvent, handler, evtVal);
+            }
+        }
+        finally
+        {
+            raw.SetValue("event", prevEvent);
+        }
+    }
+
     private static bool InvokeListeners(LayoutNode node, string eventType, JsEvent evt, JsEngine engine, bool capturePhase)
     {
         var handled = false;
+        var evtVal = JsValue.FromObject(engine.RawEngine, evt);
         foreach (var listener in node.EventListeners.ToList()) // ToList to allow modification during iteration
         {
             if (listener.EventType != eventType) continue;
@@ -235,13 +286,13 @@ internal static class EventDispatcher
             try
             {
                 if (listener.Handler is not null)
-                    engine.RawEngine.Invoke(listener.Handler, evt);
+                    InvokeListener(engine, engine.RawEngine, listener.Handler, evt.currentTarget, evtVal);
                 else
                     listener.LegacyHandler?.Invoke();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[JS EventListener] {ex.Message}");
+                engine.ReportListenerError(ex);
             }
             handled = true;
         }

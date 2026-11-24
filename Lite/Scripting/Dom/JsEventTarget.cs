@@ -44,9 +44,14 @@ public class JsEventTarget
         if (evt.Dispatching)
             throw JsErrors.Dom("InvalidStateError", "Failed to execute 'dispatchEvent': The event is already being dispatched.");
 
-        var raw = JsEngine.Instance?.RawEngine;
+        var eng = JsEngine.Instance;
+        var raw = eng?.RawEngine;
+        evt.isTrusted = false;
+        evt.target = this;
+        evt.currentTarget = this;
         evt.Dispatching = true;
         evt.eventPhase = 2; // AT_TARGET
+        var evtVal = raw is not null ? JsValue.FromObject(raw, evt) : null;
         try
         {
             foreach (var l in _listeners.ToList())
@@ -57,31 +62,24 @@ public class JsEventTarget
                 // (Add dedupes, so value equality identifies the entry.)
                 if (!_listeners.Contains(l)) continue;
                 if (l.Once) _listeners.RemoveAll(x => x.Equals(l)); // remove before invoking (spec §2.9)
-                try { raw?.Invoke(l.Handler, evt); }
-                catch (Exception ex) { Console.WriteLine($"[JS EventListener] {ex.Message}"); }
+                try
+                {
+                    if (raw is not null && evtVal is not null)
+                        EventDispatcher.InvokeListener(eng, raw, l.Handler, this, evtVal);
+                }
+                catch (Exception ex) { eng?.ReportListenerError(ex); }
             }
         }
         finally
         {
             evt.eventPhase = 0;
+            evt.currentTarget = null;
             evt.Dispatching = false;
+            evt.ResetPropagationFlags();
         }
         return !evt.DefaultPrevented;
     }
 
-    private static (bool Capture, bool Once) ParseOptions(JsValue? options, bool readOnce)
-    {
-        bool capture = false, once = false;
-        if (options is not null)
-        {
-            if (options.IsBoolean()) capture = options.AsBoolean();
-            else if (options.IsObject())
-            {
-                var o = options.AsObject();
-                var c = o.Get("capture"); if (c.IsBoolean()) capture = c.AsBoolean();
-                if (readOnce) { var on = o.Get("once"); if (on.IsBoolean()) once = on.AsBoolean(); }
-            }
-        }
-        return (capture, once);
-    }
+    private static (bool Capture, bool Once) ParseOptions(JsValue? options, bool readOnce) =>
+        EventDispatcher.ParseListenerOptions(options, readOnce);
 }
