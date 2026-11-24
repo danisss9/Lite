@@ -340,6 +340,19 @@ public class JsElement
         }
         set
         {
+            if (DomNode is AngleSharp.Html.Dom.IHtmlTemplateElement templateEl)
+            {
+                templateEl.InnerHtml = value ?? string.Empty;
+                if (State?.ParserContext is { LiveParserScripts: true } tplCtx)
+                    foreach (var script in templateEl.Content.QuerySelectorAll("script"))
+                        tplCtx.LiveExecutedScripts.Add(script);
+                var frag = EnsureTemplateContent();
+                frag.Children.Clear();
+                if (State is { } tplOwner)
+                    foreach (var child in Parser.ProjectChildren(templateEl, tplOwner))
+                        frag.AddChild(child);
+                return;
+            }
             if (DomNode is IElement element)
             {
                 element.InnerHtml = value ?? string.Empty;
@@ -947,7 +960,18 @@ public class JsElement
 
     /// <summary>HTMLTemplateElement.content — the inert DocumentFragment holding the template's
     /// parsed content (null on non-template elements).</summary>
-    public JsElement? content => Node.TemplateContent is { } frag ? For(_engine, frag) : null;
+    private LayoutNode EnsureTemplateContent()
+    {
+        if (Node.TemplateContent is not null) return Node.TemplateContent;
+        var frag = new LayoutNode(null, "#document-fragment", "", null)
+        {
+            DomNode = (DomNode as AngleSharp.Html.Dom.IHtmlTemplateElement)?.Content
+        };
+        Node.TemplateContent = frag;
+        return frag;
+    }
+
+    public JsElement? content => Node.TagName == "TEMPLATE" ? For(_engine, EnsureTemplateContent()) : null;
 
     // ---- iframe nested browsing context (Phase C) ----
     /// <summary>HTMLIFrameElement.contentWindow — a WindowProxy into the child Page (same-origin).</summary>
@@ -1305,6 +1329,53 @@ public class JsElement
         get => Node.TagName == "FRAMESET" ? ReflectString("rows") : "";
         set { if (Node.TagName == "FRAMESET") SetReflectedString("rows", value); }
     }
+
+    // ---- HTMLTableElement / HTMLTableSectionElement / HTMLTableRowElement (HTML §4.9) ----
+    public JsElement[] tableRows
+    {
+        get
+        {
+            if (Node.TagName != "TABLE") return [];
+            var result = new List<JsElement>();
+            foreach (var child in Node.Children)
+                if (child.TagName == "THEAD")
+                    foreach (var r in child.Children)
+                        if (r.TagName == "TR") result.Add(For(_engine, r));
+            foreach (var child in Node.Children)
+            {
+                if (child.TagName == "TR") result.Add(For(_engine, child));
+                else if (child.TagName == "TBODY")
+                    foreach (var r in child.Children)
+                        if (r.TagName == "TR") result.Add(For(_engine, r));
+            }
+            foreach (var child in Node.Children)
+                if (child.TagName == "TFOOT")
+                    foreach (var r in child.Children)
+                        if (r.TagName == "TR") result.Add(For(_engine, r));
+            return result.ToArray();
+        }
+    }
+
+    public JsElement[] tableBodies => Node.TagName == "TABLE"
+        ? Node.Children.Where(c => c.TagName == "TBODY").Select(c => For(_engine, c)).ToArray()
+        : [];
+
+    public JsElement? tableHead => Node.TagName == "TABLE" && Node.Children.FirstOrDefault(c => c.TagName == "THEAD") is { } th
+        ? For(_engine, th) : null;
+
+    public JsElement? tableFoot => Node.TagName == "TABLE" && Node.Children.FirstOrDefault(c => c.TagName == "TFOOT") is { } tf
+        ? For(_engine, tf) : null;
+
+    public JsElement? tableCaption => Node.TagName == "TABLE" && Node.Children.FirstOrDefault(c => c.TagName == "CAPTION") is { } cap
+        ? For(_engine, cap) : null;
+
+    public JsElement[] tableSectionRows => Node.TagName is "TBODY" or "THEAD" or "TFOOT"
+        ? Node.Children.Where(c => c.TagName == "TR").Select(c => For(_engine, c)).ToArray()
+        : [];
+
+    public JsElement[] tableRowCells => Node.TagName == "TR"
+        ? Node.Children.Where(c => c.TagName is "TD" or "TH").Select(c => For(_engine, c)).ToArray()
+        : [];
 
     public string frameName
     {

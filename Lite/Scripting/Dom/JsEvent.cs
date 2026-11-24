@@ -51,7 +51,8 @@ public class JsEvent
 
     /// <summary>CustomEvent payload.</summary>
     public object? detail { get; internal set; }
-    public JsElement? target { get; internal set; }
+    public object? target { get; internal set; }
+    public bool persisted { get; internal set; }
 
     /// <summary>The path entry the listener is running on — an element, the document facade,
     /// or the window (DOM §2.9's virtual path head). The dispatcher sets it before each entry.</summary>
@@ -132,7 +133,7 @@ public class JsEvent
     public bool isTrusted { get; internal set; }
 
     /// <summary>Legacy alias for <see cref="target"/>.</summary>
-    public JsElement? srcElement => target;
+    public object? srcElement => target;
 
     /// <summary>Legacy accessor for the stop-propagation flag (true once stopPropagation ran).</summary>
     public bool cancelBubble

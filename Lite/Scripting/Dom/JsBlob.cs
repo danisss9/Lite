@@ -53,9 +53,10 @@ public static class BlobUrlRegistry
 {
     private static readonly ConcurrentDictionary<string, JsBlob> Blobs = new(StringComparer.Ordinal);
 
-    public static string Create(JsBlob blob)
+    public static string Create(JsBlob blob, string? origin = null)
     {
-        var url = "blob:" + Guid.NewGuid().ToString("N");
+        var originPart = string.IsNullOrEmpty(origin) ? "null" : origin;
+        var url = $"blob:{originPart}/{Guid.NewGuid():D}";
         Blobs[url] = blob;
         return url;
     }

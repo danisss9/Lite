@@ -413,7 +413,7 @@ internal class JsEngine : IDisposable
         // iframe navigation through Parser.ParseChildPage.
         _engine.SetValue("Blob", typeof(JsBlob));
         _engine.SetValue("__createObjectURL", new Func<object, string>(blob =>
-            BlobUrlRegistry.Create(blob is JsBlob b ? b : new JsBlob(null, null))));
+            BlobUrlRegistry.Create(blob is JsBlob b ? b : new JsBlob(null, null), Origin)));
         _engine.SetValue("__revokeObjectURL", new Action<string>(url => BlobUrlRegistry.Revoke(url)));
         _engine.Execute("""
             URL.createObjectURL = __createObjectURL;
@@ -786,6 +786,15 @@ internal class JsEngine : IDisposable
               HTMLScriptElement: { event: 'scriptEvent' },
               HTMLBodyElement: {
                 bgColor: 'bodyBgColor', link: 'bodyLink', vLink: 'bodyVLink', aLink: 'bodyALink',
+              },
+              HTMLTableElement: {
+                rows: 'tableRows', tBodies: 'tableBodies', tHead: 'tableHead', tFoot: 'tableFoot', caption: 'tableCaption',
+              },
+              HTMLTableSectionElement: {
+                rows: 'tableSectionRows',
+              },
+              HTMLTableRowElement: {
+                cells: 'tableRowCells',
               },
             };
             var _loop = function (pn) {
@@ -1462,7 +1471,10 @@ internal class JsEngine : IDisposable
             if (!SandboxAllowsSameOrigin) return "null";
             try
             {
-                return Uri.TryCreate(DocumentState.Address, UriKind.Absolute, out var u) && u.IsAbsoluteUri && !u.IsFile && u.Host.Length > 0
+                var addr = DocumentState.Address;
+                if (addr.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                    addr = addr[5..];
+                return Uri.TryCreate(addr, UriKind.Absolute, out var u) && u.IsAbsoluteUri && !u.IsFile && u.Host.Length > 0
                     ? u.GetLeftPart(UriPartial.Authority)
                     : "null";
             }
@@ -1905,25 +1917,34 @@ internal class JsEngine : IDisposable
     {
         if (DocumentReadyState != "loading") return;
         DocumentReadyState = "interactive";
-        EventDispatcher.DispatchToNode(_root, "readystatechange", this);
+        EventDispatcher.DispatchToDocument("readystatechange", this, bubbles: false, trusted: true);
     }
 
-    /// <summary>Fires <c>DOMContentLoaded</c> at the document (bubbling) and at window listeners,
+    /// <summary>Fires <c>DOMContentLoaded</c> at the document (bubbling to window),
     /// after parsing + deferred scripts and before the load event (HTML §"the end").</summary>
     internal void DispatchDomContentLoaded()
     {
         MarkDocumentInteractive();
-        EventDispatcher.DispatchToNode(_root, "DOMContentLoaded", this, bubbles: true);
-        _jsWindow.DispatchEvent("DOMContentLoaded");
+        EventDispatcher.DispatchToDocument("DOMContentLoaded", this, bubbles: true, trusted: true);
     }
 
-    /// <summary>Dispatches the window <c>load</c> event to listeners registered via
-    /// addEventListener. Fired once after all page scripts have executed.</summary>
+    /// <summary>Dispatches the window <c>load</c> and <c>pageshow</c> events (HTML §8.2.6).</summary>
     internal void DispatchLoad()
     {
         DocumentReadyState = "complete";
-        EventDispatcher.DispatchToNode(_root, "readystatechange", this);
-        _jsWindow.DispatchEvent("load");
+        EventDispatcher.DispatchToDocument("readystatechange", this, bubbles: false, trusted: true);
+        var loadEvt = new JsEvent();
+        loadEvt.Init("load", false, false);
+        loadEvt.isTrusted = true;
+        loadEvt.target = DocumentFacade;
+        _jsWindow.DispatchEvent("load", JsValue.FromObject(RawEngine, loadEvt));
+
+        var pageshowEvt = new JsEvent();
+        pageshowEvt.Init("pageshow", true, true);
+        pageshowEvt.isTrusted = true;
+        pageshowEvt.persisted = false;
+        pageshowEvt.target = DocumentFacade;
+        _jsWindow.DispatchEvent("pageshow", JsValue.FromObject(RawEngine, pageshowEvt));
     }
 
     /// <summary>Dispatches a named window-level event (e.g. hashchange, popstate).</summary>

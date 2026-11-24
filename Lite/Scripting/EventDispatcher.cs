@@ -43,6 +43,54 @@ internal static class EventDispatcher
         return DispatchEvent(node, evt, engine);
     }
 
+    /// <summary>Dispatches a simple named event targeting <c>document</c> (HTML §"the end":
+    /// readystatechange, DOMContentLoaded). Runs window capture, document at-target, and
+    /// (when <paramref name="bubbles"/>) window bubble.</summary>
+    internal static bool DispatchToDocument(string eventType, JsEngine engine, bool bubbles = false, bool trusted = true)
+    {
+        var document = engine.DocumentFacade;
+        if (document is null) return false;
+        var evt = new JsEvent();
+        evt.Init(eventType, bubbles, false);
+        evt.isTrusted = trusted;
+        evt.target = document;
+        evt.Dispatching = true;
+        var handled = false;
+        try
+        {
+            evt.eventPhase = 1;
+            if (!evt.PropagationStopped)
+            {
+                evt.currentTarget = engine.RawEngine.GetValue("window");
+                if (engine.WindowPathListeners(eventType, evt, capture: true))
+                    handled = true;
+            }
+            evt.eventPhase = 2;
+            if (!evt.PropagationStopped)
+            {
+                evt.currentTarget = document;
+                if (document.InvokePathListeners(eventType, evt, capturePhase: true))
+                    handled = true;
+                if (!evt.ImmediatePropagationStopped && document.InvokePathListeners(eventType, evt, capturePhase: false))
+                    handled = true;
+            }
+            if (bubbles && !evt.PropagationStopped)
+            {
+                evt.eventPhase = 3;
+                evt.currentTarget = engine.RawEngine.GetValue("window");
+                if (engine.WindowPathListeners(eventType, evt, capture: false))
+                    handled = true;
+            }
+        }
+        finally
+        {
+            evt.Dispatching = false;
+            evt.eventPhase = 0;
+            evt.currentTarget = null;
+        }
+        return handled;
+    }
+
     /// <summary>
     /// Dispatches a JsEvent through the full propagation path (DOM §2.9): window → document →
     /// the node ancestors root-first → the target, capture then at-target then bubble. The

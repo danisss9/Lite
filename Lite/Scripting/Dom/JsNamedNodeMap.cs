@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Lite.Models;
 
 namespace Lite.Scripting.Dom;
@@ -7,6 +8,7 @@ namespace Lite.Scripting.Dom;
 public class JsAttr
 {
     private readonly LayoutNode? _owner;
+    private readonly IAttr? _domAttr;
     private string _detachedValue = string.Empty;
 
     internal JsAttr(LayoutNode owner, string name)
@@ -15,14 +17,21 @@ public class JsAttr
         this.name = name;
     }
 
+    internal JsAttr(LayoutNode owner, IAttr domAttr)
+    {
+        _owner = owner;
+        _domAttr = domAttr;
+        this.name = domAttr.Name;
+    }
+
     /// <summary>Creates a detached Attr (document.createAttribute) that holds its own value until
     /// attached to an element via setAttributeNode.</summary>
     internal JsAttr(string name) => this.name = name;
 
     public string name { get; }
-    public string localName => name.Contains(':') ? name[(name.IndexOf(':') + 1)..] : name;
-    public string? namespaceURI => null;
-    public string? prefix => name.Contains(':') ? name[..name.IndexOf(':')] : null;
+    public string localName => _domAttr?.LocalName ?? name;
+    public string? namespaceURI => _domAttr?.NamespaceUri;
+    public string? prefix => _domAttr?.Prefix;
     public bool specified => true;
     public int nodeType => 2; // ATTRIBUTE_NODE
     public string nodeName => name;
@@ -33,11 +42,17 @@ public class JsAttr
 
     public string value
     {
-        get => _owner is null ? _detachedValue : _owner.Attributes.GetValueOrDefault(name, string.Empty);
+        get => _owner is null
+            ? _detachedValue
+            : _domAttr is not null
+                ? _domAttr.Value
+                : _owner.Attributes.GetValueOrDefault(name, string.Empty);
         set
         {
             if (_owner is null) { _detachedValue = value; return; }
-            var old = _owner.Attributes.GetValueOrDefault(name);
+            var old = _domAttr is not null ? _domAttr.Value : _owner.Attributes.GetValueOrDefault(name);
+            if (_domAttr is not null) _domAttr.Value = value;
+            else if (_owner.DomNode is IElement domEl) domEl.SetAttribute(name, value);
             _owner.Attributes[name] = value;
             // Mutating an Attr's value must be observable (re-cascade + MutationRecord), like setAttribute.
             JsElement.OnAttributeChanged(_owner, name, old);
@@ -60,14 +75,20 @@ public class JsNamedNodeMap : IJsNamedCollection
 
     internal JsNamedNodeMap(LayoutNode node) => _node = node;
 
-    // Internal attribute keys (prefixed with '_') are engine bookkeeping, not real DOM attributes.
-    private List<string> Names => _node.Attributes.Keys.Where(k => !k.StartsWith('_')).ToList();
+    private IElement? DomElement => _node.DomNode as IElement;
 
-    public int length => Names.Count;
+    // Internal attribute keys (prefixed with '_') are engine bookkeeping, not real DOM attributes.
+    private List<string> Names => DomElement is { } dom
+        ? dom.Attributes.Select(a => a.Name).ToList()
+        : _node.Attributes.Keys.Where(k => !k.StartsWith('_')).ToList();
+
+    public int length => DomElement is { } dom ? dom.Attributes.Length : Names.Count;
 
     public JsAttr? item(double index)
     {
         var u = DomCollections.ToUint32(index);
+        if (DomElement is { } dom)
+            return u < (uint)dom.Attributes.Length ? new JsAttr(_node, dom.Attributes[(int)u]) : null;
         var names = Names;
         return u < (uint)names.Count ? new JsAttr(_node, names[(int)u]) : null;
     }
@@ -75,8 +96,15 @@ public class JsNamedNodeMap : IJsNamedCollection
     /// <summary>Indexer so attributes[i] works from JS.</summary>
     public JsAttr? this[int index] => item(index);
 
-    public JsAttr? getNamedItem(string name) =>
-        _node.Attributes.ContainsKey(name) ? new JsAttr(_node, name) : null;
+    public JsAttr? getNamedItem(string name)
+    {
+        if (DomElement is { } dom)
+        {
+            var found = dom.Attributes[name];
+            return found is not null ? new JsAttr(_node, found) : null;
+        }
+        return _node.Attributes.ContainsKey(name) ? new JsAttr(_node, name) : null;
+    }
 
     object? IJsNamedCollection.Named(string name) => getNamedItem(name);
 
@@ -85,20 +113,30 @@ public class JsNamedNodeMap : IJsNamedCollection
     /// <summary>NamedNodeMap.setNamedItem(attr) — adds/replaces the attribute the Attr describes.</summary>
     public JsAttr? setNamedItem(JsAttr attr)
     {
-        var old = _node.Attributes.TryGetValue(attr.name, out var o) ? o : null;
+        var old = DomElement is { } dom ? dom.GetAttribute(attr.name) : (_node.Attributes.TryGetValue(attr.name, out var o) ? o : null);
+        if (DomElement is { } domSet) domSet.SetAttribute(attr.namespaceURI, attr.name, attr.value);
         _node.Attributes[attr.name] = attr.value;
         JsElement.OnAttributeChanged(_node, attr.name, old);
-        return old is null ? null : new JsAttr(_node, attr.name);
+        return old is null ? null : new JsAttr(attr.name) { value = old };
     }
 
     /// <summary>NamedNodeMap.removeNamedItem(name) — removes and returns the named attribute.</summary>
     public JsAttr? removeNamedItem(string name)
     {
+        if (DomElement is { } dom)
+        {
+            var existing = dom.Attributes[name];
+            if (existing is null) return null;
+            var detached = new JsAttr(existing.Name) { value = existing.Value };
+            dom.RemoveAttribute(name);
+            _node.Attributes.Remove(name);
+            JsElement.OnAttributeChanged(_node, name, existing.Value);
+            return detached;
+        }
         if (!_node.Attributes.TryGetValue(name, out var old)) return null;
-        var detached = new JsAttr(name) { };
-        detached.value = old;
+        var det = new JsAttr(name) { value = old };
         _node.Attributes.Remove(name);
         JsElement.OnAttributeChanged(_node, name, old);
-        return detached;
+        return det;
     }
 }
