@@ -212,4 +212,46 @@ public static class DocumentWriteTests
         Equal("PASS", engine.RawEngine.GetValue("__domText")?.ToString() ?? "");
     }
 
+    [Test]
+    public static void TopLevelWrite_CrossScriptPartialTag_CompletesAfterScript()
+    {
+        // document-write/019: an unclosed start tag written by script is completed by markup
+        // immediately following </script>.
+        var page = Parser.ParseChildPage(
+            "<!doctype html><script>document.write('<i');</script>>Filler Text</i>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        var engine = page.Engine!;
+        Equal("I", engine.RawEngine.Evaluate("document.body.firstChild.tagName").ToString() ?? "");
+        Equal("Filler Text", engine.RawEngine.Evaluate("document.body.firstChild.textContent").ToString() ?? "");
+    }
+
+    [Test]
+    public static void TopLevelWrite_TextareaCharByChar_DoesNotTriggerPrematureEof()
+    {
+        // document-write/045 & 046: <textarea> PreventNewLine() must not read synthetic EOF
+        // at the insertion limit when written character-by-character.
+        var page = Parser.ParseChildPage(
+            """<!doctype html><script>var s = "<body><textarea><span>Filler</span></textarea>"; for (var i = 0; i < s.length; i++) document.write(s[i]);</script>""",
+            isSrcdoc: true, "http://test/", 800, 600);
+        var engine = page.Engine!;
+        Equal("textarea", engine.RawEngine.Evaluate("document.body.childNodes[0].localName").ToString() ?? "");
+        Equal("<span>Filler</span>", engine.RawEngine.Evaluate("document.body.childNodes[0].textContent").ToString() ?? "");
+    }
+
+    [Test]
+    public static void TopLevelWrite_EntityAndPlaintext_EmitImmediately()
+    {
+        // document-write/040: completed entity followed by text emits immediately;
+        // document-write/049: <plaintext> emits '<' immediately without tag-start rollback.
+        var entityPage = Parser.ParseChildPage(
+            """<!doctype html><script>document.write("<body><span>&notin;abc"); globalThis.__e = document.body.childNodes[0].textContent;</script>""",
+            isSrcdoc: true, "http://test/", 800, 600);
+        Equal("\u2209abc", entityPage.Engine!.RawEngine.GetValue("__e")?.ToString() ?? "");
+
+        var plainPage = Parser.ParseChildPage(
+            """<!doctype html><script>var s = "<plaintext><tr><td>Filler "; for (var i = 0; i < s.length; i++) document.write(s[i]); globalThis.__p = document.body.childNodes[0].textContent;</script>""",
+            isSrcdoc: true, "http://test/", 800, 600);
+        Equal("<tr><td>Filler ", plainPage.Engine!.RawEngine.GetValue("__p")?.ToString() ?? "");
+    }
+
 }

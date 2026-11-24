@@ -313,6 +313,14 @@ namespace AngleSharp.Common
             return _current;
         }
 
+        internal void ClearEof()
+        {
+            if (_current == Symbols.EndOfFile)
+            {
+                _current = Symbols.Null;
+            }
+        }
+
         /// <summary>
         /// Advances in the source by 1 character if possible.
         /// </summary>

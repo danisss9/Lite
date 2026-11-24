@@ -1005,7 +1005,8 @@ namespace AngleSharp.Dom
         }
 
         /// <inheritdoc />
-        internal Func<String, Boolean>? SyncWriteConsumer { get; set; }
+        internal Action<String>? LiveWriteHandler { get; set; }
+        internal Action<IElement>? ExternalScriptRunner { get; set; }
 
         public void Write(String content)
         {
@@ -1017,8 +1018,9 @@ namespace AngleSharp.Dom
             }
             else
             {
-                if (content is not null && SyncWriteConsumer is { } consumer && consumer(content))
+                if (LiveWriteHandler is { } handler)
                 {
+                    handler(content ?? String.Empty);
                     return;
                 }
                 if (_source is ITextSource wts)

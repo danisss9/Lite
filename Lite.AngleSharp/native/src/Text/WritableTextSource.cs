@@ -198,9 +198,21 @@ internal sealed class WritableTextSource : ITextSource
     /// Reads the next character from the buffer or underlying stream, if
     /// any.
     /// </summary>
+    /// <summary>K1/H2: when >= 0, bounds reads to the current document.write insertion point
+    /// so synchronous tokenization stops cleanly at the end of the written span.</summary>
+    internal Int32 InsertionLimit { get; set; } = -1;
+    internal Boolean HitInsertionLimit { get; set; }
+
     /// <returns>The next character.</returns>
     public Char ReadCharacter()
     {
+        if (InsertionLimit >= 0 && _index >= InsertionLimit)
+        {
+            HitInsertionLimit = true;
+            _index++;
+            return Symbols.EndOfFile;
+        }
+
         if (_index < _content.Length)
         {
             return Replace(_content[_index++]);
@@ -219,6 +231,15 @@ internal sealed class WritableTextSource : ITextSource
     /// <returns>The string with the next characters.</returns>
     public String ReadCharacters(Int32 characters)
     {
+        if (InsertionLimit >= 0)
+        {
+            var avail = Math.Max(0, InsertionLimit - _index);
+            var take = Math.Min(characters, avail);
+            var s = _index;
+            _index += characters;
+            return take > 0 ? _content!.ToString(s, take) : String.Empty;
+        }
+
         var start = _index;
         var end = start + characters;
 

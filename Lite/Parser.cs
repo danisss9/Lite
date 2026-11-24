@@ -154,12 +154,49 @@ internal static partial class Parser
     /// parse-phase engine, and document.write splices the live token stream. External scripts
     /// never reach the service (the fork has no loader, so the fetch produces no download) and
     /// defer/async park before Prepare returns, so both keep their post-parse buckets.</summary>
-    private sealed class ParserScriptService : IScriptingService
+    private sealed class ParserScriptService : IScriptingService, AngleSharp.Scripting.IExternalScriptRunner
     {
         public bool IsScripting => true;
 
         public bool SupportsType(string mimeType) => mimeType is "text/javascript" or "application/javascript"
             or "application/x-javascript" or "application/ecmascript" or "text/ecmascript" or "module";
+
+        public void RunExternalScript(IDocument document, IElement scriptEl)
+        {
+            if (!Current.LiveParserScripts || Current.IsFragment) return;
+            if (Current.LiveExecutedScripts.Contains(scriptEl)) return;
+            if (scriptEl.HasAttribute("async") || scriptEl.HasAttribute("defer") || scriptEl.HasAttribute("nomodule")) return;
+            var type = scriptEl.GetAttribute("type");
+            if (!string.IsNullOrEmpty(type) && !SupportsType(type)) return;
+            if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return;
+            if (Current.Sandboxed && !Current.InheritedSandbox.Contains("allow-scripts")) return;
+            if (!ReferenceEquals(document.Context, Current.ParseContext)) return;
+            var src = scriptEl.GetAttribute("src");
+            if (string.IsNullOrEmpty(src)) return;
+            Current.LiveExecutedScripts.Add(scriptEl);
+            var engine = EnsureParsePhaseEngine(document);
+            if (DataUri.TryDecodeText(src, out var dataCode, out _))
+            {
+                if (!string.IsNullOrWhiteSpace(dataCode))
+                    engine.ExecuteLiveParserScript(scriptEl, dataCode, src);
+                return;
+            }
+            var scriptUrl = ResolveUrl(src);
+            if (scriptUrl is null) return;
+            try
+            {
+                using var response = Session.Client.GetAsync(scriptUrl).Result;
+                var code = response.Content.ReadAsStringAsync().Result;
+                var responseUrl = response.RequestMessage?.RequestUri?.AbsoluteUri ?? scriptUrl;
+                if (!string.IsNullOrWhiteSpace(code))
+                    engine.ExecuteLiveParserScript(scriptEl, code, responseUrl);
+            }
+            catch (Exception ex)
+            {
+                Session.Diagnostics.Enqueue($"script {scriptUrl}: {ex.Message}");
+                Console.WriteLine($"[Script load error] {scriptUrl}: {ex.Message}");
+            }
+        }
 
         public Task EvaluateScriptAsync(IResponse response, ScriptOptions options,
             CancellationToken cancellationToken)

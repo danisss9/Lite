@@ -182,8 +182,13 @@ namespace AngleSharp.Html.Parser
         {
             var source = _document.Source;
             SetOptions(options);
-            _hasPendingStreamWrite = false;
-            if (_document is Document syncDoc) syncDoc.SyncWriteConsumer = TryConsumeSyncWrite;
+            _unconsumedStart = 0;
+            _writeEndIndex = 0;
+            _liveWriteDepth = 0;
+            _inScriptExecution = false;
+            _pausedByExternalScript = null;
+            _preventNewLinePending = false;
+            if (_document is Document syncDoc) syncDoc.LiveWriteHandler = HandleLiveWrite;
             middleware ??= static (ref StructHtmlToken token, TokenConsumer next) =>
             {
                 next(ref token);
@@ -200,7 +205,6 @@ namespace AngleSharp.Html.Parser
                     }
                     cancelToken.ThrowIfCancellationRequested();
 
-                    _hasPendingStreamWrite = false;
                     var @break = Worker(middleware);
                     if (@break) { break; }
 
@@ -208,6 +212,7 @@ namespace AngleSharp.Html.Parser
                     {
                         await _waiting.ConfigureAwait(false);
                         _waiting = null;
+                        FinishScriptExecution();
                     }
                 } while (!_ended);
 
@@ -219,7 +224,7 @@ namespace AngleSharp.Html.Parser
             }
             finally
             {
-                if (_document is Document syncDocEnd) syncDocEnd.SyncWriteConsumer = null;
+                if (_document is Document syncDocEnd) syncDocEnd.LiveWriteHandler = null;
             }
 
             return _document;
@@ -244,23 +249,136 @@ namespace AngleSharp.Html.Parser
             }
         }
 
-        private Boolean _hasPendingStreamWrite;
+        private Int32 _unconsumedStart;
+        private Int32 _writeEndIndex;
+        private Int32 _liveWriteDepth;
+        private Boolean _inScriptExecution;
+        private IElement? _pausedByExternalScript;
+        private Boolean _preventNewLinePending;
 
-        private Boolean TryConsumeSyncWrite(String text)
+        private void FinishScriptExecution()
         {
-            if (String.IsNullOrEmpty(text))
+            if (_inScriptExecution)
+            {
+                _document.Source.Index = _unconsumedStart;
+                _inScriptExecution = false;
+            }
+            while (_pausedByExternalScript is { } extEl &&
+                   _document is Document extDoc &&
+                   extDoc.Context.GetService<AngleSharp.Scripting.IExternalScriptRunner>() is { } extRunner)
+            {
+                _pausedByExternalScript = null;
+                _inScriptExecution = true;
+                _unconsumedStart = _document.Source.Index;
+                _writeEndIndex = _document.Source.Index;
+                extRunner.RunExternalScript(extDoc, extEl);
+                _document.Source.Index = _unconsumedStart;
+                _inScriptExecution = false;
+            }
+        }
+
+        private void HandleLiveWrite(String content)
+        {
+            if (String.IsNullOrEmpty(content))
+            {
+                return;
+            }
+
+            var wts = (_document.Source as TextSource)?.WritableSource;
+            if (wts is null)
+            {
+                if (_document.Source is ITextSource ts)
+                {
+                    ts.InsertText(content);
+                }
+                return;
+            }
+
+            if (!_inScriptExecution && _liveWriteDepth == 0)
+            {
+                _unconsumedStart = wts.Index;
+                _writeEndIndex = wts.Index;
+            }
+
+            wts.Index = _writeEndIndex;
+            wts.InsertText(content);
+            _writeEndIndex = wts.Index;
+
+            if (_pausedByExternalScript is not null)
+            {
+                return;
+            }
+
+            _liveWriteDepth++;
+            var prevLimit = wts.InsertionLimit;
+            wts.Index = _unconsumedStart;
+            wts.InsertionLimit = _writeEndIndex;
+            try
+            {
+                while (wts.Index < _writeEndIndex && !_ended && _pausedByExternalScript is null)
+                {
+                    var tokenStart = wts.Index;
+                    var savedState = _tokenizer.State;
+                    wts.HitInsertionLimit = false;
+                    _tokenizer.ClearEof();
+                    var token = _tokenizer.GetStructToken();
+                    if (token.Type == HtmlTokenType.EndOfFile ||
+                        (wts.HitInsertionLimit &&
+                         (token.Type != HtmlTokenType.Character ||
+                          MightBeIncompleteAtInsertionLimit(wts, tokenStart, _writeEndIndex, savedState))))
+                    {
+                        _tokenizer.State = savedState;
+                        _tokenizer.ResetBuffer();
+                        _tokenizer.ClearEof();
+                        _unconsumedStart = tokenStart;
+                        break;
+                    }
+
+                    Consume(ref token);
+                    _unconsumedStart = Math.Min(wts.Index, _writeEndIndex);
+                    wts.InsertionLimit = _writeEndIndex;
+                }
+            }
+            finally
+            {
+                wts.InsertionLimit = prevLimit;
+                wts.HitInsertionLimit = false;
+                _tokenizer.ClearEof();
+                wts.Index = _writeEndIndex;
+                _liveWriteDepth--;
+            }
+        }
+
+        private static Boolean MightBeIncompleteAtInsertionLimit(
+            WritableTextSource wts, Int32 tokenStart, Int32 writeEnd, HtmlParseMode state)
+        {
+            if (state == HtmlParseMode.Plaintext || tokenStart >= writeEnd)
+            {
+                return false;
+            }
+
+            if (wts[tokenStart] == '<')
             {
                 return true;
             }
-            if (_hasPendingStreamWrite || _ended || _tokenizer.State != HtmlParseMode.PCData ||
-                text.IndexOfAny(['<', '&', '\0', '\r']) >= 0)
+
+            if (state == HtmlParseMode.PCData || state == HtmlParseMode.RCData)
             {
-                _hasPendingStreamWrite = true;
-                return false;
+                for (var i = writeEnd - 1; i >= tokenStart; i--)
+                {
+                    var ch = wts[i];
+                    if (ch == '&')
+                    {
+                        return true;
+                    }
+                    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '#'))
+                    {
+                        break;
+                    }
+                }
             }
-            var token = StructHtmlToken.Character(new StringOrMemory(text), TextPosition.Empty);
-            Consume(ref token);
-            return true;
+
+            return false;
         }
 
         /// <summary>
@@ -437,6 +555,15 @@ namespace AngleSharp.Html.Parser
         /// <param name="token">The token to consume.</param>
         private void Consume(ref StructHtmlToken token)
         {
+            if (_preventNewLinePending)
+            {
+                _preventNewLinePending = false;
+                if (token.Type == HtmlTokenType.Character)
+                {
+                    token.RemoveNewLine();
+                }
+            }
+
             var node = AdjustedCurrentNode;
 
             if (node is null || token.Type == HtmlTokenType.EndOfFile ||
@@ -4236,9 +4363,61 @@ namespace AngleSharp.Html.Parser
                     CloseCurrentNode();
                     _currentMode = _previousMode;
 
+                    if (script is HtmlScriptElement { Source: { Length: > 0 }, IsAsync: false, IsDeferred: false } extEl &&
+                        _document is Document extDoc &&
+                        extDoc.Context.GetService<AngleSharp.Scripting.IExternalScriptRunner>() is { } extRunner)
+                    {
+                        if (_liveWriteDepth > 0)
+                        {
+                            _pausedByExternalScript = extEl;
+                            return;
+                        }
+
+                        _inScriptExecution = true;
+                        _unconsumedStart = _document.Source.Index;
+                        _writeEndIndex = _document.Source.Index;
+                        extRunner.RunExternalScript(extDoc, extEl);
+                        _document.Source.Index = _unconsumedStart;
+                        _inScriptExecution = false;
+                        return;
+                    }
+
                     if (script.Prepare(_document))
                     {
-                        WaitFor(RunScript(script));
+                        if (_liveWriteDepth > 0)
+                        {
+                            var wts = (_document.Source as TextSource)?.WritableSource;
+                            var outerUnconsumed = _unconsumedStart;
+                            var outerEnd = _writeEndIndex;
+                            var outerLimit = wts?.InsertionLimit ?? -1;
+                            var nestedStart = _document.Source.Index;
+                            _unconsumedStart = nestedStart;
+                            _writeEndIndex = nestedStart;
+                            if (wts is not null) wts.InsertionLimit = -1;
+                            try
+                            {
+                                RunScript(script).GetAwaiter().GetResult();
+                            }
+                            finally
+                            {
+                                var delta = _writeEndIndex - nestedStart;
+                                _writeEndIndex = outerEnd + delta;
+                                // Resume outer pump at whatever the nested script left unconsumed.
+                                _document.Source.Index = _unconsumedStart;
+                                if (wts is not null) wts.InsertionLimit = outerLimit >= 0 ? outerLimit + delta : -1;
+                            }
+                        }
+                        else
+                        {
+                            _inScriptExecution = true;
+                            _unconsumedStart = _document.Source.Index;
+                            _writeEndIndex = _document.Source.Index;
+                            WaitFor(RunScript(script));
+                            if (_waiting is null)
+                            {
+                                FinishScriptExecution();
+                            }
+                        }
                     }
                 }
             }
@@ -4332,6 +4511,14 @@ namespace AngleSharp.Html.Parser
         /// </summary>
         private void PreventNewLine()
         {
+            if (_liveWriteDepth > 0 &&
+                _document.Source is TextSource { WritableSource: { } wts } &&
+                wts.Index >= _writeEndIndex)
+            {
+                _preventNewLinePending = true;
+                return;
+            }
+
             var temp = _tokenizer.GetStructToken();
 
             if (temp.Type == HtmlTokenType.Character)

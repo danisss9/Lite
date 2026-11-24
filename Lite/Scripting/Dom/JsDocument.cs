@@ -696,20 +696,7 @@ public class JsDocument
         // below remains the path for scripts that run after the parse.
         if (JsEngine.For(_engine) is { LiveParserMode: true } liveEngine && liveEngine.SourceDocument is { } liveDoc)
         {
-            // The fork's InsertText advances the insertion mark by the written length, so the
-            // span's start must be captured BEFORE the splice for the sync flush's positions.
-            var insertPoint = liveDoc.Source.Index;
             liveDoc.Write(text);
-            Parser.NoteSyncFlushInsert(text.Length);
-            // WPT document-write/script_002: a script element in the written markup executes
-            // synchronously, before the writing script's next statement. The splice above puts
-            // the text in the stream (the tokenizer tree-builds it when the parse resumes); the
-            // sync flush runs the COMPLETE script elements now, advancing the insertion point
-            // past each (adjusted for the interleaved writes' lengths) so a write inside them
-            // lands after the script's own text — the fork's post-execution index restore then
-            // re-reads the whole span and the service skips the already-run scripts by their
-            // text mark.
-            Parser.FlushWrittenScriptsSync(liveEngine, liveDoc, text, insertPoint);
             return;
         }
         if (_writeBuffer is not null)

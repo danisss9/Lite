@@ -17,6 +17,8 @@ namespace AngleSharp.Text
         private readonly WritableTextSource _writableSource;
         private readonly IReadOnlyTextSource _readOnlyTextSource;
 
+        internal WritableTextSource WritableSource => _writableSource;
+
         /// <summary>
         /// Creates a new text source from a string. No underlying stream will
         /// be used.

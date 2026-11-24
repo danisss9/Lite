@@ -31,4 +31,13 @@
         /// <returns>The task evaluating the script.</returns>
         Task EvaluateScriptAsync(IResponse response, ScriptOptions options, CancellationToken cancel);
     }
+
+    /// <summary>
+    /// Optional host service for executing parser-blocking external scripts at the exact
+    /// parser pause point (HTML5 §4.11.1 / §8.4.3).
+    /// </summary>
+    public interface IExternalScriptRunner
+    {
+        void RunExternalScript(AngleSharp.Dom.IDocument document, AngleSharp.Dom.IElement scriptElement);
+    }
 }

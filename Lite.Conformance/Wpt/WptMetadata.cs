@@ -54,6 +54,7 @@ internal sealed record WptMetadata(IReadOnlyList<string> Scripts, IReadOnlyList<
         var html = new StringBuilder("<!doctype html><meta charset=utf-8>");
         html.Append("<script>self.GLOBAL={isWindow:function(){return true;},isWorker:function(){return false;},isShadowRealm:function(){return false;}};</script>");
         html.Append("<script src=\"/resources/testharness.js\"></script><script src=\"/resources/testharnessreport.js\"></script>");
+        html.Append("<div id=log></div>");
         foreach (var script in Scripts.Append(scriptPath))
             html.Append("<script src=\"").Append(WebUtility.HtmlEncode(script)).Append("\"></script>");
         return html.ToString();
