@@ -141,8 +141,13 @@ internal static partial class Parser
     /// quotes are snapshots of other state, and a content value without attr() cannot have
     /// changed with an attribute.
     /// </summary>
-    internal static void RefreshGeneratedAttributeContent(LayoutNode node)
+    internal static void RefreshGeneratedAttributeContent(LayoutNode node, string? attributeName = null)
     {
+        // §5.8/§12.1: a class/id or selector-read attribute change can change which ::before /
+        // ::after rules match, and a 'style' change can change the element's counter
+        // properties (counter-increment-002's `style="counter-increment: c"`).
+        if (attributeName is not null && AttributeCanChangeGeneratedContent(node, attributeName))
+            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node]);
         var previous = Current;
         if (node.DocumentState?.ParserContext is { } context) Current = context;
         try
@@ -168,6 +173,196 @@ internal static partial class Parser
             pseudo.TextOverride = text;
             NormalizeGeneratedWhitespace(pseudo);
         }
+    }
+
+    /// <summary>
+    /// CSS 2.1 §12.1/§12.4: generated boxes and counters are functions of the CURRENT document
+    /// tree. A script mutation changed which elements exist and which rules match them, but the
+    /// parse-time generated boxes stayed frozen: an inserted <c>span.increment</c> got no
+    /// ::before at all, and the counters of every later box kept their parse-time values
+    /// (counter-increment-000..002, counter-reset-000..002 render "1-new-2-3-" for
+    /// "1-2-new-3-4-"). After a mutation:
+    /// <list type="bullet">
+    /// <item>each <paramref name="restyled"/> element (newly inserted, or one whose matching
+    /// attribute changed) has its ::before/::after styles re-matched and, when they changed,
+    /// its generated boxes rebuilt;</item>
+    /// <item>when the document's generated content reads counters, the counter walk of the
+    /// parse (<see cref="Traverse"/>'s order: the element's counter properties, ::before's, the
+    /// children, ::after's) is replayed over the whole document, and every generated box whose
+    /// 'content' uses counter()/counters() takes its new text.</item>
+    /// </list>
+    /// </summary>
+    internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled)
+    {
+        if (owner?.ParserContext is not { } context || context.PseudoElementRules.Count == 0) return;
+        if (owner.Document?.DocumentElement is not { } root) return;
+        var previous = Current;
+        Current = context;
+        var savedCounters = _counters.ToDictionary(kv => kv.Key, kv => new List<int>(kv.Value));
+        var savedScopes = Current.CounterScopes.ToArray();
+        var savedQuoteDepth = Current.QuoteDepth;
+        try
+        {
+            var dirty = new HashSet<LayoutNode>();
+            foreach (var node in restyled)
+                if (node.DomNode is IElement element && IsConnected(element) && RematchPseudoStyles(element, node))
+                    dirty.Add(node);
+
+            if (UsesCounterContent())
+            {
+                _counters.Clear();
+                Current.CounterScopes.Clear();
+                Current.QuoteDepth = 0;
+                var snapshots = new List<(LayoutNode Node, GeneratedSnapshot Snapshot)>();
+                RecountSubtree(owner, root, snapshots);
+                foreach (var (node, snapshot) in snapshots)
+                {
+                    if (dirty.Remove(node)) RebuildGeneratedChildren(node, snapshot);
+                    else
+                    {
+                        UpdateCounterText(node, "#pseudo-before", node.BeforeStyles, snapshot.Before, snapshot.BeforeDepth);
+                        UpdateCounterText(node, "#pseudo-after", node.AfterStyles, snapshot.After, snapshot.AfterDepth);
+                    }
+                }
+            }
+            // No counters in play: the restyled boxes read the counters they already hold.
+            foreach (var node in dirty)
+                RebuildGeneratedChildren(node, new GeneratedSnapshot(
+                    (node.CounterValues, node.CounterStacks), (node.CounterValues, node.CounterStacks), 0, 0));
+        }
+        finally
+        {
+            _counters.Clear();
+            foreach (var kv in savedCounters) _counters[kv.Key] = kv.Value;
+            Current.CounterScopes.Clear();
+            for (var i = savedScopes.Length - 1; i >= 0; i--) Current.CounterScopes.Push(savedScopes[i]);
+            Current.QuoteDepth = savedQuoteDepth;
+            Current = previous;
+        }
+    }
+
+    /// <summary>The script-created elements of a re-projected subtree whose cascade has not run
+    /// yet (and so whose pseudo-element rules were never matched).</summary>
+    private static List<LayoutNode> CollectUnresolvedElements(LayoutNode root)
+    {
+        var found = new List<LayoutNode>();
+        var pending = new Stack<LayoutNode>();
+        pending.Push(root);
+        while (pending.TryPop(out var node))
+        {
+            if (node.NeedsStyleResolution && node.DomNode is IElement) found.Add(node);
+            foreach (var child in node.Children) pending.Push(child);
+        }
+        return found;
+    }
+
+    private static bool AttributeCanChangeGeneratedContent(LayoutNode node, string name)
+    {
+        if (name is "class" or "id" or "style") return true;
+        if (node.OwningDocument?.ParserContext is not { } context) return false;
+        foreach (var (selector, _) in context.PseudoElementRules)
+            if (selector.Contains("[" + name, StringComparison.OrdinalIgnoreCase) ||
+                selector.Contains("|" + name, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    private readonly record struct GeneratedSnapshot(
+        (Dictionary<string, int>? Values, Dictionary<string, List<int>>? Stacks) Before,
+        (Dictionary<string, int>? Values, Dictionary<string, List<int>>? Stacks) After,
+        int BeforeDepth, int AfterDepth);
+
+    private static bool IsConnected(IElement element) =>
+        element.Owner?.DocumentElement is { } documentElement &&
+        (ReferenceEquals(documentElement, element) || documentElement.Contains(element));
+
+    /// <summary>True when any ::before/::after rule's 'content' reads a counter.</summary>
+    private static bool UsesCounterContent()
+    {
+        foreach (var (_, style) in _pseudoElementRules)
+        {
+            string content;
+            try { content = style.GetPropertyValue("content") ?? ""; }
+            catch { continue; }
+            if (content.Contains("counter", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Re-matches the element's ::before/::after rules (§12.1) and reports whether
+    /// either set of styles changed. The ::first-letter/::first-line styles of an element that
+    /// was already styled are kept: their split boxes are rebuilt by their own refresh.</summary>
+    private static bool RematchPseudoStyles(IElement element, LayoutNode node)
+    {
+        var (before, after) = (node.BeforeStyles, node.AfterStyles);
+        var (firstLetter, firstLine) = (node.FirstLetterStyles, node.FirstLineStyles);
+        var alreadyStyled = before is not null || after is not null || firstLetter is not null || firstLine is not null;
+        node.BeforeStyles = node.AfterStyles = null;
+        node.FirstLetterStyles = node.FirstLineStyles = null;
+        ApplyPseudoElementRules(element, node);
+        if (alreadyStyled)
+            (node.FirstLetterStyles, node.FirstLineStyles) = (firstLetter, firstLine);
+        return !SameStyles(before, node.BeforeStyles) || !SameStyles(after, node.AfterStyles);
+
+        static bool SameStyles(Dictionary<string, string>? a, Dictionary<string, string>? b) =>
+            (a is null || a.Count == 0) && (b is null || b.Count == 0) ||
+            a is not null && b is not null && a.Count == b.Count &&
+            a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
+    }
+
+    /// <summary>Replays the parse's counter walk (<see cref="Traverse"/>) over a connected
+    /// subtree in document order, recording what each element's ::before/::after read.</summary>
+    private static void RecountSubtree(DocumentState owner, IElement element,
+        List<(LayoutNode Node, GeneratedSnapshot Snapshot)> snapshots)
+    {
+        if (owner.FindBound(element) is not { } node || !ReferenceEquals(node.DomNode, element) ||
+            (node.Parent is null && element.ParentElement is not null))
+            return;
+        ApplyCounters(node, element, out var pushed);
+        Current.CounterScopes.Push(pushed);
+        var before = PseudoCounters(node, node.BeforeStyles, pushed);
+        var beforeDepth = AdvanceQuoteDepth(node, node.BeforeStyles);
+        // A replaced element's children are never traversed (their fallback is inert).
+        if (TagOf(element) is not ("IFRAME" or "AUDIO" or "VIDEO"))
+            foreach (var child in element.Children)
+                RecountSubtree(owner, child, snapshots);
+        var afterPushed = new List<string>();
+        var after = PseudoCounters(node, node.AfterStyles, afterPushed);
+        var afterDepth = AdvanceQuoteDepth(node, node.AfterStyles);
+        PopCounters(afterPushed);
+        Current.CounterScopes.Pop();
+        PopCounters(pushed);
+        snapshots.Add((node, new GeneratedSnapshot(before, after, beforeDepth, afterDepth)));
+    }
+
+    /// <summary>Drops the element's ::before/::after boxes and generates them again from its
+    /// current pseudo styles and counter snapshot.</summary>
+    private static void RebuildGeneratedChildren(LayoutNode node, GeneratedSnapshot snapshot)
+    {
+        foreach (var tag in new[] { "#pseudo-before", "#pseudo-after" })
+            if (FindGeneratedChild(node, tag) is { Parent: { } parent } stale)
+                parent.Children.Remove(stale);
+        CreatePseudoElementChildren(node, "", snapshot.Before, snapshot.After, snapshot.BeforeDepth, snapshot.AfterDepth);
+    }
+
+    /// <summary>Re-evaluates a text-only generated box whose 'content' reads a counter.</summary>
+    private static void UpdateCounterText(LayoutNode host, string pseudoTag, Dictionary<string, string>? styles,
+        (Dictionary<string, int>? Values, Dictionary<string, List<int>>? Stacks) counters, int quoteDepth)
+    {
+        if (styles is null || !styles.TryGetValue("content", out var content) ||
+            !content.Contains("counter", StringComparison.OrdinalIgnoreCase))
+            return;
+        if (FindGeneratedChild(host, pseudoTag) is not { Children.Count: 0 } pseudo) return;
+        var saved = (host.CounterValues, host.CounterStacks);
+        (host.CounterValues, host.CounterStacks) = counters;
+        List<ContentRun>? runs;
+        try { runs = ParseContentRuns(content, host, new QuoteState(QuotePairs(host, styles), quoteDepth)); }
+        finally { (host.CounterValues, host.CounterStacks) = saved; }
+        if (runs is null || runs.Any(r => r.IsImage)) return;
+        var text = TextOf(runs);
+        if (text == pseudo.DisplayText) return;
+        pseudo.TextOverride = text;
+        NormalizeGeneratedWhitespace(pseudo);
     }
 
     /// <summary>The element's generated child, looking through the anonymous boxes the layout
