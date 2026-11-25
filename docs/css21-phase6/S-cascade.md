@@ -37,4 +37,232 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- `Lite/Parser.cs`: `ApplyPresentationalHints` now consults
+  `Parser.PresentationalHintIsOverridden` (owned `Parser.Cascade.cs`) instead of the element's
+  computed style, and reads the hint-overriding rules from `node.OwningDocument?.StyleRules`
+  (the same pair `StyleResolver.Apply` reads). Shared with the HTML5 track; **the HTML5 gate
+  was not rerun** (lane rules).
+- `Lite/Scripting/Dom/JsComputedStyle.cs` (commit 2): the CSSOM computed-style wrapper — no
+  batch-3 lane owns it. Adds the `float`/`cssFloat`/`clear` IDL attributes, the §9.7
+  float→none used-value rule, and an initial-`none` fallback for elements that never cascaded.
+- `Lite/Scripting/Dom/JsWindow.cs` (commit 5): `setTimeout`/`setInterval` accept the string
+  handler form (HTML §8.6) — a string is compiled once at scheduling time with the
+  inline-handler idiom. Shared with the HTML5 track; **the HTML5 gate was not rerun** (lane
+  rules). Hand-in line added to G-generated.md.
+
 ## Progress
+
+### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
+
+- **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
+  specificity 0 placed at the start of the author sheet. So it loses only to an author
+  declaration of the property that matches the element (a rule or the style attribute) and to a
+  user `!important` declaration; UA declarations, user normal declarations and every INHERITED
+  value lose to it.
+- **Root cause:** `ApplyPresentationalHints` consulted the element's COMPUTED style and
+  suppressed the hint whenever it was non-empty/non-`auto`. The computed value includes
+  inheritance and every origin, so `<font color="green">` inside `div { color: red }` (the
+  `div` rule does not even match the font element) stayed red, and the user sheet's
+  `* { color: red }` (user normal < author normal) beat the hint too
+  (html-precedence-003).
+- **Fix:** `Parser.PresentationalHintIsOverridden(element, property, rules)` walks the element's
+  own document's rule snapshot (`node.OwningDocument?.StyleRules` dynamically, the ambient
+  `CssRules` mid-parse — the same pair `StyleResolver.Apply` reads): an author or user
+  `!important` declaration of the property that matches the element (through the style
+  attribute, a direct property, or a shorthand that expands to it) overrides the hint. The
+  unit test caught a first cut reading the ambient `Parser.Current.CssRules`, which during a
+  JS-triggered `RefreshPresentationalHints` is another page's state and wrongly suppressed the
+  re-applied hint (DocumentColor_BodyAttributeChangeRepaints) — hence the explicit rules
+  parameter.
+- **Moved (2):** `css21-official/html4/html-precedence-003.htm` and
+  `css/CSS2/cascade/html-precedence-003.xht` now reach their reviewed MANUALPENDING status
+  (the fail-closed selftest route no longer sees the red paint; the userstyle prerequisite
+  itself stays manual, as reviewed). The official twin additionally still misses its
+  `html4/support/html-precedence-003.css` vendor file — that part stays with 6.X.
+- **Still fails, honestly:** the other 70 queue cases are untouched by this commit.
+- **Checks:**
+  - Build: succeeded.
+  - Units: 792 passed, 0 failed, including the new
+    `CascadeTests.PresentationalHint_OriginPrecedence` (hint beats inherited author value and
+    user normal; loses to an author declaration and to user `!important`; the user sheet's
+    `font { text-decoration: underline }` still applies).
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Lane S: 30/31 official and 40/41 WPT still fail; the queue's other html-precedence twin
+    (`css/CSS2/cascade/html-precedence-003.xht`) joins the official one at MANUALPENDING —
+    the run reported 0 passing candidates because both cases left the failing pool.
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+  - Cross-lane pass lists (the hint pass reaches every hint-carrying page):
+    `Tb-pass.txt` 1,788/1,788, `F-pass.txt` 3,562/3,562, `V-pass.txt` 3,769/3,769
+    (2,294 official + 1,475 WPT). No losses.
+
+### Batch 3, commit 2 - `getComputedStyle().float`/`.clear` resolve and report `none` out of flow (§9.7)
+
+- **Spec:** CSS 2.1 §9.7: when `position` is `absolute` or `fixed`, the used value of `float`
+  is `none`; the CSSOM reports used values, so an out-of-flow element reads `none`. float and
+  clear are non-inherited with initial value `none` (property definitions, §9.5.1/§9.5.2).
+- **Root cause:** `JsComputedStyle` exposed no `float`/`cssFloat`/`clear` IDL attributes, so
+  `getComputedStyle(el)['float']` was `undefined` (`'float' in gCS` false) and the two WPT
+  cases failed their first assertions. A dynamically created element that never cascaded also
+  carries no `float` entry, which read as `""`.
+- **Fix:** the accessors resolve through the node's cascade; an absolute/fixed `position`
+  resolves float to `none`; an empty resolution falls back to the initial value `none`.
+- **Moved (2):** `css/CSS2/floats/computed-float-position-absolute.html` (1 subtest),
+  `css/CSS2/floats/inheritance.html` (4 subtests).
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsComputedStyle.cs` (no batch-3 lane owns
+  it; named for the integrator).
+- **Checks:**
+  - Build: succeeded.
+  - Units: 793 passed, 0 failed, including the new
+    `DynamicStyleTests.ComputedFloat_ReportsNoneOutOfFlowAndResolvesInFlow`.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Spot check of the two moved cases: both PASS (1/1 and 4/4 subtests); the rest of lane S is
+    unchanged by this commit.
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+
+### Batch 3, commit 3 - a raw-`background` expansion cascades per longhand at its rule's position (§14.2 / §6.4.1)
+
+- **Spec:** CSS 2.1 §14.2.1: the `background` shorthand resets every longhand it does not
+  name; §6.4.1/§6.4.3: declarations compete by origin, `!important`, specificity and source
+  order — the winner per LONGHAND is the declaration at the highest cascade position that
+  mentions it.
+- **Root cause (not the fork — probed first):** AngleSharp's computed cascade is correct
+  (`#cell { background-color: blue }` over `td { background: orange }` computes blue), but
+  the engine's own two `background` paths — the raw rescue for shorthands AngleSharp dropped
+  and `ParseCssTextForFlexProps`' declared-text expansion — wrote `background-color` into
+  `StyleOverrides` in DOCUMENT ORDER, so the lower-specificity `td` rule's expansion stomped
+  the higher-specificity `#cell` longhand (the painter and `getComputedStyle` read
+  `StyleOverrides` first: `table-visual-layout-012` painted orange).
+- **Fix (owned `Parser.Cascade.cs`):** both paths now record the raw value with their rule's
+  `CascadeEntry` (style, specificity, source order, origin) and a post-pass
+  (`ApplyRescuedBackgrounds`) applies them in cascade order, skipping every longhand a
+  higher-ranked matching rule or the style attribute already declares
+  (`IsShadowed`, shared with the :link/dynamic post-pass). The writes keep `StoreProp`'s
+  retractability contract (`CascadeAppliedProps`), which a first cut missed and
+  `BackgroundRestyleTests.RestyledBackgroundShorthand_RetractsItsParseTimeLonghands` caught.
+- **Fork patch: none** — the suspected shorthand expansion order in AngleSharp
+  (`ComputeExplicitStyle`/`CssStyleDeclaration`) turned out correct; no patch 014.
+- **Moved (2, lane Tb's list):** `css21-official/html4/table-visual-layout-012.htm`,
+  `css/CSS2/tables/table-visual-layout-012.xht` (hand-in line added to Tb-tables.md).
+- **Checks:**
+  - Build: succeeded.
+  - Units: 794 passed, 0 failed, including the new
+    `CascadeTests.ShorthandExpansion_CascadesPerLonghand` (specificity, equal-specificity
+    source order, and `!important` beats a higher-specificity normal longhand); the existing
+    `BackgroundRestyleTests` hold.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Spot checks: both `table-visual-layout-012` copies PASS;
+    `css/CSS2/backgrounds/background-reset-001.xht` (the rescue guard's own case) still passes.
+  - Lane S: unchanged by this commit (30 official + 40 WPT still fail).
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+  - Cross-lane pass lists (backgrounds reach every page): `V-pass.txt` 3,769/3,769
+    (2,294 official + 1,475 WPT), `Tb-pass.txt` 1,788/1,788 (841 official + 947 WPT).
+    No losses.
+
+### Batch 3, commit 4 - only the pseudo-element parts of a selector list are lifted (§5.2)
+
+- **Spec:** CSS 2.1 §5.2: a comma-separated selector list is a set of independent selectors,
+  each matching on its own; §5.12: only a pseudo-element part is outside the normal cascade.
+- **Root cause:** `NeutralizePseudoElementRules` rewrote the selector of a rule whose list
+  contained ANY pseudo-element part to the dead tag WHOLE, so the normal parts
+  (`div p:first-letter, span` → the `span`) never reached the cascade and rendered unstyled.
+- **Fix (owned `Parser.Cascade.cs`):** the rewrite keeps the non-pseudo-element parts in the
+  CSSOM (`string.Join(", ", normalParts)`); only an all-pseudo list collapses to the dead
+  tag. The recorded pseudo-element entry keeps the original list, whose per-part handling in
+  `TryExtractPseudoElementRule` already skips non-pseudo parts.
+- **Moved (4 cases; the cases belong to lanes G/T — hand-in lines added to their notes):**
+  - `css21-official/html4/first-letter-selector-011.htm` and
+    `css/CSS2/selectors/first-letter-selector-011.xht` — PASS.
+  - `css21-official/html4/first-line-selector-016.htm` and
+    `css/CSS2/selectors/first-line-selector-016.xht` — reach their reviewed MANUALPENDING
+    status (the fail-closed selftest no longer sees the red).
+- **Still fails, honestly:** `first-letter-selector-012/013/014` (their styled reference span
+  now renders; the remaining diff is the ::first-letter box not carrying the rule's
+  margin/padding/letter-spacing — lane G's split painting) and `-028` (the first-letter split
+  must reach the in-flow block descendant holding the text — lane G's
+  `CreateFirstLetterChild`). `before-after-001` passes today (G-pass) — no action.
+- **Checks:**
+  - Build: succeeded.
+  - Units: 796 passed, 0 failed, including the new
+    `CascadeTests.MixedPseudoElementSelectorList_KeepsItsNormalPartsInTheCascade`.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - Spot checks of all six affected copies (above).
+  - Lane S: unchanged (30 official + 40 WPT still fail — the moved cases belong to G/T).
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+
+### Batch 3, commit 5 - `setTimeout`/`setInterval` accept the string handler form (HTML §8.6)
+
+- **Spec:** HTML §8.6 timers: a `TimerHandler` is a `Function` or a string; a string handler
+  is compiled once, at scheduling time, as a script in the global scope.
+- **Root cause:** the engine's timers required a function `JsValue`; the counters pages'
+  `setTimeout('run()', 0)` threw `not a function`, so the post-parse mutation the counter
+  cases rely on never happened (lane G's parked finding, coordinated per the lane brief).
+- **Fix (`Lite/Scripting/Dom/JsWindow.cs`, the inline-handler idiom):** a string handler is
+  compiled to a function at scheduling time (`_engine.RawEngine.Evaluate("(function () {\n"
+  + code + "\n})")`), then invoked in the macrotask as before. Both timers.
+- **Moved in lane S: none** — the counters cases belong to lane G; this unblocks their
+  mutation. Hand-in line added to G-generated.md.
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsWindow.cs` (shared with the HTML5
+  track). **The HTML5 gate was not rerun** (lane rules).
+- **Checks:**
+  - Build: succeeded.
+  - Units: 796 passed, 0 failed, including the new
+    `EventLoopTests.SetTimeout_StringHandler_CompilesAndRunsInGlobalScope`.
+  - Curated gates: `css21` 51/0/1 xfail, `wpt` 86/0/2 xfail.
+  - `S-pass.txt`: 1,187/1,187 (617 official, 570 WPT). Canary: 963/963 (497 official,
+    466 WPT).
+
+## Batch 3 wrap-up (lane S stops here)
+
+Lane S ends its batch after 5 commits. Final lane-list reading
+(`css21-full --filter @S.txt`): **1/31 official and 4/41 WPT now PASS**, 1 official + 1 WPT
+reach their reviewed MANUALPENDING, 29 official + 36 WPT still fail. Case by case:
+
+- **PASS (5):** `css21-official/html4/selectors-002.htm`,
+  `css/CSS2/selectors/selectors-002.xht` (commit 3 — the `* { background: green ! important }`
+  rescue now carries its priority through the override channel, so `p { background: red }` no
+  longer paints it red); `css/CSS2/cascade-import/cascade-import-001.xht` (passing on this
+  tree; the nested data: `@import` shape was probed and computes white/green — the queued
+  diagnosis "data: URL decoding or selector matching" did not reproduce); 
+  `css/CSS2/floats/computed-float-position-absolute.html` and `css/CSS2/floats/inheritance.html`
+  (commit 2).
+- **MANUALPENDING (2, their reviewed status):** `html-precedence-003` official + WPT
+  (commit 1). The official twin additionally misses its `html4/support/html-precedence-003.css`
+  vendor file — 6.X.
+- **Still fail (65) and why, cluster by cluster:**
+  - `syntax`/`at-charset`/`character-encoding` (at-charset-001/034, at-rule-013,
+    character-encoding-017/018/028/041, character-representation-001, escaped-newline-001,
+    escapes-001, matching-brackets-001/003, malformed-decl-block-001, ident-020,
+    numbers-units-018, colors-007): per-case parser probes with the fork are still needed;
+    the archived 6K diagnoses stand (numbers-units-018 → 6.C root em/ex; escaped-newline-001 →
+    CSSOM serialization round trip; colors-007 → canonical rgb() serialization in JsStyle).
+  - `cascade` (html-precedence-004/005): the user sheet is quoted inside the test text —
+    manual-pending candidates (6.K's hand-off to 6.M stands).
+  - `cascade-import-dynamic-control`: probed — the engine never re-cascades the existing tree
+    when a script removes a `<style>` and inserts another one (the `p` keeps its parse-time
+    computed red; `StyleResolver.Apply` + `RefreshComputedStyle` would fix it, but the hook
+    point spans the scripting mutation paths — a document-recascade-on-sheet-change is the
+    next batch's first item, with the diagnosis recorded here).
+  - `selectors` (c21-pseud-link-002/003, c25-pseudo-elmnt-000, pseudo-007 → 6.X's reference
+    mismatch, first-child-selector-003, dynamic-sibling-combinator-001, dom-hover-001,
+    inherit-computed-002): not yet probed this batch.
+  - `s-11-1-1b-002/003/004`: table overflow erratum — 6.E/6.I routing stands.
+  - `default-attribute-selector-007/008`: the painter's UA chrome — 6.I routing stands.
+  - `html-attribute-021/022/023/027`: iframe canvas-background propagation — 6.H routing
+    stands. `c64-uri-000`, `cascade-001/004/006/010/011`: missing vendored support sheets —
+    6.X routing stands.
+- **Moved for other lanes (6):** `table-visual-layout-012` official + WPT (Tb — commit 3),
+  `first-letter-selector-011` official + WPT (G — commit 4), `first-line-selector-016`
+  official + WPT (T — commit 4, to manualpending). G's counters family is additionally
+  unblocked by commit 5 (the string `setTimeout` form).
+- **Edits outside owned files:** `Lite/Parser.cs` (commit 1), `Lite/Scripting/Dom/JsComputedStyle.cs`
+  (commit 2), `Lite/Scripting/Dom/JsWindow.cs` (commit 5). The HTML5 gate was not rerun (lane
+  rules); the fork itself is untouched — no new AngleSharp.Css patch.
+- **Final checks (last commit f590e416 state):** build clean; units 796 passed / 0 failed;
+  css21 51/0/1 xfail; wpt 86/0/2 xfail; `S-pass.txt` 1,187/1,187; canary 963/963;
+  `Tb-pass.txt` 1,788/1,788; `F-pass.txt` 3,562/3,562; `V-pass.txt` 3,769/3,769 (run at the
+  commit-3 state; commits 4–5 do not touch the hint/background paths those lists exercise
+  beyond what S-pass/canary cover).

@@ -11,6 +11,24 @@ public class JsComputedStyle
 
     public string getPropertyValue(string property)
     {
+        // §9.7: when 'position' is 'absolute' or 'fixed', the used value of 'float' is 'none';
+        // the CSSOM reports used values, so an out-of-flow element reads 'none'
+        // (computed-float-position-absolute, floats/inheritance).
+        if (property is "float" or "cssFloat")
+        {
+            var position = _node.TryResolveStyle("position", out var pos) ? pos : _node.Style.GetPropertyValueSafe("position");
+            var value = position?.Trim() is "absolute" or "fixed"
+                ? "none"
+                : (_node.TryResolveStyle("float", out var f) ? f : _node.Style.GetPropertyValueSafe("float"));
+            // float's initial value is none; a dynamically created element that never cascaded
+            // carries no entry at all.
+            return string.IsNullOrEmpty(value) ? "none" : value;
+        }
+        if (property == "clear")
+        {
+            var value = _node.TryResolveStyle("clear", out var c) ? c : _node.Style.GetPropertyValueSafe("clear");
+            return string.IsNullOrEmpty(value) ? "none" : value;
+        }
         // Resolved/used values for layout properties come from the computed box (CSSOM returns
         // used values for these — e.g. an auto margin resolves to its used pixel length).
         switch (property)
@@ -52,6 +70,9 @@ public class JsComputedStyle
     public string textAlign => getPropertyValue("text-align");
     public string textDecoration => getPropertyValue("text-decoration");
     public string position => getPropertyValue("position");
+    public string @float => getPropertyValue("float");
+    public string cssFloat => getPropertyValue("float");
+    public string clear => getPropertyValue("clear");
     public string top => getPropertyValue("top");
     public string left => getPropertyValue("left");
     public string right => getPropertyValue("right");

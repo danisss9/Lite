@@ -33,6 +33,7 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `data:` URL `;` split: lane S probed the rescue side on this tree — `SplitCssDeclarations`/`LastBackgroundDeclaration` keep `url(data:image/gif;base64,PAYLOAD)` whole (parens/quotes tracked), `GetBackgroundImage` returns the full payload, and `css/CSS2/cascade-import/cascade-import-001.xht` (the only vendored `url(data:)` case) now PASSES. If a `data:` image still decodes as `data:image/png` on your side, the cut is in the image fetch path (ResourceLoader/DataUri both look correct here) — worth a render probe on the page you saw it on. From lane S.
 
 ## Edits outside owned files
 

@@ -183,10 +183,14 @@ internal class JsWindow
     {
         var id = _nextTimerId++;
         if (delay < 0) delay = 0;
+        // HTML §8.6 timers: the handler is a Function or a string — a string is compiled
+        // once, at scheduling time, as a script in the global scope (the inline-handler
+        // idiom), so setTimeout('run()', 0) no longer throws (counter-increment-000 family).
+        var callback = fn.IsString() ? _engine.RawEngine.Evaluate("(function () {\n" + fn.AsString() + "\n})") : fn;
         var timer = new System.Threading.Timer(_ =>
         {
             // Marshal the callback onto the UI thread's event loop — QuickJS is bound to its owning thread.
-            _engine.EnqueueMacrotask(() => _engine.RawEngine.Invoke(fn));
+            _engine.EnqueueMacrotask(() => _engine.RawEngine.Invoke(callback));
             lock (_timers) { _timers.Remove(id); }
         }, null, delay, Timeout.Infinite);
         lock (_timers) { _timers[id] = timer; }
@@ -197,9 +201,11 @@ internal class JsWindow
     {
         var id = _nextTimerId++;
         if (delay <= 0) delay = 1;
+        // Same string-handler rule as setTimeout (HTML §8.6).
+        var callback = fn.IsString() ? _engine.RawEngine.Evaluate("(function () {\n" + fn.AsString() + "\n})") : fn;
         var timer = new System.Threading.Timer(_ =>
         {
-            _engine.EnqueueMacrotask(() => _engine.RawEngine.Invoke(fn));
+            _engine.EnqueueMacrotask(() => _engine.RawEngine.Invoke(callback));
         }, null, delay, delay);
         lock (_timers) { _timers[id] = timer; }
         return id;

@@ -147,4 +147,36 @@ public static class DynamicStyleTests
     {
         if (!condition) throw new Exception(message);
     }
+
+    [Test]
+    public static void ComputedFloat_ReportsNoneOutOfFlowAndResolvesInFlow()
+    {
+        // §9.7: when 'position' is 'absolute' or 'fixed', the used value of 'float' is 'none';
+        // getComputedStyle reports used values, so it reads 'none' there and the resolved
+        // cascade value in flow (computed-float-position-absolute, floats/inheritance: the
+        // 'float'/'clear' IDL attributes exist, initial 'none', and neither inherits).
+        var page = Parser.ParseChildPage(
+            "<!doctype html><style>.abs{position:absolute;float:left} #inflow{float:left}</style>" +
+            "<div id='abs' class='abs'></div><div style='display:none'><div id='hidden' class='abs'></div></div>" +
+            "<div id='inflow'></div><div id='plain'></div>", true, "http://test/", 800, 600);
+        Equal("none", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('abs')).float").ToString());
+        Equal("none", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('hidden'))['float']").ToString());
+        Equal("left", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('inflow'))['float']").ToString());
+        Equal("none", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('plain')).cssFloat").ToString());
+        True(page.Engine.RawEngine.Evaluate("'float' in getComputedStyle(document.getElementById('plain'))").ToString() == "true",
+            "'float' is an IDL attribute of the computed style");
+        // float/clear do not inherit: the container's value leaves the child at its initial.
+        page.Engine.RawEngine.Execute("""
+            var c = document.getElementById('plain');
+            c.style.float = 'left';
+            var target = document.createElement('div');
+            c.appendChild(target);
+            globalThis.out = [
+              getComputedStyle(c).float,
+              getComputedStyle(target).float,
+              getComputedStyle(target).clear
+            ];
+            """);
+        Equal("left,none,none", page.Engine.RawEngine.GetValue("out").ToString());
+    }
 }
