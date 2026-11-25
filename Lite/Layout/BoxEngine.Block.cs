@@ -1064,9 +1064,6 @@ internal static partial class BoxEngine
         // placed, since there is then no open line.
         var openLineY = float.NaN;
         var openLineUsedW = 0f;
-        // Floats inherited from the containing BFC before this box's content: they are not part
-        // of a chain opened here, so the chain-float ride and the clearance-pull test ignore them.
-        var entryFloatCount = floats.Count;
         var i = 0;
 
         while (i < children.Count)
@@ -1190,46 +1187,10 @@ internal static partial class BoxEngine
                 var clearanceSevered = false;
                 if (clear != ClearType.None)
                 {
-                    var clearedBottom = ClearanceBottom(clear, floats);
-                    // §9.5.1 rule 4: "When the float occurs between two collapsing margins, the
-                    // float is positioned as if it had an otherwise empty anonymous block parent
-                    // taking part in the flow." A cleared box whose top margin is still in the
-                    // chain the float was placed in would therefore have pulled the float down to
-                    // its own hypothetical top — flush with it, so clearance IS required. With
-                    // clearance the margins are severed (§9.5.2 "clearance inhibits margin
-                    // collapsing"), the float keeps the chain's committed position, and the box
-                    // goes just below it: the clearance is negative when the margin alone would
-                    // reach past the float (§9.5.2 note; the second permitted reading, "set
-                    // exactly to the amount necessary to place the border edge even with the
-                    // bottom outer edge of the lowest float"). adjoining-float-before-clearance:
-                    // a 400px top margin still lands the box on the float's bottom.
-                    var chainClears = false;
-                    for (var fi = Math.Max(chainFloatStart, entryFloatCount); fi < floats.Count; fi++)
+                    var clearedBorder = ApplyClear(clear, floats, borderTop);
+                    if (clearedBorder > borderTop)
                     {
-                        var f = floats[fi];
-                        if (clear == ClearType.Both ||
-                            (clear == ClearType.Left && f.Side == FloatType.Left) ||
-                            (clear == ClearType.Right && f.Side == FloatType.Right))
-                        {
-                            chainClears = true;
-                            break;
-                        }
-                    }
-                    var positiveClearance = clearedBottom is { } lower && lower > borderTop + 0.01f;
-                    // Rule 4 needs the cleared box's margin to be the chain the float sits in:
-                    // nothing committed above the float, and no top border/padding on the box
-                    // that would keep the parent's own top margin out of that chain. With
-                    // committed content above the float the suite's Microsoft-era cases assert
-                    // the FIRST §9.5.2 reading instead ("the margin is collapsed with previous
-                    // in-flow children. The element is then placed at the point of the resulting
-                    // collapsed margin" — clear-clearance-calculation-001/003), and that reading
-                    // is kept there.
-                    var marginAdjoinsAboveFloat = parentBorderPaddingTop == 0f && !hasCommittedContent;
-                    var negativeClearance = chainClears && marginAdjoinsAboveFloat &&
-                        clearedBottom is { } upper && upper < borderTop - 0.01f;
-                    if (positiveClearance || negativeClearance)
-                    {
-                        borderTop = clearedBottom!.Value;
+                        borderTop = clearedBorder;
                         pending = MarginChain.Empty;
                         clearanceSevered = true;
                         chainSeveredByClearance = true;
