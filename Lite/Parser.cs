@@ -367,6 +367,16 @@ internal static partial class Parser
     {
         var document = engine.SourceDocument;
         if (document?.DocumentElement is null) return;
+        // Once a refresh has bound the partial tree, script mutations keep the projection
+        // current through the same re-projection machinery the post-parse engine relies on;
+        // only parser progress (new nodes, appended character data, merged html/body
+        // attributes) can leave it stale. Re-cascading and re-traversing the whole document
+        // on every geometry read made a script that measures in a loop several times slower
+        // (margin-collapse-through-for-various-height-values: 216 reads, 7s → 24s, past the
+        // harness timeout), so skip the rebuild when the DOM's shape is unchanged.
+        var fingerprint = LiveDomFingerprint(document);
+        if (engine.LiveProjectionFingerprint == fingerprint) return;
+        engine.LiveProjectionFingerprint = fingerprint;
         var saved = Current;
         var ctx = engine.DocumentState.ParserContext;
         if (ctx is not null) Current = ctx;
@@ -394,6 +404,28 @@ internal static partial class Parser
             Current.IsFragment = wasFragment;
             Current = saved;
         }
+    }
+
+    /// <summary>A cheap structural signature of the document for <see cref="RefreshLiveProjection"/>:
+    /// node count, total character-data length and attribute count. The parser only appends
+    /// nodes, appends character data, or merges attributes onto html/body, so any progress it
+    /// makes changes the signature.</summary>
+    private static (int Nodes, long Text, int Attributes) LiveDomFingerprint(IDocument document)
+    {
+        int nodes = 0, attributes = 0;
+        long text = 0;
+        var stack = new Stack<INode>();
+        stack.Push(document);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            nodes++;
+            if (node is ICharacterData data) text += data.Length;
+            else if (node is IElement element) attributes += element.Attributes.Length;
+            for (var child = node.FirstChild; child is not null; child = child.NextSibling)
+                stack.Push(child);
+        }
+        return (nodes, text, attributes);
     }
 
     /// <summary>K1: lazily initializes a parsed &lt;iframe&gt;'s ChildPage when a live script

@@ -1574,6 +1574,10 @@ internal class JsEngine : IDisposable
     private JsValue? _removeWindowName;
     private readonly HashSet<string> _syncedWindowNames = new(StringComparer.Ordinal);
 
+    /// <summary>The document signature the last mid-parse projection refresh was built from
+    /// (see Parser.RefreshLiveProjection); null until the first refresh.</summary>
+    internal (int Nodes, long Text, int Attributes)? LiveProjectionFingerprint { get; set; }
+
     internal void RebindLiveRoot(LayoutNode newRoot)
     {
         _root = newRoot;
