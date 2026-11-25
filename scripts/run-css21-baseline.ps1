@@ -13,7 +13,9 @@ param(
     # The runner probes the server against the pinned checkout and refuses a mismatch.
     [string]$WptBaseUrl = '',
     # Start scripts/serve-wpt.ps1 for the run (on http://127.0.0.1:8000) and stop it after.
-    [switch]$StartWptServe
+    [switch]$StartWptServe,
+    # The solution multi-targets .NET 6-10 (803af6fe); evidence runs on the CI gates' framework.
+    [string]$Framework = 'net8.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,16 +31,16 @@ $logDir = Join-Path $env:TEMP "css21-baseline-$Media-$stamp"
 New-Item -ItemType Directory -Force $logDir | Out-Null
 
 # One build for every shard so the evidence identities match.
-dotnet build $project -c Release | Out-Null
+dotnet build $project -c Release -f $Framework | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Release build failed; not collecting evidence.' }
-try { dotnet build (Join-Path $repo 'Lite.Tests\Lite.Tests.csproj') -c Release | Out-Null } catch { }
+try { dotnet build (Join-Path $repo 'Lite.Tests\Lite.Tests.csproj') -c Release -f $Framework | Out-Null } catch { }
 
 # Build the official catalog once before the shards start: when the vendored tree changes (a
 # restore re-pins its hash), every shard otherwise races to rebuild css21-official-catalog.json
 # and all but one die on the locked file. A filter that selects no case runs only the catalog step.
 # The empty selection reports on stderr; under 'Stop' Windows PowerShell would treat that as fatal.
 $ErrorActionPreference = 'Continue'
-dotnet run --project $project -c Release --no-build -- --suite css21-full --media $Media --catalog official --filter '__catalog-warmup__' 2>&1 | Out-Null
+dotnet run --project $project -c Release --framework $Framework --no-build -- --suite css21-full --media $Media --catalog official --filter '__catalog-warmup__' 2>&1 | Out-Null
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path (Join-Path $artifacts 'css21-official-catalog.json'))) { throw 'Official catalog warm-up failed; not collecting evidence.' }
 
@@ -62,7 +64,7 @@ $procs = @()
 for ($i = 0; $i -lt $ShardCount; $i++) {
     $out = Join-Path $logDir "shard-$i.out.log"
     $err = Join-Path $logDir "shard-$i.err.log"
-    $arguments = @('run', '--project', $project, '-c', 'Release', '--no-build', '--',
+    $arguments = @('run', '--project', $project, '-c', 'Release', '--framework', $Framework, '--no-build', '--',
         '--suite', 'css21-full', '--media', $Media, '--shard', "$i/$ShardCount")
     if ($WptBaseUrl) { $arguments += @('--wpt-base-url', $WptBaseUrl) }
     $procs += Start-Process dotnet -ArgumentList $arguments -RedirectStandardOutput $out -RedirectStandardError $err -PassThru -WindowStyle Hidden

@@ -8,7 +8,7 @@ hash (Css21/ApprovedRenders.cs). Any later change to the render drops it back to
 manual-pending for re-review.
 
   1. Dump the renders (the harness renders exactly as the self-test route does):
-       dotnet run --project Lite.Conformance -c Release -- --dump-renders <list.txt> <dump-dir>
+       dotnet run --project Lite.Conformance -c Release --framework net8.0 -- --dump-renders <list.txt> <dump-dir>
   2. Build the contact sheet and review it in a browser:
        python scripts/review-css21-renders.py sheet <dump-dir>
        python scripts/review-css21-renders.py serve <dump-dir>

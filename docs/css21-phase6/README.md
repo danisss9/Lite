@@ -108,12 +108,12 @@ live in the main checkout, `C:\Repos\Lite\Lite.Conformance\artifacts\lanes\`.
 
    ```powershell
    dotnet build Lite.sln -c Release
-   dotnet run --project Lite.Tests -c Release --no-build
-   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-build -- --suite css21
-   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-build -- --suite wpt
-   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>.txt" --report Lite.Conformance/artifacts/<lane>-after.json
-   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>-pass.txt" --report Lite.Conformance/artifacts/<lane>-pass-after.json
-   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/canary.txt" --report Lite.Conformance/artifacts/canary-after.json
+   dotnet run --project Lite.Tests -c Release --framework net8.0 --no-build
+   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21
+   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite wpt
+   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>.txt" --report Lite.Conformance/artifacts/<lane>-after.json
+   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>-pass.txt" --report Lite.Conformance/artifacts/<lane>-pass-after.json
+   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/canary.txt" --report Lite.Conformance/artifacts/canary-after.json
    ```
 
    - **Units:** all pass.
