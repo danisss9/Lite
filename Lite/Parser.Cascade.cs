@@ -2759,15 +2759,8 @@ internal static partial class Parser
             if (string.IsNullOrEmpty(selector) || !IsPseudoElementSelector(selector)) continue;
 
             _pseudoElementRules.Add((selector, styleRule.Style));
-            // Only the PSEUDO-ELEMENT parts of a selector list are lifted out. A list that
-            // mixes them with normal parts (`div p:first-letter, span { … }`) used to be
-            // neutralized whole, so the normal part never reached the cascade and the span
-            // rendered unstyled (first-letter-selector-011..014, first-line-selector-016,
-            // first-letter-selector-028). The recorded entry keeps the ORIGINAL list, whose
-            // per-part handling in TryExtractPseudoElementRule skips non-pseudo parts.
-            var normalParts = SplitSelectorList(selector)
-                .Select(p => p.Trim()).Where(p => p.Length > 0 && !IsPseudoElementSelector(p)).ToList();
-            try { styleRule.SelectorText = normalParts.Count > 0 ? string.Join(", ", normalParts) : "lite-neutralized-pseudo-element"; }
+            // A tag name that cannot occur in an HTML document, so the cascade never matches it.
+            try { styleRule.SelectorText = "lite-neutralized-pseudo-element"; }
             catch { /* read-only CSSOM: leave it; the element-level leak stays for this rule */ }
         }
     }

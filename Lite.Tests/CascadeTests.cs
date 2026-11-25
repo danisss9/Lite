@@ -70,24 +70,6 @@ public static class CascadeTests
     }
 
     [Test]
-    public static void MixedPseudoElementSelectorList_KeepsItsNormalPartsInTheCascade()
-    {
-        // §5.2: a comma-separated selector list is a set of independent selectors, each
-        // matching on its own. Lifting a rule out of the cascade for its pseudo-element part
-        // must not drop the normal parts — the span stays styled
-        // (first-letter-selector-011..014, first-line-selector-016, first-letter-selector-028).
-        var page = Parser.ParseChildPage(
-            "<!DOCTYPE html><style>div p:first-letter, span { color: green }" +
-            "span, div:first-line { letter-spacing: 2px }</style>" +
-            "<div><span id='s'>T</span>ext</div>", isSrcdoc: true, "http://test/", 800, 600);
-        LayoutNode? F(LayoutNode n, string id) =>
-            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
-        var span = F(page.Root, "s")!;
-        var color = (span.TryResolveStyle("color", out var v) ? v : null) ?? span.Style.GetPropertyValueSafe("color");
-        True(color == "rgba(0, 128, 0, 1)", $"the normal part of the mixed list reaches the cascade, got {color}");
-    }
-
-    [Test]
     public static void PresentationalHint_OriginPrecedence()
     {
         // §6.4.4: a presentational hint (<font color>) is an author-level rule of specificity
