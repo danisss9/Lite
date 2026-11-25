@@ -92,6 +92,7 @@ Recorded here in addition to the target lane's own notes; each line says what th
   PASSED, while §12.2 computes content to `normal` on elements (test defect / ruling needed);
   `content-159` (XHTML `<style>` quotes) and `first-letter-selector-000` (empty CDATA box) — the
   6.X XML path.
+- `border-left-width-applies-to-010` (official + WPT): the render paints the 96x96 black `border-left` box but NO list marker at all (the ink starts at the box's own left edge, x=58; nothing at the expected marker position left of it). The check is right to fail; the missing marker is the list-item painting. From J.
 
 ## Edits outside owned files
 

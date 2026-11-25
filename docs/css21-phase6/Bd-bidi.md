@@ -44,6 +44,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 (The reverse hand-off: Tb fixed the row-group tie direction for border-conflict-element-021 in
 `e7887fca` — a resolution-order change only, no `BuildGrid`/`CellX` touch.)
+- `direction-unicode-bidi-028` (official + WPT): the paint log reads line 1 as `W3C نشاط التدويل i18n activity!` — logical order — while the reviewed reference renders the whole line reversed (`!i18n activity ... C3W`); the outer `bidi-override` does not reach the block-in-inline content. 026/027 pass through the same two-line judge. From J.
+- `table-visual-layout-008` (official + WPT): the RTL table lays its columns left-to-right (aqua/col1 leftmost, navy/col3 rightmost), so "from left-to-right each square is a lighter blue" reads darker→lighter. The rtl column order is the cause (Tb's `border-conflict-element-029` note says to coordinate `BuildGrid`/`CellX` with this lane). From J.
 
 ## Edits outside owned files
 

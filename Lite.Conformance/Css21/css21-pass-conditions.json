@@ -4339,7 +4339,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -4361,7 +4362,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -4669,7 +4671,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -5137,7 +5140,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -5159,7 +5163,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -5681,7 +5686,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -5703,7 +5709,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -6649,7 +6656,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -6671,7 +6679,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -6987,7 +6996,8 @@
    "reviewed": false,
    "check": {
     "kind": "solid-line",
-    "color": "green"
+    "color": "green",
+    "variant": "short"
    }
   },
   {
@@ -12002,8 +12012,8 @@
    "twin": null,
    "reviewed": false,
    "check": {
-    "kind": "painted-text",
-    "needle": "1."
+    "kind": "painted-bullet",
+    "variant": "square"
    }
   },
   {
@@ -24148,8 +24158,8 @@
    "check": {
     "kind": "shape-relation",
     "relation": "no-horizontal-gap",
-    "colorA": null,
-    "colorB": "blue"
+    "colorA": "blue",
+    "colorB": "orange"
    }
   },
   {
@@ -59660,8 +59670,8 @@
    "check": {
     "kind": "shape-relation",
     "relation": "no-horizontal-gap",
-    "colorA": null,
-    "colorB": "blue"
+    "colorA": "blue",
+    "colorB": "orange"
    }
   },
   {
@@ -59825,7 +59835,7 @@
       "shape": "double"
      },
      "left": {
-      "shape": "single"
+      "shape": "solid"
      }
     }
    }
@@ -59910,7 +59920,7 @@
       "shape": "double"
      },
      "left": {
-      "shape": "single"
+      "shape": "solid"
      }
     }
    }
@@ -66647,7 +66657,12 @@
    "condition": "visual",
    "sentence": "Below you should see four blocks side by side followed by a matching cross section of the four blocks.",
    "twin": "css/CSS2/css1/c5525-fltmult-000.xht",
-   "reviewed": false
+   "reviewed": true,
+   "check": {
+    "kind": "cross-section"
+   },
+   "redScan": false,
+   "note": "reviewed route: the page paints four colour blocks and then a cross section of the four colours (a red block is part of the test, not a failure); the cross-section judge compares the four blocks with the four bars in source order"
   },
   {
    "path": "css21-official/html4/c5525-fltwidth-000.htm",
@@ -71323,8 +71338,7 @@
    "twin": "css/CSS2/generated-content/content-006.xht",
    "reviewed": false,
    "check": {
-    "kind": "painted-text",
-    "needle": "1."
+    "kind": "round-dot"
    }
   },
   {
@@ -71335,8 +71349,7 @@
    "twin": "css/CSS2/generated-content/content-007.xht",
    "reviewed": false,
    "check": {
-    "kind": "painted-text",
-    "needle": "1."
+    "kind": "hollow-circle"
    }
   },
   {
@@ -71347,8 +71360,8 @@
    "twin": null,
    "reviewed": false,
    "check": {
-    "kind": "painted-text",
-    "needle": "1."
+    "kind": "painted-bullet",
+    "variant": "square"
    }
   },
   {
@@ -94674,7 +94687,7 @@
    "twin": null,
    "reviewed": false,
    "check": {
-    "kind": "lines-same",
+    "kind": "painted-columns",
     "count": 2
    }
   },

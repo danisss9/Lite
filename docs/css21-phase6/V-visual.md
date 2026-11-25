@@ -40,6 +40,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `before-inheritable-002` / `after-inheritable-002` (official + WPT): the generated inline box's
   own orange border (`border-style: solid`, initial width) is not painted -- inline box borders are
   still skipped globally (lane G).
+- `outline-style-applies-to-008` (official + WPT): `outline: dotted 10px` on an inline box paints the top/bottom rows and the left corner dots dotted, but the RIGHT side is one solid 10px bar (x 77..86 continuous over the whole 36px height) where the dotted pattern should show 10px dots and 10px gaps. The judge now ignores the inner "Filler Text" glyphs; the remaining failure is the solid right side. From J.
 
 ## Edits outside owned files
 

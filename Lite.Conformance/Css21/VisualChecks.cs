@@ -179,12 +179,14 @@ internal static class VisualChecks
             "painted-order" => PaintedOrder(check, renders.Paint, top),
             "painted-font" => PaintedFont(check, renders.Paint, top, sentence, root),
             "painted-only" => PaintedOnly(check, renders.Paint, top),
+            "painted-bullet" => PaintedBullet(check, renders.Paint, top),
             "painted-sequence" => PaintedSequence(check, renders.Paint, top),
+            "painted-columns" => PaintedColumns(check, renders.Paint, top),
             "first-line-wider" => FirstLineWider(check, bitmap, top),
             "text-in-corner" => TextInCorner(check, bitmap, root, top),
             "text-in-box" => TextInBox(check, bitmap, root, top),
             "box-beside-text" => BoxBesideText(check, bitmap, root, top),
-            "hanging-indent" => HangingIndent(check, bitmap, top),
+            "hanging-indent" => HangingIndent(check, bitmap, root, top),
             "no-scrollbar" => NoScrollbar(check, bitmap, root),
             "scrollbar-visible" => ScrollbarVisible(check, bitmap, root),
             "same-width-corner" => SameWidthCorner(check, bitmap, top),
@@ -255,6 +257,7 @@ internal static class VisualChecks
             "page-horizontal-bar" => PageHorizontalBar(check, bitmap, root),
             "word-boxes" => WordBoxes(check, bitmap, root, top),
             "viewport-half-square" => ViewportHalfSquare(check, bitmap),
+            "cross-section" => CrossSection(check, bitmap, top, path),
             // "There should be no red after resizing viewport": the resize protocol's red scan at
             // every width is the whole stated condition.
             "resize-no-red" => Passed("no red at this window width"),
@@ -992,21 +995,35 @@ internal static class VisualChecks
     /// The judge reconstructs the painted visual order of the line and compares sequences.</summary>
     private static WptRunner.RunResult PaintedOrder(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint, int top)
     {
-        var expected = NormalizeLine(check.Needle ?? "");
-        if (expected.Length == 0)
+        // The reviewed expectation may name more than one line (the inner block's paragraph
+        // and the outer override's paragraph, "\n"-separated): each expected line must appear
+        // on its own painted line, in order.
+        var expectedLines = (check.Needle ?? "")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(NormalizeLine).Where(l => l.Length > 0).ToList();
+        if (expectedLines.Count == 0)
             return new(WptRunner.Cat.Unsupported, "Visual check: painted-order check carries no reviewed expectation", 0, 0);
+        var expected = string.Join(" ", expectedLines);
         var below = paint?.Where(e => e.BaselineY > top).ToList() ?? new List<Lite.Rendering.PaintLog.Entry>();
         var lines = PaintedLines(below).Select(NormalizeLine).ToList();
-        // The bidi line is the one with non-ASCII script content; plain-ASCII lines are
+        // The bidi lines are the ones with non-ASCII script content; plain-ASCII lines are
         // surrounding text.
-        var candidate = lines.FirstOrDefault(l => l.Any(c => c > 0x7F));
+        var candidates = lines.Where(l => l.Any(c => c > 0x7F)).ToList();
         var assertion = Describe(check);
-        if (candidate is null)
+        if (candidates.Count == 0)
             return new(WptRunner.Cat.Unsupported, "Visual check: no painted line carries the bidi text", 0, 0);
-        return candidate == expected
+        if (expectedLines.Count == 1)
+            return candidates[0] == expectedLines[0]
+                ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
+                : new(WptRunner.Cat.Fail, $"{assertion}: painted order does not match the reviewed glyph order", 1, 1,
+                    [new(assertion, 1, $"painted: {Truncate(candidates[0])} expected: {Truncate(expected)}")], 0);
+        var next = 0;
+        foreach (var line in candidates)
+            if (next < expectedLines.Count && line == expectedLines[next]) next++;
+        return next == expectedLines.Count
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: painted order does not match the reviewed glyph order", 1, 1,
-                [new(assertion, 1, $"painted: {Truncate(candidate)} expected: {Truncate(expected)}")], 0);
+                [new(assertion, 1, $"painted: {Truncate(string.Join(" | ", candidates))} expected: {Truncate(expected)}")], 0);
     }
 
     /// <summary>The c527 font sentences state the size, the style, the family, and the
@@ -1462,17 +1479,118 @@ internal static class VisualChecks
     {
         var below = paint?.Where(e => e.BaselineY > top).ToList() ?? new List<Lite.Rendering.PaintLog.Entry>();
         var painted = string.Concat(PaintedLines(below));
-        var allowed = check.Needles is { Count: > 0 } needles
-            ? string.Join(" ", needles)
-            : "\"'\u2018\u2019\u201C\u201D\u00AB\u00BB\u2039\u203A\u00A0\u200E\u200F";
-        var allowedTokens = allowed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim(',')).Where(t => t.Length > 0).ToHashSet(StringComparer.Ordinal);
-        var tokens = painted.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim(',')).Where(t => t.Length > 0).ToList();
-        var stray = tokens.Where(t => !allowedTokens.Contains(t)).ToList();
+        var stray = new List<string>();
+        if (check.Needles is { Count: > 0 } needles)
+        {
+            // The generator lowercases the sentence's quoted words; the paint log carries the
+            // authored case ("PASS PASS"), so the token match folds case.
+            var allowed = needles.SelectMany(n => n.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+                .Select(t => t.Trim(',')).Where(t => t.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            stray = painted.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .Select(t => t.Trim(',')).Where(t => t.Length > 0)
+                .Where(t => !allowed.Contains(t)).ToList();
+        }
+        else
+        {
+            // "There are only quotes below": every painted character is quote punctuation (the
+            // painter draws the pair as one run, "‘’", so a whitespace token never matches).
+            const string allowedChars = "\"'\u2018\u2019\u201C\u201D\u00AB\u00BB\u2039\u203A\u00A0\u200E\u200F";
+            stray = painted.Where(c => !char.IsWhiteSpace(c) && !allowedChars.Contains(c))
+                .Select(c => c.ToString()).ToList();
+        }
         return stray.Count == 0
             ? new(WptRunner.Cat.Pass, Describe(check), 1, 0, [new(Describe(check), 0, null)], 0)
             : Fail2(Describe(check), $"painted text holds non-allowed tokens: {Truncate(string.Join(' ', stray.Take(6)))}");
+    }
+
+    /// <summary>"There is a bullet (■) in the box below": a counter()/content glyph, so the
+    /// painter drew it as text. Every non-space glyph painted below the instructions must be
+    /// a bullet of the stated shape class (the engine's square marker glyph is ▪, the sentence
+    /// names the class ■; both are the same square bullet).</summary>
+    private static WptRunner.RunResult PaintedBullet(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint, int top)
+    {
+        var assertion = Describe(check);
+        var below = paint?.Where(e => e.BaselineY > top).ToList() ?? new List<Lite.Rendering.PaintLog.Entry>();
+        var painted = string.Concat(PaintedLines(below));
+        var glyphs = painted.Where(c => !char.IsWhiteSpace(c)).ToList();
+        if (glyphs.Count == 0)
+            return Fail2(assertion, "the painter drew no text below the instructions");
+        var allowed = check.Variant switch
+        {
+            "round" => "\u2022\u25CF\u25AA\u25E6",
+            "hollow" => "\u25E6\u25CB\u25CC",
+            _ => "\u25A0\u25AA\u25FE\u25FC\u2B1B\u2588",
+        };
+        var stray = glyphs.Where(c => !allowed.Contains(c)).ToList();
+        return stray.Count == 0
+            ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
+            : Fail2(assertion, $"painted text holds non-bullet glyphs: {Truncate(new string(stray.ToArray()))}");
+    }
+
+    /// <summary>"The following two columns of numbers should be identical": the paint log's
+    /// runs below the instructions group into columns by their x; the columns' painted text
+    /// sequences are equal. The glyphs of the correct render rasterize a subpixel apart (a
+    /// pixel-identical read rejects it), while the painted text is what the sentence compares
+    /// — for list-style-type-017, the list markers against the literal numbers in the items.</summary>
+    private static WptRunner.RunResult PaintedColumns(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint, int top)
+    {
+        var assertion = $"the {(check.Count == 3 ? "three" : "two")} columns hold identical text";
+        var below = paint?.Where(e => e.BaselineY > top).ToList() ?? new List<Lite.Rendering.PaintLog.Entry>();
+        if (below.Count == 0)
+            return new(WptRunner.Cat.Fail, $"{assertion}: no text painted below the instructions", 1, 1,
+                [new(assertion, 1, "no painted text")], 0);
+        // Split at the widest gap between distinct fragment x positions.
+        var xs = below.Select(e => e.X).Distinct().OrderBy(x => x).ToList();
+        var split = 0;
+        var widest = -1f;
+        for (var k = 1; k < xs.Count; k++)
+            if (xs[k] - xs[k - 1] > widest) { widest = xs[k] - xs[k - 1]; split = k; }
+        var columns = new[]
+        {
+            below.Where(e => e.X < xs[split]).OrderBy(e => e.BaselineY).Select(e => NormalizeLine(e.Text)).ToList(),
+            below.Where(e => e.X >= xs[split]).OrderBy(e => e.BaselineY).Select(e => NormalizeLine(e.Text)).ToList(),
+        };
+        var want = check.Count ?? 2;
+        if (want != 2)
+            return new(WptRunner.Cat.Unsupported, "Visual check: painted-columns reads exactly two columns", 0, 0);
+        if (columns[0].Count == 0 || columns[1].Count == 0)
+            return new(WptRunner.Cat.Fail, $"{assertion}: the text does not split into two columns", 1, 1,
+                [new(assertion, 1, "one column is empty")], 0);
+        var same = columns[0].Count == columns[1].Count;
+        for (var k = 0; same && k < columns[0].Count; k++) same = columns[0][k] == columns[1][k];
+        return same
+            ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
+            : new(WptRunner.Cat.Fail, $"{assertion}: column texts differ ({string.Join(" | ", columns[0])} vs {string.Join(" | ", columns[1])})", 1, 1,
+                [new(assertion, 1, "the columns' text differs")], 0);
+    }
+
+    /// <summary>"Four blocks side by side followed by a matching cross section of the four
+    /// blocks" (c5525-fltmult-000): four coloured block fills in source order, then one row of
+    /// four bars below them whose colours repeat the blocks' in order. The bars are the
+    /// "cross section": each block's colour appears once, in the block's source order, not
+    /// necessarily under that block (the fourth block wraps). A red block is BY DESIGN, so the
+    /// reviewed route turns the failure-red scan off.</summary>
+    private static WptRunner.RunResult CrossSection(VisualCheck check, SKBitmap bitmap, int top, string path)
+    {
+        var assertion = "four blocks with a matching cross section";
+        var components = Components(bitmap, top, out _);
+        // A colour swatch, not the black border/ink: a saturated fill at least 50px each way.
+        var blocks = components
+            .Where(c => c.Width >= 50 && c.Height >= 50 && ChannelSpread(c.Color) > 40)
+            .OrderBy(c => c.Top).ThenBy(c => c.Left).ToList();
+        if (blocks.Count != 4)
+            return Fail2(assertion, $"{blocks.Count} coloured block(s) below the instructions (needs 4)");
+        var blockBottom = blocks.Max(c => c.Bottom);
+        var bars = components
+            .Where(c => c.Top >= blockBottom + 4 && c.Height <= 24 && c.Width >= 50 && ChannelSpread(c.Color) > 40)
+            .OrderBy(c => c.Left).ToList();
+        if (bars.Count != 4)
+            return Fail2(assertion, $"{bars.Count} cross-section bar(s) below the blocks (needs 4)");
+        for (var k = 0; k < 4; k++)
+            if (ChannelDistance(blocks[k].Color, bars[k].Color) > PixelTolerance)
+                return Fail2(assertion,
+                    $"cross-section bar {k + 1} is {bars[k].Color}, the {k + 1}. block is {blocks[k].Color}");
+        return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
     /// <summary>"There is a cat sitting on a green bar below": a green bar with the cat's
@@ -1614,17 +1732,37 @@ internal static class VisualChecks
 
     /// <summary>"The second line of text in the blue box is shifted to the left and is
     /// underneath the bullet": the box's second text band starts left of the first band.</summary>
-    private static WptRunner.RunResult HangingIndent(VisualCheck check, SKBitmap bitmap, int top)
+    private static WptRunner.RunResult HangingIndent(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
     {
-        var bands = InkBands(bitmap, top, out var clipped);
+        var components = Components(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+        // The blue box's border encloses both lines and its component spans them; the text
+        // lines are the components that CONTAIN no other ink (glyphs, the bullet).
+        var glyphs = components.Where(c => !components.Any(o => !Equals(o, c) && c.Contains(o))).ToList();
+        var bands = InkBandsOf(glyphs);
         var assertion = Describe(check);
         if (bands.Count < 2)
             return Fail2(assertion, $"{bands.Count} text band(s) (needs 2)");
         int Left((int Top, int Bottom, List<Component> Members) band) =>
             band.Members.Count == 0 ? int.MaxValue : band.Members.Min(m => m.Left);
-        if (Left(bands[1]) >= Left(bands[0]) - 4)
-            return Fail2(assertion, $"the second line ({Left(bands[1])}) is not left of the first ({Left(bands[0])})");
+        // "Shifted to the left and underneath the bullet": the inside marker sits at the
+        // item's content edge and the second line starts under it. A marker is a small
+        // roughly square component at that edge; the first line's text starts to its right.
+        var item = FindFiller(root, top);
+        var contentLeft = item is null ? Left(bands[0]) : (int)MathF.Round(item.Box.ContentBox.Left);
+        var marker = bands[0].Members.FirstOrDefault(m =>
+            Math.Abs(m.Left - contentLeft) <= 2 && m.Width is >= 3 and <= 20 && m.Height is >= 3 and <= 20);
+        if (marker.Width == 0)
+            return Fail2(assertion, $"the first line has no marker at the content edge ({contentLeft})");
+        var textLeft = bands[0].Members.Where(m => !Equals(m, marker) && m.Left >= marker.Right - 2)
+            .Select(m => m.Left).DefaultIfEmpty(int.MaxValue).Min();
+        if (textLeft < marker.Right + 2)
+            return Fail2(assertion, $"the first line's text starts at {textLeft}, not after the marker at {marker.Right}");
+        var second = Left(bands[1]);
+        if (second >= marker.Right + 2)
+            return Fail2(assertion, $"the second line ({second}) is not left of the first line's text ({textLeft})");
+        if (second < marker.Left - 4 || second > marker.Right + 2)
+            return Fail2(assertion, $"the second line ({second}) is not underneath the bullet ({marker.Left}..{marker.Right})");
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
@@ -1901,46 +2039,29 @@ internal static class VisualChecks
     }
 
     /// <summary>"From left-to-right, each square is a lighter blue than the previous one":
-    /// components of the stated hue family ordered along the axis with strictly increasing
-    /// lightness (at least three of them).</summary>
+    /// components of the stated hue family ordered along the axis, each PERCEIVED lightness
+    /// greater than its predecessor (at least three of them). "Lighter blue" admits the blue-
+    /// cyan band (the suite's navy → blue → aqua is one blue family), so the hue window is
+    /// ±60°; HSL lightness would read navy/blue/aqua as 0.25/0.5/0.5, while the perceived
+    /// luminance (0.21R + 0.72G + 0.07B) rises monotonically through them.</summary>
     private static string? GradientLighter(VisualCheck check, IReadOnlyList<Component> shapes)
     {
         if (!Named.TryGetValue(check.Color ?? "blue", out var hue)) return "the stated color is not a named color";
-        var family = shapes.Where(s => SameHue(s.Color, hue)).OrderBy(s => s.Left).ToList();
+        var (wantHue, _) = HueSaturation(hue);
+        var family = shapes.Where(s =>
+        {
+            var (h, sat) = HueSaturation(s.Color);
+            return sat > 0.1 && Math.Abs(h - wantHue) <= 60;
+        }).OrderBy(s => s.Left).ToList();
         if (family.Count < 3) return $"{family.Count} square(s) in the {check.Color} family (needs 3+)";
         for (var i = 1; i < family.Count; i++)
-            if (Lightness(family[i].Color) <= Lightness(family[i - 1].Color))
+            if (Luminance(family[i].Color) <= Luminance(family[i - 1].Color))
                 return $"square {i + 1} is not lighter than its predecessor";
         return null;
     }
 
-    private static bool SameHue(SKColor a, SKColor b)
-    {
-        var (ha, _, sa) = Hsl(a);
-        var (hb, _, sb) = Hsl(b);
-        return Math.Abs(ha - hb) < 30 && sa > 0.1 && sb > 0.1;
-    }
-
-    private static (double H, double L, double S) Hsl(SKColor c)
-    {
-        double r = c.Red / 255.0, g = c.Green / 255.0, b = c.Blue / 255.0;
-        double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
-        double l = (max + min) / 2;
-        double h = 0;
-        if (max != min)
-        {
-            double d = max - min;
-            double s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-            if (max == r) h = (g - b) / d + (g < b ? 6 : 0);
-            else if (max == g) h = (b - r) / d + 2;
-            else h = (r - g) / d + 4;
-            h *= 60;
-            return (h, l, s);
-        }
-        return (h, l, 0);
-    }
-
-    private static double Lightness(SKColor c) => Hsl(c).L;
+    /// <summary>Perceived luminance (Rec. 601 weights), the "lighter" a person reads.</summary>
+    private static double Luminance(SKColor c) => (0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue) / 255.0;
 
     /// <summary>"The blue box below spans the height of the three orange squares": one box
     /// of the stated color covers the vertical band from the first to the last stacked
@@ -2381,7 +2502,10 @@ internal static class VisualChecks
 
     private static WptRunner.RunResult ComponentCheck(VisualCheck check, SKBitmap bitmap, int top, string path)
     {
-        var components = Components(bitmap, top, out var clipped);
+        // A stated thin line (border-*-width-092's 1px line) is ink, not antialiasing fringe;
+        // the check that reads it keeps 1px components. (look-same re-reads with thin pieces
+        // kept only where its coarse read cannot see the stated two lines.)
+        var components = Components(bitmap, top, out var clipped, keepThin: check.Kind is "solid-line");
         if (clipped)
             return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         return Judge(check, TopLevel(components), bitmap, top, components);
@@ -2399,7 +2523,7 @@ internal static class VisualChecks
                 "one-shape" => check.Variant == "tiny" && shapes.Count == 0 && bitmap is not null
                     ? TinyInk(bitmap, top) : OneShape(check, shapes),
                 "same-dimension" => SameDimension(check, shapes),
-                "bar-gap" => BarGap(shapes),
+                "bar-gap" => BarGap(shapes, bitmap),
                 "line-style" => LineStyle(check, shapes),
                 "look-same" => bitmap is null ? "no render" : LookSame(shapes, bitmap, check.Approx ? 3 * PixelTolerance : PixelTolerance, top),
                 "solid-line" => SolidLine(check, shapes),
@@ -2410,7 +2534,7 @@ internal static class VisualChecks
                 "two-size" => TwoSize(shapes, bitmap),
                 "line-pair" => LinePair(check, shapes),
                 "marker-bullet" => MarkerBullet(check, shapes),
-                "round-dot" => RoundDot(shapes),
+                "round-dot" => RoundDot(shapes, bitmap),
                 "double-line" => DoubleLine(shapes),
                 "slanted-box" => SlantedBox(shapes, bitmap),
                 "line-marker" => FromResult(bitmap is null ? null : LineMarker(check, bitmap, top, "")),
@@ -2428,7 +2552,9 @@ internal static class VisualChecks
                 "stack-order" => FromResult(bitmap is null ? null : StackOrder(check, bitmap, top, "")),
                 "border-sides" => FromResult(bitmap is null ? null : BorderSides(check, bitmap, top, "")),
                 "lines-spaced" => FromResult(bitmap is null ? null : LinesSpaced(check, bitmap, top, "")),
-                "gradient-lighter" => GradientLighter(check, shapes),
+                // The coloured fills of this family sit INSIDE their black cell borders, so
+                // the top-level list holds only the rings; the nested read sees the squares.
+                "gradient-lighter" => GradientLighter(check, nested is { Count: > 0 } ? nested : shapes),
                 "spans-stack" => SpansStack(check, shapes),
                 "slant-pair" => SlantPair(check, shapes),
                 "line-below" => LineBelow(check, shapes),
@@ -2535,8 +2661,97 @@ internal static class VisualChecks
         _ => check.Kind,
     };
 
+    /// <summary>Whether a painted colour is the stated colour or one of its shades — the
+    /// sentence's "or shades of &lt;color&gt;": hue-preserving for chromatic names, any gray of
+    /// the right lightness for achromatic ones. Mirrors <see cref="SolidLine"/>'s shade rule.</summary>
+    private static bool ShadeOf(string name, SKColor color)
+    {
+        if (!Named.TryGetValue(name, out var want)) return false;
+        if (Achromatic.Contains(name))
+        {
+            if (ChannelSpread(color) > 24) return false;
+            var value = Math.Max(Math.Max(color.Red, color.Green), color.Blue);
+            var wantValue = Math.Max(Math.Max(want.Red, want.Green), want.Blue);
+            return Math.Abs(value - wantValue) <= ShadeTolerance;
+        }
+        return Matches(name, color) || HueDistance(color, want) <= 30;
+    }
+
+    /// <summary>Merges touching components that are shades of one stated colour into their
+    /// union bounds: a groove/ridge border paints two touching bands of one hue, and "one line
+    /// … or shades of green" names one line, not two (border-top-style-007, border-style-
+    /// rendering-001). Only pairs whose union is still a rectangle merge, so an L-shaped
+    /// meeting stays two shapes.</summary>
+    private static List<Component> CoalesceShades(IReadOnlyList<Component> shapes, string name)
+    {
+        var list = shapes.Where(s => ShadeOf(name, s.Color)).ToList();
+        var merged = true;
+        while (merged)
+        {
+            merged = false;
+            for (var i = 0; i < list.Count && !merged; i++)
+            for (var j = i + 1; j < list.Count; j++)
+            {
+                var (a, b) = (list[i], list[j]);
+                if (a.Left > b.Right + 1 || b.Left > a.Right + 1 ||
+                    a.Top > b.Bottom + 1 || b.Top > a.Bottom + 1) continue;
+                var aligned = Math.Abs(a.Left - b.Left) <= EdgeTolerance && Math.Abs(a.Right - b.Right) <= EdgeTolerance ||
+                              Math.Abs(a.Top - b.Top) <= EdgeTolerance && Math.Abs(a.Bottom - b.Bottom) <= EdgeTolerance;
+                if (!aligned) continue;
+                var bigger = (long)a.Width * a.Height >= (long)b.Width * b.Height ? a : b;
+                list[i] = new Component(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top),
+                    Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom), true, bigger.Color);
+                list.RemoveAt(j);
+                merged = true;
+                break;
+            }
+        }
+        return list;
+    }
+
+    /// <summary>Splits a non-rectangular component into its maximal runs of consecutive
+    /// columns with the same vertical ink extent. A same-colour 1px marker that touches the
+    /// bars either side of a 1px gap (border-spacing-003) merges into ONE component whose
+    /// columns still carry the marker's own taller extent; the run geometry recovers the
+    /// three bars. Every run must be a solid rectangle of the component's colour, or null.</summary>
+    private static IReadOnlyList<Component>? SplitColumnRuns(Component shape, SKBitmap bitmap)
+    {
+        bool Ink(int x, int y)
+        {
+            if (x < 0 || x >= bitmap.Width || y < 0 || y >= bitmap.Height) return false;
+            var p = bitmap.GetPixel(x, y);
+            return Distance(p, shape.Color) <= JoinThreshold;
+        }
+        var runs = new List<(int Left, int Right, int Top, int Bottom)>();
+        for (var x = shape.Left; x < shape.Right; x++)
+        {
+            int top = -1, bottom = -1;
+            for (var y = shape.Top; y < shape.Bottom; y++)
+                if (Ink(x, y)) { if (top < 0) top = y; bottom = y + 1; }
+            if (top < 0) return null;
+            if (runs.Count > 0 && Math.Abs(runs[^1].Top - top) <= 1 && Math.Abs(runs[^1].Bottom - bottom) <= 1)
+                runs[^1] = (runs[^1].Left, x + 1, runs[^1].Top, runs[^1].Bottom);
+            else
+                runs.Add((x, x + 1, top, bottom));
+        }
+        if (runs.Count < 2) return null;
+        foreach (var r in runs)
+            for (var x = r.Left; x < r.Right; x++)
+            for (var y = r.Top; y < r.Bottom; y++)
+                if (!Ink(x, y)) return null;
+        return runs.Select(r => new Component(r.Left, r.Top, r.Right, r.Bottom, true, shape.Color)).ToList();
+    }
+
     private static string? OneShape(VisualCheck check, IReadOnlyList<Component> shapes)
     {
+        if (check.Shades && check.Color is { } shadeName)
+        {
+            // "a shade or shades of <color>": every shape must be one, then the touching
+            // bands merge; a box of another colour still fails.
+            if (shapes.Where(s => !ShadeOf(shadeName, s.Color)).Select(s => (Component?)s).FirstOrDefault() is { } stray)
+                return $"the shape at ({stray.Left},{stray.Top}) is {stray.Color}, not a shade of {shadeName}";
+            shapes = CoalesceShades(shapes, shadeName);
+        }
         if (shapes.Count != 1) return $"{shapes.Count} top-level shapes below the instructions";
         var shape = shapes[0];
         if (!shape.Rectangular) return $"the shape at ({shape.Left},{shape.Top}) {shape.Width}x{shape.Height} is not rectangular";
@@ -2632,8 +2847,21 @@ internal static class VisualChecks
         return null;
     }
 
-    private static string? BarGap(IReadOnlyList<Component> shapes)
+    private static string? BarGap(IReadOnlyList<Component> shapes, SKBitmap? bitmap = null)
     {
+        // A same-colour marker touching the bars it sits between merges into one component
+        // (border-spacing-003's 1px marker exactly fills the 1px gap); its column runs are the
+        // three bars again.
+        if (shapes.Count != 3 && bitmap is not null)
+        {
+            var split = new List<Component>();
+            foreach (var s in shapes)
+            {
+                if (s.Rectangular || SplitColumnRuns(s, bitmap) is not { } runs) split.Add(s);
+                else split.AddRange(runs);
+            }
+            shapes = split;
+        }
         if (shapes.Count != 3) return $"{shapes.Count} top-level shapes below the instructions";
         var bars = shapes.OrderBy(s => s.Left + s.Right).ToArray();
         var gap = bars[2].Left - bars[0].Right;
@@ -2668,31 +2896,48 @@ internal static class VisualChecks
         // re-grouped by vertical clustering — a vertical gap between consecutive components'
         // extents splits the bands (within a line every glyph shares the baseline, so the
         // extents overlap) — and the two bands' ink strips compare pixel-wise.
-        var ordered = shapes.OrderBy(s => s.Top).ThenBy(s => s.Left).ToList();
-        var bands = new List<List<Component>>();
-        foreach (var s in ordered)
+        List<List<Component>> Cluster(IReadOnlyList<Component> input)
         {
-            if (bands.Count == 0) { bands.Add([s]); continue; }
-            var band = bands[^1];
-            if (s.Top - band.Max(x => x.Bottom) > 3) bands.Add([s]);
-            else band.Add(s);
-        }
-        if (bands.Count == 1 && ordered.Count > 1)
-        {
-            // Tight leading: the two lines' extents overlap, so no positive gap splits them.
-            // Split at the LARGEST vertical gap between consecutive components — within a
-            // line the glyphs share the baseline (no gap at all), so the inter-line gap wins
-            // however small it is.
-            var bestSplit = -1;
-            var bestGap = 0f;
-            for (var k = 1; k < ordered.Count; k++)
+            var ordered = input.OrderBy(s => s.Top).ThenBy(s => s.Left).ToList();
+            var result = new List<List<Component>>();
+            foreach (var s in ordered)
             {
-                var gap = ordered[k].Top - ordered[k - 1].Bottom;
-                if (gap > bestGap) { bestGap = gap; bestSplit = k; }
+                if (result.Count == 0) { result.Add([s]); continue; }
+                var band = result[^1];
+                if (s.Top - band.Max(x => x.Bottom) > 3) result.Add([s]);
+                else band.Add(s);
             }
-            if (bestSplit > 0)
+            if (result.Count == 1 && ordered.Count > 1)
             {
-                bands = [ordered.Take(bestSplit).ToList(), ordered.Skip(bestSplit).ToList()];
+                // Tight leading: the two lines' extents overlap, so no positive gap splits
+                // them. Split at the LARGEST vertical gap between consecutive components —
+                // within a line the glyphs share the baseline (no gap at all), so the
+                // inter-line gap wins however small it is.
+                var bestSplit = -1;
+                var bestGap = 0f;
+                for (var k = 1; k < ordered.Count; k++)
+                {
+                    var gap = ordered[k].Top - ordered[k - 1].Bottom;
+                    if (gap > bestGap) { bestGap = gap; bestSplit = k; }
+                }
+                if (bestSplit > 0)
+                    result = [ordered.Take(bestSplit).ToList(), ordered.Skip(bestSplit).ToList()];
+            }
+            return result;
+        }
+        var bands = Cluster(shapes);
+        if (bands.Count != 2)
+        {
+            // The counters family's hollow glyphs are tiny rings whose antialiased rim splits
+            // into 1px pieces the default read drops; re-read with thin pieces kept — only
+            // when the coarse read cannot see the two stated lines, so a page whose ink is
+            // clipped at the viewport edge keeps its honest unsupported verdict.
+            var thin = TopLevel(Components(bitmap, top, out _, keepThin: true));
+            var thinBands = Cluster(thin);
+            if (thinBands.Count == 2)
+            {
+                bands = thinBands;
+                shapes = thin;
             }
         }
         if (bands.Count != 2)
@@ -2722,28 +2967,40 @@ internal static class VisualChecks
 
     /// <summary>One line-shaped component; a stated color must match through antialiasing
     /// shades ("or shades of &lt;color&gt;" — hue-preserving for chromatic names, any gray of
-    /// the right lightness for achromatic ones).</summary>
+    /// the right lightness for achromatic ones). "or shades of green" also admits two touching
+    /// bands of green as one line (a groove border), and a stated <c>Count</c> reads the plural
+    /// ("there are 2 green lines"): that many parallel, non-overlapping line components.</summary>
     private static string? SolidLine(VisualCheck check, IReadOnlyList<Component> shapes)
     {
-        if (shapes.Count != 1) return $"{shapes.Count} top-level shapes below the instructions";
-        var line = shapes[0];
-        var thin = Math.Min(line.Width, line.Height);
-        var along = Math.Max(line.Width, line.Height);
-        if (thin > 30 || along < 8 * thin) return $"the shape {line.Width}x{line.Height} is not a line";
-        if (check.Color is { } name)
+        var pool = shapes.ToList();
+        if (check.Color is { } color)
         {
-            var want = Named[name];
-            if (Achromatic.Contains(name))
-            {
-                var spread = Math.Max(Math.Max(line.Color.Red, line.Color.Green), line.Color.Blue) -
-                             Math.Min(Math.Min(line.Color.Red, line.Color.Green), line.Color.Blue);
-                if (spread > 24) return $"line color {line.Color} is not a shade of {name}";
-                var value = Math.Max(Math.Max(line.Color.Red, line.Color.Green), line.Color.Blue);
-                var wantValue = Math.Max(Math.Max(want.Red, want.Green), want.Blue);
-                if (Math.Abs(value - wantValue) > ShadeTolerance) return $"line color {line.Color} is not a shade of {name}";
-            }
-            else if (!Matches(name, line.Color) && HueDistance(line.Color, want) > 30)
-                return $"line color {line.Color} is not a shade of {name}";
+            // Every shape below must be the stated colour or a shade of it; a differently
+            // coloured line is not the line the sentence names.
+            if (pool.Where(s => !ShadeOf(color, s.Color)).Select(s => (Component?)s).FirstOrDefault() is { } stray)
+                return $"the shape at ({stray.Left},{stray.Top}) is {stray.Color}, not a shade of {color}";
+            pool = CoalesceShades(pool, color);
+        }
+        var want = check.Count ?? 1;
+        if (pool.Count != want)
+            return $"{pool.Count} top-level {(want == 1 ? "shape" : "lines")} below the instructions";
+        var lines = pool.OrderBy(s => s.Left).ThenBy(s => s.Top).ToList();
+        foreach (var line in lines)
+        {
+            var thin = Math.Min(line.Width, line.Height);
+            var along = Math.Max(line.Width, line.Height);
+            // "a short green line": 50x8 is a line whose thickness is a border width, not a
+            // shape. The relaxed ratio still rejects a square-ish box (ratio 1).
+            var limit = check.Variant == "short" ? 3 : 8;
+            if (thin > 30 || along < limit * thin)
+                return $"the shape {line.Width}x{line.Height} is not a line";
+        }
+        for (var i = 1; i < lines.Count; i++)
+        {
+            var (a, b) = (lines[i - 1], lines[i]);
+            var parallel = a.Width >= a.Height == b.Width >= b.Height;
+            if (!parallel) return "the lines do not run the same way";
+            if (a.Intersects(b)) return "the lines overlap";
         }
         return null;
     }
@@ -2780,6 +3037,9 @@ internal static class VisualChecks
     {
         if (check.Count == 2)
         {
+            // Two rings stack (a vertical gap splits the segments) or nest (one ring's segments
+            // touch the union extent, the other's sit strictly inside it) — border-016/017/018
+            // paint two NESTED dashed boxes, not a vertical stack.
             var ordered = shapes.OrderBy(s => s.Top).ToList();
             var split = 0;
             var widest = -1;
@@ -2788,12 +3048,25 @@ internal static class VisualChecks
                 var gap = ordered[k + 1].Top - ordered[k].Bottom;
                 if (gap > widest) { widest = gap; split = k + 1; }
             }
-            if (widest < 4 || split == 0 || split == ordered.Count)
+            if (widest >= 4 && split > 0 && split < ordered.Count)
+            {
+                var first = RingFailures(check, ordered.Take(split).ToList(), bitmap);
+                var second = first is null ? RingFailures(check, ordered.Skip(split).ToList(), bitmap) : null;
+                if (first is null && second is null) return null;
+            }
+            int left = shapes.Min(s => s.Left), right = shapes.Max(s => s.Right);
+            int top = shapes.Min(s => s.Top), bottom = shapes.Max(s => s.Bottom);
+            bool OnExtent(Component s) =>
+                s.Left <= left + 2 * EdgeTolerance || s.Right >= right - 2 * EdgeTolerance ||
+                s.Top <= top + 2 * EdgeTolerance || s.Bottom >= bottom - 2 * EdgeTolerance;
+            var outer = shapes.Where(OnExtent).ToList();
+            var inner = shapes.Where(s => !OnExtent(s)).ToList();
+            if (outer.Count < 4 || inner.Count < 4)
                 return "the two boxes' segments do not split into two rings";
-            var first = RingFailures(check, ordered.Take(split).ToList(), bitmap);
-            if (first is not null) return $"first box: {first}";
-            var second = RingFailures(check, ordered.Skip(split).ToList(), bitmap);
-            return second is null ? null : $"second box: {second}";
+            var outerFailure = RingFailures(check, outer, bitmap);
+            if (outerFailure is not null) return $"outer box: {outerFailure}";
+            var innerFailure = RingFailures(check, inner, bitmap);
+            return innerFailure is null ? null : $"inner box: {innerFailure}";
         }
         return RingFailures(check, shapes.ToList(), bitmap);
     }
@@ -2817,13 +3090,16 @@ internal static class VisualChecks
         }
         int top = shapes.Min(s => s.Top), bottom = shapes.Max(s => s.Bottom);
         int left = shapes.Min(s => s.Left), right = shapes.Max(s => s.Right);
-        foreach (var s in shapes)
-        {
-            var onVerticalSide = Math.Abs(s.Left - left) <= 2 * EdgeTolerance || Math.Abs(s.Right - right) <= 2 * EdgeTolerance;
-            var onHorizontalSide = Math.Abs(s.Top - top) <= 2 * EdgeTolerance || Math.Abs(s.Bottom - bottom) <= 2 * EdgeTolerance;
-            if (!onVerticalSide && !onHorizontalSide)
-                return $"the shape at ({s.Left},{s.Top}) {s.Width}x{s.Height} is not on the box perimeter";
-        }
+        // Ink strictly inside the union extent is the box's own CONTENT (outline-style-applies-
+        // to-008's "Filler Text" inside a dotted outline), not the border. The four side reads
+        // below still decide the border: a missing side is no pass. Ink outside the perimeter
+        // is not a ring.
+        var perimeter = shapes.Where(s =>
+            Math.Abs(s.Left - left) <= 2 * EdgeTolerance || Math.Abs(s.Right - right) <= 2 * EdgeTolerance ||
+            Math.Abs(s.Top - top) <= 2 * EdgeTolerance || Math.Abs(s.Bottom - bottom) <= 2 * EdgeTolerance).ToList();
+        if (perimeter.Count < 4)
+            return $"only {perimeter.Count} segment(s) lie on the box perimeter";
+        shapes = perimeter;
         foreach (var (side, selector) in new[] {
             ("top", new Func<Component, bool>(s => Math.Abs(s.Top - top) <= 2 * EdgeTolerance)),
             ("bottom", (Func<Component, bool>)(s => Math.Abs(s.Bottom - bottom) <= 2 * EdgeTolerance)),
@@ -3287,11 +3563,17 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     /// second line sits to the right of / below the first per the arrangement.</summary>
     private static string? LinePair(VisualCheck check, IReadOnlyList<Component> shapes)
     {
+        // Two lines of the same stated shape and one stated colour ("two dashed blue lines")
+        // are symmetric: each cluster is read as one of the two parallel lines, by row or by
+        // column. A differently-coloured pair ("a solid blue line and a dotted orange line")
+        // keeps the single-line read for each stated colour.
+        var twoOfAKind = check.FirstShape == check.SecondShape &&
+                         (check.FirstColor is null || check.SecondColor is null);
         var first = LineCluster(shapes.Where(s => check.FirstColor is null || Matches(check.FirstColor, s.Color)).ToList(),
-            check.FirstShape, check.FirstColor is null && check.SecondColor is null);
+            check.FirstShape, twoOfAKind);
         if (first.Failure is not null) return $"first line: {first.Failure}";
         var second = LineCluster(shapes.Where(s => check.SecondColor is null || Matches(check.SecondColor, s.Color)).ToList(),
-            check.SecondShape, false);
+            check.SecondShape, twoOfAKind);
         if (second.Failure is not null) return $"second line: {second.Failure}";
         if (check.Arrangement == "right-of" && !(second.Box.Left >= first.Box.Right - EdgeTolerance))
             return $"the second line is not to the right of the first ({first.Box.Right} vs {second.Box.Left})";
@@ -3360,16 +3642,56 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     }
 
     /// <summary>One small round dot: a single component as wide as it is tall whose corners
-    /// are empty (only the circle's inscribed area is inked).</summary>
-    private static string? RoundDot(IReadOnlyList<Component> shapes)
+    /// are empty (only the circle's inscribed area is inked). The 5x5 ink box of an 8px disc
+    /// has every bbox EDGE inked (so the perimeter test calls it rectangular) while its four
+    /// CORNERS are empty; that is what makes it a disc rather than a filled square.</summary>
+    private static string? RoundDot(IReadOnlyList<Component> shapes, SKBitmap? bitmap = null)
     {
         if (shapes.Count != 1) return $"{shapes.Count} top-level shapes below the instructions";
         var dot = shapes[0];
         if (Math.Abs(dot.Width - dot.Height) > 2 * EdgeTolerance)
             return $"the shape is {dot.Width}x{dot.Height}, not round";
         if (dot.Width > 30) return $"the shape is {dot.Width}px across, not a dot";
-        if (dot.Rectangular) return "the shape is a filled square, not a round dot";
-        return null;
+        if (bitmap is null)
+            return dot.Rectangular ? "the shape is a filled square, not a round dot" : null;
+        // A circle's top/bottom rows are NARROWER than its widest row; a square's fill the
+        // full width at every row. The component is the solid core — its antialiased rim is a
+        // lighter shade one pixel outside it — so the read inflates the core bbox by one and
+        // counts ink against the page background sampled well outside the dot.
+        var read = new SKRectI(Math.Max(0, dot.Left - 1), Math.Max(0, dot.Top - 1),
+            Math.Min(bitmap.Width, dot.Right + 1), Math.Min(bitmap.Height, dot.Bottom + 1));
+        var wide = new SKRectI(Math.Max(0, dot.Left - 20), Math.Max(0, dot.Top - 20),
+            Math.Min(bitmap.Width, dot.Right + 20), Math.Min(bitmap.Height, dot.Bottom + 20));
+        var background = CropBackground(bitmap, wide);
+        var pixels = bitmap.Pixels;
+        var width = bitmap.Width;
+        bool Inked(int x, int y) => Distance(pixels[y * width + x], background) > InkThreshold;
+        int RowSpan(int y)
+        {
+            int left = -1, right = -1;
+            for (var x = read.Left; x < read.Right; x++)
+                if (Inked(x, y)) { if (left < 0) left = x; right = x; }
+            return right < 0 ? 0 : right - left + 1;
+        }
+        int ColumnSpan(int x)
+        {
+            int top = -1, bottom = -1;
+            for (var y = read.Top; y < read.Bottom; y++)
+                if (Inked(x, y)) { if (top < 0) top = y; bottom = y; }
+            return bottom < 0 ? 0 : bottom - top + 1;
+        }
+        // A disc's rim reaches the boundary row/column, but only across its middle: the
+        // boundary span is shorter than the bbox. A square's boundary row is either empty (its
+        // crisp edge sits one row in) or spans the full width — never a shortened run. The
+        // engine's marker component is the solid core with its rim one pixel outside, while a
+        // large antialiased disc's component already reaches its rim: both boxes are read.
+        bool Narrow(int span, int full) => span >= 1 && span <= full - 2;
+        var core = new SKRectI(dot.Left, dot.Top, dot.Right, dot.Bottom);
+        bool Rounds(SKRectI r) =>
+            Narrow(RowSpan(r.Top), r.Width) && Narrow(RowSpan(r.Bottom - 1), r.Width) ||
+            Narrow(ColumnSpan(r.Left), r.Height) && Narrow(ColumnSpan(r.Right - 1), r.Height);
+        var round = Rounds(read) || Rounds(core);
+        return round ? null : "the shape is a filled square, not a round dot";
     }
 
     /// <summary>A double line: two thin parallel segments of the same length with a gap
@@ -4778,8 +5100,12 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         return found;
     }
 
-    /// <summary>Every element whose text contains the needle, in document order.</summary>
-    private static List<LayoutNode> FindAllNodesByText(LayoutNode root, int top, string needle)
+    /// <summary>Every element whose text contains the needle, in document order. With
+    /// <paramref name="deepest"/> only the innermost matching elements remain: an ancestor's
+    /// recursive text must not make it a target (c5518's td.skip has border: none and a nested
+    /// table that carries "HERE ⇧", but does not itself render the word), while a list item
+    /// whose text sits in an anonymous block still owns its border.</summary>
+    private static List<LayoutNode> FindAllNodesByText(LayoutNode root, int top, string needle, bool deepest = false)
     {
         var found = new List<LayoutNode>();
         void Walk(LayoutNode node)
@@ -4790,7 +5116,15 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             foreach (var child in node.Children) Walk(child);
         }
         Walk(root);
-        return found;
+        if (!deepest || found.Count < 2) return found;
+        var set = new HashSet<LayoutNode>(found);
+        bool HasMatchingDescendant(LayoutNode node)
+        {
+            foreach (var child in node.Children)
+                if (set.Contains(child) || HasMatchingDescendant(child)) return true;
+            return false;
+        }
+        return found.Where(n => !HasMatchingDescendant(n)).ToList();
     }
 
     /// <summary>Horizontal ink bands at or below <paramref name="top"/>: contiguous row
@@ -4867,7 +5201,12 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     /// (different font sizes leave different leading above the glyphs).</summary>
     private static WptRunner.RunResult TextBaseline(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string path)
     {
-        var fillers = FindAllNodesByText(root, top, "filler text");
+        // The elements that RENDER "Filler Text" (an ancestor's recursive text must not become
+        // a third filler); table-height-algorithm-031/032's caption is
+        // <caption style="color: white"> a Filler Text </caption>, invisible by design, and the
+        // sentence compares the two VISIBLE sets.
+        var fillers = FindAllNodesByText(root, top, "filler text", deepest: true)
+            .Where(f => f.GetColor() != new SKColor(255, 255, 255)).ToList();
         if (fillers.Count < 2)
             return new(WptRunner.Cat.Unsupported, $"Visual check: only {fillers.Count} filler-text elements below the instructions", 0, 0);
         var edges = new List<int>();
@@ -4882,8 +5221,15 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             if (ink.Count == 0)
                 return new(WptRunner.Cat.Fail, $"{Describe(check)}: a filler text painted no ink", 1, 1,
                     [new(Describe(check), 1, "no ink")], 0);
+            // The cell's own border and its nested table's border are ink too; the sentence
+            // compares the TEXT baselines, so only components inside the border box count.
+            var border = filler.Box.BorderBox;
+            var textInk = ink.Where(c => c.Left >= border.Left && c.Right <= border.Right &&
+                c.Top >= border.Top && c.Bottom <= border.Bottom &&
+                c.Bottom < border.Bottom - 1 && c.Right < border.Right - 1).ToList();
+            if (textInk.Count == 0) textInk = ink;
             // The first band's bottom: the element's first baseline region.
-            var bands = InkBandsOf(ink);
+            var bands = InkBandsOf(textInk);
             edges.Add(bands[0].Bottom);
         }
         var spread = edges.Max() - edges.Min();
@@ -4972,26 +5318,70 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
-    /// <summary>A marker bullet sits to the left of the stated line, vertically anywhere.</summary>
+    /// <summary>A marker bullet sits to the left of the stated line. The sentence says the
+    /// bullet "does not need to be aligned vertically to any specific position", so only the
+    /// horizontal side is read. The line may be solid or (fragmented) dashed/dotted.</summary>
     private static WptRunner.RunResult LineMarker(VisualCheck check, SKBitmap bitmap, int top, string path)
     {
         var assertion = Describe(check);
-        var components = Components(bitmap, top, out var clipped);
+        var components = Components(bitmap, top, out var clipped, keepThin: true);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         var shapes = TopLevel(components);
-        var line = shapes.FirstOrDefault(s => Math.Min(s.Width, s.Height) <= 30 &&
-            Math.Max(s.Width, s.Height) >= 8 * Math.Max(2, Math.Min(s.Width, s.Height)) &&
-            (check.Color is null || Matches(check.Color, s.Color)) &&
-            (check.Shape is null || check.Shape is "solid"));
-        if (line.Width == 0)
-            return new(WptRunner.Cat.Fail, $"{assertion}: no {(check.Color is null ? "" : check.Color + " ")}line below the instructions", 1, 1,
+        var colour = check.Color is null ? "" : check.Color + " ";
+        var line = FindLine(check, shapes);
+        if (line is null)
+            return new(WptRunner.Cat.Fail, $"{assertion}: no {colour}{(check.Shape ?? "").Trim()} line below the instructions", 1, 1,
                 [new(assertion, 1, "no line-shaped component")], 0);
-        var bullets = shapes.Where(s => !ReferenceEquals(s, line) && Math.Max(s.Width, s.Height) <= 24 &&
-            s.Right <= line.Left + EdgeTolerance && s.Top < line.Bottom && s.Bottom > line.Top).ToList();
+        var segments = line.Value.Segments;
+        var box = line.Value.Box;
+        var bullets = shapes.Where(s => !segments.Contains(s) && Math.Max(s.Width, s.Height) <= 24 &&
+            s.Right <= box.Left + EdgeTolerance && s.Left < box.Right).ToList();
         if (bullets.Count == 0)
             return new(WptRunner.Cat.Fail, $"{assertion}: no marker bullet to the left of the line", 1, 1,
                 [new(assertion, 1, "no bullet beside the line")], 0);
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    /// <summary>The line a <c>line-marker</c> sentence names: a solid line-shaped component,
+    /// or a row (column) of at least three dash/dot-shaped segments of the stated shape and
+    /// colour — the dashed border paints as fragments, not one component.</summary>
+    private static (SKRectI Box, List<Component> Segments)? FindLine(VisualCheck check, IReadOnlyList<Component> shapes)
+    {
+        bool ColourOk(Component s) => check.Color is null || Matches(check.Color, s.Color);
+        if (check.Shape is null or "solid")
+        {
+            var solid = shapes.FirstOrDefault(s => ColourOk(s) && Math.Min(s.Width, s.Height) <= 30 &&
+                Math.Max(s.Width, s.Height) >= 8 * Math.Max(2, Math.Min(s.Width, s.Height)));
+            if (solid.Width != 0) return (new SKRectI(solid.Left, solid.Top, solid.Right, solid.Bottom), [solid]);
+        }
+        if (check.Shape is "dashed" or "dotted")
+        {
+            foreach (var horizontal in new[] { true, false })
+            {
+                var key = horizontal ? (Func<Component, int>)(s => s.Top) : s => s.Left;
+                var ordered = shapes.Where(ColourOk).OrderBy(key).ToList();
+                var groups = new List<List<Component>>();
+                foreach (var s in ordered)
+                {
+                    if (groups.Count > 0 && Math.Abs(key(s) - key(groups[^1][0])) <= 2 * EdgeTolerance) groups[^1].Add(s);
+                    else groups.Add([s]);
+                }
+                foreach (var group in groups)
+                {
+                    var segments = group.OrderBy(s => horizontal ? s.Left : s.Top).ToList();
+                    if (segments.Count < 3) continue;
+                    var failure = SideStyle(new VisualCheck("border-ring", check.Shape), segments, horizontal);
+                    if (failure is not null) continue;
+                    var box = new SKRectI(segments.Min(s => s.Left), segments.Min(s => s.Top),
+                        segments.Max(s => s.Right), segments.Max(s => s.Bottom));
+                    var along = horizontal ? box.Width : box.Height;
+                    var thin = horizontal ? box.Height : box.Width;
+                    if (along < 4 * thin) continue;
+                    return (box, segments);
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>A bullet sits on the stated side of (or above) a square/bar.</summary>
@@ -5198,19 +5588,26 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         if (ink.Count == 0)
             return new(WptRunner.Cat.Fail, $"{Describe(check)}: the text painted no ink", 1, 1,
                 [new(Describe(check), 1, "no ink")], 0);
+        // The container is the nearest block ancestor wide enough to hold the text line. The
+        // walk used to assign parent.Parent, skipping the body: from the paragraph it landed
+        // on the document box (0..800) instead of the body/P content box (8..792).
+        var inkLeft = ink.Min(c => c.Left);
+        var inkRight = ink.Max(c => c.Right);
+        var textWidth = inkRight - inkLeft;
         var container = node.Parent;
-        while (container is { } parent && parent.Box.ContentBox.Width < node.Box.BorderBox.Width * 1.2 && parent.Parent is not null)
+        while (container is { } parent && parent.Box.ContentBox.Width < textWidth && parent.Parent is not null)
             container = parent.Parent;
         if (container is null)
             return new(WptRunner.Cat.Unsupported, "Visual check: no container around the text", 0, 0);
-        var inkLeft = ink.Min(c => c.Left);
-        var inkRight = ink.Max(c => c.Right);
         var contentLeft = container.Box.ContentBox.Left;
         var contentRight = container.Box.ContentBox.Right;
         var leftGap = inkLeft - contentLeft;
         var rightGap = contentRight - inkRight;
         var assertion = Describe(check);
-        return Math.Abs(leftGap - rightGap) <= 2
+        // The line box is centered on its advance width; the ink edges carry the first and
+        // last glyphs' side bearings, up to ~5px each at 16px. A left/right-aligned line is
+        // off by hundreds of px, so the bearing allowance stays far from a wrong render.
+        return Math.Abs(leftGap - rightGap) <= 12
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: gaps {leftGap}px and {rightGap}px", 1, 1,
                 [new(assertion, 1, "not centered")], 0);
@@ -5266,12 +5663,29 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     private static WptRunner.RunResult LinesSame(VisualCheck check, SKBitmap bitmap, int top, string path)
     {
         var assertion = Describe(check);
-        var bands = InkBands(bitmap, top, out var clipped);
+        var components = Components(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+        var bands = InkBandsOf(components);
         var want = check.Count ?? 2;
         if (bands.Count != want)
+        {
+            // The stated pair may sit SIDE BY SIDE ("the following two pictograms should look
+            // identical"), which is one ink band but two column groups. The row read stays
+            // primary; the column read only runs when the row read cannot see the stated count.
+            var columns = ColumnBandsOf(components);
+            if (columns.Count == want)
+            {
+                for (var k = 1; k < columns.Count; k++)
+                {
+                    var failure = ColumnDiff(columns[0], columns[k], bitmap, top, want);
+                    if (failure is not null)
+                        return new(WptRunner.Cat.Fail, $"{assertion}: {failure}", 1, 1, [new(assertion, 1, failure)], 0);
+                }
+                return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+            }
             return new(WptRunner.Cat.Fail, $"{assertion}: {bands.Count} ink bands below the instructions", 1, 1,
                 [new(assertion, 1, $"{bands.Count} bands, not {want}")], 0);
+        }
         var left = bands[0].Members.Min(m => m.Left);
         foreach (var band in bands.Skip(1))
         {
@@ -5284,6 +5698,61 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
                 return new(WptRunner.Cat.Fail, $"{assertion}: {failure}", 1, 1, [new(assertion, 1, failure)], 0);
         }
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    /// <summary>Vertical ink groups: components whose horizontal extents (with a small glyph
+    /// gap) overlap, ordered left to right — the two side-by-side items a "look identical"
+    /// sentence compares.</summary>
+    private static List<(int Left, int Right, int Top, int Bottom, List<Component> Members)> ColumnBandsOf(
+        IReadOnlyList<Component> components)
+    {
+        var ordered = components.OrderBy(c => c.Left).ThenBy(c => c.Top).ToList();
+        var bands = new List<(int Left, int Right, int Top, int Bottom, List<Component> Members)>();
+        foreach (var c in ordered)
+        {
+            var last = bands.Count > 0 ? bands[^1] : default;
+            var overlapsRows = bands.Count > 0 && c.Top < last.Bottom - EdgeTolerance && last.Top < c.Bottom - EdgeTolerance;
+            if (bands.Count > 0 && overlapsRows && c.Left <= last.Right + 8)
+                bands[^1] = (last.Left, Math.Max(last.Right, c.Right), Math.Min(last.Top, c.Top),
+                    Math.Max(last.Bottom, c.Bottom), last.Members.Concat([c]).ToList());
+            else
+                bands.Add((c.Left, c.Right, c.Top, c.Bottom, [c]));
+        }
+        return bands;
+    }
+
+    /// <summary>Pixel-compares two side-by-side groups aligned at their own top-left corners.
+    /// The crop's first row belongs to the instruction line's own descenders (it is the
+    /// instruction bottom), so the comparison starts one row in.</summary>
+    private static string? ColumnDiff((int Left, int Right, int Top, int Bottom, List<Component> Members) a,
+        (int Left, int Right, int Top, int Bottom, List<Component> Members) b, SKBitmap bitmap, int top, int want)
+    {
+        var aw = a.Right - a.Left;
+        var bw = b.Right - b.Left;
+        var ah = a.Bottom - a.Top;
+        var bh = b.Bottom - b.Top;
+        if (Math.Abs(aw - bw) > 3 || Math.Abs(ah - bh) > 3)
+            return $"the two groups differ in size ({aw}x{ah} vs {bw}x{bh})";
+        if (Math.Abs(a.Top - b.Top) > 3)
+            return "the two groups do not share their rows";
+        var height = Math.Min(ah, bh);
+        var width = Math.Min(aw, bw);
+        var pixels = bitmap.Pixels;
+        var bitmapWidth = bitmap.Width;
+        // Row 0 is the crop's boundary row (the instruction line's own bottom); a descender
+        // there is not part of either group.
+        for (var y = 1; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var ya = a.Top + y;
+            var yb = b.Top + y;
+            if (ya >= bitmap.Height || yb >= bitmap.Height) break;
+            var pa = pixels[ya * bitmapWidth + a.Left + x];
+            var pb = pixels[yb * bitmapWidth + b.Left + x];
+            if (Distance(pa, pb) > PixelTolerance)
+                return $"pixels differ at (+{x},+{y}): {pa} vs {pb}";
+        }
+        return null;
     }
 
     /// <summary>Pixel-compares two ink bands aligned at their left edges and tops.</summary>
@@ -5875,7 +6344,9 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         List<LayoutNode> targets;
         if (check.Needle is { } needle)
         {
-            targets = FindAllNodesByText(root, top, needle);
+            // "every occurrence of the word" is the element that RENDERS the word, not every
+            // ancestor whose recursive text contains it.
+            targets = FindAllNodesByText(root, top, needle, deepest: true);
             if (targets.Count == 0)
                 return new(WptRunner.Cat.Fail, $"{assertion}: no occurrence of '{needle}' below the instructions", 1, 1,
                     [new(assertion, 1, "needle not found")], 0);
@@ -5898,11 +6369,15 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             int textLeft = text.Min(c => c.Left), textRight = text.Max(c => c.Right);
             bool IsBand(Component c) => c.Height <= 6 && c.Width >= (textRight - textLeft) / 3;
             bool IsColumn(Component c) => c.Width <= 6 && c.Height >= (textBottom - textTop) / 3;
+            // The line may sit right above the word's own ink, or on the element's own border
+            // edge: a tall cell centers its text, so the border-top that belongs to the word
+            // can be 20px above the glyphs (c5518's second row).
+            var edge = target.Box.BorderBox;
             var bands = ink.Where(c => check.Side is "above" or "below" ? IsBand(c) : IsColumn(c)).Where(c =>
-                check.Side == "above" ? c.Bottom > textTop - 10 && c.Bottom <= textTop + 2 :
-                check.Side == "below" ? c.Top >= textBottom - 2 && c.Top < textBottom + 10 :
-                check.Side == "left" ? c.Right > textLeft - 10 && c.Right <= textLeft + 2 :
-                c.Left >= textRight - 2 && c.Left < textRight + 10).ToList();
+                check.Side == "above" ? c.Bottom > textTop - 10 && c.Bottom <= textTop + 2 || Math.Abs(c.Bottom - edge.Top) <= 3 :
+                check.Side == "below" ? c.Top >= textBottom - 2 && c.Top < textBottom + 10 || Math.Abs(c.Top - edge.Bottom) <= 3 :
+                check.Side == "left" ? c.Right > textLeft - 10 && c.Right <= textLeft + 2 || Math.Abs(c.Right - edge.Left) <= 3 :
+                c.Left >= textRight - 2 && c.Left < textRight + 10 || Math.Abs(c.Left - edge.Right) <= 3).ToList();
             if (check.Count is { } want && bands.Count < want)
                 return new(WptRunner.Cat.Fail, $"{assertion}: {bands.Count} {check.Color} line(s) {check.Side} the text (want {want})", 1, 1,
                     [new(assertion, 1, $"{bands.Count}/{want} bands")], 0);
@@ -6117,7 +6592,9 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     private static WptRunner.RunResult BorderSides(VisualCheck check, SKBitmap bitmap, int top, string path)
     {
         var assertion = Describe(check);
-        var components = Components(bitmap, top, out var clipped);
+        // A `double` border paints two 1px sub-lines; the component read keeps them so the
+        // ring's extent reaches the outer sub-line and each band scan covers the pair.
+        var components = Components(bitmap, top, out var clipped, keepThin: true);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         var shapes = TopLevel(components);
         if (shapes.Count == 0)
@@ -6125,10 +6602,17 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         int left = shapes.Min(s => s.Left), right = shapes.Max(s => s.Right);
         int topEdge = shapes.Min(s => s.Top), bottomEdge = shapes.Max(s => s.Bottom);
         // One ring only: every component lies on the perimeter of the union box.
+        // A `double` border's 1px sub-lines are kept (see Components above), so their
+        // antialiasing fringe row can sit a few px inside the union extent; the band scans
+        // below still read the border itself. A shape well inside the box is not a player.
         foreach (var s in shapes)
         {
-            var onVertical = Math.Abs(s.Left - left) <= 2 * EdgeTolerance || Math.Abs(s.Right - right) <= 2 * EdgeTolerance;
-            var onHorizontal = Math.Abs(s.Top - topEdge) <= 2 * EdgeTolerance || Math.Abs(s.Bottom - bottomEdge) <= 2 * EdgeTolerance;
+            // A 1px sliver is antialiasing of a border band (a 10px dotted border's first row
+            // splits off as a light 1px sliver); only shapes with real extent can be a second
+            // box. The side scans below read the bands themselves.
+            if (Math.Min(s.Width, s.Height) <= 1) continue;
+            var onVertical = Math.Abs(s.Left - left) <= 6 || Math.Abs(s.Right - right) <= 6;
+            var onHorizontal = Math.Abs(s.Top - topEdge) <= 6 || Math.Abs(s.Bottom - bottomEdge) <= 6;
             if (!onVertical && !onHorizontal)
                 return new(WptRunner.Cat.Unsupported, $"Visual check: extra ink at ({s.Left},{s.Top}) is not on the box perimeter", 0, 0);
         }
@@ -6197,7 +6681,12 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     }
 
 
-    internal static List<Component> Components(SKBitmap bitmap, SKRectI region, out bool clipped)
+    /// <summary>Connected components of ink in <paramref name="region"/>. <paramref name="keepThin"/>
+    /// keeps one-pixel-wide/-tall components: a 1px border line or a tiny hollow counter is ink
+    /// a judge can read (border-*-width-092's "a thin line", content-counters-003's counters),
+    /// although most judges drop them as antialiasing fringes (a glyph's 1px tail must not
+    /// become a "shape").</summary>
+    internal static List<Component> Components(SKBitmap bitmap, SKRectI region, out bool clipped, bool keepThin = false)
     {
         region.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
         int width = bitmap.Width, height = bitmap.Height;
@@ -6235,7 +6724,7 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
                     if (!seen[n] && Ink(n) && Distance(pixels[n], pixels[i]) <= JoinThreshold) { seen[n] = true; stack.Push(n); }
                 }
             }
-            if (right == left || maxY == minY) continue;
+            if (!keepThin && (right == left || maxY == minY)) continue;
             if (right == width - 1 || maxY == height - 1) clipped = true;
             var member = new HashSet<int>(members);
             components.Add(new(left, minY, right + 1, maxY + 1,
@@ -6245,8 +6734,8 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
     }
 
     /// <summary>Connected components of ink at or below <paramref name="top"/>.</summary>
-    internal static List<Component> Components(SKBitmap bitmap, int top, out bool clipped) =>
-        Components(bitmap, new SKRectI(0, top, bitmap.Width, bitmap.Height), out clipped);
+    internal static List<Component> Components(SKBitmap bitmap, int top, out bool clipped, bool keepThin = false) =>
+        Components(bitmap, new SKRectI(0, top, bitmap.Width, bitmap.Height), out clipped, keepThin);
 
     private static readonly (int, int)[] Neighbours = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
