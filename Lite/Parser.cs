@@ -3243,6 +3243,16 @@ internal static partial class Parser
         // direct-child position — the normalizers will re-wrap them identically. Split pieces
         // and wrapper husks themselves are functions of the current tree (the normalizers
         // rebuild them next layout), so they are dropped.
+        // Mixed content carries its text in the ordered #text children rebuilt below, so the
+        // element's own folded text is empty — as Traverse leaves it. A projection minted over
+        // a detached subtree (a deep cloneNode) starts with the whole textContent folded in,
+        // and keeping it drew a cloned row's cell text twice (table-anonymous-objects-041).
+        if (layout.DisplayText.Length > 0)
+        {
+            layout.TextOverride = null;
+            layout.SetOwnText(string.Empty);
+        }
+
         var leading = new List<LayoutNode>();
         var trailing = new List<LayoutNode>();
         HarvestSyntheticPseudos(layout, leading, trailing);
@@ -3294,7 +3304,12 @@ internal static partial class Parser
                     }
                     else
                     {
-                        var fresh = Traverse(element, 0);
+                        // An element with no projection yet (a deep clone's descendants: the
+                        // clone mints a projection for its root only) resolves its font size
+                        // against the parent it is re-projected into, as the parse-time
+                        // Traverse does. The default 16px basis rendered the cells of a row
+                        // cloned into a 2em container at half size (table-anonymous-objects-041).
+                        var fresh = Traverse(element, 0, layout.ComputedFontSize ?? DefaultFontSizePx, layout);
                         owner.Bind(fresh);
                         rebuilt.Add(fresh);
                     }

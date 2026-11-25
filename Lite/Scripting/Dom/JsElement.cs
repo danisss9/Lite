@@ -2683,6 +2683,11 @@ public class JsElement
             // Parse-time font-size resolution (§15.7) is carried across: a cloned subtree
             // keeps its em basis instead of re-resolving against no parent.
             projection.ComputedFontSize = Node.ComputedFontSize;
+            // The clone's cascade was computed while it was detached (no ancestors for
+            // `body > span > span` to match), exactly like createElement's: the insertion's
+            // re-projection reuses this bound node, so it must resolve again once connected
+            // or a cloned block-in-inline span lays out inline (block-in-inline-append-001).
+            projection.NeedsStyleResolution = true;
             return For(_engine, projection);
         }
 
