@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j`. Queue: `J.txt` (26 failing). Route list: `J-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- **Still blocked:** `text-align-applies-to-007/012/013/015` wait for lane Tb. Tb's batch-3 fixes (`c0b8e804`, `d32b5ac2`) resolve table percentage widths against the containing block, but the 12 passing siblings `...-006/008/009/010/011/014` still paint at x=798. A bordered `width: 100%` table is still sized as a content box. Act when Tb notes the border-box fix here.
+- Then the 26 on `J.txt`, and the exclusion proposals for any case that survived two batches.
+
 ## Owned files
 
 - Lite.Conformance/Css21/VisualChecks.cs

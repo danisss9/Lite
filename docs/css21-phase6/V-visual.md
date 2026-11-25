@@ -7,6 +7,12 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-v`, worktree `C:\Repos\Lite\.claude\worktrees\b4-v`. Queue: `V.txt` (34 failing). Route list: `V-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- Then: `backgrounds` (11 WPT), `background` (9 official), and the parked items below.
+
 ## Owned files
 
 - Lite/Drawer.Backgrounds.cs

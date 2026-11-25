@@ -7,6 +7,12 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-p`, worktree `C:\Repos\Lite\.claude\worktrees\b4-p`. Queue: `P.txt` (65 failing). Route list: `P-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- Then: `positioning` (20), `abspos` (7), `box-display` (6).
+
 ## Owned files
 
 - Lite/Layout/BoxEngine.Positioned.cs

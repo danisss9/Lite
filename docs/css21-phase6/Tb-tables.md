@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb`. Queue: `Tb.txt` (57 failing). Route list: `Tb-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- **First, still open from batch 3:** a bordered `display: table` with `width: 100%` is sized as a content box, so it overflows its container by its border. `text-align-applies-to-006/008/009/010/011/014` (both suites) paint their right-aligned line at x=798 inside a 792 content edge. `c0b8e804`/`d32b5ac2` fixed the containing-block resolution, not this. Lane J's judge fix for `text-align-applies-to-007/012/013/015` waits on it: add a line under "Handed in" in `J-judges.md` when it lands.
+- Then: `css/CSS2/tables` (34) and the parked items below.
+
 ## Owned files
 
 - Lite/Layout/TableEngine.cs

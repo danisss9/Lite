@@ -7,6 +7,15 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-s`, worktree `C:\Repos\Lite\.claude\worktrees\b4-s`. Queue: `S.txt` (61 failing). Route list: `S-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+**Returned under the 0-loss rule** (reverted on `main`):
+  - `714fac75` only the pseudo-element parts of a selector list are lifted (5.2): it lost official `first-line-pseudo-014/015` (on lane T's pass list). Re-land it only with both passing. Its gains were `first-letter-selector-011..014`.
+- A cascade or selector change reaches every lane: run every lane's pass list before you stop (README rule 4).
+- Then: `syntax` (11), `cascade` (11), `selectors` (5).
+
 ## Owned files
 
 - Lite/Parser.Cascade.cs

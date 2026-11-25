@@ -8,6 +8,8 @@ baseline CSV and writes, under Lite.Conformance/artifacts/lanes/:
                   per line -- directly usable as `--filter @<file>` for `--suite css21-full`
   <lane>.tsv      the same cases with suite, cluster, outcome and the runner's detail
   judges.txt/.tsv the unsupported and manual-pending cases (lane 6.M's route queue)
+  <lane>-route.txt the lane's own unsupported and manual-pending cases: a lane change must
+                  not turn any of them into a fail (batch 3 missed margin-collapse-164 going red)
   <lane>-pass.txt the lane's own passing cases, its pre-merge regression list
   canary.txt      a fixed, stratified sample of passing cases every lane re-runs for 0 losses
   summary.md      counts per lane and outcome
@@ -206,6 +208,7 @@ def main() -> int:
     engine: dict[str, list[dict]] = defaultdict(list)
     routes: list[dict] = []
     passing: dict[str, list[str]] = defaultdict(list)
+    route_by_lane: dict[str, list[str]] = defaultdict(list)
     counts: dict[str, Counter] = defaultdict(Counter)
     for case in cases:
         lane = lane_of(case["path"])
@@ -214,6 +217,7 @@ def main() -> int:
             engine[lane].append(case)
         elif case["outcome"] in ROUTE_OUTCOMES:
             routes.append(case)
+            route_by_lane[lane].append(case["path"])
         elif case["outcome"] == "pass":
             passing[lane].append(case["path"])
 
@@ -233,6 +237,8 @@ def main() -> int:
         # (the canary alone is a sample and missed whole families in batch 1).
         (out / f"{lane}-pass.txt").write_text(
             "".join(p + "\n" for p in sorted(passing.get(lane, []))), encoding="utf-8")
+        (out / f"{lane}-route.txt").write_text(
+            "".join(p + "\n" for p in sorted(route_by_lane.get(lane, []))), encoding="utf-8")
     write("judges", routes)
 
     # Canary: a deterministic stratified sample of passing cases (hash order, so the sample is

@@ -7,6 +7,16 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f`. Queue: `F.txt` (192 failing). Route list: `F-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+**Returned under the 0-loss rule** (reverted on `main`; re-land each only with its lost cases passing):
+  - `25b4b754` negative clearance through a collapsing chain: it turned `margin-collapse-164` (official + WPT, manual-pending) red. Its 4 WPT gains (`adjoining-float-*`, `negative-clearance-after-adjoining-float`) come back with it.
+  - `e8010ed8` the BFC border-box fit beside floats: it lost `new-fc-beside-float-with-margin-rtl`. Its gains were `floats-wrap-bfc-with-margin-004/005/008/009`.
+- **Closed outside the lane:** `0f8146cc` (on `main`) places a mid-line float only when the glued content after it fits, so the nowrap-float item is done (`float-nowrap-7` passes).
+- Then: `normal-flow` (38 WPT), `margin-padding-clear` (28), `floats-clear` (23).
+
 ## Owned files
 
 - Lite/Layout/BoxEngine.Block.cs

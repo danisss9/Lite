@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t`. Queue: `T.txt` (96 failing). Route list: `T-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- **Closed outside the lane:** `0f8146cc` (on `main`) measures `ch` from the primary face's "0" advance. Drop the `ch` item.
+- Then: `css/CSS2/text` (13), `css1` (13), `linebox` (7), and the parked items below.
+
 ## Owned files
 
 - Lite/Layout/BoxEngine.Inline.cs (except `ReorderForBidi` and its helpers: lane Bd)

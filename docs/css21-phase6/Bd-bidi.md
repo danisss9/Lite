@@ -7,6 +7,12 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-bd`, worktree `C:\Repos\Lite\.claude\worktrees\b4-bd`. Queue: `Bd.txt` (62 failing). Route list: `Bd-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- Then: `bidi-text` (12), the bidi cases of `css/CSS2/text` (9), `text-align-bidi` (4).
+
 ## Owned files
 
 - Lite/Layout/Bidi.cs

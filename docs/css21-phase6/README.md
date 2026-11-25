@@ -8,7 +8,22 @@ list and a set of files it owns. The integrator session merges lane branches int
 Base commit for wave 1: the partial-class split on `css21/phase6-engine-queue`. That split moved
 `BoxEngine`, `Drawer` and `Parser` into per-area partial files.
 
-## Batch 3 lanes (from 22 November)
+## Batch 4 (from 25 November)
+
+Batch 4 keeps batch 3's nine lanes and its scope: only the **failing** cases. Its base commit is
+`6c764fd3`, with 658 failing cases. Branches are `css21/b4-<lane>`, and worktrees are
+`C:\Repos\Lite\.claude\worktrees\b4-<lane>` (lane letters lower-cased).
+
+**Waves.** About five lanes run at a time, so nine sessions don't hit the usage limit together as
+they did in batch 3:
+- wave 1: F, T, P, G and Bd;
+- wave 2: S, Tb, V and J.
+
+**New checks.** Batch 3's five regressions slipped past the lanes' own checks:
+- a lane must also run the pass list of every lane whose files it edits (rule 4);
+- a lane must run its route list (`<lane>-route.txt`) for new red.
+
+## Batch 3 lanes (22–25 November)
 
 Batch 3 merges the lanes whose files collided in batches 1–2. It takes only the **failing**
 cases: manual-pending and unsupported cases are out of its scope. Branches are `css21/b3-<lane>`,
@@ -69,6 +84,8 @@ so they belong to 6.X.
 - `<lane>.tsv`: the same cases with their cluster and the runner's detail;
 - `judges.txt`: the unsupported and manual-pending cases (6.M in batches 1–2; out of batch-3 scope);
 - `<lane>-pass.txt`: the lane's own passing cases, its regression list (200–2,900 cases);
+- `<lane>-route.txt`: the lane's own manual-pending and unsupported cases (from batch 4). A change
+  must not turn any of them into a fail;
 - `canary.txt`: about 960 passing cases (107 per lane in batch 3, 80 in batches 1–2);
 - `summary.md`: counts per lane.
 
@@ -82,8 +99,8 @@ live in the main checkout, `C:\Repos\Lite\Lite.Conformance\artifacts\lanes\`.
 
 ## Rules for every lane
 
-1. **Work in your own worktree and branch** (batch 3: `C:\Repos\Lite\.claude\worktrees3-<lane>`, branch
-   `css21/b3-<lane>`; batches 1–2 used `p6-<lane>`).
+1. **Work in your own worktree and branch** (batch 4: `C:\Repos\Lite\.claude\worktrees\b4-<lane>`, branch
+   `css21/b4-<lane>`; batch 3 used `b3-<lane>`, batches 1–2 `p6-<lane>`).
    Never commit in `C:\Repos\Lite`. That is the integrator's checkout.
 2. **Edit only the files your notes file lists as owned.** If a fix needs a file you do not own:
    - keep the edit minimal and put it in a commit of its own;
@@ -114,6 +131,7 @@ live in the main checkout, `C:\Repos\Lite\Lite.Conformance\artifacts\lanes\`.
    dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>.txt" --report Lite.Conformance/artifacts/<lane>-after.json
    dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>-pass.txt" --report Lite.Conformance/artifacts/<lane>-pass-after.json
    dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/canary.txt" --report Lite.Conformance/artifacts/canary-after.json
+   dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --framework net8.0 --no-build -- --suite css21-full --media screen --filter "@Lite.Conformance/artifacts/lanes/<lane>-route.txt" --report Lite.Conformance/artifacts/<lane>-route-after.json
    ```
 
    - **Units:** all pass.
@@ -123,6 +141,15 @@ live in the main checkout, `C:\Repos\Lite\Lite.Conformance\artifacts\lanes\`.
      touches a file another lane owns, also run that lane's pass list. A loss on any pass list, the
      canary or the curated gates blocks the commit. (Batch 1: the 300-case canary caught 3 of the
      132 losses the merge found; the lanes' own pass lists held most of the rest.)
+   - **Cross-lane pass lists, before you stop (from batch 4):** list the files your branch changed
+     (`git diff --name-only <base>..HEAD`), and run on your final commit:
+     - the pass list of every lane that owns one of those files;
+     - for lane S, or any change to the cascade, selector matching, the parser or shared painting
+       (`Drawer.cs`), every lane's pass list. Those changes reach every lane's cases: batch 3 lost
+       T's `first-line-pseudo-014/015` to an S cascade commit that touched only S's own file.
+   - **Your route list (`<lane>-route.txt`):** no case may turn into a fail. These cases are
+     manual-pending or unsupported, so no pass list holds them. Batch 3 turned
+     `margin-collapse-164` red unseen.
 
    A case that times out or flakes under contention counts only after a re-run on its own. The
    known worker-state flake is `tables-102`. Local serving matches upstream for css/CSS2 (checked

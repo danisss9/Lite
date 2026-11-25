@@ -7,6 +7,12 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 4 opens with (25 November)
+
+Base `6c764fd3`, branch `css21/b4-g`, worktree `C:\Repos\Lite\.claude\worktrees\b4-g`. Queue: `G.txt` (65 failing). Route list: `G-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
+
+- Then: `generated-content` (20), the `selectors` pseudo-element cases (11), `first-letter-selector` (5).
+
 ## Owned files
 
 - Lite/Parser.GeneratedContent.cs
