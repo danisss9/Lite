@@ -297,6 +297,119 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void NestedEmptyChain_PercentageMarginUsesItsOwnContainingBlockWidth()
+    {
+        // CSS 2.1 §8.3: percentage margins resolve against the containing block's WIDTH — for a
+        // child of the 100px wrapper that is 100px, not the 200px outer block. The empty child's
+        // '50%' bottom margin (50px) then cancels the following sibling's -50px top margin, so
+        // that sibling sits at the wrapper's content top. Resolving 50% against the outer block
+        // (100px) left a 50px gap (margin-bottom-103).
+        var tail = Block(new() { ["height"] = "10px", ["margin-top"] = "-50px" });
+        var empty = Block(new() { ["margin-bottom"] = "50%" });
+        var wrapper = Block(new() { ["width"] = "100px" }, empty, tail);
+        var container = Block(new() { ["width"] = "200px" }, wrapper);
+        LayoutTree(container);
+        True(Math.Abs(wrapper.Box.ContentBox.Top) < 0.5f,
+            $"the wrapper's collapsed first-child chain should cancel (top 0), got {wrapper.Box.ContentBox.Top}");
+        True(Math.Abs(tail.Box.ContentBox.Top - wrapper.Box.ContentBox.Top) < 0.5f,
+            $"the tail should sit at the chain bottom, got {tail.Box.ContentBox.Top} under {wrapper.Box.ContentBox.Top}");
+    }
+
+    [Test]
+    public static void FloatShrinkToFit_CountsANegativeChildMarginInTheOuterWidth()
+    {
+        // CSS 2.1 §10.3.5: a float shrink-to-fits its content's OUTER width. An empty block with
+        // a 2px border-right and 'margin-right: -2px' is 0 wide in the margin box, so the float's
+        // content width is 0 and the child's border edge covers the float's own border
+        // (margin-right-007).
+        var child = new LayoutNode(null, "DIV", "",
+            Parser.ParseFragment("<div style=\"border-right: 2px solid black; margin-right: -2px; " +
+                                 "height: 10px; display: block\"></div>")[0].Style);
+        var floater = Block(new() { ["float"] = "left" }, child);
+        LayoutTree(Block(new() { ["width"] = "200px" }, floater));
+        True(Math.Abs(floater.Box.ContentBox.Width) < 0.5f,
+            $"the float should shrink to its child's 0-width margin box, got {floater.Box.ContentBox.Width}");
+        True(Math.Abs(child.Box.MarginBox.Right - floater.Box.ContentBox.Left) < 0.5f,
+            $"the child's margin box ends at the float's content edge, got {child.Box.MarginBox.Right}");
+    }
+
+    [Test]
+    public static void BfcBesideFloat_StartMarginMustLeaveRoomForTheBorderBox()
+    {
+        // CSS 2.1 §9.5: a box establishing a new block formatting context must not overlap any
+        // float's margin box. In a 100px container a 50x40 right float leaves a 50px band, and a
+        // 51px margin-left leaves no room for the BFC's border box — so it goes below the float
+        // and the container grows to contain it (WPT floats-wrap-bfc-with-margin-004).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "50px", ["height"] = "40px" });
+        var bfc = Block(new() { ["display"] = "flow-root", ["height"] = "60px", ["margin-left"] = "51px" });
+        var container = Block(new() { ["width"] = "100px" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.BorderBox.Top - 40f) < 0.5f,
+            $"the BFC should sit below the float (40), got {bfc.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - 51f) < 0.5f,
+            $"the BFC keeps its 51px start margin, got {bfc.Box.BorderBox.Left}");
+        True(Math.Abs(container.Box.ContentBox.Height - 100f) < 0.5f,
+            $"the container must contain the drop (100), got {container.Box.ContentBox.Height}");
+    }
+
+    [Test]
+    public static void OutOfFlowBlockInInlineRun_StaticPositionIsTheNextFlowPoint()
+    {
+        // CSS 2.1 §10.6.4 with §9.7: a positioned <div> has a block-level hypothetical box, so its
+        // static position is the containing block's content edge at the flow position AFTER the
+        // line it interrupts — not the line's pen (the inline item path recorded the pen, which
+        // put block-non-replaced-width-001's absolute 150px bar beside the inline-block).
+        var inlineBlock = Block(new() { ["display"] = "inline-block", ["width"] = "50px", ["height"] = "20px" });
+        var absolute = Block(new() { ["position"] = "absolute", ["width"] = "30px", ["height"] = "10px" });
+        var container = Block(new() { ["width"] = "200px" }, inlineBlock, absolute);
+        LayoutTree(container);
+        True(Math.Abs(absolute.Box.BorderBox.Left - container.Box.ContentBox.Left) < 0.5f,
+            $"the abs box starts at the content edge, got {absolute.Box.BorderBox.Left}");
+        True(absolute.Box.BorderBox.Top >= inlineBlock.Box.BorderBox.Bottom - 0.5f,
+            $"the abs box starts below the line ({inlineBlock.Box.BorderBox.Bottom}), got {absolute.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void RtLOverConstrained_IgnoredMarginLeftIsSolvedAndPositionsTheBox()
+    {
+        // CSS 2.1 §10.3.3: when the horizontal equation is over-constrained under the containing
+        // block's 'direction: rtl', the value of 'margin-left' is ignored and solved so the box
+        // anchors at the right edge. width 100 + borders 20 + paddings 20 + margins 20 = 160 in a
+        // 100px block is over by 60: the used margin-left is 10 - 60 = -50, so the border box
+        // starts at -50 and its left border/padding are part of that position
+        // (block-non-replaced-width-004).
+        var child = new LayoutNode(null, "DIV", "",
+            Parser.ParseFragment("<div style=\"border: 10px solid black; padding: 0 10px; margin: 0 10px; " +
+                                 "width: 100px; height: 30px; display: block\"></div>")[0].Style);
+        var parent = Block(new() { ["width"] = "100px", ["direction"] = "rtl" }, child);
+        LayoutTree(parent);
+        True(Math.Abs(child.Box.Margin.Left - (-50f)) < 0.5f,
+            $"used margin-left should be solved to -50, got {child.Box.Margin.Left}");
+        True(Math.Abs(child.Box.BorderBox.Left - (-50f)) < 0.5f,
+            $"border box should start at -50, got {child.Box.BorderBox.Left}");
+        True(Math.Abs(child.Box.BorderBox.Right - 90f) < 0.5f,
+            $"border box should end at the 10px right margin (90), got {child.Box.BorderBox.Right}");
+    }
+
+    [Test]
+    public static void Clearance_NegativeThroughCollapsingChainLandsOnFloatBottom()
+    {
+        // CSS 2.1 §9.5.1 rule 4 + §9.5.2: a float between two collapsing margins is positioned as
+        // if an anonymous in-flow block took part, so a cleared box whose top margin is in that
+        // same chain would have pulled the float down — clearance is therefore introduced, the
+        // margins are severed, and the box goes just below the float however large its margin is
+        // (the clearance may be negative). WPT adjoining-float-before-clearance.
+        var floater = Block(new() { ["float"] = "left", ["width"] = "100px", ["height"] = "50px" });
+        var holder = Block(new() { });
+        holder.AddChild(floater);
+        var cleared = Block(new() { ["height"] = "50px", ["margin-top"] = "400px", ["clear"] = "left" });
+        var container = Block(new() { ["width"] = "100px" }, holder, cleared);
+        LayoutTree(container);
+        True(Math.Abs(cleared.Box.ContentBox.Top - 50f) < 0.5f,
+            $"the 400px margin must still land the cleared box on the float bottom (50), got {cleared.Box.ContentBox.Top}");
+    }
+
+    [Test]
     public static void ParentLastChild_MarginCollapsesThrough()
     {
         // A parent with no bottom border/padding and auto height: the last child's bottom margin

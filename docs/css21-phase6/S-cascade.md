@@ -40,6 +40,10 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   red (6.J batch-1 diagnosis, carried through batch 2). From lane T.
 - `font-147.xht` (WPT, 1): unquoted `font-family` syntax validation inside the `font` shorthand
   (6.J batch-1 diagnosis). From lane T.
+- `blocks-001` (official html4 + WPT `syntax/blocks-001.xht`, from F): nested `{}`, strings,
+  `()` and `[]` inside a style block — the invalid constructs must not terminate the enclosing
+  rule. Ours leaks `color: red` onto #div1..#div4 (the test fails its "no red" condition), so the
+  parser ends the block at the first inner `}`.
 
 ## Edits outside owned files
 

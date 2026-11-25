@@ -149,9 +149,12 @@ internal static partial class BoxEngine
         var contentX = x + margin.Left + border.Left + padding.Left;
         // §10.3.3: with a known width and non-auto margins, the difference between the box's
         // outer sum and the containing-block width goes to the ignored margin — under the
-        // CONTAINING BLOCK's 'direction: rtl' the left margin absorbs it, anchoring the box at
-        // its right edge (the padding-right reftests pull an inner border over an outer one
-        // with a negative right margin, which only lines up when this box anchors right).
+        // CONTAINING BLOCK's 'direction: rtl' the 'margin-left' value is ignored and solved so
+        // the box anchors at its right edge (the padding-right reftests pull an inner border
+        // over an outer one with a negative right margin, which only lines up when this box
+        // anchors right; block-non-replaced-width-004's solved margin-left is -50px). The solve
+        // must feed the margin itself: deriving only the content edge dropped the box's left
+        // border and padding from the position.
         if (widthIsKnown && !node.IsAutoMarginLeft() && !node.IsAutoMarginRight() &&
             (node.Parent ?? node).GetDirection() == "rtl")
         {
@@ -159,8 +162,9 @@ internal static partial class BoxEngine
                              - border.Left - border.Right - padding.Left - padding.Right;
             if (Math.Abs(contentW - fillTarget) > 0.5f)
             {
-                contentX = x + availableWidth - margin.Right - border.Right - padding.Right
-                             - contentW - padding.Left - border.Left;
+                margin.Left = availableWidth - margin.Right - border.Left - border.Right
+                              - padding.Left - padding.Right - contentW;
+                contentX = x + margin.Left + border.Left + padding.Left;
             }
         }
         var contentY = y + margin.Top + border.Top + padding.Top;
@@ -660,6 +664,12 @@ internal static partial class BoxEngine
     /// margin-top: clear-applies-to-001's reference shape).</summary>
     private static MarginChain FirstInFlowSiblingChain(LayoutNode node, float cbWidth)
     {
+        // §8.3: a percentage margin resolves against the containing block's WIDTH — for the
+        // children below this box, its own content width, not the width this box received.
+        // Reusing the inherited width resolved a '50%' margin inside a 2in wrapper against the
+        // body (392px instead of 96px) and pushed the following block a whole wrapper-width
+        // down (margin-bottom-103/104).
+        var childCb = ContentWidthOf(node, cbWidth);
         foreach (var child in node.Children)
         {
             var d = child.GetDisplay();
@@ -685,12 +695,12 @@ internal static partial class BoxEngine
             // First in-flow block child: its effective top margin chain collapses with this
             // block's. The (maxPositive, minNegative) pair form survives negatives across three
             // and more levels, which the old scalar nesting lost (margin-collapse-162).
-            var childChain = GetEffectiveTopMarginChain(child, cbWidth);
+            var childChain = GetEffectiveTopMarginChain(child, childCb);
             // A SELF-COLLAPSING child (no in-flow content, no border/padding, not a BFC) lets the
             // chain flow through it: its own bottom margin is adjoining with the NEXT in-flow
             // sibling's top margin, which joins the same chain instead of starting below it.
-            if (SelfCollapses(child, cbWidth))
-                return childChain + SelfCollapserBottomJoin(child, cbWidth);
+            if (SelfCollapses(child, childCb))
+                return childChain + SelfCollapserBottomJoin(child, childCb);
             return childChain;
         }
         return MarginChain.Empty;
@@ -796,6 +806,40 @@ internal static partial class BoxEngine
                 w += pad.Left + pad.Right + bord.Left + bord.Right;
             return w + n.GetMarginLeft(total: cb, size: fs) + n.GetMarginRight(total: cb, size: fs);
         }
+    }
+
+    /// <summary>Whether the element's specified display makes it block-level when it is not out
+    /// of flow — the hypothetical box §10.6.4/§9.7 gives an absolutely positioned element for its
+    /// static position. A positioned &lt;div&gt; gets a block box; a positioned &lt;span&gt; stays
+    /// inline and keeps the line's pen as its static position.</summary>
+    private static bool StaticDisplayIsBlockLevel(LayoutNode node)
+    {
+        var raw = RawStyle(node, "display");
+        return !string.IsNullOrEmpty(raw) && raw != "none" &&
+               !raw.StartsWith("inline", StringComparison.Ordinal);
+    }
+
+    /// <summary>The content-box width a block offers its in-flow children (§10.3.3): its used
+    /// width when specified, otherwise the containing block minus its non-auto horizontal
+    /// margins, borders and padding (auto margins use 0). Percentage margins on the way down
+    /// resolve against the parent's width, exactly as they will in layout — a nested empty
+    /// chain must use the width of the box it sits in, not an ancestor's
+    /// (margin-bottom-103: '50%' inside a 2in wrapper is 96px, not half the body).</summary>
+    private static float ContentWidthOf(LayoutNode node, float cbWidth)
+    {
+        var fontSize = node.GetFontSize();
+        var border = node.GetBorderWidth();
+        var padding = node.GetPadding(cbWidth, 0, fontSize);
+        var horizontalEdges = border.Left + border.Right + padding.Left + padding.Right;
+        if (!node.IsAutoWidth())
+        {
+            var width = node.GetWidth(cbWidth);
+            return Math.Max(0f, node.Style.GetPropertyValueSafe("box-sizing") == "border-box"
+                ? width - horizontalEdges : width);
+        }
+        var marginLeft = node.IsAutoMarginLeft() ? 0f : node.GetMarginLeft(cbWidth, fontSize);
+        var marginRight = node.IsAutoMarginRight() ? 0f : node.GetMarginRight(cbWidth, fontSize);
+        return Math.Max(0f, cbWidth - marginLeft - marginRight - horizontalEdges);
     }
 
     /// <summary>The content-box width of the nearest ancestor that has a definite one — the
@@ -1018,6 +1062,9 @@ internal static partial class BoxEngine
         // placed, since there is then no open line.
         var openLineY = float.NaN;
         var openLineUsedW = 0f;
+        // Floats inherited from the containing BFC before this box's content: they are not part
+        // of a chain opened here, so the chain-float ride and the clearance-pull test ignore them.
+        var entryFloatCount = floats.Count;
         var i = 0;
 
         while (i < children.Count)
@@ -1141,10 +1188,46 @@ internal static partial class BoxEngine
                 var clearanceSevered = false;
                 if (clear != ClearType.None)
                 {
-                    var clearedBorder = ApplyClear(clear, floats, borderTop);
-                    if (clearedBorder > borderTop)
+                    var clearedBottom = ClearanceBottom(clear, floats);
+                    // §9.5.1 rule 4: "When the float occurs between two collapsing margins, the
+                    // float is positioned as if it had an otherwise empty anonymous block parent
+                    // taking part in the flow." A cleared box whose top margin is still in the
+                    // chain the float was placed in would therefore have pulled the float down to
+                    // its own hypothetical top — flush with it, so clearance IS required. With
+                    // clearance the margins are severed (§9.5.2 "clearance inhibits margin
+                    // collapsing"), the float keeps the chain's committed position, and the box
+                    // goes just below it: the clearance is negative when the margin alone would
+                    // reach past the float (§9.5.2 note; the second permitted reading, "set
+                    // exactly to the amount necessary to place the border edge even with the
+                    // bottom outer edge of the lowest float"). adjoining-float-before-clearance:
+                    // a 400px top margin still lands the box on the float's bottom.
+                    var chainClears = false;
+                    for (var fi = Math.Max(chainFloatStart, entryFloatCount); fi < floats.Count; fi++)
                     {
-                        borderTop = clearedBorder;
+                        var f = floats[fi];
+                        if (clear == ClearType.Both ||
+                            (clear == ClearType.Left && f.Side == FloatType.Left) ||
+                            (clear == ClearType.Right && f.Side == FloatType.Right))
+                        {
+                            chainClears = true;
+                            break;
+                        }
+                    }
+                    var positiveClearance = clearedBottom is { } lower && lower > borderTop + 0.01f;
+                    // Rule 4 needs the cleared box's margin to be the chain the float sits in:
+                    // nothing committed above the float, and no top border/padding on the box
+                    // that would keep the parent's own top margin out of that chain. With
+                    // committed content above the float the suite's Microsoft-era cases assert
+                    // the FIRST §9.5.2 reading instead ("the margin is collapsed with previous
+                    // in-flow children. The element is then placed at the point of the resulting
+                    // collapsed margin" — clear-clearance-calculation-001/003), and that reading
+                    // is kept there.
+                    var marginAdjoinsAboveFloat = parentBorderPaddingTop == 0f && !hasCommittedContent;
+                    var negativeClearance = chainClears && marginAdjoinsAboveFloat &&
+                        clearedBottom is { } upper && upper < borderTop - 0.01f;
+                    if (positiveClearance || negativeClearance)
+                    {
+                        borderTop = clearedBottom!.Value;
                         pending = MarginChain.Empty;
                         clearanceSevered = true;
                         chainSeveredByClearance = true;
@@ -1396,6 +1479,33 @@ internal static partial class BoxEngine
                 openLineY = runY + lastLineTop;
                 openLineUsedW = lastLineWidth;
                 runY += runH;
+                // §10.6.4 / §9.7: the static position of an out-of-flow box is where its
+                // HYPOTHETICAL box would have been, and for a positioned <div> (whose specified
+                // display is block-level) that hypothetical box is a block-level box: it starts at
+                // the containing block's content edge on the flow position after the line it
+                // interrupts, not at the line's pen where the inline item recorded it. The element
+                // stays in the run (it is out of flow and does not split the inline content —
+                // §9.2.1.1 is about in-flow block-level boxes), so the run's bottom is used; the
+                // tail case is exact (block-non-replaced-width-001: the abs 150px bar sits below
+                // the inline-block, at the content's left edge).
+                foreach (var oof in run)
+                {
+                    if (oof.TagName == "#text" || oof.GetFloat() != FloatType.None) continue;
+                    if (oof.GetPosition() is not (PositionType.Absolute or PositionType.Fixed)) continue;
+                    if (!StaticDisplayIsBlockLevel(oof)) continue;
+                    // Before any inline content the hypothetical block sits at the line's start —
+                    // the pen position already recorded — not below the line (a body-level abs
+                    // square before an inline-table stays at the content top).
+                    var index = run.IndexOf(oof);
+                    var contentBefore = run.Take(index).Any(n => n.TagName != "#text"
+                        ? n.GetFloat() == FloatType.None && n.GetPosition() is not (PositionType.Absolute or PositionType.Fixed)
+                        : !string.IsNullOrWhiteSpace(n.DisplayText));
+                    if (!contentBefore) continue;
+                    var (staticBandX, staticBandW) = AvailableBand(floats, runY, 1, contentX, contentW);
+                    oof.StaticX = (oof.Parent ?? oof).GetDirection() == "rtl"
+                        ? staticBandX + staticBandW : staticBandX;
+                    oof.StaticY = runY;
+                }
                 lastPlacedWasBlock = false;
             }
         }

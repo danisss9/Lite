@@ -51,6 +51,23 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `bidi-002`, `bidi-004`, `bidi-008.xht`, `bidi-009.xht`, `bidi-009a/b`, `bidi-010.xht`, `bidi-010a`:
   §8.6 multi-fragment wrapper boxes for split inlines and wrapped-line bidi assembly (from Bd).
 
+- `c42-ibx-ht-000`, `c42-ibx-pad-000`, `c5505-imrgn-000`, `c5506-padn-t-000` (official + WPT
+  css1 twins, from F): inline half-leading and inline margin/padding geometry. The block layout
+  matches; the ink differs within the line (leading with a bordered/padded inline, inline margins
+  in a run).
+- `blocks-018`, `blocks-019` (official html4 + WPT, from F): top/bottom padding on an inline must
+  not affect line layout; ours grows the red block band around the green span.
+- `block-in-inline-align-last-001` (WPT, from F): the last line of a block-in-inline piece is
+  aligned as a LAST line (its alignment differs from the first).
+- `margin-right-114` (WPT, from F): a negative `margin-right` on an inline split by a block
+  descendant must not hide the border-right (needs the inline fragment's trailing edge).
+- `margin-collapse-020`, `margin-collapse-021` (official html4 + WPT, from F): the green geometry
+  and margin collapse are correct; only the 12pt-serif `<p>` ink differs (~1292 px at y=78..92) —
+  font metrics, no layout difference.
+- `floats-line-wrap-shifted-001` (WPT, from F): §9.5.1 rule 6 — a float after a line that wraps
+  must move to the next line's top. The float placement is in `BoxEngine.Floats.cs`; the break
+  re-entry that would carry it is in `BoxEngine.Inline.cs`.
+
 ## Edits outside owned files
 
 - `Lite/Extensions/DrawCommandExtensions.cs` (batch 3, commits ef8345e9 / d7702af1): the
