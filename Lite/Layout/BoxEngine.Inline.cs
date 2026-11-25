@@ -317,7 +317,7 @@ internal static partial class BoxEngine
                 var trimmedText = text.TrimEndCss();
                 using var trimFont = TextMeasure.CreateFont(it.Node);
                 var (trimLs, trimWsp) = TextMeasure.SpacingOf(it.Node);
-                var trimmedW = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp).Width;
+                var trimmedW = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, it.Node).Width;
                 var delta = it.Width - trimmedW;
                 if (delta <= 0f) return;
                 placed[k] = (it with { Text = trimmedText, Width = trimmedW, ContentW = trimmedW },
@@ -437,7 +437,7 @@ internal static partial class BoxEngine
                 {
                     using var endFont = TextMeasure.CreateFont(it.Node);
                     var (endLs, endWsp) = TextMeasure.SpacingOf(it.Node);
-                    lineRight = rx + TextMeasure.MeasureSingleLine(lastText.TrimEndCss(), endFont, -1f, endLs, endWsp).Width;
+                    lineRight = rx + TextMeasure.MeasureSingleLine(lastText.TrimEndCss(), endFont, -1f, endLs, endWsp, it.Node).Width;
                 }
                 break;
             }
@@ -694,7 +694,7 @@ internal static partial class BoxEngine
             {
                 using var fitFont = TextMeasure.CreateFont(item.Node);
                 var (fitLs, fitWsp) = TextMeasure.SpacingOf(item.Node);
-                fitWidth = TextMeasure.MeasureSingleLine(fitText.TrimEndCss(), fitFont, -1f, fitLs, fitWsp).Width;
+                fitWidth = TextMeasure.MeasureSingleLine(fitText.TrimEndCss(), fitFont, -1f, fitLs, fitWsp, item.Node).Width;
             }
             if (Environment.GetEnvironmentVariable("LITE_TRACE_LINE") == "1")
                 File.AppendAllText("line-trace.txt",
@@ -895,7 +895,7 @@ internal static partial class BoxEngine
             {
                 using var tabFont = TextMeasure.CreateFont(item.Node);
                 var (tabLs, tabWsp) = TextMeasure.SpacingOf(item.Node);
-                var tabW = TextMeasure.MeasureWithSpacing(tabText, tabFont, tabLs, tabWsp, lineX - bandLeft);
+                var tabW = TextMeasure.MeasureWithSpacing(tabText, tabFont, tabLs, tabWsp, lineX - bandLeft, item.Node);
                 item = item with { Width = tabW, ContentW = tabW };
                 effectiveItem = item;
                 fitWidth = tabW;
@@ -1039,7 +1039,7 @@ internal static partial class BoxEngine
                 var trimmedText = t.TrimEndCss();
                 using var trimFont = TextMeasure.CreateFont(item.Node);
                 var (trimLs, trimWsp) = TextMeasure.SpacingOf(item.Node);
-                var trimmed = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp).Width;
+                var trimmed = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, item.Node).Width;
                 folded = item with { Text = trimmedText, Width = trimmed, ContentW = trimmed };
             }
             ApplyInlineItem(folded, originX + relX, originY + relY, viewportWidth, viewportHeight);
@@ -1450,8 +1450,8 @@ internal static partial class BoxEngine
         var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
         var head = text[..end];
         var tail = text[end..];
-        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp);
-        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp);
+        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
+        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
         items[index] = item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha };
         items.Insert(index + 1, item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta });
         return true;
@@ -1513,7 +1513,7 @@ internal static partial class BoxEngine
             var wordEnd = i;
             while (i < text.Length && IsBreakSpace(text[i])) i++;
             if (i >= text.Length) break;                                    // trailing spaces only
-            var width = TextMeasure.MeasureSingleLine(text[..wordEnd], font, lh, ls, wsp).Width;
+            var width = TextMeasure.MeasureSingleLine(text[..wordEnd], font, lh, ls, wsp, item.Node).Width;
             if (width > availW + 0.01f)
             {
                 if (cut < 0 && !requireFit) cut = i;   // not even the first word fits: it overflows alone
@@ -1525,8 +1525,8 @@ internal static partial class BoxEngine
         if (cut <= 0 || cut >= text.Length) return null;
         var head = text[..cut];
         var tail = text[cut..];
-        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp);
-        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp);
+        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
+        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
         return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha, WrappedLines = null },
                 item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta, WrappedLines = null });
     }
@@ -1555,7 +1555,7 @@ internal static partial class BoxEngine
     {
         using var font = TextMeasure.CreateFont(node);
         var (ls, wsp) = TextMeasure.SpacingOf(node);
-        return TextMeasure.MeasureWithSpacing(text, font, ls, wsp);
+        return TextMeasure.MeasureWithSpacing(text, font, ls, wsp, node: node);
     }
 
     /// <summary>A text item laid out as ONE line. A re-measured item that wrapped carries
@@ -1585,8 +1585,8 @@ internal static partial class BoxEngine
         var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
         var head = text[..start];
         var tail = text[start..];
-        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp);
-        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp);
+        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
+        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
         return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha },
                 item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta });
     }
@@ -2377,26 +2377,46 @@ internal static partial class BoxEngine
                     // §10.8.1: a box with in-flow line boxes bases on its LAST line's baseline.
                     // The pre-measure above (MeasureBlockHeight) lays the children out
                     // provisionally at this box's used width, so the baseline is READ from the
-                    // laid-out subtree: the first line's baseline minus the first line's top.
-                    // The bottom-edge fallback reserved the whole below-baseline part as
-                    // ascent, growing every row holding such a box by ~10px (the
-                    // text-transform-bicameral family's 42.45px rows against the reference's
-                    // 32); a box-font metric guess mis-measures boxes whose first line holds
-                    // a taller inline item. Boxes without a readable baseline (no laid-out
-                    // children) keep the fallback.
+                    // laid-out subtree. The bottom-edge fallback reserved the whole
+                    // below-baseline part as ascent, growing every row holding such a box by
+                    // ~10px (the text-transform-bicameral family's 42.45px rows against the
+                    // reference's 32); a box-font metric guess mis-measures boxes whose first
+                    // line holds a taller inline item. Boxes without a readable baseline keep
+                    // the fallback.
                     if (node.Children.Count == 0
                         && !string.IsNullOrEmpty(node.DisplayText))
                     {
+                        // §10.8.1: the LAST in-flow line box's baseline, here too — the leaf's
+                        // own text wraps at the box's used width, and a multi-line leaf bases
+                        // on its last line (vertical-align-baseline-003's 5em box wrapping six
+                        // "Filler Text" runs rode one top line above the arrows' baseline).
+                        // The line count comes from the wrap itself: an explicit-height box's
+                        // ContentBox.Bottom is the BOX's height, not its content's, so reading
+                        // it put inline-block-baseline-016's zero-height text 200px down.
                         using var ibFont = TextMeasure.CreateFont(node);
+                        var lh = node.GetLineHeight(fontSize);
+                        var leafLines = TextMeasure.WrapText(node.RenderedText(), Math.Max(w, 0f), ibFont,
+                            node.GetWhiteSpace(), lh, node: node);
                         ascent = margin.Top + border.Top + padding.Top
-                                 + TextMeasure.ComputeAscent(ibFont, node.GetLineHeight(fontSize));
+                                 + Math.Max(leafLines.Count - 1, 0) * Math.Max(lh, 0f)
+                                 + TextMeasure.ComputeAscent(ibFont, lh);
                     }
                     else if (node.Children.All(c => c.TagName == "#text" || c.GetDisplay() == DisplayType.Inline)
-                             && FindFirstBaselineY(node) is { } baselineY)
+                             && FindLastBaselineY(node) is { } baselineY)
                     {
-                        var firstTop = node.Children
-                            .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(baselineY).Min();
-                        ascent = margin.Top + border.Top + padding.Top + (baselineY - firstTop);
+                        // §10.8.1: the LAST in-flow line box's baseline, as with the block-children
+                        // branch — the first line's read aligned a multi-line inline-block on its
+                        // top line (vertical-align-baseline-003's 5em box wrapping six "Filler
+                        // Text" runs rode above the arrows' baseline). An explicit height skipped
+                        // the pre-measure, so lay the subtree out provisionally first or the
+                        // boxes read here are stale.
+                        if (hasExplicitH) MeasureBlockHeight(node, Math.Max(w, 0f), viewportWidth, viewportHeight);
+                        if (FindLastBaselineY(node) is { } freshBaselineY)
+                        {
+                            var firstTop = node.Children
+                                .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(freshBaselineY).Min();
+                            ascent = margin.Top + border.Top + padding.Top + (freshBaselineY - firstTop);
+                        }
                     }
                     // A box holding BLOCK children bases on its LAST line box too: the provisional
                     // measure put this box's margin box at y = 0, so the last line's baseline in that
@@ -2492,7 +2512,7 @@ internal static partial class BoxEngine
                     if (si > 0)
                         items.Add(new InlineItem(InlineItemKind.LineBreak, node, null, 0, lh,
                                    default, default, default, 0, lh, TextMeasure.ComputeAscent(font, lh)));
-                    var (w, h, ascent) = TextMeasure.MeasureSingleLine(segments[si], font, lh, ls, wsp);
+                    var (w, h, ascent) = TextMeasure.MeasureSingleLine(segments[si], font, lh, ls, wsp, node);
                     items.Add(new InlineItem(InlineItemKind.Text, node, segments[si], w, h,
                                default, default, default, w, h, ascent));
                 }

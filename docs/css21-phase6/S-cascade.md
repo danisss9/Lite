@@ -35,6 +35,12 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `font-family-invalid-characters-002/003/004` (official + WPT, 6): CSS syntax error recovery for
+  unbalanced `(`/`)`/`{`/`[` pairs in stylesheet parsing — 477,222 red px, the whole page paints
+  red (6.J batch-1 diagnosis, carried through batch 2). From lane T.
+- `font-147.xht` (WPT, 1): unquoted `font-family` syntax validation inside the `font` shorthand
+  (6.J batch-1 diagnosis). From lane T.
+
 ## Edits outside owned files
 
 - `Lite/Parser.cs`: `ApplyPresentationalHints` now consults

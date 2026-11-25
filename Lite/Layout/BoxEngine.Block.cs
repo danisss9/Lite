@@ -267,7 +267,7 @@ internal static partial class BoxEngine
             node.LineBands = textBands?.Select(b => (b.X - contentX, b.Width)).ToList();
             // A ::first-line 'text-transform' re-breaks the first line (uppercase is wider).
             var lines = TextMeasure.WrapTextWithFirstLine(node.RenderedText(), FirstLineTransform(node), node.GetLanguage(),
-                Math.Max(flowW - markerIndent, 1f), font, ws, lh, textBands?.Select(b => b.Width).ToList());
+                Math.Max(flowW - markerIndent, 1f), font, ws, lh, textBands?.Select(b => b.Width).ToList(), node);
             contentH = lines.Sum(l => l.Height);
             node.OwnTextWidth = lines.Count == 0 ? 0f : lines.Max(l => l.Width) + markerIndent;
         }

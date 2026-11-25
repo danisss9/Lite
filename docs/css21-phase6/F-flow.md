@@ -38,6 +38,11 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `float-nowrap-7` (WPT, 1): a right float inside nowrap text paints over the line instead of
+  shortening it — the same float-in-nowrap bug as `float-nowrap-3/4/8/9` from the reverted `ch`
+  fix (6.D). Fix this first; lane T then lands `ch` (the case also sizes its 10ch/5ch boxes with
+  the `ch` unit, whose fix is parked on yours). From lane T.
+
 ## Edits outside owned files
 
 ## Progress

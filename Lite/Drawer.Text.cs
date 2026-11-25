@@ -326,7 +326,7 @@ internal static partial class Drawer
         // A ::first-line 'text-transform' re-breaks the first line with the transformed text,
         // exactly as layout measured it (BoxEngine's own-text wrap).
         var lines = TextMeasure.WrapTextWithFirstLine(text, firstLineTransform, node.GetLanguage(), maxWidth, font, whiteSpace,
-                                          node.GetLineHeight(node.GetFontSize()), bands?.Select(b => b.Width).ToList());
+                                          node.GetLineHeight(node.GetFontSize()), bands?.Select(b => b.Width).ToList(), node);
 
         // text-overflow: ellipsis — when overflow is clipped and only one line, truncate with "…"
         // Check node itself OR its parent block (text-overflow is non-inherited; inline children
@@ -353,7 +353,7 @@ internal static partial class Drawer
             // Measure actual draw width accounting for letter-spacing
             var lineWidth = line.Width;
             if (letterSpacing != 0f || wordSpacing != 0f)
-                lineWidth = MeasureWithSpacing(line.Text, font, letterSpacing, wordSpacing);
+                lineWidth = MeasureWithSpacing(line.Text, font, letterSpacing, wordSpacing, node: node);
 
             // text-align: justify — widen the inter-word gaps so every line except the last fills
             // the available width (CSS 2.1 §16.2). Last lines and single-word lines stay unmodified,
@@ -481,7 +481,7 @@ internal static partial class Drawer
                 if (smallCaps)
                     DrawTextSmallCaps(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, letterSpacing, lineWordSpacing);
                 else
-                    DrawTextWithSpacing(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, letterSpacing, lineWordSpacing, runTabOriginX + ts.OffsetX);
+                    DrawTextWithSpacing(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, letterSpacing, lineWordSpacing, runTabOriginX + ts.OffsetX, node);
             }
 
             // ::first-letter is not handled here: the Parser splits it into a real inline box
@@ -490,7 +490,7 @@ internal static partial class Drawer
             if (smallCaps)
                 DrawTextSmallCaps(canvas, line.Text, runX, runY, lineFont, linePaint, letterSpacing, lineWordSpacing);
             else
-                DrawTextWithSpacing(canvas, line.Text, runX, runY, lineFont, linePaint, letterSpacing, lineWordSpacing, runTabOriginX);
+                DrawTextWithSpacing(canvas, line.Text, runX, runY, lineFont, linePaint, letterSpacing, lineWordSpacing, runTabOriginX, node);
             if (synthItalic) canvas.Restore();
             // §18.1 'auto': the UA picks the cursor by context — a text cursor over text. The
             // fragment's region only informs the cursor lookup (clicks and hover skip it).
@@ -552,7 +552,7 @@ internal static partial class Drawer
 
     private static void DrawTextWithSpacing(SKCanvas canvas, string text, float x, float y,
                                             SKFont font, SKPaint paint, float letterSpacing, float wordSpacing,
-                                            float? tabOriginX = null)
+                                            float? tabOriginX = null, LayoutNode? node = null)
     {
         if (text.IndexOf('\t') >= 0)
         {
@@ -568,13 +568,37 @@ internal static partial class Drawer
                 var seg = tab < 0 ? text[start..] : text[start..tab];
                 if (seg.Length > 0)
                 {
-                    DrawTextWithSpacing(canvas, seg, tabX, y, font, paint, letterSpacing, wordSpacing);
-                    tabX += MeasureWithSpacing(seg, font, letterSpacing, wordSpacing);
+                    DrawTextWithSpacing(canvas, seg, tabX, y, font, paint, letterSpacing, wordSpacing, node: node);
+                    tabX += MeasureWithSpacing(seg, font, letterSpacing, wordSpacing, node: node);
                 }
                 if (tab < 0) break;
                 tabX = originX + TextMeasure.NextTabStop(tabX - originX, font);
                 start = tab + 1;
             }
+            return;
+        }
+
+        // §15.3 per-character fallback: characters the primary face lacks draw in the face that
+        // renders them, advancing exactly as <see cref="TextMeasure.MeasureWithSpacing"/> measured.
+        if (node is not null && letterSpacing == 0f && wordSpacing == 0f)
+        {
+            var runs = TextMeasure.MixedRuns(text, font, node);
+            if (runs.Count == 0) return;
+            if (runs.Count > 1 || !runs[0].Face.Equals(font.Typeface))
+            {
+                Rendering.PaintLog.Record(text, x, y, font, SKTextAlign.Left);
+                var weight = TextMeasure.ComputedFontWeight(node);
+                var curX = x;
+                foreach (var (seg, face) in runs)
+                {
+                    using var segmentFont = TextMeasure.SegmentFont(face, font.Size, weight);
+                    canvas.DrawText(seg, curX, y, SKTextAlign.Left, segmentFont, paint);
+                    curX += segmentFont.MeasureText(seg);
+                }
+                return;
+            }
+            canvas.DrawText(text, x, y, SKTextAlign.Left, font, paint);
+            Rendering.PaintLog.Record(text, x, y, font, SKTextAlign.Left);
             return;
         }
 
@@ -586,13 +610,31 @@ internal static partial class Drawer
         }
 
         Rendering.PaintLog.Record(text, x, y, font, SKTextAlign.Left);
-        var curX = x;
+        var runsSpaced = node is null ? null : TextMeasure.MixedRuns(text, font, node);
+        var curXSpaced = x;
+        if (runsSpaced is not null && runsSpaced.Count == 0) return;
+        if (runsSpaced is not null && (runsSpaced.Count > 1 || !runsSpaced[0].Face.Equals(font.Typeface)))
+        {
+            var weight = TextMeasure.ComputedFontWeight(node!);
+            foreach (var (seg, face) in runsSpaced)
+            {
+                using var segmentFont = TextMeasure.SegmentFont(face, font.Size, weight);
+                foreach (var ch in seg)
+                {
+                    var s = ch.ToString();
+                    canvas.DrawText(s, curXSpaced, y, SKTextAlign.Left, segmentFont, paint);
+                    curXSpaced += segmentFont.MeasureText(s) + letterSpacing;
+                    if (ch is ' ' or '\u00A0') curXSpaced += wordSpacing;
+                }
+            }
+            return;
+        }
         foreach (var ch in text)
         {
             var s = ch.ToString();
-            canvas.DrawText(s, curX, y, SKTextAlign.Left, font, paint);
-            curX += font.MeasureText(s) + letterSpacing;
-            if (ch is ' ' or '\u00A0') curX += wordSpacing;
+            canvas.DrawText(s, curXSpaced, y, SKTextAlign.Left, font, paint);
+            curXSpaced += font.MeasureText(s) + letterSpacing;
+            if (ch is ' ' or '\u00A0') curXSpaced += wordSpacing;
         }
     }
 
@@ -672,10 +714,11 @@ internal static partial class Drawer
         var shown = text; // already transformed (RenderedText or a slice of it)
         var (ls, ws) = (node.GetLetterSpacing(font.Size), node.GetWordSpacing(font.Size));
         // Only the trimmed space is given back: text wider than its rect without it still wraps.
-        if (MeasureWithSpacing(shown.TrimEnd(), font, ls, ws) > rectWidth + 0.5f) return rectWidth;
-        return Math.Max(rectWidth, MeasureWithSpacing(shown, font, ls, ws));
+        if (MeasureWithSpacing(shown.TrimEnd(), font, ls, ws, node: node) > rectWidth + 0.5f) return rectWidth;
+        return Math.Max(rectWidth, MeasureWithSpacing(shown, font, ls, ws, node: node));
     }
 
-    private static float MeasureWithSpacing(string text, SKFont font, float letterSpacing, float wordSpacing)
-        => TextMeasure.MeasureWithSpacing(text, font, letterSpacing, wordSpacing);
+    private static float MeasureWithSpacing(string text, SKFont font, float letterSpacing, float wordSpacing,
+        LayoutNode? node = null)
+        => TextMeasure.MeasureWithSpacing(text, font, letterSpacing, wordSpacing, node: node);
 }

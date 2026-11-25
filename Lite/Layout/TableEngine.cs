@@ -126,7 +126,7 @@ internal static class TableEngine
             {
                 using var font = TextMeasure.CreateFont(cell);
                 var lh = cell.GetLineHeight(cell.GetFontSize());
-                var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh);
+                var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh, node: cell);
                 contentH = lines.Sum(l => l.Height);
             }
             // A cell's explicit height acts as a minimum for its content height.
@@ -529,7 +529,7 @@ internal static class TableEngine
         {
             using var font = TextMeasure.CreateFont(caption);
             var lh = caption.GetLineHeight(fs);
-            var lines = TextMeasure.WrapText(caption.RenderedText(), Math.Max(cw, 1f), font, caption.GetWhiteSpace(), lh);
+            var lines = TextMeasure.WrapText(caption.RenderedText(), Math.Max(cw, 1f), font, caption.GetWhiteSpace(), lh, node: caption);
             contentH = lines.Sum(l => l.Height);
         }
         // Honour an explicit height on the caption.

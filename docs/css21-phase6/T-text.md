@@ -41,4 +41,97 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- `Lite/Extensions/DrawCommandExtensions.cs` (batch 3, commits ef8345e9 / d7702af1): the
+  font-family list matcher treats an unquoted CSS-wide keyword as reserved (CSS Fonts 4 §2.1.1,
+  font-family-rule-011); `CapitalizeText`/`ContinuesAWord` run UAX #29 word boundaries and a
+  `<br>` sibling starts the next word (§16.5, text-transform-cap-003, c545-txttrans-000).
+- `Lite/Layout/BoxEngine.Block.cs`, `BoxEngine.Floats.cs`, `BoxEngine.Positioned.cs`,
+  `FlexEngine.cs`, `TableEngine.cs`, `Drawer.cs` (commit 7f882a8a): each engine's
+  `WrapText`/`WrapTextWithFirstLine` call passes its node, so every wrap measures per-character
+  fallback faces exactly as the painter draws them (§15.3).
+
 ## Progress
+
+### 2026-11-22 — Batch 3: per-character font fallback, inline-block baselines, UAX #29 capitalize
+Six commits on `css21/b3-t` (`ef8345e9`, per-char fallback, the engines' wrap wiring, the
+inline-block last-line baseline, the explicit-height fixup, `d7702af1` UAX #29 capitalize).
+
+- **`ef8345e9` §15.3 / CSS Fonts 4 §2.1.1, an unquoted CSS-wide keyword is not a family name**
+  (`DrawCommandExtensions.cs`): unquoted `default`/`inherit`/`initial`/`unset` never match a
+  family; quoted they do. **Moved:** font-family-rule-011 (official + WPT).
+- **Per-character fallback (§15.3, CSS Fonts 3 §5.2 step 8)** (`TextMeasure.cs`,
+  `Drawer.Text.cs`, `BoxEngine.Inline.cs` measure wiring): `MixedRuns` splits a run so the
+  primary face keeps every character it covers and each missing character takes the first face
+  that renders it (the node's remaining families, then the system symbol fonts, cached per
+  face/weight/style/list/character). `MeasureWithSpacing`, the wrap helpers and the painter's
+  `DrawTextWithSpacing` all take the node and advance per segment, so layout and paint agree.
+  The old whole-run switch moved EVERY glyph of 'XXXX İ FAIL' out of Ahem because the fallback
+  covered the rest of the run (fonts-012's stripes died); an all-missing run (Ţęşţ) resolves to
+  the same face per character, so font-family-013/fonts-013 keep passing. **Moved:**
+  fonts-012 (WPT). **Also moved by the follow-up wiring commit:** text-transform-bicameral-015,
+  text-transform-bicameral-016 (official + WPT — their 5em centered pairs matched only when the
+  painter's wrap measured the same advances as layout).
+- **c84fcfb8 + 002a67c7 §10.8.1, an inline-block bases on its LAST in-flow line box**
+  (`BoxEngine.Inline.cs`): the leaf branch derives the last line from the wrap itself (an
+  explicit-height box's ContentBox.Bottom is the box's height, not its content's), the
+  inline-children branch reads `FindLastBaselineY` instead of the first line, and the
+  block-children branch lays explicit-height subtrees out before reading. **Test side fixed:**
+  vertical-align-baseline-003 (arrows share the box's last line) and inline-block-valign-001 —
+  both still fail on their REFERENCE side, handed to lane Tb (td vertical-align §17.5.3; the
+  col-width hint §17.5.2.1). inline-block-baseline-016 stays passing.
+- **`d7702af1` §16.5, 'capitalize' words run UAX #29** (`DrawCommandExtensions.cs`): opening
+  punctuation starts a word, Mid separators (don't, x.x) keep one, combining marks extend, and a
+  `<br>` sibling starts the next word. **Moved:** text-transform-capitalize-003 (official + WPT)
+  and c545-txttrans-000 (official + WPT).
+- **Handed to other lanes:** S (invalid-characters-002..004 ×6, font-147), Tb
+  (vertical-align-applies-to-007 ×2; the reference-side table gaps of
+  vertical-align-baseline-003 ×2 and inline-block-valign-001 ×2; the table-height-algorithm-013/
+  014 ink-top judge note), J (font-family-015), F (float-nowrap-7 — its float-in-nowrap fix
+  gates the `ch` fix).
+- **Still failing (102 of the queue's 114; 11 pass, 1 manual-pending), honestly:**
+  - css1 "HI" 003 twins ×8 (c5502-imrgn-r-003, c5504-imrgn-l-003, c5507-ipadn-r-003,
+    c5509-ipadn-l-003, official + WPT): the reference's default-font space is 4.448px where the
+    snapped advance gives 4px — the I bar lands 1px short. Font-snap dependent; the default font
+    cannot change before the font-matching-rule-009 ruling.
+  - css1 image-row 1px shifts ×16 (c5502-imrgn-r-005/006, c5504-imrgn-l-005/006, c5507-ipadn-r-004,
+    c5509-ipadn-l-004, c5510-ipadn-000, c5508-ipadn-b-003, official + WPT): the reference's strut
+    descent below a 15px image is 3px where Lite's is 4px — Blink rounds ascent/descent to whole
+    pixels and gives the floored half-leading to the ascent. Lite centres unrounded metrics
+    (`ComputeAscent`); changing it re-snaps every line in the corpus (batch 2's reverted attempt
+    lost 29 passes on the same seam) — needs the paint-side snap re-aligned first (the 6.J
+    batch-2 hand-off).
+  - css1 text/line-height twins ×4: c547-indent-001 (the 1px-indent read), c548-ln-ht-002 — same
+    metric-snap family as the image rows; not attacked this batch.
+  - `first-line-*` ×14: first-line-000 ×2, first-line-floats-002 ×2, first-line-pseudo-012/013
+    (official only, undiagnosed beyond batch 1); first-line-selector-001 ×2 (an antialiased green
+    read `#ff219021` — judge call); first-line-selector-007/008 ×4 (font shorthand / font-size /
+    letter-spacing / text-decoration in ::first-line); first-line-selector-016 ×2 (`span,
+    div:first-line` selector-list neutralization — lane S's 6.K item, handed there in batch 1).
+  - white-space ×10: mixed-001/002 (mixed normal/pre boundary handling), normal-004 (U+FEFF +
+    nbsp), normal-007 (the parser trims a whitespace-only `<span> </span>` to empty Text without
+    setting TrimmedLeadingSpace), processing-054 (en quad) — official + WPT twins.
+  - text-indent ×7: 012 ×2, 014 ×2, applies-to-003 ×2, percent-001 — undiagnosed beyond batch 1.
+  - text-align-white-space ×6: 005/006/007/008 official, 006/008 WPT — nowrap/pre-line with
+    text-align — undiagnosed.
+  - letter-spacing-080/102 ×4, word-spacing-justify-001 ×2: justify across wrapped lines (the
+    single-wrapped-item painter path, 6.A batch-1 note) — undiagnosed beyond that.
+  - linebox ×8 (WPT): inline-negative-margin-001 (2/13 subtests: a negative margin-left span's
+    line height 20 vs 10), line-height-123 (no green line below), line-height-oof-descendants-001
+    (an empty abs/float span gives a line-height:0 line real height; the reference renders wrong
+    too), line-height-203/206 (web-font woff ascent/descent — @font-face metrics),
+    vertical-align-122 (undiagnosed).
+  - inlines-011/012 ×4 (cats-on-bar): no green bar below the instructions — undiagnosed.
+  - vertical-align-sub/super-001 ×4: the 6.A batch-1 antialiasing-fringe classification
+    candidates — for lane J's exclusion/defect proposals, not engine work.
+  - font-family-invalid-characters-002..004 ×6 + font-147: handed to lane S. font-matching-rule-009
+    ×2: awaiting the user's serif-default ruling. font-size-116 (WPT): the alias-metrics vs
+    rasterized-ink split, fully diagnosed in 6.J batch 2 (fix reverted on 29 pass losses).
+  - Handed to other lanes: vertical-align-applies-to-007 ×2, inline-block-valign-001 ×2,
+    vertical-align-baseline-003 ×2 (test sides fixed; reference-side table gaps — lane Tb);
+    float-nowrap-7 (lane F).
+- **Checks (final tree, commit d7702af1):** units 792 passed / 5 pre-existing vendor-checkout
+  failures; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; lane list 11 pass (5 official,
+  6 WPT), 1 manual-pending (font-family-015), 102 fail of 114; T-pass 1982/1982; canary 963/963;
+  F-pass 3562/3562; P-pass 1240/1240; Tb-pass 1788/1788; V-pass 3769/3769; J-pass 206/206.
+  0 losses anywhere; 6 commits on the branch (`ef8345e9`, the per-char fallback commit, the
+  wrap-wiring commit, c84fcfb8, 002a67c7, d7702af1).

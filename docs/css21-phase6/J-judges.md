@@ -69,6 +69,13 @@ diagnoses are in [6M-judges.md](6M-judges.md) under "Handed in". By the kind of 
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 
+- `font-family-015.xht` (WPT) sits in the lane lists as **manual-pending**, not failing — no queue
+  action. For the record: its 11-red-px residue is a metric-environment artifact, not an engine
+  bug; with 'line-height: 0' the serif strut pokes 0.7226px above the ע's fallback box and the
+  pixel snap exposes 11 exact-red fringe pixels. The engine reading is §10.8.1-exact; Lite's
+  fallback chain (Courier New → Consolas → Lucida Sans Unicode) narrowly misses the face whose
+  box would dominate the strut's (6.J batch-2 diagnosis, carried into batch 3). From lane T.
+
 ## Edits outside owned files
 
 ## Progress

@@ -269,4 +269,33 @@ public static class InlineFormattingTests
         True(Math.Abs(big2Baseline - bareBaseline) < 0.5f,
             $"the bare text 'x' shares the host's baseline ({big2Baseline}), got {bareBaseline}");
     }
+
+    [Test]
+    public static void InlineBlock_BaselinesOnItsLastLineBox()
+    {
+        // CSS 2.1 §10.8.1: the baseline of an inline-block is the baseline of its LAST in-flow
+        // line box. The first-line read aligned a multi-line inline-block on its top line
+        // (vertical-align-baseline-003: the wrapped box rode above the arrows' baseline).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:20px/1 Ahem'>" +
+            "<div><span id='a'>--</span>" +
+            "<span id='ib' style='display:inline-block;width:5em'>XXXXX XXXXX XXXXX</span>" +
+            "<span id='b'>--</span></div>" +
+            "</body></html>");
+        var ib = FindNode(root, n => n.Id == "ib")!;
+        // The arrows are single-line inline boxes carrying their own text.
+        var a = FindNode(root, n => n.Id == "a")!;
+        var b = FindNode(root, n => n.Id == "b")!;
+        // Ahem's baseline sits 0.8em below a line top.
+        var neighbourBaseline = a.Box.ContentBox.Top + 16f;
+        True(Math.Abs(neighbourBaseline - (b.Box.ContentBox.Top + 16f)) < 0.5f,
+            "the two arrow spans share the line's baseline");
+        // The inline-block wrapped to several 5em-wide lines: its LAST line's baseline must
+        // coincide with the neighbours' (the first line's would sit ~(n-1) line-heights above).
+        var ibLastBaseline = BoxEngine.FindLastBaselineY(ib)
+            ?? throw new Exception("FindLastBaselineY returned null for the inline-block");
+        True(Math.Abs(ibLastBaseline - neighbourBaseline) < 0.5f,
+            $"the inline-block's last line box shares the surrounding baseline ({neighbourBaseline}), got {ibLastBaseline}");
+        True(ib.Box.ContentBox.Height > 40f, $"the test box wrapped to more than one line, height {ib.Box.ContentBox.Height}");
+    }
 }

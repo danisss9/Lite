@@ -1052,7 +1052,7 @@ internal static partial class Drawer
             {
                 var ws = node.GetWhiteSpace();
                 var lh = node.GetLineHeight(node.GetFontSize());
-                var lines = TextMeasure.WrapText(node.RenderedText(), Math.Max(box.ContentBox.Width, 1f), font, ws, lh);
+                var lines = TextMeasure.WrapText(node.RenderedText(), Math.Max(box.ContentBox.Width, 1f), font, ws, lh, node: node);
                 var textH = lines.Sum(l => l.Height);
                 var textW = lines.Count > 0 ? lines.Max(l => l.Width) : 0f;
 
