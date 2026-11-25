@@ -834,6 +834,18 @@ internal static partial class Drawer
             return;
         }
 
+        // §12.2/§9.7: an out-of-flow generated box with no text is still a real box with its own
+        // background and borders. Its used box comes from the positioned layout (a fixed
+        // 'content:""' pseudo is 50x100), but the inline paint path below is keyed on text, so it
+        // painted nothing at all (before-after-positioned-002/003's blue square).
+        if (node.TagName.StartsWith("#pseudo", StringComparison.Ordinal) &&
+            string.IsNullOrEmpty(node.DisplayText) && node.Children.Count == 0 &&
+            node.Box.PaddingBox.Width > 0 && node.Box.PaddingBox.Height > 0)
+        {
+            PaintBlockDecorations(canvas, node);
+            return;
+        }
+
         // Generic inline: if this node carries text (e.g. <strong>, <em>, <mark>, <code>, #TEXT)
         if (!string.IsNullOrEmpty(node.DisplayText))
         {

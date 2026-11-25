@@ -1,4 +1,4 @@
-# Lane S: selectors, cascade and syntax (batch 3)
+﻿# Lane S: selectors, cascade and syntax (batch 3)
 
 Merges 6.K ([6K-cascade.md](6K-cascade.md)). Branch `css21/b3-s`, worktree `C:\Repos\Lite\.claude\worktrees\b3-s`.
 Case list `Lite.Conformance/artifacts/lanes/S.txt` (pass list `S-pass.txt`). The
@@ -34,6 +34,12 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `before-after-011` (official + WPT): a selector list mixing `.cell` with `.row.test:before/:after`
+  is lifted whole, so `.cell` never reaches the cascade and the row's cells stack (lane G).
+- `content-counters-017` (official + WPT): `div, :before, :after { white-space: pre }` loses its
+  `div` part, so the test line keeps 7 spaces while the reference line collapses to one (lane G).
+- `content-type-000/001` (official + WPT): a stylesheet fetched as `text/plain` (sibling `.headers`)
+  must be ignored; the fetch in `Parser.Cascade.cs` applies it (lane G).
 
 - `font-family-invalid-characters-002/003/004` (official + WPT, 6): CSS syntax error recovery for
   unbalanced `(`/`)`/`{`/`[` pairs in stylesheet parsing — 477,222 red px, the whole page paints

@@ -1,4 +1,4 @@
-# Lane V: visual: borders, outline and backgrounds (batch 3)
+﻿# Lane V: visual: borders, outline and backgrounds (batch 3)
 
 Merges 6.H ([6H-backgrounds.md](6H-backgrounds.md)) and 6.I ([6I-borders.md](6I-borders.md)). Branch `css21/b3-v`, worktree `C:\Repos\Lite\.claude\worktrees\b3-v`.
 Case list `Lite.Conformance/artifacts/lanes/V.txt` (pass list `V-pass.txt`). The
@@ -34,6 +34,9 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
 - `data:` URL `;` split: lane S probed the rescue side on this tree — `SplitCssDeclarations`/`LastBackgroundDeclaration` keep `url(data:image/gif;base64,PAYLOAD)` whole (parens/quotes tracked), `GetBackgroundImage` returns the full payload, and `css/CSS2/cascade-import/cascade-import-001.xht` (the only vendored `url(data:)` case) now PASSES. If a `data:` image still decodes as `data:image/png` on your side, the cut is in the image fetch path (ResourceLoader/DataUri both look correct here) — worth a render probe on the page you saw it on. From lane S.
+- `before-inheritable-002` / `after-inheritable-002` (official + WPT): the generated inline box's
+  own orange border (`border-style: solid`, initial width) is not painted -- inline box borders are
+  still skipped globally (lane G).
 
 ## Edits outside owned files
 

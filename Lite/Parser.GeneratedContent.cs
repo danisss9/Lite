@@ -39,7 +39,30 @@ internal static partial class Parser
             // every non-important rule (§6.4.3) and lives in the style attribute
             // (content-counter-007's span style="counter-reset: c 48").
             var inline = element.GetAttribute("style") is { Length: > 0 } css ? ParseDeclarations(css).Item1 : null;
-            string? Counter(string prop) => inline?.GetValueOrDefault(prop) ?? node.StyleOverrides.GetValueOrDefault(prop);
+            string? Counter(string prop)
+            {
+                var value = inline?.GetValueOrDefault(prop) ?? node.StyleOverrides.GetValueOrDefault(prop);
+                // §6.2.1: 'inherit' takes the parent's computed value. counter-reset/-increment
+                // are not inherited, so the keyword is resolved here rather than by the cascade
+                // (counter-increment-054's `#test { counter-increment: inherit }` takes the
+                // wrapper's `ident 5`). 'initial'/'unset' are the initial value, 'none'.
+                if (value?.Trim() is "inherit" or "initial" or "unset")
+                {
+                    if (value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The layout node is not attached to its parent yet at this point in the
+                        // traversal, so read the parent ELEMENT's computed declaration then.
+                        value = node.Parent is { } parent
+                            ? parent.StyleOverrides.GetValueOrDefault(prop) ??
+                              parent.Style.GetPropertyValueSafe(prop)
+                            : element.ParentElement is { } parentElement
+                                ? ComputeCurrentStyleFor(parentElement).GetPropertyValueSafe(prop)
+                                : null;
+                    }
+                    else value = null;
+                }
+                return value;
+            }
             var reset = Counter("counter-reset");
             ApplyCounterProperties(reset, Counter("counter-increment"), enclosing);
 
@@ -244,12 +267,12 @@ internal static partial class Parser
         (Dictionary<string, int>? Values, Dictionary<string, List<int>>? Stacks) afterCounters,
         int beforeQuoteDepth = 0, int afterQuoteDepth = 0)
     {
-        string? ContentWith((Dictionary<string, int>? Values, Dictionary<string, List<int>>? Stacks) counters, string content,
+        List<ContentRun>? ContentRunsWith((Dictionary<string, int>? Values, Dictionary<string, List<int>>? Stacks) counters, string content,
             Dictionary<string, string> pseudoStyles, int quoteDepth)
         {
             var (values, stacks) = (node.CounterValues, node.CounterStacks);
             (node.CounterValues, node.CounterStacks) = counters;
-            try { return ParseContentValue(content, node, new QuoteState(QuotePairs(node, pseudoStyles), quoteDepth)); }
+            try { return ParseContentRuns(content, node, new QuoteState(QuotePairs(node, pseudoStyles), quoteDepth)); }
             finally { (node.CounterValues, node.CounterStacks) = (values, stacks); }
         }
 
@@ -298,11 +321,11 @@ internal static partial class Parser
 
         if (hasBefore)
         {
-            var text = ContentWith(beforeCounters, node.BeforeStyles!["content"], node.BeforeStyles!, beforeQuoteDepth);
-            var pseudoNode = new LayoutNode(null, "#pseudo-before", text!, node.Style);
+            var beforeRuns = ContentRunsWith(beforeCounters, node.BeforeStyles!["content"], node.BeforeStyles!, beforeQuoteDepth);
+            var pseudoNode = new LayoutNode(null, "#pseudo-before", OwnTextOf(beforeRuns), node.Style);
+            ResetGeneratedBoxGeometry(pseudoNode);
             // 'content: url(...)': the box is the image (§12.2) — empty text, fetched bitmap.
-            if (TryParseContentUrl(node.BeforeStyles!["content"]) is { } beforeUrl)
-                pseudoNode.Image = ResourceLoader.FetchImage(beforeUrl, _documentBaseUrl ?? _baseUrl, Session);
+            // The url() runs (a lone url() included) are built by PopulatePseudoContent below.
             pseudoNode.StyleOverrides["display"] = ResolvePseudoDisplay(node, node.BeforeStyles!);
             foreach (var (p, v) in node.BeforeStyles!)
             {
@@ -318,6 +341,7 @@ internal static partial class Parser
             // (content-037's green "PASS PASS" sat 2px below the same text in the reference cell).
             pseudoNode.StyleOverrides.TryAdd("vertical-align", "baseline");
             InheritHintProperties(node, pseudoNode);
+            PopulatePseudoContent(pseudoNode, beforeRuns);
             NormalizeGeneratedWhitespace(pseudoNode);
             pseudoNode.Parent = node;
             node.Children.Insert(0, pseudoNode);
@@ -325,10 +349,10 @@ internal static partial class Parser
 
         if (hasAfter)
         {
-            var text = ContentWith(afterCounters, node.AfterStyles!["content"], node.AfterStyles!, afterQuoteDepth);
-            var pseudoNode = new LayoutNode(null, "#pseudo-after", text!, node.Style);
-            if (TryParseContentUrl(node.AfterStyles!["content"]) is { } afterUrl)
-                pseudoNode.Image = ResourceLoader.FetchImage(afterUrl, _documentBaseUrl ?? _baseUrl, Session);
+            var afterRuns = ContentRunsWith(afterCounters, node.AfterStyles!["content"], node.AfterStyles!, afterQuoteDepth);
+            var pseudoNode = new LayoutNode(null, "#pseudo-after", OwnTextOf(afterRuns), node.Style);
+            ResetGeneratedBoxGeometry(pseudoNode);
+            // The url() runs (a lone url() included) are built by PopulatePseudoContent below.
             pseudoNode.StyleOverrides["display"] = ResolvePseudoDisplay(node, node.AfterStyles!);
             foreach (var (p, v) in node.AfterStyles!)
             {
@@ -341,6 +365,7 @@ internal static partial class Parser
             // not at the originating element's value (see the ::before case above).
             pseudoNode.StyleOverrides.TryAdd("vertical-align", "baseline");
             InheritHintProperties(node, pseudoNode);
+            PopulatePseudoContent(pseudoNode, afterRuns);
             NormalizeGeneratedWhitespace(pseudoNode);
             pseudoNode.Parent = node;
             node.Children.Add(pseudoNode);
@@ -788,9 +813,17 @@ internal static partial class Parser
                 var paren = value.IndexOf(')', i);
                 if (paren < 0) break;
                 var args = SplitCounterArgs(value[(i + 8)..paren]);
+                // §12.2: counter(name) or counter(name, style); "The name must not be 'none',
+                // 'inherit' or 'initial'. Such a name causes the declaration to be ignored."
+                // §12.4.2: the style is a <'list-style-type'>, so an unknown keyword is invalid
+                // and the whole declaration is dropped (content-counters-018's unknowntype).
+                if (args.Count is < 1 or > 2 || args[0] is "none" or "inherit" or "initial")
+                    return null;
+                var counterStyle = args.Count > 1 ? args[1] : "decimal";
+                if (!Layout.CssCounterStyles.Known.Contains(counterStyle)) return null;
                 var counterVal = 0;
-                if (args.Count > 0) node?.CounterValues?.TryGetValue(args[0], out counterVal);
-                sb.Append(FormatCounter(counterVal, args.Count > 1 ? args[1] : "decimal"));
+                node?.CounterValues?.TryGetValue(args[0], out counterVal);
+                sb.Append(FormatCounter(counterVal, counterStyle));
                 i = paren + 1;
                 continue;
             }
@@ -802,9 +835,17 @@ internal static partial class Parser
                 var paren = value.IndexOf(')', i);
                 if (paren < 0) break;
                 var args = SplitCounterArgs(value[(i + 9)..paren]);
-                var counterName = args.Count > 0 ? args[0] : "";
+                // §12.2: counters(name, string) or counters(name, string, style) — the string is
+                // mandatory, the style is a <'list-style-type'>. An unknown style keyword makes
+                // the declaration invalid and ignored (content-counters-018). AngleSharp drops
+                // the surrounding quotes of the separator and of a lone empty one, so one
+                // argument is read as the empty separator (`counters(c, "")`).
+                if (args.Count is < 1 or > 3 || args[0] is "none" or "inherit" or "initial")
+                    return null;
+                var counterName = args[0];
                 var sep = args.Count > 1 ? args[1] : "";
                 var style = args.Count > 2 ? args[2] : "decimal";
+                if (!Layout.CssCounterStyles.Known.Contains(style)) return null;
                 if (node?.CounterStacks != null && node.CounterStacks.TryGetValue(counterName, out var stack))
                     sb.Append(string.Join(sep, stack.Select(v => FormatCounter(v, style))));
                 else
@@ -838,6 +879,179 @@ internal static partial class Parser
         }
 
         return sb.Length > 0 ? sb.ToString() : null;
+    }
+
+    /// <summary>One item of a 'content' value after tokenization: a text run (the concatenated
+    /// result of strings, counters, attr() and quotes) or a <c>url()</c> token, which §12.2
+    /// makes a replaced inline box in its own right.</summary>
+    private readonly record struct ContentRun(bool IsImage, string Text);
+
+    /// <summary>The text a run list renders (image runs contribute nothing).</summary>
+    private static string TextOf(List<ContentRun>? runs) =>
+        runs is null ? "" : string.Concat(runs.Where(r => !r.IsImage).Select(r => r.Text));
+
+    /// <summary>The pseudo box's own text: empty when the list has a url() run, because the
+    /// mixed form puts every run in a child box (text kept on the box too would duplicate it).</summary>
+    private static string OwnTextOf(List<ContentRun>? runs) =>
+        runs is null || runs.Any(r => r.IsImage) ? "" : TextOf(runs);
+
+    /// <summary>§12.1: "In a :before or :after pseudo-element declaration, non-inherited
+    /// properties take their initial values." The generated box borrows the originating
+    /// element's style object, so without this reset the host's margin, padding, borders,
+    /// background and box size read back as the pseudo's own — a block ::before drew the host
+    /// div's green border inside it (before-after-display-types-001) and a 5px host margin
+    /// became 44px of replaced image. The pseudo's own declarations are copied afterwards and
+    /// overwrite these.</summary>
+    private static void ResetGeneratedBoxGeometry(LayoutNode pseudoNode)
+    {
+        pseudoNode.ResetNonInheritedStyles();
+        pseudoNode.SharedBorderSuppressed = true;
+        pseudoNode.StyleOverrides["margin"] = "0";
+        pseudoNode.StyleOverrides["padding"] = "0";
+        // The readers prefer the side longhands, so the shorthand alone leaves the host's
+        // margin-top/padding-left in place (the block ::before sat 5px low).
+        foreach (var side in new[] { "top", "right", "bottom", "left" })
+        {
+            pseudoNode.StyleOverrides[$"margin-{side}"] = "0";
+            pseudoNode.StyleOverrides[$"padding-{side}"] = "0";
+        }
+        pseudoNode.StyleOverrides["background-color"] = "transparent";
+        pseudoNode.StyleOverrides["background-image"] = "none";
+    }
+
+    /// <summary>Tokenizes a §12.2 'content' value into its text and url() runs. "content:
+    /// [ &lt;string&gt; | &lt;uri&gt; | &lt;counter&gt; | attr(X) | open-quote | close-quote |
+    /// no-open-quote | no-close-quote ]+": a url() between two strings is an inline replaced box
+    /// between them, not something to drop (before-after-display-types-001's square).</summary>
+    private static List<ContentRun>? ParseContentRuns(string value, LayoutNode? node, QuoteState? quotes)
+    {
+        quotes ??= new QuoteState(DefaultQuotes, 0);
+        value = value.Trim();
+        if (value is "none" or "normal" or "") return null;
+        if (TryParseContentUrl(value) is { } singleUrl) return [new ContentRun(true, singleUrl)];
+
+        // A value that is one token (or one function) already has a single text rendering, and
+        // that path is what the rest of the engine (quote depth, attr(), counters) uses.
+        if (IsSingleContentToken(value))
+        {
+            var single = ParseContentValue(value, node, quotes);
+            return single is null ? null : [new ContentRun(false, single)];
+        }
+
+        var runs = new List<ContentRun>();
+        foreach (var token in SplitContentTokens(value))
+        {
+            if (token.StartsWith("url(", StringComparison.OrdinalIgnoreCase) &&
+                TryParseContentUrl(token) is { } url)
+                runs.Add(new ContentRun(true, url));
+            else if (ParseContentValue(token, node, quotes) is { } text)
+                runs.Add(new ContentRun(false, text));
+        }
+        return runs.Count > 0 ? runs : null;
+    }
+
+    /// <summary>Splits a content value on top-level whitespace, keeping quoted strings and
+    /// parenthesized functions (counter(), counters(), attr(), url()) in one piece.</summary>
+    private static List<string> SplitContentTokens(string value)
+    {
+        var tokens = new List<string>();
+        var depth = 0;
+        var start = -1;
+        var quote = '\0';
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (quote != '\0')
+            {
+                if (c == '\\') { i++; continue; }
+                if (c == quote) quote = '\0';
+                continue;
+            }
+            if (c is '"' or '\'') { quote = c; if (start < 0) start = i; continue; }
+            if (c == '(') { depth++; if (start < 0) start = i; continue; }
+            if (c == ')') { depth = Math.Max(0, depth - 1); continue; }
+            if (char.IsWhiteSpace(c) && depth == 0)
+            {
+                if (start >= 0) { tokens.Add(value[start..i]); start = -1; }
+                continue;
+            }
+            if (start < 0) start = i;
+        }
+        if (start >= 0) tokens.Add(value[start..]);
+        return tokens;
+    }
+
+    /// <summary>Fills a generated box with its content runs. A lone url() makes the pseudo box
+    /// itself replaced (its bitmap is fetched into <see cref="LayoutNode.Image"/>); a mixed
+    /// list becomes an inline container of #text and #pseudo-image children, each in the order
+    /// the content value gives (§12.2).</summary>
+    private static void PopulatePseudoContent(LayoutNode pseudoNode, List<ContentRun>? runs)
+    {
+        if (runs is null) return;
+        var images = 0;
+        var text = new System.Text.StringBuilder();
+        foreach (var run in runs)
+        {
+            if (run.IsImage) images++;
+            else text.Append(run.Text);
+        }
+
+        if (images == 0)
+        {
+            // The text was put on the box itself at construction (the layout normalizers read
+            // LayoutNode.Text for a table/row's own content, e.g. MigrateOwnTextToChild).
+            return;
+        }
+        if (images == 1 && text.Length == 0)
+        {
+            foreach (var run in runs)
+                if (run.IsImage)
+                {
+                    pseudoNode.Image = ResourceLoader.FetchImage(run.Text, _documentBaseUrl ?? _baseUrl, Session);
+                    break;
+                }
+            return;
+        }
+
+        // Mixed text and image tokens: the pseudo box is an inline container.
+        foreach (var run in runs)
+        {
+            if (run.IsImage)
+            {
+                var imageNode = new LayoutNode(null, "#pseudo-image", "", pseudoNode.Style);
+                imageNode.ResetNonInheritedStyles();
+                imageNode.StyleOverrides["display"] = "inline";
+                imageNode.StyleOverrides["vertical-align"] = "baseline";
+                // The box borrows the host's style object, so the host's margin/border/padding
+                // would box the generated bitmap (§12.2's replaced <uri> has none of them):
+                // a host 'margin: 5px' turned a 32px image into a 44px inline item and pushed
+                // the line's baseline down (before-after-display-types-001). Border width is
+                // read from the shared style object without honouring overrides (§8.5.3 keeps
+                // that for Acid2), so the suppression flag is the channel that reaches it.
+                foreach (var side in new[] { "top", "right", "bottom", "left" })
+                {
+                    imageNode.StyleOverrides[$"margin-{side}"] = "0";
+                    imageNode.StyleOverrides[$"padding-{side}"] = "0";
+                }
+                imageNode.StyleOverrides["margin"] = "0";
+                imageNode.StyleOverrides["padding"] = "0";
+                imageNode.SharedBorderSuppressed = true;
+                imageNode.Image = ResourceLoader.FetchImage(run.Text, _documentBaseUrl ?? _baseUrl, Session);
+                imageNode.Parent = pseudoNode;
+                pseudoNode.Children.Add(imageNode);
+            }
+            else if (run.Text.Length > 0)
+            {
+                var textNode = new LayoutNode(null, "#text", run.Text, pseudoNode.Style);
+                textNode.ResetNonInheritedStyles();
+                textNode.StyleOverrides["display"] = "inline";
+                textNode.StyleOverrides["vertical-align"] = "baseline";
+                CopyInheritedStyles(pseudoNode, textNode);
+                NormalizeGeneratedWhitespace(textNode);
+                textNode.Parent = pseudoNode;
+                pseudoNode.Children.Add(textNode);
+            }
+        }
     }
 
     /// <summary>Splits counter()/counters() arguments. AngleSharp normalizes

@@ -1,4 +1,4 @@
-# Lane F: flow: block, margins, floats and clear (batch 3)
+﻿# Lane F: flow: block, margins, floats and clear (batch 3)
 
 Merges 6.B ([6B-floats.md](6B-floats.md)) and 6.C ([6C-block.md](6C-block.md)). Branch `css21/b3-f`, worktree `C:\Repos\Lite\.claude\worktrees\b3-f`.
 Case list `Lite.Conformance/artifacts/lanes/F.txt` (pass list `F-pass.txt`). The
@@ -36,6 +36,9 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `list-style-applies-to-017`, `list-style-image-applies-to-017`, `list-style-type-applies-to-017`,
+  `list-style-position-applies-to-017` (WPT): the list item beside a block-level float keeps its
+  full-width content box, so the marker paints off the left edge (lane G).
 
 - `float-nowrap-7` (WPT, 1): a right float inside nowrap text paints over the line instead of
   shortening it — the same float-in-nowrap bug as `float-nowrap-3/4/8/9` from the reverted `ch`

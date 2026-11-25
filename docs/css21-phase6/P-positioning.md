@@ -1,4 +1,4 @@
-# Lane P: positioning and viewport (batch 3)
+﻿# Lane P: positioning and viewport (batch 3)
 
 Merges 6.D ([6D-positioning.md](6D-positioning.md)). Branch `css21/b3-p`, worktree `C:\Repos\Lite\.claude\worktrees\b3-p`.
 Case list `Lite.Conformance/artifacts/lanes/P.txt` (pass list `P-pass.txt`). The
@@ -49,6 +49,8 @@ are not on P.txt.
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `content-177` (WPT): two absolutely positioned spans overlap and the later red box paints over
+  the green control, against the reference's order (lane G).
 
 - `box-offsets-abs-pos-001`, `box-offsets-rel-pos-001` (official html4 + WPT, from F): the stated
   corner squares are found 10 times where 4 are expected — the absolute/relative corner offsets
