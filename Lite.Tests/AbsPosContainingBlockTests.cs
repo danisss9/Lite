@@ -1,6 +1,7 @@
 using Lite;
 using Lite.Models;
 using Lite.Layout;
+using Lite.Extensions;
 using SkiaSharp;
 using static Lite.Tests.TestRunner;
 
@@ -93,6 +94,24 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void OverConstrainedAbsPos_UnderRtlKeepsRightAndIgnoresLeft()
+    {
+        // §10.3.7 (rule 2) and §10.3.8 (same rules for a replaced box): with 'left', 'width'
+        // and 'right' all given and no auto margin the equation is over-constrained; under the
+        // containing block's rtl 'right' wins and 'left' is ignored. Keeping 'left'
+        // unconditionally put absolute-replaced-width-071/076's blue square one margin-left to
+        // the right of the reference.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#cb{position:relative;direction:rtl;width:200px;height:100px}" +
+            "#t{position:absolute;left:24px;right:24px;width:50px;height:20px;background:red}" +
+            "</style><div id=\"cb\"><div id=\"t\"></div></div>");
+        var t = Find(root, "DIV", "t");
+        True(t is not null, "node missing");
+        True(Math.Abs(t!.Box.ContentBox.Right - 176f) < 0.5f,
+            $"an over-constrained rtl abs box must honour 'right' (right edge 176), got {t.Box.ContentBox.Right}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos
@@ -129,6 +148,95 @@ public static class AbsPosContainingBlockTests
             True(bitmap.GetPixel(50, 10) == SKColors.Green && bitmap.GetPixel(50, 90) == SKColors.Green,
                 $"the whole 96px green square must paint, got (50,10)={bitmap.GetPixel(50, 10)} (50,90)={bitmap.GetPixel(50, 90)}");
         }
+    }
+
+    private static LayoutNode LayoutAhem(string html)
+    {
+        FontRegistry.RegisterFile(
+            Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+        var page = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        return page.Root;
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = Directory.GetCurrentDirectory();
+        while (dir is not null && !File.Exists(Path.Combine(dir, "Lite.sln")))
+            dir = Path.GetDirectoryName(dir);
+        return dir ?? throw new InvalidOperationException("repo root not found");
+    }
+
+    private static LayoutNode? FindNode(LayoutNode n, Func<LayoutNode, bool> pred) =>
+        pred(n) ? n : n.Children.Select(c => FindNode(c, pred)).FirstOrDefault(r => r is not null);
+
+    private const string SplitInlinePage = "<!DOCTYPE html><style>body{margin:0;font:20px Ahem}div{width:200px}" +
+        "#test{border:5px solid silver;padding:10px;position:relative}" +
+        ".position{height:30px;width:30px;position:absolute}" +
+        "<DIR>.top-left{background:green;left:0;top:0}.bottom-right{background:green;bottom:0;right:0}</style>" +
+        "<div><span id=\"test\">XXXXXXXX<span class=\"position bottom-right\">BR</span>" +
+        "<span class=\"position top-left\">TL</span> YYYYY</span></div>";
+
+    private static void Near(float actual, float expected, string what) =>
+        True(Math.Abs(actual - expected) < 0.01f, $"{what} must be {expected}, got {actual}");
+
+    [Test]
+    public static void SplitInlineContainingBlock_TakesTheFirstFragmentsStartAndTheLastFragmentsEnd()
+    {
+        // containing-block-017 (§10.1): the containing block of an abs-pos box whose ancestor is
+        // an inline split over lines is "the bounding box around the padding boxes of the first
+        // and the last inline boxes". Its left edge is the FIRST fragment's start padding edge
+        // (text start 15 − padding 10 = 5), its right edge the LAST fragment's end padding edge
+        // (line 2 ends at 100, + padding = 110) — not the union of every fragment plus the
+        // border, which ran from −15 to 190.
+        var root = LayoutAhem(SplitInlinePage.Replace("<DIR>", ""));
+        var test = FindNode(root, n => n.Id == "test");
+        var tl = FindNode(root, n => n.GetPosition() == PositionType.Absolute && n.DisplayText == "TL");
+        var br = FindNode(root, n => n.GetPosition() == PositionType.Absolute && n.DisplayText == "BR");
+        True(test is not null && tl is not null && br is not null, "nodes missing");
+        True(test!.InlineFragmentBoxes is { Count: 2 },
+            $"#test must split over two lines, got {test.InlineFragmentBoxes?.Count ?? 0} fragments");
+        var fragments = test.InlineFragmentBoxes!;
+        var first = fragments[0].PaddingBox;
+        var last = fragments[1].PaddingBox;
+        Near(first.Left, 5f, "first fragment padding-box left");
+        Near(last.Right, 110f, "last fragment padding-box right");
+        Near(tl!.Box.ContentBox.Left, 5f, "top-left square's left (left: 0)");
+        Near(tl.Box.ContentBox.Top, first.Top, "top-left square's top (top: 0)");
+        Near(br!.Box.ContentBox.Right, 110f, "bottom-right square's right (right: 0)");
+        Near(br.Box.ContentBox.Bottom, last.Bottom, "bottom-right square's bottom (bottom: 0)");
+    }
+
+    [Test]
+    public static void SplitInlineContainingBlock_UnderRtlTakesTheFirstFragmentsEndEdge()
+    {
+        // containing-block-018 (§10.1 + §9.10): the block container is 'direction: rtl', so the
+        // inline's lines run from the right: the containing block's right edge is the FIRST
+        // fragment's end padding edge and its left edge the LAST fragment's start padding edge —
+        // the same two fragments as under ltr, read from the other side. The old union rule
+        // took the left edge from the first line (30 here: its text starts 15px further right
+        // than line 2's, so the square at left: 0 sat 55px off). The edges are asserted against
+        // the engine's own fragment boxes: under rtl those boxes still reserve the inline's
+        // start padding on its left (lane T: FlushWrapperFragments), which this rule must follow,
+        // not second-guess.
+        var root = LayoutAhem(SplitInlinePage.Replace("<DIR>", "div{direction:rtl}"));
+        var test = FindNode(root, n => n.Id == "test");
+        var tl = FindNode(root, n => n.GetPosition() == PositionType.Absolute && n.DisplayText == "TL");
+        var br = FindNode(root, n => n.GetPosition() == PositionType.Absolute && n.DisplayText == "BR");
+        True(test is not null && tl is not null && br is not null, "nodes missing");
+        True(test!.InlineFragmentBoxes is { Count: 2 },
+            $"#test must split over two lines, got {test.InlineFragmentBoxes?.Count ?? 0} fragments");
+        var fragments = test.InlineFragmentBoxes!;
+        var first = fragments[0].PaddingBox;
+        var last = fragments[1].PaddingBox;
+        Near(first.Right, 200f, "first fragment padding-box right");
+        Near(last.Left, 85f, "last fragment padding-box left");
+        True(Math.Abs(first.Left - last.Left) > 20f && Math.Abs(first.Right - last.Right) > 1f,
+            "the two lines must start and end at different x for this page to tell the two readings apart");
+        Near(tl!.Box.ContentBox.Left, last.Left, "top square's left (left: 0) is the LAST fragment's start edge");
+        Near(tl.Box.ContentBox.Top, first.Top, "top square's top (top: 0)");
+        Near(br!.Box.ContentBox.Right, first.Right, "bottom square's right (right: 0) is the FIRST fragment's end edge");
+        Near(br.Box.ContentBox.Bottom, last.Bottom, "bottom square's bottom (bottom: 0)");
     }
 
     private static void True(bool condition, string message)

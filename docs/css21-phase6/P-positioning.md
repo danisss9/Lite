@@ -27,6 +27,25 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 - `top/left/right/bottom/position-applies-to-005/006/015`: lane Tb owns the table-display variants (6E
   took them). Hand on any that are still on this list.
 
+Status at open (23 November): the viewport gutter and the `max-height` scroll items were already in
+this branch (`3de075c2`, `7a30ea2d`; `background-bg-pos-207` is on `V-pass.txt`). `outline-layout-002`
+is on V.txt and `content-177` on G.txt. Both were worked here: `outline-layout-002` is fixed
+(75d0ad8d) and shows as a gain on V's list; `content-177`'s paint order is right but its ::before is
+a positioned box of its own, handed to G. `top/left/right/bottom/position-applies-to-005/006/015`
+are not on P.txt.
+
+## Worktree
+
+- `Lite.Conformance/vendor/{acid,html5lib-tests,manifest-venv-3.15,test262,wpt}` were absent from
+  `b3-p` (they are git-ignored, so a fresh worktree does not get them). Without them units read
+  767/24 and every official case's WPT twin fails with a 404. Junctions to the main checkout's
+  directories were created as the sibling worktrees have them. Nothing is written under `vendor/`.
+- **Do not use `git stash` in these worktrees.** The stash stack is shared by every worktree of the
+  repository. A `git stash push` / `pop` here raced with lane G's at 13:22: lane G popped lane P's
+  edit and lane P popped lane G's `Drawer.cs` hunk. Both were restored without loss (see the notice
+  in [G-generated.md](G-generated.md)). To read a test against pre-fix code, swap the file from a
+  saved copy instead (`artifacts/b3p/units.sh --pre`).
+
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
@@ -53,4 +72,157 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+## Remaining after this batch (65 fail, 3 manual-pending)
+
+Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
+
+- **Inline containing blocks / block-in-inline static positions (14 lane entries, 8 test stems):**
+  `abspos-007`, `abspos-block-level-001`, `abspos-inline-007`,
+  `toogle-abspos-on-relpos-inline-child`, `between-float-and-text`,
+  `static-inside-inline-002`, `abspos-float-with-inline-container`,
+  `zindex-affects-block-in-inline`. The abs box's static position inside a line box, and the
+  z-order of a block hoisted out of a positioned inline, are the two shared causes; neither is a
+  one-line change.
+- **Fixed boxes paint after everything (4):** `left-offset-position-fixed-001`,
+  `right-offset-position-fixed-001` (official + WPT). Geometry fixed in 37f4ecc8; the paint pass
+  (`PaintFixedNodes`) still runs after the tree walk, contrary to Appendix E step 8 tree order.
+- **Percentage/auto-size interactions (8):** `top-115` (percentage 'top' against an auto-height
+  containing block must compute to auto), `dynamic-top-change-005/005a/005b` (a relpos inline's
+  inherited 'top' and an inline's width/height), `absolute-non-replaced-width-028` (percentage
+  height inside an abs scroll container must resolve against the scrollport, not the full box),
+  `absolute-non-replaced-max-001`/`-min-001` (percentage children of a min/max-clamped abs box).
+- **Spec/reference tension, sent to J:** `absolute-non-replaced-height-013` (negative auto
+  margins; see [J-judges.md](J-judges.md)).
+- **Serving divergence, sent to J:** `abspos-001`, `abspos-non-replaced-width-margin-000`,
+  `abspos-replaced-width-margin-000`.
+- **HTML `dir` attribute missing, sent to Bd:** `abspos-024`, `abspos-027`.
+- **Judge misread, sent to J:** `viewport-002`, `viewport-003` (matches the quoted needle inside
+  the instruction paragraph).
+- **Unsupported features, sent to J/6.X:** `absolute-replaced-width-030/031/032` (inline SVG),
+  `root-canvas-001` (embedded document in `<object>`).
+- **Other lanes:** `containing-block-017/018` (T, official 018 also Bd),
+  `abspos-containing-block-initial-004c/d/005b/d` (Tb), `root-box-002` (Tb + G),
+  `z-index-020` (F), `content-177` (G), `position-relative-035` and `z-index-abspos-009` (J).
+- **Manual-pending (not failures):** `containing-block-031`, `visibility-descendants-001`
+  (official + WPT).
+
 ## Progress
+
+### 23 November 2026 — commit 288e6d0d (batch 3)
+
+**288e6d0d — an over-constrained rtl abs box keeps 'right' and ignores 'left'.** §10.3.7 rule 2
+(and §10.3.8 for a replaced box): with 'left', 'width' and 'right' all given and no auto margin the
+equation is over-constrained, and "the value for 'left' … is ignored if the 'direction' property of
+the containing block is 'ltr'; the value for 'right' … is ignored if 'direction' is 'rtl'".
+`ResolveAbsoluteBox` always honoured 'left', so the blue images of
+`absolute-replaced-width-071/076` sat one 'margin-left' (48px) right of the reference (107..203
+instead of 59..155). The `overConstrained` guard now skips the 'left' branch under rtl; the
+auto-margin branch above it still solves through the margin, as before.
+- Moved (4, 0 losses): `absolute-replaced-width-071` and `-076`, official + WPT twin.
+- Readings: units 801/0 (`AbsPosContainingBlockTests.OverConstrainedAbsPos_UnderRtlKeepsRightAndIgnoresLeft`
+  fails pre-fix: right edge 74 instead of 176); css21 51 + 1; wpt 86 + 2; lane list 86 —
+  18 pass / 65 fail / 3 manual-pending against the batch's base, 4 gains on this commit, 0 losses;
+  `P-pass.txt` 1240/1240; `canary.txt` 963/963.
+
+### 23 November 2026 — commit 0a58a229 (batch 3)
+
+**0a58a229 — 'overflow' does not clip a table's row groups and rows.** §11.1.1: the property
+"specifies whether content of a block container element is clipped"; §17.4 gives the table itself
+the 'overflow'. `PaintNodeInner` derived its clip from the used 'overflow' value alone, so
+`tbody, tr { overflow: hidden }` clipped the cell's overflow and the green bar of
+`overflow-applies-to-001..004` vanished. `OverflowAppliesTo` now guards the clip and
+`HasScrollMechanism`; the table's own clip (`TableEngine.OverflowClipPath`, §11.1.1 erratum
+s.11.1.1b) is unchanged.
+- Moved (8, 0 losses): `overflow-applies-to-001` (row group), `-002` (header group), `-003`
+  (footer group), `-004` (row), each official + WPT.
+- Readings: units 799/0 (`LayoutTests.Overflow_DoesNotClipTableRowGroupOrRow` fails pre-fix);
+  css21 51 + 1; wpt 86 + 2; lane list 86 — 14 gains, 0 losses; `P-pass.txt` 1240/1240;
+  `canary.txt` 963/963; `Tb-pass.txt` 1788/1788.
+
+### 23 November 2026 — commit 37f4ecc8 (batch 3)
+
+**37f4ecc8 — a fixed box's auto offsets take the shifted static position.** §9.3.2/§10.1: 'left'
+and 'top' at 'auto' are the static position, but a fixed box's containing block is the viewport,
+so a relatively positioned ancestor's §9.4.3 paint-time shift never reaches it.
+`ResolveAbsoluteBox` now adds `AncestorRelativeShift` (relative offsets up to the nearest fixed
+ancestor, whose box is already in viewport coordinates) to a fixed box's static position.
+- Moved 0. `left/right-offset-position-fixed-001` (official + WPT) now resolve exactly onto the
+  shifted column (probe: fixed red content 400..500 = green abs box 400..500) but still fail for a
+  second cause: every fixed box is painted in a separate post-pass after the tree walk
+  (`PaintFixedNodes`), so the red fixed box covers the later green absolute box. Appendix E step 8
+  paints both in tree order in the same stacking context. Fixing that means painting fixed boxes
+  in-tree at a scroll-compensated viewport anchor — left for the next batch.
+- Readings: units 800/0 (`RelativePositioningTests.FixedAutoLeft_TakesTheShiftedStaticPositionOfItsFlowColumn`
+  fails pre-fix); css21 51 + 1; wpt 86 + 2; lane list 0 gains, 0 losses; `P-pass.txt` 1240/1240;
+  `canary.txt` 963/963.
+
+### 23 November 2026 — commit 8e07c972 (batch 3)
+
+**8e07c972 — a `visibility: hidden` inline paints nothing of its own.** §11.2: the box is invisible
+but keeps its layout. `PaintNodeContentBody` suppressed a hidden box, but Appendix E step-5 inline
+content is collected and painted through `PaintInlineContent`, past that check — so a hidden
+inline's red background and glyphs painted (`visibility-005`, `visibility-applies-to-008`, and the
+reference of `position-relative-032`, whose hidden spans drew the text they reserve space for).
+`PaintInlineContent` now skips the hidden box's own paint and still visits inline-level
+descendants, so a `visibility: visible` descendant paints.
+- Moved (6, 0 losses): `visibility-005` official + WPT (10000 red → pass), `visibility-applies-to-008`
+  official + WPT (936 red → pass), `position-relative-032` official + WPT (no reference path → pass).
+- `visibility-descendants-001` official + WPT: 462 red removed; now manual-pending (its stated
+  condition needs native evidence), not a pass.
+- Still failing: `position-relative-035` official + WPT — the test's relpos black box paints over
+  the following orange line (Appendix E step 8 over step 3), while its reference pushes the line
+  below a real 2em margin. The test and its reference disagree; sent to [J-judges.md](J-judges.md).
+- Readings: units 798/0 (the new `LayoutTests.VisibilityHidden_InlineContentPaintsNothingButAVisibleDescendantDoes`
+  fails pre-fix with 2332 red); css21 51 + 1; wpt 86 + 2; lane list 86 — 6 gains, 0 losses;
+  `P-pass.txt` 1240/1240; `canary.txt` 963/963; `V-pass.txt` was 3600 cases 0 failures when machine
+  contention forced it to stop (the rest are `ui/outline-color-*` onward; the canary samples them).
+
+### 23 November 2026 — commit 75d0ad8d (batch 3)
+
+**75d0ad8d — outlines paint at the end of their stacking context.** Appendix E step 10 draws "all
+outlines" after step 9. `DrawOutline` ran with each box's own decorations, so span1's white outline
+painted under span2's red text and an in-flow block's outline under the float and positioned boxes
+that follow it. `PaintNodeInner` opens an outline phase for the document root, every stacking
+context and every positioned `z-index: auto` box (step 8 paints those as if they made a context);
+`PaintOutline` queues the box with the canvas state it was due under and the phase replays the queue
+after the content. Seven call sites in `Drawer.cs` go through it; the eighth (`Drawer.Text.cs` 52,
+the P/H/LABEL text path, lane T's file) is requested in [T-text.md](T-text.md).
+- Moved off this lane's list: `outline-layout-002` official + WPT (on V.txt) fail → pass.
+- Still failing: `z-index-020` official + WPT — its paint order is now pixel-right; the rest is
+  lane F's float position (float after inline content that does not fit beside the line), handed
+  to [F-flow.md](F-flow.md). `content-177` — paint order is right; its ::before is laid out as a
+  positioned box because it copies the host's style, handed to [G-generated.md](G-generated.md).
+  `z-index-abspos-009` official + WPT — the 216 red pixels are the root's own border ring under the
+  z-index:-1 box; no conforming paint order hides it, so it went to [J-judges.md](J-judges.md) for
+  a ruling. `abspos-001` + `absolute-non-replaced-width-028` + `abspos-replaced-width-margin-000`
+  divergences from the test source (HTML serving of XHTML) are in [J-judges.md](J-judges.md).
+- Readings: units 797/0 (the three new `StackingContextTests.Outline_*` tests fail on the pre-fix
+  `Drawer.cs`); css21 51 + 1 expected-fail; wpt 86 + 2 expected-fail; lane list 86 — 0 gains,
+  0 losses, 1 manual-pending, 3 with less red; `P-pass.txt` 1240/1240; `canary.txt` 963/963;
+  `V-pass.txt` 3769/3769; `T-pass.txt` 1982/1982; `F-pass.txt` 3562/3562.
+
+### 23 November 2026 — commit 73f2d95d (batch 3)
+
+**73f2d95d — a split inline's containing block takes its first and last fragments.** §10.1: the
+containing block of an abs-pos box whose ancestor is an inline is "the bounding box around the
+padding boxes of the first and the last inline boxes generated for that element". `ContainingBlockOf`
+took the union of every text fragment under the inline and laid the border outside it, so for an
+inline split over lines the corner-anchored boxes landed on the corners of all its lines (60px left
+and 209px right of the fragment edges §10.1 names). It now runs from the first line fragment's start
+padding edge to the last fragment's end padding edge (start and end under the inline's own
+'direction'), between the first fragment's top and the last fragment's bottom.
+- Moved: `containing-block-031` (official) — 40000 red pixels → no failure red. It is routed to
+  manual-pending ("four distinct green squares" needs recorded evidence), so it is not a pass.
+- Still failing, less red: `containing-block-017` (official + WPT) 3775 → 2100; `containing-block-018`
+  (WPT) 3900 → 2100; `containing-block-018` (official) unchanged at 3900. The squares now sit where
+  §10.1 puts them; the red left is lane T's (an inline fragment with a negative margin is 35px too
+  wide) and, for the official 018, lane Bd's (the inline boxes of an rtl line stay left-to-right).
+- Handed to other lanes: `containing-block-017/018` + twins and the rtl fragment boxes to
+  [T-text.md](T-text.md); the official `containing-block-018` to [Bd-bidi.md](Bd-bidi.md);
+  `abspos-containing-block-initial-004c/d/005b/d` + twins (anonymous table wrappers paint a
+  `display:table` root's border) to [Tb-tables.md](Tb-tables.md); the stash notice to
+  [G-generated.md](G-generated.md).
+- Readings: units 794/0 (793 committed tests + one uncommitted local probe; the two new
+  `SplitInlineContainingBlock_*` tests fail on the pre-fix code); css21 51 + 1 expected-fail;
+  wpt 86 + 2 expected-fail; lane list 86 cases — 0 gains, 0 losses, 1 to manual-pending, 4 with
+  less red; `P-pass.txt` 1240/1240; `canary.txt` 963/963.

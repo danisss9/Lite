@@ -1362,6 +1362,35 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Overflow_DoesNotClipTableRowGroupOrRow()
+    {
+        // CSS 2.1 §11.1.1: 'overflow' "specifies whether content of a block container element
+        // is clipped"; a table's row groups and rows are not block containers (§17.4), so the
+        // property does not apply to them (ui/overflow-applies-to-001..004). The cell's 100px
+        // content overflows the 50px fixed table; with the row group and row ignored, the green
+        // background paints its full 100px.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "table { border-spacing: 0; table-layout: fixed; width: 50px; }" +
+            "tbody, tr { overflow: hidden; }" +
+            "td { padding: 0; }" +
+            "#t { width: 100px; height: 20px; background: #008000; }" +
+            "</style></head><body><table><tbody><tr><td><div id='t'></div></td></tr></tbody>" +
+            "</table></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+
+        var t = FindNode(page.Root, n => n.Id == "t");
+        True(t != null, "expected #t");
+        var b = t!.Box.BorderBox;
+        var px = bmp.GetPixel((int)(b.Left + 80f), (int)(b.Top + 10f));
+        True(px.Green > 120 && px.Red < 120,
+            $"a row group's and row's 'overflow: hidden' must not clip their content, got {px}");
+    }
+
+    [Test]
     public static void InlineTable_ShrinkToFitWidth()
     {
         // An inline-table shrinks to fit its content: a single 60px cell → table content width ~60
@@ -1429,6 +1458,44 @@ public static class LayoutTests
         // The box keeps its place in the flow: hiding is a paint effect, not display:none.
         True(Math.Abs(hb.Height - 100f) < 0.5f,
             $"hidden box should still occupy 100px of layout, got {hb.Height}");
+    }
+
+    [Test]
+    public static void VisibilityHidden_InlineContentPaintsNothingButAVisibleDescendantDoes()
+    {
+        // CSS 2.1 §11.2: an invisible box paints none of its own background, borders or text.
+        // Step-5 inline content is collected and painted through PaintInlineContent, which ran
+        // past the check PaintNodeContentBody makes for a box painted whole: a hidden inline's
+        // red background and glyphs painted anyway (visibility-005, visibility-applies-to-008,
+        // and the hidden reference spans of position-relative-032).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "#h { visibility: hidden; font: 40px/1 Ahem; }" +
+            "#h span { background: #ff0000; color: #ff0000; }" +
+            "#h #v { visibility: visible; background: #008000; color: #008000; }" +
+            "</style></head><body><div id='h'><span>XX</span><span id='v'>X</span></div>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+
+        var red = 0;
+        for (var y = 0; y < bmp.Height; y++)
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Red > 200 && c.Green < 60 && c.Blue < 60) red++;
+            }
+        True(red == 0, $"a hidden inline must paint neither its background nor its text, found {red} red pixels");
+
+        // Icon of the descendant rule: the visible span inside the hidden div still paints.
+        var visible = FindNode(page.Root, n => n.Id == "v");
+        True(visible != null, "expected #v");
+        var vb = visible!.Box.PaddingBox;
+        var px = bmp.GetPixel((int)(vb.Left + vb.Width / 2f), (int)(vb.Top + vb.Height / 2f));
+        True(px.Green > 120 && px.Red < 120,
+            $"a visibility:visible descendant of a hidden box must still paint, got {px}");
     }
 
     // NOTE: the CDATA-in-<style> regression is guarded by the css21 reftest `cdata-style`, not
