@@ -143,6 +143,32 @@ public static class DynamicStyleTests
         }
     }
 
+    [Test]
+    public static void LangAttributeChange_RecascadesTheRulesThatReadIt()
+    {
+        // CSS 2.1 §5.8.1: attribute selectors match the CURRENT attribute value, and §5.11.4
+        // :lang() reads it too, so a scripted change must re-run the cascade. HTMLElement.lang
+        // reflects the 'lang' attribute (HTML 5.1 §2.6.4); the IDL property was missing, so
+        // root.lang = 'en-after' created an expando and html[lang] rules kept the old value
+        // (background-root-103). A non-class attribute change re-cascaded nothing either.
+        var root = Layout("<!DOCTYPE html><html lang=\"en-before\"><head><style>" +
+            "html[lang=\"en-before\"] > body{background:red;color:yellow}" +
+            "html[lang=\"en-after\"] > body{background:green;color:white}" +
+            "p[lang=\"en-after\"]{font-weight:bold}</style></head>" +
+            "<body onload=\"document.documentElement.lang='en-after';" +
+            "document.getElementsByTagName('p')[0].setAttribute('lang','en-after')\">" +
+            "<p lang=\"en-before\">x</p></body></html>");
+        var html = FindTag(root, "HTML");
+        var body = FindTag(root, "BODY");
+        var p = FindTag(root, "P");
+        True(html is not null && html.Attributes.GetValueOrDefault("lang") == "en-after",
+            $"element.lang must reflect the lang attribute, got '{html?.Attributes.GetValueOrDefault("lang")}'");
+        True(body is not null && body.GetBackgroundColor() == new SkiaSharp.SKColor(0, 128, 0),
+            $"the body must re-cascade to the green rule, got {body?.GetBackgroundColor()}");
+        True(p is not null && p.StyleOverrides.GetValueOrDefault("font-weight") == "bold",
+            $"setAttribute must re-cascade p[lang] too, got '{p?.StyleOverrides.GetValueOrDefault("font-weight")}'");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

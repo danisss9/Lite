@@ -79,6 +79,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `content-174` (WPT): a `white-space: nowrap` generated box wider than its parent paints its
   background only for the first ~5em (lane G).
 
+- From lane V (batch 3), `border-001/003` (official + WPT): the test render is a correct hollow
+  square (black 25px / blue 5px border). The maintained reference draws the left and right stripes
+  with Ahem text plus `word-spacing`; our reference render mis-wraps and leaves one extra glyph
+  stripe at x≈260 (visible in `wpt-reference-border-001-*-expected.png`), so the pair never matches.
+  This is the reference's Ahem text layout, not the border painter.
+
 ## Edits outside owned files
 
 - `Lite/Extensions/DrawCommandExtensions.cs` (batch 3, commits ef8345e9 / d7702af1): the

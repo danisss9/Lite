@@ -146,6 +146,32 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   measures against a ~720px box (the 6.M AlignCenter parent-walk family), not the 120px cell.
   Same container-walk fix as text-align-bidi-002..004. — from Tb
 
+- From lane V (batch 3), `background-013/023` (official + WPT): render verified — the cat tiles at
+  period 98 in the 196px box; `ImageTiled`'s `BestPeriod` caps the search at `region.Width / 2`
+  (96 after the 3px inflate), so it can never see the 98px period. Scan one repeat
+  (`region.Width - 8`) instead of half the box.
+- From lane V (batch 3), `background-028` (official + WPT): render verified correct (top-right cat
+  complete). The `grid-topright` variant measures its row window with the COLUMN period (98) while
+  the row period is 99, producing the huge profile diff; use the measured row period as
+  `grid-bottom` already does.
+- From lane V (batch 3), `background-046/049/067/072/079/084` (official + WPT): render verified at
+  `#div1.scrollTop = 200` — the bottom-left cat is complete. The pass condition scrolls
+  `{"to":"bottom-right"}`; scrolling right removes that left column, so no complete cat can sit at
+  the crop's left edge. The route should be `{"to":"bottom"}` with `variant: left`.
+- From lane V (batch 3), `background-root-101/102/103` (official only): the self-test route snapshots
+  before `body onload="setTimeout(test, 5)"` runs. `PumpUntil(!Waiting())` returns immediately for a
+  document without `reftest-wait`, so the 5 ms timer never fires; the WPT twins pass because they
+  wait on `reftest-wait`. The official route needs to pump load + the timer (or a few frames) before
+  its snapshot. `background-root-103` also needed the `lang` re-cascade, which lane V fixed in
+  `ca8797f7`; only the timer remains for that copy.
+- From lane V (batch 3), `border-width-011/012` and `outline-width-096` (official copies): these
+  encode the 2011 REC's computed-value rule (`border-width`/`outline-width` compute to 0 when the
+  style is `none`/`hidden`), while the maintained WPT twins cite the errata and their references draw
+  the 20–32px border/outline. The WPT twins are currently passing on `V-pass.txt`; the two
+  expectations are mutually exclusive, so this needs a ruling/exclusion proposal for the official
+  copies. Official `border-width-010` is different: its invalid `border: red solid -1px` shorthand
+  must be dropped (§4.2) and that is a real engine bug, handed to S.
+
 ## Edits outside owned files
 
 ## Progress

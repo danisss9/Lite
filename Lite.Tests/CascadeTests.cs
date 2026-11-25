@@ -179,6 +179,27 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void AttributeSelector_CaseSensitivityFlag_IsHonoured()
+    {
+        // Selectors 4 §6.3: '[attr=value i]' compares case-insensitively and '[attr=value s]'
+        // exactly. AngleSharp serializes HTML attribute selectors with the 'i' flag, so the
+        // dynamic re-cascade (which matches with this engine) never re-matched
+        // 'html[lang="en-after" i] > body' (background-root-103).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body><p id='p' title='Hello'>x</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        var p = F(page.Root, "p")!;
+        True(SelectorEngine.Matches(p, "[title=\"hello\" i]"), "'i' must compare case-insensitively");
+        True(!SelectorEngine.Matches(p, "[title=\"hello\" s]"), "'s' must compare exactly");
+        True(SelectorEngine.Matches(p, "[title=\"Hello\"]"), "no flag is the exact comparison");
+        True(!SelectorEngine.Matches(p, "[title=\"hello\"]"), "no flag must not ignore case");
+        True(SelectorEngine.Matches(p, "[title^=\"HE\" i]"), "the flag applies to the ^= operator");
+        True(!SelectorEngine.Matches(p, "[title^=\"HE\" s]"), "'s' stays exact for prefix matches");
+    }
+
+    [Test]
     public static void Specificity_IdBeatsClass()
     {
         Equal(true, Parser.ComputeSpecificity("#x") > Parser.ComputeSpecificity(".x"));

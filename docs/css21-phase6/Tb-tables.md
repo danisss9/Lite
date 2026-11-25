@@ -89,6 +89,21 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `before-after-table-parts-001` (official + WPT): the table-part pseudo boxes now reach the table
   engine; the remainder is row-group/column/header-footer placement (lane G).
 
+- From lane V (batch 3), `border-*-applies-to-004` (16, official + WPT): verified actual render — the
+  row's `border-left/right` is added at the INTERIOR cell boundary too. `ResolveCollapsedBorders`
+  runs `rowBorders["left"]`/`["right"]` in the branches where a west/east cell exists; §17.6.2.1
+  gives a row's edge only at the row's outer left/right. With the 3px row border on a zero-width
+  cell pair the doubled contribution paints 6px where the reference has 3px
+  (`border-left-applies-to-004` actual x=8..13 vs expected x=8..10).
+- From lane V (batch 3), `outline-applies-to-016/017` (WPT): verified actual is blank; the replaced
+  `<img>` with `display: table-column(-group)` produces no laid-out box, so nothing paints. The
+  reference is a blue box.
+- From lane V (batch 3), `background-position-applies-to-001a/002a` (WPT): the row group's box is
+  110px wide (x=8..118) where the cells' area is x=10..116, i.e. it includes the outer
+  border-spacing. The background image is positioned against the wider padding box and clipped to
+  the cell area, so the 15px swatch paints 13px at x=103..115 against the reference's
+  x=101..115. The row-group box should exclude the outer spacing.
+
 ## Edits outside owned files
 
 - `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the

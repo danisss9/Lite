@@ -72,6 +72,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   (csswg#9174); needs the band-aware §10.3.3 auto-margin solve (start side against the float
   band, end side against the full containing block).
 
+- From lane V (batch 3), `outline-layout-002` (official + WPT): verified with a semi-transparent
+  20px outline — the outline is painted after the span's own text but BEFORE the following inline's
+  text, so the red `FAIL` is visible on top of the white outline. CSS 2.1 Appendix E step 10 draws
+  outlines last in the stacking context; this needs the deferred outline pass in the Drawer
+  stacking walk. (No engine border bug: the outline is present and correctly sized.)
+
 ## Edits outside owned files
 
 ## Remaining after this batch (65 fail, 3 manual-pending)
