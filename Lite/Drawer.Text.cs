@@ -382,10 +382,14 @@ internal static partial class Drawer
                 lineX0 = x + band.X;
                 lineMaxW = band.Width;
             }
+            // CSS 2.1 §16.2 / CSS Text 3 §7.1: a 'justify' line that is not stretched (the last
+            // line, a single word, nowrap, or pre/pre-wrap text) aligns to the START edge — the
+            // right edge under 'direction: rtl' (text-align-white-space-005..008).
             var drawX = lineAligned ? lineX0 : textAlign switch
             {
                 TextAlign.Center => lineX0 + (lineMaxW - lineWidth) / 2f,
                 TextAlign.Right => lineX0 + lineMaxW - lineWidth,
+                TextAlign.Justify when !justified && node.GetDirection() == "rtl" => lineX0 + lineMaxW - lineWidth,
                 _ => lineX0,
             };
 

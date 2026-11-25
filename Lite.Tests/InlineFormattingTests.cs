@@ -298,4 +298,32 @@ public static class InlineFormattingTests
             $"the inline-block's last line box shares the surrounding baseline ({neighbourBaseline}), got {ibLastBaseline}");
         True(ib.Box.ContentBox.Height > 40f, $"the test box wrapped to more than one line, height {ib.Box.ContentBox.Height}");
     }
+
+    [Test]
+    public static void JustifyRtl_UnstretchedLinesAlignToTheStartEdge()
+    {
+        // CSS 2.1 §16.2 / CSS Text 3 §7.1: a 'justify' line that is not stretched (the last line,
+        // or the only line of nowrap text) aligns to the START edge, which is the right edge under
+        // 'direction: rtl' (text-align-white-space-006/008). It was painted from the left edge.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0}" +
+            "div{direction:rtl;font:20px/1 Ahem;width:200px;text-align:justify;color:green}</style></head>" +
+            "<body><div id=n style='white-space:nowrap'>XX XX</div>" +
+            "<div id=w>XXX XXX XXX</div></body></html>",
+            isSrcdoc: true, "http://test/", 400, 300);
+        FontRegistry.RegisterFile(Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+        using var bitmap = Drawer.DrawToBitmap(400, 300, page.Root, new Viewport { ViewportHeight = 300 });
+        var n = FindNode(page.Root, x => x.Id == "n")!.Box.ContentBox;
+        var w = FindNode(page.Root, x => x.Id == "w")!.Box.ContentBox;
+        // nowrap 'XX XX' is 100px wide: it occupies [100, 200), the left half stays empty.
+        var (rightGreen, _) = CountColors(bitmap, new SKRect(n.Left + 140, n.Top, n.Left + 200, n.Top + 20));
+        var (leftGreen, _) = CountColors(bitmap, new SKRect(n.Left, n.Top, n.Left + 90, n.Top + 20));
+        True(rightGreen > 0 && leftGreen == 0,
+            $"the nowrap justify line sits at the right edge (left green {leftGreen}, right green {rightGreen})");
+        // Line 2 of the wrapped block ('XXX', the last line) also sits at the right edge.
+        var (lastRight, _) = CountColors(bitmap, new SKRect(w.Left + 140, w.Top + 20, w.Left + 200, w.Top + 40));
+        var (lastLeft, _) = CountColors(bitmap, new SKRect(w.Left, w.Top + 20, w.Left + 130, w.Top + 40));
+        True(lastRight > 0 && lastLeft == 0,
+            $"the last justify line sits at the right edge (left green {lastLeft}, right green {lastRight})");
+    }
 }
