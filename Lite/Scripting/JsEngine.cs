@@ -1131,6 +1131,11 @@ internal class JsEngine : IDisposable
         return this;
     }
 
+    /// <summary>Raised after every classic script run, whichever path ran it: the post-parse
+    /// <see cref="Execute(string, string, string?)"/> pump and the K1 live parser-inserted and
+    /// written-script paths alike. A host that waits for a script-defined global (the WPT
+    /// harness attaches its reporter once testharness.js has defined add_completion_callback)
+    /// would otherwise never hear about a page whose scripts all ran live.</summary>
     internal event Action<JsEngine>? ScriptExecuted;
 
     public void Execute(string script) => Execute(script, DocumentBaseUrl);    /// <summary>The script element currently being executed (HTML §4.11.1): exposed as
@@ -1171,7 +1176,7 @@ internal class JsEngine : IDisposable
         {
             CurrentScriptNode = previousScript;
             LiveParserMode = previousLive;
-            FlushMicrotasks();
+            FlushMicrotasks(); ScriptExecuted?.Invoke(this);
         }
     }
     /// <summary>K1: runs a written script's code during the live write's sync flush (WPT
@@ -1200,7 +1205,7 @@ internal class JsEngine : IDisposable
         {
             CurrentScriptNode = previousScript;
             LiveParserMode = previousLive;
-            FlushMicrotasks();
+            FlushMicrotasks(); ScriptExecuted?.Invoke(this);
         }
     }
     private LayoutNode? FindScriptNode(string script, string sourceUrl, string? alsoMatchUrl)
