@@ -1786,10 +1786,29 @@ internal static partial class BoxEngine
         // (bidi-011's source '...ST ' painted the space between 'TEST' and the span).
         items = TrimRunEndSpace(items);
 
-        // Single-line gate: line breaking must stay on the logical order, so a run that wraps
-        // keeps it (a wrapped RTL line re-evaluates the algorithm per line box — queued).
-        // Explicit formatting characters are measured as the zero-width characters they are
-        // (X9), so a run that only overflows because of them still reorders.
+        // Single-line gate: line breaking must stay on the logical order, so a run that CAN wrap
+        // and overflows keeps it (a wrapped RTL line re-evaluates the algorithm per line box).
+        // A run with no break opportunities (no spaces in wrappable text, no <br>, no atomic
+        // inlines) always stays on one line box even when it overflows a shrink-to-fit container
+        // (bidi-007b..010b), so it still reorders. Explicit formatting characters are measured
+        // as zero-width (X9).
+        static bool CanWrap(List<InlineItem> run)
+        {
+            foreach (var it in run)
+            {
+                if (it.Kind is InlineItemKind.LineBreak or InlineItemKind.InlineBlock
+                    or InlineItemKind.InlineTable or InlineItemKind.InlineFlex or InlineItemKind.Image)
+                    return true;
+                if (it.Kind == InlineItemKind.Text && it.Text is { Length: > 0 } t)
+                {
+                    var ws = it.Node?.GetWhiteSpace() ?? WhiteSpace.Normal;
+                    if (ws is WhiteSpace.Pre or WhiteSpace.NoWrap) continue;
+                    foreach (var c in t)
+                        if (IsCssSpace(c)) return true;
+                }
+            }
+            return false;
+        }
         var totalWidth = 0f;
         foreach (var it in items)
         {
@@ -1801,7 +1820,7 @@ internal static partial class BoxEngine
             }
             else totalWidth += it.Width;
         }
-        if (totalWidth > firstW + 0.5f) return StripExplicitFormatting(items);
+        if (totalWidth > firstW + 0.5f && CanWrap(items)) return StripExplicitFormatting(items);
 
         var baseLtr = container.GetDirection() != "rtl";
 
@@ -2042,7 +2061,7 @@ internal static partial class BoxEngine
                 result.Add(f.Source);
                 continue;
             }
-            var visual = f.Level % 2 == 1 ? StyleExtensions.ReverseText(f.Text) : f.Text;
+            var visual = f.Level % 2 == 1 ? Bidi.MirrorGlyphs(StyleExtensions.ReverseText(f.Text)) : f.Text;
             var width = f.Level % 2 == 1 ? MeasureSlice(f.Source, visual) : f.Width;
             result.Add(f.Source with { Text = visual, Width = width, ContentW = width });
         }

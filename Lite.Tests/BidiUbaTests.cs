@@ -217,6 +217,90 @@ div { direction: rtl; font-size: 28px; }
         Equal("\u0631\u0627\u0628\u062a\u062e\u0627 ,ytivitca n81i", text);
     }
 
+    [Test]
+    public static void Reorder_GlyphMirroring_MirrorsBracketsAtOddLevels()
+    {
+        // CSS 2.1 §9.10 / UAX #9 L4: characters with Bidi_Mirrored=Yes mirror at odd levels
+        // (bidi-glyph-mirroring-001 under rtl override, bidi-glyph-mirroring-002 under rtl base).
+        var (_, overrideVisual) = Bidi.Reorder(".(d c) b a", baseLtr: false,
+            [new Bidi.Span(0, 10, Rtl: true, Override: true)]);
+        Equal("a b (c d).", overrideVisual);
+
+        var (_, rtlVisual) = Bidi.Reorder("c d (\u05D0 a b)", baseLtr: false, []);
+        Equal("(a b \u05D0) c d", rtlVisual);
+
+        // Even-level brackets stay unmirrored.
+        var (_, ltrVisual) = Bidi.Reorder("(a b)", baseLtr: true, []);
+        Equal("(a b)", ltrVisual);
+    }
+
+    [Test]
+    public static void BlockLeaf_BaseRtlReordersLeadingPunctuationWithoutRtlChars()
+    {
+        // CSS 2.1 §9.10 / UAX #9 N2: a direction: rtl block with pure-Latin text and leading
+        // neutral punctuation ('!a b c') still engages Bidi.Reorder so '!' moves to the right
+        // edge ('a b c!', bidi-direction-001).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='direction:rtl'><p>!a b c</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var p = Find(page.Root, "P")!;
+        using var font = TextMeasure.CreateFont(p);
+        Equal("a b c!", p.BidiVisualBlockText(p.Box.ContentBox.Width, font));
+    }
+
+    [Test]
+    public static void InlineRun_UnwrappableOverflowingShrinkToFitRunStillReorders()
+    {
+        // CSS 2.1 §9.10 / UAX #9 X9: an unwrappable inline run (no break opportunities) always
+        // stays on one line box even when letter-spacing overflows a shrink-to-fit float, so
+        // ReorderForBidi must not bail out, and IntrinsicSizer must ignore X9 controls
+        // (bidi-007b, bidi-010b).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<p id='p' style='float:left;font:20px/1 serif;letter-spacing:20px'>" +
+            "a\u202Edc<span>b</span>\u202Ce</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var p = Find(page.Root, "P")!;
+        var ordered = new List<(float Left, string Text)>();
+        void Walk(LayoutNode n)
+        {
+            foreach (var (rect, text) in n.InlineFragments ?? [])
+                ordered.Add((rect.Left, text));
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(p);
+        var visual = string.Concat(ordered.OrderBy(f => f.Left).Select(f => f.Text));
+        Equal("abcde", visual);
+    }
+
+    [Test]
+    public static void TableCell_ExplicitBidiControlsReserveZeroIntrinsicWidth()
+    {
+        // CSS 2.1 §9.10 / UAX #9 X9: TableEngine's cell width measurement must strip RLE/LRE/
+        // RLO/LRO/PDF (keeping BN per UAX #9 §5.2) so explicit bidi controls do not widen a
+        // display: table shrink-to-fit box (bidi-008a, bidi-008b).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<p id='r' style='display:table;font:20px/1 serif'>abcde</p>" +
+            "<p id='t' style='display:table;font:20px/1 serif'>a\u202Edc<span>b</span>\u202Ce</p>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        LayoutNode? r = null, t = null;
+        void Walk(LayoutNode n)
+        {
+            if (n.Id == "r") r = n;
+            if (n.Id == "t") t = n;
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(page.Root);
+        True(r is not null && t is not null, "expected both table-display paragraphs");
+        True(Math.Abs(r!.Box.BorderBox.Width - t!.Box.BorderBox.Width) < 0.5f,
+            $"expected equal table widths, got ref={r.Box.BorderBox.Width}, test={t.Box.BorderBox.Width}");
+    }
+
     private static string FindRepoRoot()
     {
         var dir = Directory.GetCurrentDirectory();
