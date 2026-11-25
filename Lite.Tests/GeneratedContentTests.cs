@@ -437,6 +437,61 @@ public static class GeneratedContentTests
             $"letter at {letter.Box.ContentBox.Left}, tail at {tail.Box.ContentBox.Left}");
     }
 
+    private const string CounterSheet =
+        "#test, .reset { counter-reset: c; } .increment:before { content: counters(c, '.') '-'; } " +
+        ".increment { counter-increment: c; }";
+
+    [Test]
+    public static void InsertedElement_GetsItsGeneratedBoxAndRenumbersTheCounters()
+    {
+        // §12.1/§12.4: an element inserted by script gets the ::before its rules give, and the
+        // counters of every later box follow the new tree (counter-increment-000 rendered
+        // "1-new-2-3-": no box for the new span, the later ones kept their parse-time values).
+        var (page, text) = ScriptedGenerated(CounterSheet,
+            "<div id='test'><span class='increment'></span><span class='increment'></span><span class='increment'></span></div>",
+            "var t=document.getElementById('test'); var s=document.createElement('span'); s.setAttribute('class','increment'); " +
+            "s.appendChild(document.createTextNode('new-')); t.insertBefore(s, t.childNodes.item(1));");
+        True(text() == "1-2-3-4-", $"after the insertion: '{text()}'");
+        // Removal renumbers too (counter-increment-001).
+        page.Engine!.RawEngine.Execute("var t=document.getElementById('test'); t.removeChild(t.childNodes.item(0));");
+        True(text() == "1-2-3-", $"after the removal: '{text()}'");
+    }
+
+    [Test]
+    public static void ClassChange_RebuildsTheGeneratedBoxesAndScopes()
+    {
+        // §12.4.1: a class that adds a counter-reset nests a new scope for its descendants, and a
+        // class that stops matching '.increment:before' drops that box (counter-reset-002,
+        // counter-increment-002). An inline 'counter-increment' counts as well.
+        var (_, text) = ScriptedGenerated(CounterSheet,
+            "<div id='test'><span class='increment'></span><span><span id='one'><span class='increment'></span></span></span>" +
+            "<span id='gone' class='increment'></span><span id='inline' class='use'></span><span class='increment'></span></div>",
+            "document.getElementById('one').setAttribute('class','reset'); " +
+            "document.getElementById('gone').removeAttribute('class'); " +
+            "document.getElementById('inline').setAttribute('style','counter-increment: c');");
+        // 1, then 1.1 under the new reset, then the inline increment makes the last box 3.
+        True(text() == "1-1.1-3-", $"after the class changes: '{text()}'");
+    }
+
+    private static (Page Page, Func<string> Text) ScriptedGenerated(string css, string body, string script)
+    {
+        var page = Parser.ParseChildPage($"<!DOCTYPE html><html><head><style>{css}</style></head><body>{body}</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute(script);
+        string Text()
+        {
+            var text = new System.Text.StringBuilder();
+            void Walk(LayoutNode node)
+            {
+                if (node.TagName == "#pseudo-before") text.Append(node.DisplayText);
+                foreach (var child in node.Children) Walk(child);
+            }
+            Walk(page.Root);
+            return text.ToString();
+        }
+        return (page, Text);
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";
