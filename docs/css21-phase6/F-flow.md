@@ -42,6 +42,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   fix (6.D). Fix this first; lane T then lands `ch` (the case also sizes its 10ch/5ch boxes with
   the `ch` unit, whose fix is parked on yours). From lane T.
 - `css/CSS2/zorder/z-index-020.xht` and its official twin (on P.txt): what is left is the float's vertical position. After lane P's Appendix E step-10 outline change the fuchsia ring matches the reference exactly and so does every other box; the blue `.float` (`float: left; margin-left: 75px; margin-top: 0`) has the right left edge (86) but its top is 62 in the engine and 86 in the reference. Engine geometry, test container content origin (11,11): the `.outline` block occupies y 56..141 with `margin-bottom: -80px`; the aqua `.inline` inline-block (100px tall, `vertical-align: bottom`, `margin-bottom: -75px`) sits at y 61..161 in both images. Lane P's reading of the reference: its line box is 61..86 (25px — the inline-block's margin box) and the float, which does not fit beside the inline content of that line, goes below it; the engine makes the line 61..161 and puts the float at the line top. Two parts, the first lane T's: the height of a line box holding a bottom-aligned atomic inline with a negative bottom margin; then yours: a float that follows inline content on a line and does not fit beside it. (from lane P)
+- `table-valign-001` (official) — float placement, not tables: four `float: left` tables (plus a
+  10px control float) inside a shrink-wrap float container stack VERTICALLY instead of beside
+  each other (geom: offsetTop 33.9/133.9/233.9 at offsetLeft 0). The container's shrink-to-fit
+  width under-measures the float run, so each new float "wraps". The table boxes' own widths
+  measure correctly (26.68/40.02); the wrap decision is the float-placement width code. — from Tb
 
 ## Edits outside owned files
 

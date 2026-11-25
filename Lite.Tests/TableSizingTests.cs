@@ -2,6 +2,7 @@ using Lite;
 using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
+using SkiaSharp;
 using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
@@ -316,6 +317,214 @@ public static class TableSizingTests
         True(Math.Abs(bottom - 20f) < 0.01f, $"the inherited 'bottom' caption must start below the 20px cell, top {bottom}");
         True(Math.Abs(bottom - top - 20f) < 0.01f, $"the caption's side must change its position by the cell height, {top} -> {bottom}");
         True(Math.Abs(ownTop - top) < 0.01f, $"the caption's own 'top' must win over the table's 'bottom', got {ownTop} vs {top}");
+    }
+
+    [Test]
+    public static void InlineTablePercentWidth_ResolvesAgainstTheContainingBlock()
+    {
+        // §10.2 / §17.4: 'width: 100%' on a CSS inline-table is the content width of the
+        // containing block, so a 3px border makes it 406 wide in 400 — like its display:table
+        // twin (text-align-applies-to-006 vs -007; Chromium agrees). The HTML TABLE element is
+        // border-box and stays 400.
+        float Width(string element)
+        {
+            var root = Layout("<!DOCTYPE html><style>body{margin:0} #w{width:400px}" +
+                " #t{width:100%;border:3px solid} .r{display:table-row} .c{display:table-cell}</style>" +
+                "<div id=\"w\">" + element + "</div>");
+            return (Find(root, "DIV", "t") ?? Find(root, "TABLE", "t"))!.Box.BorderBox.Width;
+        }
+        var block = Width("<div id=\"t\" style=\"display:table\"><div class=\"r\"><div class=\"c\">x</div></div></div>");
+        var inline = Width("<div id=\"t\" style=\"display:inline-table\"><div class=\"r\"><div class=\"c\">x</div></div></div>");
+        var html = Width("<table id=\"t\" style=\"display:inline-table\"><tr><td>x</td></tr></table>");
+        True(Math.Abs(block - 406f) < 0.5f, $"display:table must be 100% + borders = 406, got {block}");
+        True(Math.Abs(inline - 406f) < 0.5f, $"display:inline-table must be 100% + borders = 406, got {inline}");
+        True(Math.Abs(html - 400f) < 0.5f, $"an HTML TABLE keeps its border-box width 400, got {html}");
+    }
+
+    [Test]
+    public static void FixedLayoutCell_ClampsToItsColumnArea()
+    {
+        // §17.5.2.1: a cell's border box is its column area. A fixed-layout table whose
+        // percentage+padding cell consumes the whole table width hands the auto columns 0, and
+        // such a column's cell paints nothing even though it keeps 25px/50px of padding
+        // (fixed-table-layout-025/028/030/031: no red beside the filled green square).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0;table-layout:fixed;width:100px}" +
+            "td{padding:50px 25px} #g{background:green;width:50%} .r{background:red}</style>" +
+            "<table><tr><td class=\"r\"></td><td id=\"g\"></td><td class=\"r\"></td></tr></table>");
+        var green = Find(root, "TD", "g");
+        True(green is not null, "the green cell is missing");
+        True(Math.Abs(green!.Box.BorderBox.Left - 0f) < 0.5f && Math.Abs(green.Box.BorderBox.Width - 100f) < 0.5f,
+            $"the percentage+padding cell must own the whole 100px column, got {green.Box.BorderBox}");
+        var reds = new System.Collections.Generic.List<LayoutNode>();
+        void Collect(LayoutNode n)
+        {
+            if (n.TagName == "TD" && n.Id != "g") reds.Add(n);
+            foreach (var c in n.Children) Collect(c);
+        }
+        Collect(root);
+        True(reds.Count == 2, $"two red cells expected, got {reds.Count}");
+        foreach (var red in reds)
+            True(red.Box.BorderBox.Width < 0.5f,
+                $"a zero-width column's cell paints no padding ({red.Box.BorderBox.Width}px)");
+        True(Math.Abs(reds[0].Box.BorderBox.Left - 0f) < 0.5f && Math.Abs(reds[1].Box.BorderBox.Left - 100f) < 0.5f,
+            $"the starved cells sit on their column edges, got {reds[0].Box.BorderBox.Left} / {reds[1].Box.BorderBox.Left}");
+    }
+
+    [Test]
+    public static void CollapsedRowBorder_StaysOnTheRowsOuterEdges()
+    {
+        // §17.6.2.1: a row's left/right borders run along the row's OUTER edges, so they join
+        // the first/last cell's edge — never the interior verticals between the row's own
+        // cells (border-collapse-dynamic-row-001: the yellow 11px row frame frames the row;
+        // the interior verticals stay the cells' green 10px).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;border-spacing:0}" +
+            "td{border:10px solid green;padding:0} #target{border:solid yellow 11px}</style>" +
+            "<table><tr><td>c11</td><td>c12</td></tr>" +
+            "<tr id=\"target\"><td>c21</td><td>c22</td></tr></table>");
+        var row = Find(root, "TR", "target")!;
+        var cells = row.Children.Where(c => c.TagName == "TD").ToList();
+        True(cells.Count == 2, "two cells expected");
+        var first = cells[0].CollapsedEdgeBorders!;
+        var last = cells[1].CollapsedEdgeBorders!;
+        True(Math.Abs(first["left"].Width - 11f) < 0.5f && first["left"].Color == SKColors.Yellow,
+            $"the row's wider border wins the row's left edge, got {first["left"]}");
+        True(Math.Abs(first["right"].Width - 10f) < 0.5f && first["right"].Color == SKColors.Green,
+            $"an interior vertical stays the cells' own border, got {first["right"]}");
+        True(Math.Abs(last["right"].Width - 11f) < 0.5f && last["right"].Color == SKColors.Yellow,
+            $"the row's wider border wins the row's right edge, got {last["right"]}");
+        True(Math.Abs(last["left"].Width - 10f) < 0.5f && last["left"].Color == SKColors.Green,
+            $"the other interior vertical stays the cells' own border, got {last["left"]}");
+    }
+
+    [Test]
+    public static void InlineBorderWidthMutation_ReachesTheCollapsedGeometry()
+    {
+        // §6.4.3 / §17.6.2: element.style.borderWidth = "20px" is an author declaration, so the
+        // collapsed-border resolution and the cell geometry it drives must read it — the middle
+        // row's winning edges are 20px wide and each adjoining cell holds half of one
+        // (border-collapse-dynamic-row-002's bulging frame). Cascade- and hint-stamped
+        // overrides stay excluded from the border-width read (Acid2's shared-style boxes).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;border-spacing:0}" +
+            "td{border:10px solid green;padding:0} #target{border:solid green 2px}</style>" +
+            "<table><tr><td>c11</td><td>c12</td></tr>" +
+            "<tr id=\"target\"><td>c21</td><td>c22</td></tr></table>");
+        var row = Find(root, "TR", "target")!;
+        // Simulate el.style.borderWidth = "20px" exactly as JsStyle.Set does: the shorthand
+        // expands into the longhands and the cascade marking clears (an inline author
+        // declaration is not retracted by a re-resolution, §6.4.3).
+        foreach (var side in new[] { "top", "right", "bottom", "left" })
+        {
+            row.StyleOverrides[$"border-{side}-width"] = "20px";
+            row.CascadeAppliedProps.Remove($"border-{side}-width");
+        }
+        BoxEngine.Layout(root, 800, 600);
+        var own = row.GetOwnBorderWidth();
+        True(Math.Abs(own.Left - 20f) < 0.5f,
+            $"the mutated row's own left width reads 20, got {own.Left} (top {own.Top} right {own.Right} bottom {own.Bottom})");
+        var cells = row.Children.Where(c => c.TagName == "TD").ToList();
+        True(cells.Count == 2, "two cells expected");
+        var resolved = cells[0].CollapsedEdgeBorders!;
+        True(Math.Abs(resolved["left"].Width - 20f) < 0.5f,
+            $"the resolution gives the row's 20px the west edge, got {resolved["left"].Width}");
+        True(Math.Abs(resolved["right"].Width - 10f) < 0.5f,
+            $"the interior vertical stays the cells' own border, got {resolved["right"].Width}");
+        // Each cell holds half of each winning edge: 10 beside the row's 20px frame, 5 beside
+        // the interior verticals' 10px. The table's own west half stays row 0's (the cells'
+        // 10px winner there); the middle row's extra half lives in ITS cells, which is what
+        // pushes the 20px band half out of the table frame (the reference's bulge).
+        True(Math.Abs(cells[0].Box.Border.Left - 10f) < 0.5f && Math.Abs(cells[0].Box.Border.Top - 10f) < 0.5f,
+            $"the west cell holds half of the 20px edges, got L{cells[0].Box.Border.Left} T{cells[0].Box.Border.Top}");
+        True(Math.Abs(cells[1].Box.Border.Right - 10f) < 0.5f && Math.Abs(cells[1].Box.Border.Left - 5f) < 0.5f,
+            $"the east cell holds half of its east 20px and west 10px edges, got L{cells[1].Box.Border.Left} R{cells[1].Box.Border.Right}");
+    }
+
+    [Test]
+    public static void CaptionBox_SpansTheTablesBorderBox()
+    {
+        // §17.4: the caption box and the table box are siblings in the wrapper — the caption
+        // sits at the table's border box top and spans its border box width, clearing the
+        // table's own collapsed frame half-borders (border-collapse-offset-002's caption sat
+        // 2px low and 4px narrow inside the 4px frame borders).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} caption{border:4px solid green}" +
+            "table{border-collapse:collapse;border-spacing:0} td{border:4px solid orange;padding:0}</style>" +
+            "<table><caption>caption</caption><tr><td>cell</td></tr></table>");
+        var caption = Find(root, "CAPTION")!;
+        var table = Find(root, "TABLE")!;
+        var cb = caption.Box.BorderBox;
+        var tb = table.Box.BorderBox;
+        True(Math.Abs(cb.Left - tb.Left) < 0.5f && Math.Abs(cb.Right - tb.Right) < 0.5f,
+            $"the caption spans the table's border box width, got {cb.Left}..{cb.Right} vs {tb.Left}..{tb.Right}");
+        True(Math.Abs(cb.Top - tb.Top) < 0.5f,
+            $"the caption sits at the table's border box top, got {cb.Top} vs {tb.Top}");
+        True(cb.Bottom <= Find(root, "TD")!.Box.BorderBox.Top + 0.5f,
+            "the caption lies above the first row");
+
+        // The separated model clears the table's padding too: the callers hand LayoutTable the
+        // table's content origin, so the caption must move back over border AND padding
+        // (caption-vs-table-box-001's caption sat 16px low and offset inside the 1em padding).
+        var padded = Layout("<!DOCTYPE html><style>body{margin:0} #t{display:table;border:1px solid black;padding:16px}" +
+            "#c{display:table-caption;border:1px solid black} .r{display:table-row} .cell{display:table-cell}</style>" +
+            "<div id=\"t\"><div id=\"c\">Filler Text</div><div class=\"r\"><div class=\"cell\">Filler Text</div></div></div>");
+        var cap = Find(padded, "DIV", "c")!;
+        var tbl = Find(padded, "DIV", "t")!;
+        var capB = cap.Box.BorderBox;
+        var tblB = tbl.Box.BorderBox;
+        True(Math.Abs(capB.Left - tblB.Left) < 0.5f && Math.Abs(capB.Right - tblB.Right) < 0.5f,
+            $"the caption spans the padded table's border box width, got {capB.Left}..{capB.Right} vs {tblB.Left}..{tblB.Right}");
+        True(Math.Abs(capB.Top - tblB.Top) < 0.5f,
+            $"the caption sits at the padded table's border box top, got {capB.Top} vs {tblB.Top}");
+    }
+
+    [Test]
+    public static void CollapsedRowGroupTie_TopmostGroupWins()
+    {
+        // §17.6.2.1: two row groups of equal width and style tie at their shared edge — the
+        // group furthest to the top wins, so the second group's red border-top loses to the
+        // first group's black border-bottom (border-conflict-element-021: no red visible).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;border-spacing:0}" +
+            "tbody{border:5px solid black} .collapsing{border-top:5px solid red} td{padding:0}</style>" +
+            "<table><tbody><tr><td>a</td></tr></tbody>" +
+            "<tbody class=\"collapsing\"><tr><td>b</td></tr></tbody></table>");
+        var bodies = new System.Collections.Generic.List<LayoutNode>();
+        void Collect(LayoutNode n)
+        {
+            if (n.TagName == "TBODY") bodies.Add(n);
+            foreach (var c in n.Children) Collect(c);
+        }
+        Collect(root);
+        True(bodies.Count == 2, $"two tbodies expected, got {bodies.Count}");
+        var secondRow = bodies[1].Children.First(c => c.TagName == "TR").Children.First(c => c.TagName == "TD");
+        var resolved = secondRow.CollapsedEdgeBorders!;
+        True(resolved["top"].Color == SKColors.Black && Math.Abs(resolved["top"].Width - 5f) < 0.5f,
+            $"the topmost group's black border wins the shared edge, got {resolved["top"].Width}px {resolved["top"].Color}");
+        True(resolved["top"].Color != SKColors.Red, "no red on the shared edge");
+    }
+
+    [Test]
+    public static void CollapsedRowSpanningCell_ClipsTheCollapsedSlice()
+    {
+        // §17.5.1: a cell spanning a 'visibility: collapse' row paints only the visible rows'
+        // slices — the intersecting slice is clipped (row-visibility-003: the red 'F' in the
+        // second line painted the collapsed row's slice in full; no red may survive).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "td{padding:0;font:80px Ahem;color:green;vertical-align:top}" +
+            "tr:first-child td{height:100px}" +
+            "#cr{visibility:collapse} .int{color:red}</style>" +
+            "<table><tr><td></td><td rowspan=\"2\">P<span class=\"int\">F</span></td></tr>" +
+            "<tr id=\"cr\"><td></td></tr></table>");
+        LayoutNode? spanner = null;
+        void Find2(LayoutNode n)
+        {
+            if (n.TagName == "TD" && n.CollapsedRowClip is not null) spanner = n;
+            foreach (var c in n.Children) Find2(c);
+        }
+        Find2(root);
+        True(spanner is not null, "the spanning cell is missing");
+        True(spanner!.CollapsedRowClip is { Count: > 0 }, "the spanning cell carries a row clip");
+        foreach (var (start, end) in spanner.CollapsedRowClip!)
+            True(end <= spanner.Box.BorderBox.Height + 0.5f, $"the clip interval lies inside the cell, got {start}..{end}");
+        True(Math.Abs(spanner.CollapsedRowClip[0].End - 100f) < 1f,
+            $"the visible slice is the first row's 100px, got 0..{spanner.CollapsedRowClip[0].End}");
     }
 
     private static void True(bool condition, string message)

@@ -31,6 +31,16 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 - `css21-official/html4/containing-block-018.htm` (official only; the WPT twin has no filler text): under `direction: rtl` the inline boxes of a line stay in left-to-right order. `#test`'s first line lays `#first-box` at [192.09..486.33], a space, then `#last-box`'s first "Filler Text" at [490.77..561.15]; in an rtl paragraph the first logical inline box starts at the right content edge (506.15) and the next follows to its left, the leftover space at the line's left. The text runs themselves are ltr and read correctly inside their boxes. Depends also on lane T's fragment fixes for the same case (T-text.md). (from lane P)
 - `css/CSS2/positioning/abspos-024.xht`, `abspos-027.xht` and their official twins (on P.txt): the engine has no presentational hint for the HTML `dir` attribute — `GetDirection` reads the computed `direction` style only, and nothing in the parser maps `dir="rtl"` to `direction: rtl` (HTML 4 §B.3.1: `[dir=rtl] { direction: rtl; unicode-bidi: embed }`, and the mirror for ltr). Both tests set rtl on `<body dir="rtl">`: abspos-024's abs-pos green box must take its static position at the body's right content edge (over the control's 4em red right border) and abspos-027's auto-margin table centres under rtl; ours lays both out as ltr. `Select-String` over `Lite/` finds no `dir`-attribute handling. (from lane P)
+- `border-conflict-element-002` (official + WPT) — rtl cell ties: with real rtl column mirroring
+  in `BuildGrid`/`CellX` the red right borders lose every tie ("furthest to the top right"); the
+  engine's collapsed-border resolution already reads the table's `direction` for the column-edge
+  tie order, so once the grid mirrors, both twins should pass without further resolution changes.
+  — from Tb
+- `border-conflict-element-038` (official + WPT) — same rtl column order: the winning colgroup's
+  black frame must beat the collapsing groups' red right borders under 'direction: rtl'. — from Tb
+
+(The reverse hand-off: Tb fixed the row-group tie direction for border-conflict-element-021 in
+`e7887fca` — a resolution-order change only, no `BuildGrid`/`CellX` touch.)
 
 ## Edits outside owned files
 

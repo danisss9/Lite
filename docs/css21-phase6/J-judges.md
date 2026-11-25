@@ -112,6 +112,31 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `css/CSS2/positioning/absolute-replaced-width-030/031/032.xht` (on P.txt): the replaced element is inline SVG (`<svg:svg height="50"><svg:rect .../></svg:svg>`); the engine renders no SVG content, so only the black containing-block border and a 250-pixel sliver of the expected blue/orange are drawn (the triage reads expected-only blue 10000 + orange 10000). The README's batch-3 note already parks the four inline-svg cases with 6.X for a scope decision; these three are the same feature gap, not positioning. No engine change proposed. (from lane P)
 - `css/CSS2/box-display/root-canvas-001.xht` and its official twin (on P.txt): the page embeds a second document in `<object type="text/html" data="support/root-canvas-001a.html">`; the engine creates the object box but renders no embedded document, so the parent div's red background shows (25600 red pixels) where the reference has the inner document's green square and white text. §9.1.1 (one viewport per canvas) is why the test exists; supporting embedded documents is an engine feature, not a positioning defect. No engine change proposed. (from lane P)
 - `css/CSS2/positioning/absolute-non-replaced-height-013.html` (on P.txt): `top: 50%; bottom: 50%; height: 100px; margin: auto` in a 100px containing block. The engine takes the §10.6.4 negative-slack branch (margin-top 0, margin-bottom -100) and puts the green box at y 50..150; the reference (`ref-filled-green-100px-square`) needs it at 0..100, i.e. equal negative margins (-50 each), which is what browsers do. The spec's "unless this would make them negative" clause reads the other way, so whether to follow the reference or the text needs your ruling before an engine change. (from lane P)
+- `text-align-applies-to-007/012/013/015` — lane Tb's table-width fix has landed
+  (`c0b8e804` + `d32b5ac2`): an inline-table's `width: 100%` now resolves against the containing
+  block like its display:table twin, so -007 passes both corpora; -012/013/015 still show the
+  6.M-diagnosed ink-at-body-edge render (judge compares viewport edges). Your container-read fix
+  is unblocked. — from Tb
+- `css/CSS2/tables/border-collapse-offset-001.xht` (pass list) — stale ref proposal: the WPT
+  checkout's `border-collapse-offset-001-ref.xht` is the pre-correction mozilla original
+  (height:30px), while the maintained official suite corrected the same ref to height:34px
+  (border-collapse-offset-001.htm). The corrected pair demands "a collapsed cell's specified
+  height also covers its half-borders"; under it the official twin renders 0-diff (engine fix
+  ready) but this WPT twin flips to fail against its stale ref. Exclusion of the WPT twin (or a
+  ref restore override) unblocks the height rule; the full diagnosis is in Tb-tables.md under
+  "Parked". — from Tb
+- `border-conflict-example-001` (official + WPT) — judge red-scan vs legitimate red: the page is
+  the §17.6.2.1 worked example, where 1px red cell borders tie against each other on the plain
+  interior edges and legitimately survive (the spec figure embedded in the page shows the same
+  red lines). The judge's "798 red pixels" diagnostic treats any red as failure; it needs to
+  compare against the embedded `border_conflict_example_001.png` (or scope the red-scan to the
+  region's expected winners). The engine render matches the figure's winners on every inspected
+  edge. — from Tb
+- `column-horizontal-alignment-003/005` (official + WPT) — the engine centers exactly: the cell's
+  content box is 13..133 and the paint log puts 'Filler Text' (70.2px wide) at x=37.9 =
+  13 + (120−70.2)/2, dead centre. The judge reads "gaps 2px and 656px" — its container walk
+  measures against a ~720px box (the 6.M AlignCenter parent-walk family), not the 120px cell.
+  Same container-walk fix as text-align-bidi-002..004. — from Tb
 
 ## Edits outside owned files
 
