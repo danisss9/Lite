@@ -856,6 +856,23 @@ The phases, in order:
       - **CSS losses that `main` brought in.** The HTML5 commits lose
         `block-in-inline-append-001` (both suites) and `table-anonymous-objects-041/042/214` on
         `main`'s own tip, without batch 3. They gain `first-letter-dynamic-002/003a/003b`.
+      - **The HTML5-track causes, bisected along `main`'s first-parent line and fixed on
+        `css21/fix-html5-regressions`:**
+        - `2d876b02` turned live parser-inserted scripts on by default. That hung 53 WPT
+          testharness pages under upstream serving (they passed when served locally), plus
+          `-214`. `d6c9f8cb` and `f5708d05` fix it, and live scripts stay on by default.
+        - Merge `60e068df` (html5-k2-h1) lost `block-in-inline-append-001` and
+          `table-anonymous-objects-041/042`. `3dffaa1e` re-resolves and re-projects cloned
+          subtrees on insertion.
+        - `-214` had passed only because two bugs cancelled out. `0f8146cc` measures `ch` from
+          the font's "0", and places a float met mid-line only if the unbreakable content after it
+          fits as well. That closes the parked `ch` and nowrap-float items of lanes T and F.
+    - **Landed (`main` at `3dffaa1e`, 25 November).** The full upstream baseline against the
+      batch-3 head: official **8,221/9,011** and WPT **7,847/8,858** (658 failing), with 0 losses
+      and 6 new passes. Units 859/859; gates 51/1 and 86/2. Obligations: 40 → **43** implemented
+      (5.4, 10.3.1, 16.5), written in `d6550d89`. Seven move from failing to untested, because
+      they have only manual-pending or unsupported cases left: 4.1.1, 8.5.2, 10.7, 11.1.2, 11.2,
+      12.3.1 and 17.5.2.1.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
