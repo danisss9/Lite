@@ -495,7 +495,8 @@ internal static partial class BoxEngine
     private static RunFloatPlacement PlaceInRunFloat(InlineItem item, List<ActiveFloat> floats,
         float originX, float originY, float lineY, float lineX, float lineHeight, float maxWidth,
         float viewportWidth, float viewportHeight, float bandLeft,
-        float openLineY = float.NaN, float openLineUsedW = 0f, float containingBlockHeight = 0f)
+        float openLineY = float.NaN, float openLineUsedW = 0f, float containingBlockHeight = 0f,
+        float gluedAfterW = 0f)
     {
         var node = item.Node!;
         var side = node.GetFloat();
@@ -551,8 +552,10 @@ internal static partial class BoxEngine
         {
             // A right float cannot move the line's content leftward: overlapping the line's
             // already-laid-out content (the overflowing nowrap line) drops it below the line.
+            // The content glued after the float (no break opportunity at the float) stays on
+            // this line too, so it counts as the line's content (float-nowrap-8).
             var provRight = provLeft + outerW;
-            if (provLeft < contentRightAbs && provRight > contentLeftAbs)
+            if (provLeft < contentRightAbs + gluedAfterW && provRight > contentLeftAbs)
             {
                 dropped = true;
                 outerTop = lineTopAbs + lineH;
@@ -565,7 +568,7 @@ internal static partial class BoxEngine
             // — floats-placement-vertical-003's 100px float beside a 5px "H" in a 100px body —
             // the float drops below the line box instead of pushing the content out.
             var contentWOnLine = Math.Max(0f, contentRightAbs - contentLeftAbs);
-            if (bx < contentRightAbs && contentWOnLine + outerW > bw + 0.5f)
+            if (bx < contentRightAbs && contentWOnLine + gluedAfterW + outerW > bw + 0.5f)
             {
                 dropped = true;
                 outerTop = lineTopAbs + lineH;

@@ -44,6 +44,7 @@ internal static class CssUnits
     }
 
     private static float ExRatio => t_fontScope is { } node ? TextMeasure.XHeightRatio(node) : 0.5f;
+    private static float ChRatio => t_fontScope is { } node ? TextMeasure.ZeroAdvanceRatio(node) : 0.5f;
 
     /// <summary>Converts an AngleSharp <see cref="CssLengthValue"/> to pixels.</summary>
     /// <param name="fontSize">The element's font-size (for em/ex/ch).</param>
@@ -61,7 +62,7 @@ internal static class CssUnits
             CssLengthValue.Unit.Em => v * fontSize,
             CssLengthValue.Unit.Rem => v * RootFontSize,
             CssLengthValue.Unit.Ex => v * fontSize * ExRatio,
-            CssLengthValue.Unit.Ch => v * fontSize * 0.5f,    // approximation: ch ≈ 0.5em
+            CssLengthValue.Unit.Ch => v * fontSize * ChRatio,
             CssLengthValue.Unit.Percent => v / 100f * pctBasis,
             CssLengthValue.Unit.Vw => v / 100f * vw,
             CssLengthValue.Unit.Vh => v / 100f * vh,
@@ -84,7 +85,7 @@ internal static class CssUnits
             "em" => value * fontSize,
             "rem" => value * RootFontSize,
             "ex" => value * fontSize * ExRatio,
-            "ch" => value * fontSize * 0.5f,
+            "ch" => value * fontSize * ChRatio,
             "%" => value / 100f * pctBasis,
             "vw" => value / 100f * vw,
             "vh" => value / 100f * vh,

@@ -571,11 +571,30 @@ internal static partial class BoxEngine
                     lineContentRight = prx + pit.Width;
                     break;
                 }
+                var lastContent = LastContentIndex(placed, lineStart) is { } lc &&
+                    placed[lc].item.Kind is not InlineItemKind.Float ? placed[lc].item : null;
+                var gluedAfter = GluedWidthAfterFloat(items, itemIndex, lastContent);
+                if (gluedAfter > 0f && lineContentRight + gluedAfter > bandRight + 0.5f &&
+                    LastOpportunity(placed, lineStart) is { } floatCut && floatCut > lineStart)
+                {
+                    // The content glued to the float overflows this line, and the line can break
+                    // earlier: it breaks there first, so the float is placed on the line its
+                    // position actually lands on (float-nowrap-9: 'Some' + nowrap 'text <float/>
+                    // that overflows' puts the float below the 'text…' line, not below 'Some').
+                    var resume = placedSource[floatCut];
+                    placed.RemoveRange(floatCut, placed.Count - floatCut);
+                    placedSource.RemoveRange(floatCut, placedSource.Count - floatCut);
+                    if (placedLine.Count > floatCut) placedLine.RemoveRange(floatCut, placedLine.Count - floatCut);
+                    (maxAbove, maxBelow, maxBelowSigned, maxTopH, maxBottomH, hasBaselineItem) = LineMetrics(placed, lineStart, placed.Count);
+                    CommitLine();
+                    itemIndex = resume - 1;
+                    continue;
+                }
                 var rf = PlaceInRunFloat(item, floats, originX, originY, lineY, lineContentRight,
                                 Math.Max(maxAbove + maxBelow, strutAbove + strutBelow), maxWidth,
                                 viewportWidth, viewportHeight, bandLeft,
                                 hasCommittedLine && lineIsEmpty ? committedLineTop : float.NaN,
-                                committedLineWidth, containingBlockHeight);
+                                committedLineWidth, containingBlockHeight, gluedAfter);
                 if (rf.Shift > 0f)
                 {
                     for (var k = lineStart; k < placed.Count; k++)
@@ -1483,6 +1502,43 @@ internal static partial class BoxEngine
         }
         found.Reverse();
         return found;
+    }
+
+    /// <summary>The width of the content glued to an in-run float's position: what follows
+    /// the float on its line up to the next break opportunity (all of it in a nowrap run). The
+    /// line cannot end at the float without an opportunity there, so a float placed beside the
+    /// line must leave room for that content too (float-nowrap-8: 'Some <float/> text that
+    /// overflows' in a nowrap 10ch box drops the float below the line instead of covering
+    /// 'text'). Zero when the content before the float ends in a breakable space.</summary>
+    private static float GluedWidthAfterFloat(List<InlineItem> items, int floatIndex, InlineItem? before)
+    {
+        if (before is { Kind: InlineItemKind.Text, Text: { Length: > 0 } bt } && IsBreakSpace(bt[^1]) &&
+            WrapsLines(before.Node))
+            return 0f;
+        var width = 0f;
+        for (var j = floatIndex + 1; j < items.Count; j++)
+        {
+            var it = items[j];
+            if (it.Kind is InlineItemKind.Float or InlineItemKind.OutOfFlow) continue;
+            if (it.Kind is InlineItemKind.LineBreak) break;
+            if (it.Kind == InlineItemKind.Text)
+            {
+                if (it.Text is not { Length: > 0 } t) continue;
+                if (!WrapsLines(it.Node)) { width += it.Width; continue; }
+                if (IsBreakSpace(t[0])) break;
+                var end = 0;
+                while (end < t.Length && !IsBreakSpace(t[end])) end++;
+                if (end >= t.Length) { width += it.Width; continue; }
+                using var font = TextMeasure.CreateFont(it.Node);
+                var lh = it.Node.GetLineHeight(it.Node.GetFontSize());
+                var (ls, wsp) = TextMeasure.SpacingOf(it.Node);
+                width += TextMeasure.MeasureSingleLine(t[..end], font, lh, ls, wsp, it.Node).Item1;
+                break;
+            }
+            if (IsAtomicInline(it) && WrapsLines(it.Node.Parent ?? it.Node)) break;
+            width += it.Width;
+        }
+        return width;
     }
 
     /// <summary>Whether an overflowing text item breaks into one item per line (see

@@ -148,6 +148,25 @@ internal static class TextMeasure
         });
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<SKTypeface, float> s_zeroAdvanceRatios = new();
+
+    /// <summary>The node's primary face's advance of "0" (U+0030) as a fraction of its em: the
+    /// 'ch' unit (CSS Values 3 §6.1.1: "equal to the used advance measure of the '0' glyph").
+    /// Ahem's is 1em, so the old fixed 0.5em sized every ch length in its tests half as wide
+    /// (table-anonymous-objects-214: margin-left -4ch at 200px pulled back 400px, not 800).
+    /// 0.5 when the face has no '0' glyph, the spec's fallback.</summary>
+    internal static float ZeroAdvanceRatio(LayoutNode node)
+    {
+        var typeface = ResolveTypeface(node.GetFontFamily(), ComputedFontWeight(node), node.GetFontItalic());
+        return s_zeroAdvanceRatios.GetOrAdd(typeface, static t =>
+        {
+            using var font = new SKFont(t, 100f);
+            if (font.GetGlyph('0') == 0) return 0.5f;
+            var advance = font.MeasureText("0");
+            return advance > 0f ? advance / 100f : 0.5f;
+        });
+    }
+
     // Installed-font lookups, shared for the process. Matching is cheap with DirectWrite but
     // goes through a full fontconfig query on Linux, and layout asks once per text node per
     // frame — uncached, a single keystroke could cost a second of re-layout. The typefaces are
