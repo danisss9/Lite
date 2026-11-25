@@ -818,6 +818,44 @@ The phases, in order:
       - `fonts-012`;
       - `font-family-015` and `font-size-116` (metric residues);
       - the batch-2 hand-ins recorded in each lane's notes.
+  - **Batch 3 (22–25 November): nine merged lanes, failing cases only, 0 losses.**
+    - **Setup.** Lanes that collided in batches 1–2 were merged into nine: T (6.A + 6.J),
+      F (6.B + 6.C), P, Tb, G, Bd, V (6.H + 6.I), S, and J (6.M + 6.X). Batch 3 took only the
+      939 failing cases. Manual-pending and unsupported cases were out of its scope.
+      `split-css21-lanes.py` routes 142 judge-misread cases to J by name. The base commit was
+      `c47486be`, whose fresh baseline matched batch 2 on every case.
+    - **Result.** 69 lane commits, merged in the order S → T → Bd → F → P → Tb → G → V → J. The
+      only code conflicts were notes files; both sides were kept. A full upstream baseline at the
+      batch-3 head (`4489a195`) against `c47486be`: official 8,084 → **8,218**, WPT 7,709 →
+      **7,845**, and 939 → **664** failing (270 new passes), with **0 losses**. Units 846/846;
+      curated gates 51/1 and 86/2.
+      - J moved 114 of its 142 cases: every pass was checked by eye against a dumped render.
+      - The engine lanes moved about 160 between them.
+    - **Three commits reverted under the 0-loss rule.** The first trial baseline lost 5 cases.
+      Each loss reproduced on one lane's branch alone and was bisected to a single commit:
+      - S `714fac75` (lifting only the pseudo-element parts of a selector list):
+        `first-line-pseudo-014/015`;
+      - F `25b4b754` (negative clearance through a collapsing chain): `margin-collapse-164`, both
+        suites, newly red;
+      - F `e8010ed8` (the BFC border-box fit beside floats): `new-fc-beside-float-with-margin-rtl`.
+      They go back to their lanes in batch 4. One further loss in the confirming run,
+      `margin-collapse-through-for-various-height-values`, was a timeout under load: it passed
+      three times out of three on its own.
+    - **Why the lane checks missed them.**
+      - S never ran T's pass list, which holds the `first-line` cases.
+      - `margin-collapse-164` was manual-pending, so no pass list held it.
+      - From batch 4, a lane also runs the pass list of every lane whose files it edits, and its
+        own manual-pending cases for new red.
+    - **Landing on `main`** (`8492aa18`). `main` had 44 newer HTML5-track commits.
+      - The one conflict was `JsWindow.cs`. Main's deadline-ordered timers were kept, plus S's
+        string-handler compile (HTML §8.6), done once when the timer is scheduled.
+      - `803af6fe` made every project multi-target .NET 6–10, so a bare `dotnet run` exits. The
+        baseline script then failed all ten shards, and the aggregator re-read the previous run's
+        reports and exited 0. The script and the lane commands now pin `--framework net8.0`
+        (`850b46e5`).
+      - **CSS losses that `main` brought in.** The HTML5 commits lose
+        `block-in-inline-append-001` (both suites) and `table-anonymous-objects-041/042/214` on
+        `main`'s own tip, without batch 3. They gain `first-letter-dynamic-002/003a/003b`.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
