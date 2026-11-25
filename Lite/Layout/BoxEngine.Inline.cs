@@ -449,10 +449,18 @@ internal static partial class BoxEngine
             // §16.2 horizontal alignment: shift the whole line by the space left unused in ITS
             // band (which floats may have narrowed), not in the containing block.
             var dx = 0f;
-            if (lineAlign is TextAlign.Center or TextAlign.Right)
+            var lineSlack = bandRight - lineRight;
+            if (lineSlack < -0.01f)
             {
-                var slack = bandRight - lineRight;
-                if (slack > 0f) dx = lineAlign == TextAlign.Center ? slack / 2f : slack;
+                // CSS Text 3 §7.1 (CSS 2.1 §16.2's alignment, made precise): content too long
+                // for its line box is START-aligned and overflows the END edge, whatever
+                // 'text-align' says — under 'direction: rtl' the start is the right edge, so the
+                // line overflows to the left (text-align-white-space-005's underlay).
+                if (container?.GetDirection() == "rtl") dx = lineSlack;
+            }
+            else if (lineAlign is TextAlign.Center or TextAlign.Right)
+            {
+                if (lineSlack > 0f) dx = lineAlign == TextAlign.Center ? lineSlack / 2f : lineSlack;
             }
 
             for (var k = lineStart; k < placed.Count; k++)

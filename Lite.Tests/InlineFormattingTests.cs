@@ -326,4 +326,25 @@ public static class InlineFormattingTests
         True(lastRight > 0 && lastLeft == 0,
             $"the last justify line sits at the right edge (left green {lastLeft}, right green {lastRight})");
     }
+
+    [Test]
+    public static void OverflowingRtlLine_IsStartAlignedAndOverflowsLeft()
+    {
+        // CSS Text 3 §7.1 (CSS 2.1 §16.2): content too long for its line box is start-aligned
+        // and overflows the END edge. Under 'direction: rtl' the start edge is the right one, so
+        // an unbreakable 14em run in a 12em box ends at the right edge and overflows on the left
+        // (text-align-white-space-005's underlay). LTR overflow still starts at the left edge.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:20px/1 Ahem'>" +
+            "<div style='direction:rtl;width:240px'><span id=a>xxxxxxx</span><span id=b>xxxxxxx</span></div>" +
+            "<div style='width:240px;text-align:right'><span id=c>xxxxxxx</span><span id=d>xxxxxxx</span></div>" +
+            "</body></html>");
+        var b = FindNode(root, n => n.Id == "b")!;
+        var a = FindNode(root, n => n.Id == "a")!;
+        var c = FindNode(root, n => n.Id == "c")!;
+        True(Math.Abs(a.Box.BorderBox.Left + 40f) < 0.5f && Math.Abs(b.Box.BorderBox.Left - 100f) < 0.5f,
+            $"the rtl run starts at -40 so it ends at the right edge (240), got a.left={a.Box.BorderBox.Left}, b.left={b.Box.BorderBox.Left}");
+        True(Math.Abs(c.Box.BorderBox.Left) < 0.5f,
+            $"the ltr overflowing run stays start-aligned at 0 despite text-align:right, got {c.Box.BorderBox.Left}");
+    }
 }
