@@ -110,6 +110,10 @@ Recorded here in addition to the target lane's own notes; each line says what th
 - `Lite/Layout/BoxEngine.Normalize.cs`: an anonymous table wrapper inherits its parent's
   `SharedBorderSuppressed`, so a generated box's suppressed border does not reappear on the wrapper.
   Lane Tb owns the file.
+- `Lite/Parser.cs` (batch 4): `ReProjectChildren` collects the script-created elements and calls
+  `RefreshGeneratedContentAfterMutation` (2 lines). Unowned; counts as "the parser" for rule 4.
+- `Lite/Scripting/Dom/JsElement.cs` (batch 4): `OnAttributeChanged` passes the attribute name to
+  `RefreshGeneratedAttributeContent` (1 line). Unowned.
 - `Lite/Drawer.cs`: an empty childless `#pseudo-*` box with a non-empty used area paints its block
   decorations (the fixed `content:""` square).
 - `Lite.Tests/GeneratedContentTests.cs`: this lane's tests (the batch-2 file).
@@ -197,3 +201,28 @@ UA-defined, but the reftest compares them against each other. Making the two con
 drawing bullet-style counters as figures (or markers as text), which would move the size checks on
 the many passing `list-style-*` cases; parked rather than risked.
 
+
+### Batch 4: script mutations regenerate ::before/::after and counters (§12.1, §12.4)
+
+- **Moved (12):** `counter-increment-000/001/002` and `counter-reset-000/001/002` (official + WPT).
+  After a script mutation, an inserted element (or one whose class/id/style or selector-read attribute
+  changed) re-matches its ::before/::after rules and rebuilds its boxes. When the document's generated
+  content reads counters, the parse's counter walk is replayed in document order, and every counter
+  text is refreshed. Commits `862c08ab` (owned file) and `4847f574` (the hooks in `Parser.cs` and
+  `JsElement.cs`, plus 2 unit tests).
+- **Checks on `4847f574`:** units 862 pass; css21 51 + 1; wpt 86 + 2; G.txt 12/65; G-pass 1826/1826;
+  canary 963/963; G-route 107 manual-pending + 2 unsupported, 0 fail.
+- **Not yet run (usage limit):** the cross-lane pass lists. `Parser.cs` is the parser, so every lane's
+  pass list must run on the final commit before merge.
+- **Diagnosed, not fixed:** `first-letter-selector-012/013/014`. The ::first-letter half is
+  `BoxEngine.InlineBoxEdges` (lane T's file), which returns zero edges for every `#`-tagged node,
+  so the `#pseudo-first-letter` box's own margin and padding are never laid out. A `SPAN` with the
+  same margin is laid out. A fix also needs the letter box to reset margin, padding and border, as
+  `ResetGeneratedBoxGeometry` does. Its paint side has the same gate: `Drawer.cs`
+  `paintsOwnBackground`/`paintsOwnBorders`. `-011`'s letter-spacing already works. All four also
+  need lane S to re-land the mixed selector list fix (`714fac75`, reverted), because the `span` half
+  gets no style.
+- **Still failing, not reached:** `before-after-dynamic-restyle-001` (the boxes now regenerate,
+  but the reference still differs, probably the inline border, which is V's), `first-letter-dynamic-*`,
+  `first-letter-quote-002/005`, `first-letter-selector-000/028`, `content-177`. The remaining cases
+  are other lanes' items, as listed under "Handed out".
