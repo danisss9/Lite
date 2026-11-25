@@ -373,6 +373,40 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Clearance_NegativeThroughCollapsingChainLandsOnFloatBottom()
+    {
+        // CSS 2.1 §9.5.1 rule 4 + §9.5.2: a float between two collapsing margins is positioned as
+        // if an anonymous in-flow block took part, so a cleared box whose top margin is in that
+        // same chain would have pulled the float down — clearance is therefore introduced, the
+        // margins are severed, and the box goes just below the float however large its margin is
+        // (the clearance may be negative). WPT adjoining-float-before-clearance.
+        var floater = Block(new() { ["float"] = "left", ["width"] = "100px", ["height"] = "50px" });
+        var holder = Block(new() { });
+        holder.AddChild(floater);
+        var cleared = Block(new() { ["height"] = "50px", ["margin-top"] = "400px", ["clear"] = "left" });
+        var container = Block(new() { ["width"] = "100px" }, holder, cleared);
+        LayoutTree(container);
+        True(Math.Abs(cleared.Box.ContentBox.Top - 50f) < 0.5f,
+            $"the 400px margin must still land the cleared box on the float bottom (50), got {cleared.Box.ContentBox.Top}");
+    }
+
+    [Test]
+    public static void Clearance_ChainHeldByAncestorBorderKeepsTheHypotheticalPosition()
+    {
+        // CSS 2.1 §9.5.2's first reading (clearance is the greater of the float-bottom and the
+        // hypothetical-position amounts) where the collapsing chain is held by an in-flow
+        // ancestor's top border: the cleared block's 48px margin stands below the bordered box's
+        // content edge, past the 24px float (margin-collapse-164 and its in-page control).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "80px", ["height"] = "24px" });
+        var cleared = Block(new() { ["height"] = "24px", ["margin-top"] = "48px", ["clear"] = "both" });
+        var box = Block(new() { }, floater, cleared);
+        var outer = Block(new() { ["width"] = "160px", ["border-top-width"] = "3px", ["border-top-style"] = "solid" }, box);
+        LayoutTree(Block(new() { ["width"] = "300px" }, outer));
+        True(Math.Abs(cleared.Box.BorderBox.Top - (outer.Box.ContentBox.Top + 48f)) < 0.5f,
+            $"the cleared box keeps its 48px margin below the bordered content edge ({outer.Box.ContentBox.Top + 48f}), got {cleared.Box.BorderBox.Top}");
+    }
+
+    [Test]
     public static void ParentLastChild_MarginCollapsesThrough()
     {
         // A parent with no bottom border/padding and auto height: the last child's bottom margin
