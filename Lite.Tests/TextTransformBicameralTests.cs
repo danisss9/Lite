@@ -87,4 +87,18 @@ public static class TextTransformBicameralTests
         System.Console.Error.WriteLine($"files checked: {files}, mismatches: {totalBad}");
         True(totalBad == 0, $"the uppercase mapping mismatches the bicameral references: {totalBad}");
     }
+
+    [Test]
+    public static void Capitalize_WordsRunUax29()
+    {
+        // §16.5 'capitalize' upper-cases the first letter of each WORD; words run UAX #29 —
+        // opening punctuation starts a word ('"questions"', '(x.x. XX)'), Mid separators
+        // between letters keep one ('don't', 'x.x'), and combining marks extend
+        // (text-transform-cap-003, c545-txttrans-000).
+        Equal("I Ask \"Questions\"", StyleExtensions.ApplyTextTransform("i ask \"questions\"", TextTransform.Capitalize, null));
+        Equal("(X.x. XX)", StyleExtensions.ApplyTextTransform("(x.x. XX)", TextTransform.Capitalize, null));
+        Equal("Don't X.x", StyleExtensions.ApplyTextTransform("don't x.x", TextTransform.Capitalize, null));
+        Equal("É.é Éé", StyleExtensions.ApplyTextTransform("é.é éé", TextTransform.Capitalize, null));
+        Equal("X\u00A0X", StyleExtensions.ApplyTextTransform("x\u00A0x", TextTransform.Capitalize, null));
+    }
 }

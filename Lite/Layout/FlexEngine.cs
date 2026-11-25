@@ -339,7 +339,7 @@ internal static class FlexEngine
                 {
                     using var font = TextMeasure.CreateFont(d.Node);
                     var lh = d.Node.GetLineHeight(d.Node.GetFontSize());
-                    var lines2 = TextMeasure.WrapText(d.Node.DisplayText, Math.Max(w, 1f), font, d.Node.GetWhiteSpace(), lh);
+                    var lines2 = TextMeasure.WrapText(d.Node.DisplayText, Math.Max(w, 1f), font, d.Node.GetWhiteSpace(), lh, node: d.Node);
                     childH = lines2.Sum(l => l.Height);
                 }
 
@@ -862,7 +862,7 @@ internal static class FlexEngine
                 using var font = TextMeasure.CreateFont(node);
                 if (isRow)
                 {
-                    var lines = TextMeasure.WrapText(node.DisplayText, Math.Max(contentMain, 1f), font, WhiteSpace.Normal, node.GetLineHeight(node.GetFontSize()));
+                    var lines = TextMeasure.WrapText(node.DisplayText, Math.Max(contentMain, 1f), font, WhiteSpace.Normal, node.GetLineHeight(node.GetFontSize()), node: node);
                     return lines.Sum(l => l.Height);
                 }
                 return font.MeasureText(node.DisplayText);

@@ -208,6 +208,10 @@ internal class JsWindow
     private int AddTimer(JsValue fn, int delayMs, int period)
     {
         var id = _nextTimerId++;
+        // HTML §8.6 timers: the handler is a Function or a string. A string is compiled once,
+        // at scheduling time, as a script in the global scope (the inline-handler idiom), so
+        // setTimeout('run()', 0) no longer throws (CSS 2.1 counter-increment-000 family).
+        var callback = fn.IsString() ? _engine.RawEngine.Evaluate("(function () {\n" + fn.AsString() + "\n})") : fn;
         lock (_timerLock)
         {
             _timers[id] = new TimerEntry
@@ -215,7 +219,7 @@ internal class JsWindow
                 Id = id,
                 Due = Stopwatch.GetTimestamp() + MsToTicks(delayMs),
                 Period = period,
-                Fn = fn,
+                Fn = callback,
             };
             ArmTimerLocked();
         }

@@ -4322,6 +4322,15 @@
    "note": "the stated condition (\"To the right of this teal box there should be a purple square, tightly squeezed in between the edge of the teal box and the outside edge of the blue block. ⇨\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/c5525-fltmult-000.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "cross-section"
+   },
+   "redScan": false,
+   "note": "reviewed route: the page paints four colour blocks and then a cross section of the four colours (a red block is part of the test, not a failure); the cross-section judge compares the four blocks with the four bars in source order"
+  },
+  {
    "path": "css21-official/html4/c5525-fltwidth-000.htm",
    "condition": "manual",
    "manualPending": true,

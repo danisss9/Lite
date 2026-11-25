@@ -297,6 +297,82 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void NestedEmptyChain_PercentageMarginUsesItsOwnContainingBlockWidth()
+    {
+        // CSS 2.1 §8.3: percentage margins resolve against the containing block's WIDTH — for a
+        // child of the 100px wrapper that is 100px, not the 200px outer block. The empty child's
+        // '50%' bottom margin (50px) then cancels the following sibling's -50px top margin, so
+        // that sibling sits at the wrapper's content top. Resolving 50% against the outer block
+        // (100px) left a 50px gap (margin-bottom-103).
+        var tail = Block(new() { ["height"] = "10px", ["margin-top"] = "-50px" });
+        var empty = Block(new() { ["margin-bottom"] = "50%" });
+        var wrapper = Block(new() { ["width"] = "100px" }, empty, tail);
+        var container = Block(new() { ["width"] = "200px" }, wrapper);
+        LayoutTree(container);
+        True(Math.Abs(wrapper.Box.ContentBox.Top) < 0.5f,
+            $"the wrapper's collapsed first-child chain should cancel (top 0), got {wrapper.Box.ContentBox.Top}");
+        True(Math.Abs(tail.Box.ContentBox.Top - wrapper.Box.ContentBox.Top) < 0.5f,
+            $"the tail should sit at the chain bottom, got {tail.Box.ContentBox.Top} under {wrapper.Box.ContentBox.Top}");
+    }
+
+    [Test]
+    public static void FloatShrinkToFit_CountsANegativeChildMarginInTheOuterWidth()
+    {
+        // CSS 2.1 §10.3.5: a float shrink-to-fits its content's OUTER width. An empty block with
+        // a 2px border-right and 'margin-right: -2px' is 0 wide in the margin box, so the float's
+        // content width is 0 and the child's border edge covers the float's own border
+        // (margin-right-007).
+        var child = new LayoutNode(null, "DIV", "",
+            Parser.ParseFragment("<div style=\"border-right: 2px solid black; margin-right: -2px; " +
+                                 "height: 10px; display: block\"></div>")[0].Style);
+        var floater = Block(new() { ["float"] = "left" }, child);
+        LayoutTree(Block(new() { ["width"] = "200px" }, floater));
+        True(Math.Abs(floater.Box.ContentBox.Width) < 0.5f,
+            $"the float should shrink to its child's 0-width margin box, got {floater.Box.ContentBox.Width}");
+        True(Math.Abs(child.Box.MarginBox.Right - floater.Box.ContentBox.Left) < 0.5f,
+            $"the child's margin box ends at the float's content edge, got {child.Box.MarginBox.Right}");
+    }
+
+    [Test]
+    public static void OutOfFlowBlockInInlineRun_StaticPositionIsTheNextFlowPoint()
+    {
+        // CSS 2.1 §10.6.4 with §9.7: a positioned <div> has a block-level hypothetical box, so its
+        // static position is the containing block's content edge at the flow position AFTER the
+        // line it interrupts — not the line's pen (the inline item path recorded the pen, which
+        // put block-non-replaced-width-001's absolute 150px bar beside the inline-block).
+        var inlineBlock = Block(new() { ["display"] = "inline-block", ["width"] = "50px", ["height"] = "20px" });
+        var absolute = Block(new() { ["position"] = "absolute", ["width"] = "30px", ["height"] = "10px" });
+        var container = Block(new() { ["width"] = "200px" }, inlineBlock, absolute);
+        LayoutTree(container);
+        True(Math.Abs(absolute.Box.BorderBox.Left - container.Box.ContentBox.Left) < 0.5f,
+            $"the abs box starts at the content edge, got {absolute.Box.BorderBox.Left}");
+        True(absolute.Box.BorderBox.Top >= inlineBlock.Box.BorderBox.Bottom - 0.5f,
+            $"the abs box starts below the line ({inlineBlock.Box.BorderBox.Bottom}), got {absolute.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void RtLOverConstrained_IgnoredMarginLeftIsSolvedAndPositionsTheBox()
+    {
+        // CSS 2.1 §10.3.3: when the horizontal equation is over-constrained under the containing
+        // block's 'direction: rtl', the value of 'margin-left' is ignored and solved so the box
+        // anchors at the right edge. width 100 + borders 20 + paddings 20 + margins 20 = 160 in a
+        // 100px block is over by 60: the used margin-left is 10 - 60 = -50, so the border box
+        // starts at -50 and its left border/padding are part of that position
+        // (block-non-replaced-width-004).
+        var child = new LayoutNode(null, "DIV", "",
+            Parser.ParseFragment("<div style=\"border: 10px solid black; padding: 0 10px; margin: 0 10px; " +
+                                 "width: 100px; height: 30px; display: block\"></div>")[0].Style);
+        var parent = Block(new() { ["width"] = "100px", ["direction"] = "rtl" }, child);
+        LayoutTree(parent);
+        True(Math.Abs(child.Box.Margin.Left - (-50f)) < 0.5f,
+            $"used margin-left should be solved to -50, got {child.Box.Margin.Left}");
+        True(Math.Abs(child.Box.BorderBox.Left - (-50f)) < 0.5f,
+            $"border box should start at -50, got {child.Box.BorderBox.Left}");
+        True(Math.Abs(child.Box.BorderBox.Right - 90f) < 0.5f,
+            $"border box should end at the 10px right margin (90), got {child.Box.BorderBox.Right}");
+    }
+
+    [Test]
     public static void ParentLastChild_MarginCollapsesThrough()
     {
         // A parent with no bottom border/padding and auto height: the last child's bottom margin
@@ -1249,6 +1325,35 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Overflow_DoesNotClipTableRowGroupOrRow()
+    {
+        // CSS 2.1 §11.1.1: 'overflow' "specifies whether content of a block container element
+        // is clipped"; a table's row groups and rows are not block containers (§17.4), so the
+        // property does not apply to them (ui/overflow-applies-to-001..004). The cell's 100px
+        // content overflows the 50px fixed table; with the row group and row ignored, the green
+        // background paints its full 100px.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "table { border-spacing: 0; table-layout: fixed; width: 50px; }" +
+            "tbody, tr { overflow: hidden; }" +
+            "td { padding: 0; }" +
+            "#t { width: 100px; height: 20px; background: #008000; }" +
+            "</style></head><body><table><tbody><tr><td><div id='t'></div></td></tr></tbody>" +
+            "</table></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+
+        var t = FindNode(page.Root, n => n.Id == "t");
+        True(t != null, "expected #t");
+        var b = t!.Box.BorderBox;
+        var px = bmp.GetPixel((int)(b.Left + 80f), (int)(b.Top + 10f));
+        True(px.Green > 120 && px.Red < 120,
+            $"a row group's and row's 'overflow: hidden' must not clip their content, got {px}");
+    }
+
+    [Test]
     public static void InlineTable_ShrinkToFitWidth()
     {
         // An inline-table shrinks to fit its content: a single 60px cell → table content width ~60
@@ -1316,6 +1421,44 @@ public static class LayoutTests
         // The box keeps its place in the flow: hiding is a paint effect, not display:none.
         True(Math.Abs(hb.Height - 100f) < 0.5f,
             $"hidden box should still occupy 100px of layout, got {hb.Height}");
+    }
+
+    [Test]
+    public static void VisibilityHidden_InlineContentPaintsNothingButAVisibleDescendantDoes()
+    {
+        // CSS 2.1 §11.2: an invisible box paints none of its own background, borders or text.
+        // Step-5 inline content is collected and painted through PaintInlineContent, which ran
+        // past the check PaintNodeContentBody makes for a box painted whole: a hidden inline's
+        // red background and glyphs painted anyway (visibility-005, visibility-applies-to-008,
+        // and the hidden reference spans of position-relative-032).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "#h { visibility: hidden; font: 40px/1 Ahem; }" +
+            "#h span { background: #ff0000; color: #ff0000; }" +
+            "#h #v { visibility: visible; background: #008000; color: #008000; }" +
+            "</style></head><body><div id='h'><span>XX</span><span id='v'>X</span></div>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+
+        var red = 0;
+        for (var y = 0; y < bmp.Height; y++)
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                if (c.Red > 200 && c.Green < 60 && c.Blue < 60) red++;
+            }
+        True(red == 0, $"a hidden inline must paint neither its background nor its text, found {red} red pixels");
+
+        // Icon of the descendant rule: the visible span inside the hidden div still paints.
+        var visible = FindNode(page.Root, n => n.Id == "v");
+        True(visible != null, "expected #v");
+        var vb = visible!.Box.PaddingBox;
+        var px = bmp.GetPixel((int)(vb.Left + vb.Width / 2f), (int)(vb.Top + vb.Height / 2f));
+        True(px.Green > 120 && px.Red < 120,
+            $"a visibility:visible descendant of a hidden box must still paint, got {px}");
     }
 
     // NOTE: the CDATA-in-<style> regression is guarded by the css21 reftest `cdata-style`, not

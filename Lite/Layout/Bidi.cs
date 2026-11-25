@@ -200,9 +200,15 @@ internal static class Bidi
             }
         }
 
+        // L4: a character with the Bidi_Mirrored property whose resolved level is odd (R) is
+        // depicted by its mirrored glyph (UAX #9 §3.4 L4). Mirroring is per-character, so
+        // applying it before L2's reversals produces the exact same visual string.
+        var chars = text.ToCharArray();
+        for (var k = 0; k < n; k++)
+            if (levels[k] % 2 == 1) chars[k] = MirrorChar(chars[k]);
+
         // L2: from the highest level down to 1, reverse every maximal run at that level or
         // higher (the even levels walk too: they re-order the odd islands nested inside).
-        var chars = text.ToCharArray();
         var highest = levels.Length > 0 ? levels.Max() : 0;
         for (var level = highest; level >= 1; level--)
         {
@@ -256,6 +262,62 @@ internal static class Bidi
         foreach (var c in text)
             if (IsEmbeddingControl(c)) return true;
         return false;
+    }
+
+    /// <summary>UAX #9 L4: maps characters with the Unicode Bidi_Mirrored property to their
+    /// paired mirrored glyph when rendered at an odd (R) embedding level.</summary>
+    public static char MirrorChar(char c) => c switch
+    {
+        '(' => ')', ')' => '(',
+        '<' => '>', '>' => '<',
+        '[' => ']', ']' => '[',
+        '{' => '}', '}' => '{',
+        '\u00AB' => '\u00BB', '\u00BB' => '\u00AB',
+        '\u2039' => '\u203A', '\u203A' => '\u2039',
+        '\u2045' => '\u2046', '\u2046' => '\u2045',
+        '\u207D' => '\u207E', '\u207E' => '\u207D',
+        '\u208D' => '\u208E', '\u208E' => '\u208D',
+        '\u2208' => '\u220B', '\u220B' => '\u2208',
+        '\u2209' => '\u220C', '\u220C' => '\u2209',
+        '\u220A' => '\u220D', '\u220D' => '\u220A',
+        '\u2264' => '\u2265', '\u2265' => '\u2264',
+        '\u2282' => '\u2283', '\u2283' => '\u2282',
+        '\u2286' => '\u2287', '\u2287' => '\u2286',
+        '\u2308' => '\u2309', '\u2309' => '\u2308',
+        '\u230A' => '\u230B', '\u230B' => '\u230A',
+        '\u2329' => '\u232A', '\u232A' => '\u2329',
+        '\u27E8' => '\u27E9', '\u27E9' => '\u27E8',
+        '\u27EA' => '\u27EB', '\u27EB' => '\u27EA',
+        '\u3008' => '\u3009', '\u3009' => '\u3008',
+        '\u300A' => '\u300B', '\u300B' => '\u300A',
+        '\u300C' => '\u300D', '\u300D' => '\u300C',
+        '\u300E' => '\u300F', '\u300F' => '\u300E',
+        '\u3010' => '\u3011', '\u3011' => '\u3010',
+        '\u3014' => '\u3015', '\u3015' => '\u3014',
+        '\u3016' => '\u3017', '\u3017' => '\u3016',
+        '\u3018' => '\u3019', '\u3019' => '\u3018',
+        '\u301A' => '\u301B', '\u301B' => '\u301A',
+        '\uFF08' => '\uFF09', '\uFF09' => '\uFF08',
+        '\uFF1C' => '\uFF1E', '\uFF1E' => '\uFF1C',
+        '\uFF3B' => '\uFF3D', '\uFF3D' => '\uFF3B',
+        '\uFF5B' => '\uFF5D', '\uFF5D' => '\uFF5B',
+        '\uFF5F' => '\uFF60', '\uFF60' => '\uFF5F',
+        '\uFF62' => '\uFF63', '\uFF63' => '\uFF62',
+        _ => c,
+    };
+
+    /// <summary>UAX #9 L4 applied to an odd-level fragment: replaces every Bidi_Mirrored
+    /// character with its mirrored counterpart.</summary>
+    public static string MirrorGlyphs(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (MirrorChar(text[i]) == text[i]) continue;
+            var chars = text.ToCharArray();
+            for (var j = i; j < chars.Length; j++) chars[j] = MirrorChar(chars[j]);
+            return new string(chars);
+        }
+        return text;
     }
 
     /// <summary>The string as it renders: explicit embedding and override controls removed

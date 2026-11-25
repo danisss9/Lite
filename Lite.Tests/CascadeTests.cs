@@ -2,6 +2,7 @@ using Lite;
 using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
+using Lite.Network;
 using Lite.Scripting;
 using Lite.Scripting.Dom;
 using static Lite.Tests.TestRunner;
@@ -38,6 +39,71 @@ public static class CascadeTests
         foreach (var (k, v) in props) dict[k] = v;
         return new Parser.CssRule(selector, Parser.ComputeSpecificity(selector), Parser.CssRules.Count,
             dict, new HashSet<string>(important ?? Array.Empty<string>()));
+    }
+
+    [Test]
+    public static void ShorthandExpansion_CascadesPerLonghand()
+    {
+        // §6.4.1/§6.4.3: a shorthand declaration carries its longhands at its own cascade
+        // position — the winner per longhand is the declaration at the highest cascade
+        // position, so the td rule's `background: orange` must not overwrite the
+        // higher-specificity `#cell { background-color: blue }` (table-visual-layout-012).
+        // Equal specificity still orders by source order, and `!important` beats a
+        // higher-specificity normal declaration within one origin.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>#cell{background-color:blue} td{background:orange;width:100px}" +
+            " .a{background:red} .b{background:green} div.imp{background:purple !important}" +
+            "</style>" +
+            "<table><tr><td id='cell'>x</td></tr></table>" +
+            "<div class='a b' id='ab'>x</div>" +
+            "<div class='imp' id='imp'>x</div>", isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        static string Bg(LayoutNode n) =>
+            (n.TryResolveStyle("background-color", out var v) ? v : null) ?? n.Style.GetPropertyValueSafe("background-color") ?? "";
+        True(Bg(F(page.Root, "cell")!) == "rgba(0, 0, 255, 1)",
+            "the higher-specificity longhand wins, got " + Bg(F(page.Root, "cell")!));
+        True(Bg(F(page.Root, "ab")!) == "rgba(0, 128, 0, 1)",
+            "equal specificity keeps source order, got " + Bg(F(page.Root, "ab")!));
+        True(Bg(F(page.Root, "imp")!) == "rgba(128, 0, 128, 1)",
+            "the important shorthand beats the higher-specificity normal longhand, got " + Bg(F(page.Root, "imp")!));
+    }
+
+    [Test]
+    public static void PresentationalHint_OriginPrecedence()
+    {
+        // §6.4.4: a presentational hint (<font color>) is an author-level rule of specificity
+        // zero placed at the start of the author style sheet. It beats every INHERITED author
+        // value (div { color: red } does not even match the font element) and every UA or user
+        // normal declaration (* { color: red }), loses to any author declaration of the property
+        // that matches the element, and loses to a user !important declaration.
+        // (html-precedence-003.)
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>div { color: red }</style></head><body>" +
+            "<div><font id='hint' color='green'>x</font></div>" +
+            "<div><font id='author' color='green' style='color: blue'>x</font></div>" +
+            "</body></html>", isSrcdoc: true, "http://test/", 800, 600,
+            new BrowserSession { UserStyleSheet = "* { color: red } font { text-decoration: underline }" });
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        var hint = F(page.Root, "hint")!;
+        True(hint.GetColor() == new SkiaSharp.SKColor(0, 128, 0),
+            $"the hint beats the inherited author rule and the user normal rule, got {hint.GetColor()}");
+        var deco = hint.TryResolveStyle("text-decoration", out var ov) ? ov : hint.Style.GetPropertyValueSafe("text-decoration");
+        True(deco?.Contains("underline") == true,
+            "the user sheet's font { text-decoration: underline } still applies");
+        var author = F(page.Root, "author")!;
+        True(author.GetColor() == SkiaSharp.SKColors.Blue,
+            $"an author declaration of the property overrides the hint, got {author.GetColor()}");
+
+        var important = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body><font id='hint' color='green'>x</font></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600,
+            new BrowserSession { UserStyleSheet = "font { color: blue !important }" });
+        LayoutNode? G(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => G(c, id)).FirstOrDefault(r => r != null);
+        True(G(important.Root, "hint")!.GetColor() == SkiaSharp.SKColors.Blue,
+            "a user !important declaration overrides the hint");
     }
 
     [Test]
@@ -92,6 +158,27 @@ public static class CascadeTests
         True(es.GetColor() == SkiaSharp.SKColors.White, $"p:lang(es) sets white, got {es.GetColor()}");
         True(F(page.Root, "em")!.GetColor() == SkiaSharp.SKColors.White,
             $"a child element inherits the override-channel white, got {F(page.Root, "em")!.GetColor()}");
+    }
+
+    [Test]
+    public static void AttributeSelector_CaseSensitivityFlag_IsHonoured()
+    {
+        // Selectors 4 §6.3: '[attr=value i]' compares case-insensitively and '[attr=value s]'
+        // exactly. AngleSharp serializes HTML attribute selectors with the 'i' flag, so the
+        // dynamic re-cascade (which matches with this engine) never re-matched
+        // 'html[lang="en-after" i] > body' (background-root-103).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body><p id='p' title='Hello'>x</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        var p = F(page.Root, "p")!;
+        True(SelectorEngine.Matches(p, "[title=\"hello\" i]"), "'i' must compare case-insensitively");
+        True(!SelectorEngine.Matches(p, "[title=\"hello\" s]"), "'s' must compare exactly");
+        True(SelectorEngine.Matches(p, "[title=\"Hello\"]"), "no flag is the exact comparison");
+        True(!SelectorEngine.Matches(p, "[title=\"hello\"]"), "no flag must not ignore case");
+        True(SelectorEngine.Matches(p, "[title^=\"HE\" i]"), "the flag applies to the ^= operator");
+        True(!SelectorEngine.Matches(p, "[title^=\"HE\" s]"), "'s' stays exact for prefix matches");
     }
 
     [Test]

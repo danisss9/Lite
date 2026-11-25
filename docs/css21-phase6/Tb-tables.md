@@ -1,4 +1,4 @@
-# Lane Tb: tables (batch 3)
+﻿# Lane Tb: tables (batch 3)
 
 Merges 6.E ([6E-tables.md](6E-tables.md)). Branch `css21/b3-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b3-tb`.
 Case list `Lite.Conformance/artifacts/lanes/Tb.txt` (pass list `Tb-pass.txt`). The
@@ -35,7 +35,238 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `table-visual-layout-012` (official + WPT): fixed on lane S — the raw-`background` expansion
+  in `Parser.Cascade.cs` is deferred into the cascade post-pass, so the td rule's shorthand
+  no longer stomps the higher-specificity `#cell { background-color: blue }`. Both copies pass
+  on lane S's tree (from lane S).
+
+- `vertical-align-applies-to-007` (official + WPT, 2): a table cell with 'vertical-align: bottom'
+  keeps its text at the top — §17.5.3 cell-content alignment is not applied in TableEngine. From
+  lane T (6.A parked it in batch 1).
+- `inline-block-valign-001` (official + WPT, 2): the TEST side is fixed (inline-blocks now base on
+  their last line box, lane T commits c84fcfb8/002a67c7); the reftest's REFERENCE is a
+  `valign=bottom` cell whose content must bottom-align — the same §17.5.3 gap. Both pages render
+  top-aligned in Lite, and the taller test paragraph lands its visible text one line off. From
+  lane T.
+- `vertical-align-baseline-003` (official + WPT, 2): the TEST side is fixed (same commits). The
+  reftest's REFERENCE narrows its middle column to `col#middle { width: 80px }` and wraps the
+  cell text into six lines; Lite's table layout gives the column its full content width and
+  renders one unwrapped line (§17.5.2.1 auto-layout column hints). From lane T.
+- `table-height-algorithm-013/014` (from the 6E→6.J hand-in): the engine geometry is right; the
+  selftest judge measures TEXT INK tops, whose offset below a box top scales with the default
+  font's ascent. A metrics-aware judge (lane J) or an applicability ruling is the fix; the
+  default font itself cannot change before `font-matching-rule-009` is ruled on. From lane T.
+
+- `direction-applies-to-013`, `direction-applies-to-014`, `bidi-table-001`,
+  `bidi-border-collapse-001..004` (official + WPT): RTL table column order in `TableEngine`
+  (`BuildGrid`/`CellX` and border-collapse conflict winner, §17.2/§17.6.2.1), alongside
+  `border-conflict-element-029` (from Bd).
+- `unicode-bidi-applies-to-015` (official + WPT): `display: table-caption` with `direction: rtl;
+  unicode-bidi: bidi-override` in an empty-cell table (`TableEngine` caption sizing/alignment) (from Bd).
+
+- `blocks-025` (official html4 + WPT, from F): `height: 20%` on the child of an auto-height table
+  cell resolves to 16px instead of `auto`→0. `TableEngine` lays the cell out twice and passes the
+  content-derived `finalH` as the percentage basis on the second pass; §10.5 computes a percentage
+  height against an auto height to `auto`. Pass `finalH` only when the cell has a specified height.
+- `margin-collapse-134` (official html4 + WPT, from F): only the SECOND table row's control cell
+  differs (~2340 px) although its content is identical to row 1's matching cell — row/cell
+  placement, not the margin-collapse model.
+- `margin-bottom-applies-to-012/-013/-014/-015`, `margin-right-applies-to-015`,
+  `max-width-applies-to-007/-014/-015`, `min-width-applies-to-007/-015`,
+  `padding-top-applies-to-015`, `padding-right-applies-to-015`, `padding-left-applies-to-010`,
+  `clear-applies-to-015`, `float-applies-to-005/-006/-015`, `floats-wrap-bfc-006` (official + WPT,
+  from F/6C/6B): §8.3/§8.4 applicability (margin/padding do not apply to table-internal boxes),
+  table-caption padding, and anonymous table-wrapper sizing around floats. The 6C and 6B hand-offs
+  carry the full diagnoses; routed here by the splitter's table stems.
+
+- `css/CSS2/abspos/abspos-containing-block-initial-004c.xht`, `-004d`, `-005b`, `-005d` and their official twins (8): the root is `position: absolute|fixed; width: 100px; height: 100px; border: 10px solid black; display: table`. The anonymous boxes the table wrapper generates around its non-table child carry the root's border — `HTML` (abs, table) content [110,110..210,190] 100x80 → `#anon-row` b(10,10,10,10) → `#anon-cell` b(10,10,10,10) → `BODY` — and paint it: 8200 black pixels against the reference's 4400, and the root's content height is 80 instead of 100. §9.2.1 / §17.2.1: an anonymous box takes the initial value of every non-inherited property (no border, no padding). The positioning itself is right (004a/b and 005a/c pass without `display: table`). (from lane P)
+- `css/CSS2/box-display/root-box-002.xht` and its official twin (on P.txt): the root is `display: table; border-top: 1em solid red; margin: 0 auto` with `head, body { display: table-row }`, `div, style[title] { display: table-cell }`, and an `html:before { display: table-caption; margin: 0 auto -1.2em; padding: .1em; min-height: 1em; background: white }`. The caption is meant to sit over the table's red top border (its negative bottom margin pulls the table up under it) and hide it; the engine paints the red border above the caption box — 2990 red pixels where the reference shows the caption's text on white. The four image cells (the yin-yang) already match. The four image cells come from `[title]` background images on `style` elements, so lane G's generated caption is involved too. (from lane P)
+- `content-172` (WPT): table max-content of a pseudo child (lane G).
+- `content-173` (WPT): the two cats are identical but the Test column measures 430px against the
+  control's 215px -- the table's max-content measure of the generated box (lane G).
+- `before-after-display-types-001` (official + WPT): every box now matches except the generated
+  table pseudo's widest column (right edge 470 vs 472) (lane G).
+- `before-after-table-parts-001` (official + WPT): the table-part pseudo boxes now reach the table
+  engine; the remainder is row-group/column/header-footer placement (lane G).
+
+- From lane V (batch 3), `border-*-applies-to-004` (16, official + WPT): verified actual render — the
+  row's `border-left/right` is added at the INTERIOR cell boundary too. `ResolveCollapsedBorders`
+  runs `rowBorders["left"]`/`["right"]` in the branches where a west/east cell exists; §17.6.2.1
+  gives a row's edge only at the row's outer left/right. With the 3px row border on a zero-width
+  cell pair the doubled contribution paints 6px where the reference has 3px
+  (`border-left-applies-to-004` actual x=8..13 vs expected x=8..10).
+- From lane V (batch 3), `outline-applies-to-016/017` (WPT): verified actual is blank; the replaced
+  `<img>` with `display: table-column(-group)` produces no laid-out box, so nothing paints. The
+  reference is a blue box.
+- From lane V (batch 3), `background-position-applies-to-001a/002a` (WPT): the row group's box is
+  110px wide (x=8..118) where the cells' area is x=10..116, i.e. it includes the outer
+  border-spacing. The background image is positioned against the wider padding box and clipped to
+  the cell area, so the 15px swatch paints 13px at x=103..115 against the reference's
+  x=101..115. The row-group box should exclude the outer spacing.
+- `border-spacing-083/084` (official + WPT): NOT a judge misread (the 6.M note is superseded — corrected with the fonts provisioned). `border-spacing: 7.5ex` resolves with CssUnits' unscoped 0.5em fallback (75px) while the marker div's `width: 7.5ex` resolves from Ahem's own x-height (0.8em → 120px), so the render is a 120px bar beside a 76px gap. `TableEngine` must resolve `border-spacing` under `CssUnits.ForFont(table)` (§4.3.2: ex is the font's x-height; the suite's Ahem reports 0.8). From J.
+- `border-spacing-095.html` (WPT): a `colspan=3` cell with 20px gutters paints 140px wide instead of the expected 100px, so the green block is not the reference's 100px square. From J.
+- `border-spacing-applies-to-015` (official + WPT): the second `display: table-caption` box (orange) paints nothing; only the blue caption renders. From J.
 
 ## Edits outside owned files
 
+- `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the
+  containing block width to `MeasureTableWidth` — §10.2/§17.4, one line at the inline-table branch.
+- `Lite.Tests/TableSizingTests.cs` (commits `d32b5ac2`, `dafe8c70`, `8a226224`, `c73d7f4f`): the
+  focused unit tests for each fix, per README rule 3.
+- `Lite/Extensions/DrawCommandExtensions.cs` (commit `c73d7f4f`): `GetBorderSideWidth` honours
+  UNMARKED StyleOverrides keys (inline style mutations; the cascade/hint stamps stay excluded) —
+  §6.4.3/§8.5.1, ~20 lines at the top of the method. Lane V's pass list ran green with it.
+
 ## Progress
+
+### Batch 3 (2 commits so far)
+
+- **`c0b8e804` — table width percentages can resolve against the containing block
+  (§10.2/§17.4)**: `MeasureTableWidth` gains a `containingBlockW` parameter (default NaN = the old
+  base) and border-box handling for explicit widths on the HTML TABLE element / `box-sizing:
+  border-box` (matching BoxEngine.Block's "the tag, not the display, decides"). Behavior-neutral
+  for the existing callers. Units 792/792.
+- **`d32b5ac2` — inline-table percentage widths resolve against the containing block
+  (§10.2/§17.4)**: the inline path sized `width: 100%` against the space left after the table's
+  own border/padding, so a bordered inline-table's border box was exactly 100% where its
+  display:table twin overflows by the border. **Moved: `text-align-applies-to-007` (official +
+  WPT)** — the judge case that blocked lane J; handed in to J-judges.md. The 12 passing siblings
+  (`…-006/008/009/010/011/014`) are display:table and untouched (T-pass green). -012/013/015 still
+  fail with the 6.M-diagnosed ink-at-body-edge render: the engine ink sits at the body content
+  edges (8/792) and the judge compares viewport edges (0/800) — judge-side, lane J's container
+  read now unblocked. Unit `InlineTablePercentWidth_ResolvesAgainstTheContainingBlock` added.
+
+Environment note: this worktree shipped without the gitignored `Lite.Conformance/vendor`
+checkouts (wpt/test262/acid/html5lib), which made the curated gates 404 and 24 unit tests fail on
+missing data; copied them from the main checkout's vendor (not committed; gitignored). After the
+copy: units 792/792, css21 gate 51 + 1 expected-fail, wpt gate 86 + 2, Tb lane list 92/92 still
+failing (no queue case is in scope of these two commits), Tb-pass 1788/1788, canary 963/963,
+T-pass 1982/1982 (lane T's list, its BoxEngine.Inline.cs touched).
+
+Queue triage is next: the §8.3 margin-on-table-internal parked finding lists cases that no lane
+currently holds as failing (all `margin-applies-to-*` table variants pass); the live queue's
+clusters are border-collapse-dynamic (9), border-conflict-element (9), collapsing/separated border
+models (10), fixed-table-layout-025..031 (5), caption vs table box (4), row-visibility (6),
+anonymous-table-box/anonymous-objects/text-indent (6), and singles.
+
+- **`dafe8c70` — a table cell's painted box clamps to its column area (§17.5.2.1)**: a fixed-layout
+  table can hand an auto column 0 width while the cell keeps 25px/50px of padding; the cell's
+  content box then fell wholly outside the column and the derived border box painted the padding
+  across the neighbouring columns. CommitPlacements now shrinks the stored horizontal
+  padding/border edges to the column area (content layout, vertical alignment and collapsed-border
+  resolution keep the real edges). **Moved: fixed-table-layout-025/028/029/030/031** (css/CSS2).
+  Unit `FixedLayoutCell_ClampsToItsColumnArea`.
+- **`8a226224` — a collapsed row's left/right borders stay on the row's outer edges
+  (§17.6.2.1)**: the resolution let a row's left/right borders join every interior vertical edge
+  between its own cells; a row box spans the full table width, so those borders adjoin only the
+  first/last cell's edges. Interior verticals now conflict only the two cells plus column edges.
+  **Moved: border-collapse-dynamic-row-001/003** (official + WPT each). The row-001 render matches
+  its reference 0-diff at 600x500 — note the reference paints crossings in plain DOM order (the
+  green cell verticals cross over the yellow 11px row bands), so any width-ordered deferred
+  repaint of collapsed segments would be wrong; the immediate per-cell painter is the oracle.
+  Unit `CollapsedRowBorder_StaysOnTheRowsOuterEdges`.
+
+Checks after each commit: units 793/793 then 794/794; css21 gate 51 + 1 expected-fail; wpt gate
+86 + 2; Tb lane list 87 then 83 failing; Tb-pass 1788/1788 both times; canary 963/963 both times.
+
+Still failing in the border-collapse-dynamic family: cell-003, colgroup-002, column-002, row-002,
+rowgroup-002, table-002 (both corpora) and border-collapse-offset-001/002 (official) — the same
+family's remaining dynamic-change paths, not yet diagnosed.
+
+- **`c73d7f4f` — an inline border-width mutation reaches the border-width reads (§6.4.3/§8.5.1)**:
+  `GetBorderSideWidth` ignored all StyleOverrides (Acid2's shared-style boxes), so scripted
+  `borderWidth` mutations never reached the collapsed-border resolution or the cell geometry.
+  Honours only UNMARKED keys (the cascade/hint stamps stay excluded; JsStyle.Set clears the
+  marking). **Moved: border-collapse-dynamic-row-002, -rowgroup-002, -colgroup-002, -column-002,
+  -table-002, -cell-003** (official + WPT each) — the whole dynamic-width family. row-002 matches
+  its reference 0-diff. Unit `InlineBorderWidthMutation_ReachesTheCollapsedGeometry`.
+
+Checks: units 795/795; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; Tb lane list **71 failing
+/ 21 passing**; Tb-pass 1788/1788; canary 963/963; V-pass 3769/3769.
+
+Still failing in the family: `border-collapse-offset-001/002` (official) and
+`border-collapse-006`, `border-collapse-visibility-collapse-001/002` (WPT) — not yet diagnosed.
+Debugging note for the next session: the reference renders crossings in plain DOM order (the
+per-cell immediate painter is the oracle); a width-ordered deferred repaint of collapsed segments
+was tried and REVERTED — it contradicts border-collapse-dynamic-row-001's reference.
+
+- **`13b85e7f` — a table caption spans the table's border box (§17.4)**: the caption box is the
+  table box's sibling in the wrapper; LayoutTable placed it at the table's CONTENT origin and
+  width, inside the collapsed frame's half-borders (border-collapse-offset-002's caption sat 2px
+  low and 4px narrow). Top and bottom captions move; the rows' start is unchanged. No queue case
+  moved (caption-vs-table-box-001/002 fail for other causes) — offset-002's caption pixels now
+  match. Unit `CaptionBox_SpansTheTablesBorderBox`. Units 796/796; gates 51/1 + 86/2; Tb-pass
+  1788/1788; canary 963/963; lane list unchanged (71 failing / 21 passing).
+
+**Parked with a full diagnosis — the collapsed explicit-height rule (§17.5.3 leaves it
+undefined; the two corpora disagree).** With the rule "a collapsed cell's specified height also
+covers its half-borders" (content = specified + vertical halfs), `border-collapse-offset-001`
+official renders 0-diff against its maintained reference (which uses height:34px for the 30px
+collapsed cell — the CSS WG corrected the ref). But the WPT checkout's
+`border-collapse-offset-001-ref.xht` is the stale mozilla original (height:30px), whose pair only
+matches under the OLD rule, so the WPT twin `css/CSS2/tables/border-collapse-offset-001.xht`
+(presently passing) would flip to fail — a pass-list loss blocks the commit, so the rule is NOT
+in the tree. offset-002 adds a second wrinkle: its expected render's row is 2px shorter than
+offset-001's identical cell (42 vs 44 with a caption), which no single rule produces. Handed to J
+as a stale-ref/exclusion candidate.
+
+- **`e7887fca` — a row-group border tie at a shared edge favours the topmost group
+  (§17.6.2.1)**: the resolution passed the own group's top border to Dominant before the north
+  group's bottom border, so an exact tie between two adjacent tbodies let the LOWER group win —
+  border-conflict-element-021's red border-tops painted over the first group's black
+  border-bottom. Candidate order swapped. **Moved: border-conflict-element-021 (official + WPT)**.
+  Unit `CollapsedRowGroupTie_TopmostGroupWins`. Units 797/797; gates 51/1 + 86/2; Tb lane list
+  **69 failing / 23 passing**; Tb-pass 1788/1788; canary 963/963.
+
+- **`a9dae614` — a caption clears the table's padding as well as its border (§17.4)**: 13b85e7f
+  subtracted only the border because the block path hands LayoutTable the table's CONTENT origin;
+  a separated table's 1em padding still sat between the caption and its true border-box origin
+  (caption-vs-table-box-001's caption 16px low/offset). Bottom captions too. **Moved:
+  caption-vs-table-box-001/002 (official + WPT each)**. Unit extended with the padded case.
+  Units 797/797; gates 51/1 + 86/2; Tb lane list **65 failing / 27 passing**; Tb-pass 1788/1788;
+  canary 963/963.
+
+- **`b0bbb953` — a cell spanning a collapsed row clips the collapsed slice (§17.5.1)**: the
+  dynamic-effects rule covers rows as well as columns; only the column clip existed. The collapsed
+  row's slice painted in full — row-visibility-003's spanning cell wrapped its two Ahem glyphs and
+  the red 'F' painted as a solid 128px block below the green square. LayoutTable records the
+  VISIBLE rows' y-intervals on spanning cells; the painter intersects with them (new
+  `CollapsedRowClip` on LayoutNode; Drawer.cs + LayoutNode.cs edits under "Edits outside owned
+  files"). **Moved: row-visibility-003 (official + WPT)**. Unit
+  `CollapsedRowSpanningCell_ClipsTheCollapsedSlice`. Units 798/798; gates 51/1 + 86/2; Tb lane list
+  **63 failing / 29 passing**; Tb-pass 1788/1788; canary 963/963.
+
+Hand-offs and verdicts from the remaining self-describing fails (verified, not engine bugs):
+- `column-horizontal-alignment-003/005` → J: the engine centers dead-exact (paint at
+  13+(120−70.2)/2=37.9; judge reads a ~720px container walk — the 6.M AlignCenter family).
+- `table-height-algorithm-013/014`, `table-anonymous-block-015`, `table-columns-example-003`,
+  `table-visual-layout-012` — the runner's own detail already says "Stated pass condition holds":
+  engine geometry matches the assert, the judge misreads (ink tops / shape counts). These are
+  J-side verdict routes (the 6.E archive already handed 013/014 to 6.J for the ink-top metric).
+- `table-valign-001` → F: float placement (four floated tables stack vertically; the container's
+  shrink-to-fit under-measures the float run — table widths themselves measure correctly).
+- `row-visibility-001/002` official twins fail "No reference path passed" while the WPT twins
+  carry the same render through the judge — reference-resolution, not engine (the WPT twins'
+  16384-red judge detail also cleared with b0bbb953's clip).
+
+Remaining in the border-conflict cluster: 029/038 (rtl column-group order — the notes file
+requires coordinating with lane Bd before touching BuildGrid/CellX, so they wait), 002 (630 red),
+001d (reftest resolution) and example-001 (798 red).
+
+Border-conflict cluster triage (after `e7887fca`, 6 cases in the queue):
+- **029/038 → handed to Bd** (rtl column order in BuildGrid/CellX; 029 was already Bd's parked
+  item). Once the grid mirrors, the resolution's column-edge tie order already reads
+  `direction`, so no further engine change should be needed on the Tb side.
+- **002 → handed to Bd** (same rtl mirroring: the red right borders must lose every tie under
+  "furthest to the top right"; the cell-tie order itself is already ltr-correct and the rtl
+  column-edge branches exist).
+- **example-001 → handed to J** (the judge's red-scan fails a page whose reference figure itself
+  contains red: 1px red borders tie against each other on plain interior edges and legitimately
+  survive; the engine's winners match the spec figure on every inspected edge).
+- **001d parked here**: the test's expected grid draws every edge band at FULL 20px width (60px
+  cells), while CSS 2.1's collapse geometry halves shared borders (§17.6.2) — the engine's
+  half-model is confirmed by the Gecko-authored border-collapse-dynamic-row-001 reference
+  (0-diff, commit `8a226224`). The 001d page is a Mozilla-era pattern test (Ahem + swatch imgs +
+  two grids that must be identical: the collapsed grid and a separated grid — under half-border
+  geometry the two grids CANNOT be pixel-identical in the first place, so the page predates the
+  half-border clarification). Proposal candidate for J: exclusion or reviewed defect.

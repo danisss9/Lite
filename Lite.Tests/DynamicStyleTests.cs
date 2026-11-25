@@ -143,8 +143,66 @@ public static class DynamicStyleTests
         }
     }
 
+    [Test]
+    public static void LangAttributeChange_RecascadesTheRulesThatReadIt()
+    {
+        // CSS 2.1 §5.8.1: attribute selectors match the CURRENT attribute value, and §5.11.4
+        // :lang() reads it too, so a scripted change must re-run the cascade. HTMLElement.lang
+        // reflects the 'lang' attribute (HTML 5.1 §2.6.4); the IDL property was missing, so
+        // root.lang = 'en-after' created an expando and html[lang] rules kept the old value
+        // (background-root-103). A non-class attribute change re-cascaded nothing either.
+        var root = Layout("<!DOCTYPE html><html lang=\"en-before\"><head><style>" +
+            "html[lang=\"en-before\"] > body{background:red;color:yellow}" +
+            "html[lang=\"en-after\"] > body{background:green;color:white}" +
+            "p[lang=\"en-after\"]{font-weight:bold}</style></head>" +
+            "<body onload=\"document.documentElement.lang='en-after';" +
+            "document.getElementsByTagName('p')[0].setAttribute('lang','en-after')\">" +
+            "<p lang=\"en-before\">x</p></body></html>");
+        var html = FindTag(root, "HTML");
+        var body = FindTag(root, "BODY");
+        var p = FindTag(root, "P");
+        True(html is not null && html.Attributes.GetValueOrDefault("lang") == "en-after",
+            $"element.lang must reflect the lang attribute, got '{html?.Attributes.GetValueOrDefault("lang")}'");
+        True(body is not null && body.GetBackgroundColor() == new SkiaSharp.SKColor(0, 128, 0),
+            $"the body must re-cascade to the green rule, got {body?.GetBackgroundColor()}");
+        True(p is not null && p.StyleOverrides.GetValueOrDefault("font-weight") == "bold",
+            $"setAttribute must re-cascade p[lang] too, got '{p?.StyleOverrides.GetValueOrDefault("font-weight")}'");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
+    }
+
+    [Test]
+    public static void ComputedFloat_ReportsNoneOutOfFlowAndResolvesInFlow()
+    {
+        // §9.7: when 'position' is 'absolute' or 'fixed', the used value of 'float' is 'none';
+        // getComputedStyle reports used values, so it reads 'none' there and the resolved
+        // cascade value in flow (computed-float-position-absolute, floats/inheritance: the
+        // 'float'/'clear' IDL attributes exist, initial 'none', and neither inherits).
+        var page = Parser.ParseChildPage(
+            "<!doctype html><style>.abs{position:absolute;float:left} #inflow{float:left}</style>" +
+            "<div id='abs' class='abs'></div><div style='display:none'><div id='hidden' class='abs'></div></div>" +
+            "<div id='inflow'></div><div id='plain'></div>", true, "http://test/", 800, 600);
+        Equal("none", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('abs')).float").ToString());
+        Equal("none", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('hidden'))['float']").ToString());
+        Equal("left", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('inflow'))['float']").ToString());
+        Equal("none", page.Engine.RawEngine.Evaluate("getComputedStyle(document.getElementById('plain')).cssFloat").ToString());
+        True(page.Engine.RawEngine.Evaluate("'float' in getComputedStyle(document.getElementById('plain'))").ToString() == "true",
+            "'float' is an IDL attribute of the computed style");
+        // float/clear do not inherit: the container's value leaves the child at its initial.
+        page.Engine.RawEngine.Execute("""
+            var c = document.getElementById('plain');
+            c.style.float = 'left';
+            var target = document.createElement('div');
+            c.appendChild(target);
+            globalThis.out = [
+              getComputedStyle(c).float,
+              getComputedStyle(target).float,
+              getComputedStyle(target).clear
+            ];
+            """);
+        Equal("left,none,none", page.Engine.RawEngine.GetValue("out").ToString());
     }
 }

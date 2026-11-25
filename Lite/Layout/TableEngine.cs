@@ -85,7 +85,18 @@ internal static class TableEngine
         var rowHeights = new float[rowCount];
 
         // Caption (CSS 2.1 §17.4): a block spanning the table width, placed above (default) or
-        // below the table box per caption-side.
+        // below the table box per caption-side. The caption box and the table box are siblings
+        // in the wrapper, so the caption sits at the table's BORDER box top and spans its
+        // border box width. LayoutTable receives the table's CONTENT origin (the callers have
+        // already consumed the table's own border/padding), so the caption moves back out over
+        // them: in the collapsing model the table's border holds the outer half of the frame
+        // borders (border-collapse-offset-002), in the separated model the caption clears the
+        // full border+padding (caption-vs-table-box-001's caption sat 16px low and offset).
+        var captionBorder = table.GetBorderWidth();
+        var captionPad = collapse ? default : table.GetPadding(contentW, viewportH, table.GetFontSize());
+        var captionX = contentX - captionBorder.Left - captionPad.Left;
+        var captionY = contentY - captionBorder.Top - captionPad.Top;
+        var captionW = contentW + captionBorder.Left + captionBorder.Right + captionPad.Left + captionPad.Right;
         var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
         bool captionBottom = false;
         float captionTopH = 0f;
@@ -94,7 +105,7 @@ internal static class TableEngine
         {
             captionBottom = CaptionSide(caption) == "bottom";
             if (!captionBottom)
-                captionTopH = LayoutCaptionBlock(caption, contentX, contentY, contentW, viewportW, viewportH);
+                captionTopH = LayoutCaptionBlock(caption, captionX, captionY, captionW, viewportW, viewportH);
         }
 
 
@@ -126,10 +137,16 @@ internal static class TableEngine
             {
                 using var font = TextMeasure.CreateFont(cell);
                 var lh = cell.GetLineHeight(cell.GetFontSize());
-                var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh);
+                var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh, node: cell);
                 contentH = lines.Sum(l => l.Height);
             }
-            // A cell's explicit height acts as a minimum for its content height.
+            // A cell's explicit height acts as a minimum for its content height. NOTE: the
+            // collapsing-model interplay is left undefined by §17.5.3 and the two corpora
+            // disagree — the maintained official ref of border-collapse-offset-001 (height
+            // 34px for a 30px collapsed cell) wants the half-borders ADDED to the content
+            // minimum, while the WPT checkout's stale mozilla ref (height 30px) wants them
+            // excluded. The official twin passes with the addition but its WPT twin then
+            // loses; parked until the stale ref is ruled on (see Tb-tables.md).
             if (!cell.IsAutoHeight())
             {
                 var explicitCellH = cell.GetHeight(0f, 0f, viewportH);
@@ -212,6 +229,33 @@ internal static class TableEngine
             ry += rowHeights[r] + verticalSpacing;
         }
 
+        // §17.5.1 dynamic effects: a cell SPANNING a 'visibility: collapse' row paints only the
+        // visible rows' slices — the intersecting slice is clipped (row-visibility-003's red
+        // 'F' painted the collapsed row's slice in full). The stored intervals are the VISIBLE
+        // rows' y-ranges, relative to the cell's border-box top (the paint origin), mirroring
+        // the collapsed-column clip above.
+        var collapsedRows = new HashSet<int>();
+        for (int r = 0; r < rowCount && r < rows.Count; r++)
+            if (rows[r].Row.GetVisibility() != Visibility.Visible) collapsedRows.Add(r);
+        if (collapsedRows.Count > 0)
+            foreach (var p in placements)
+            {
+                if (p.RowSpan <= 1) continue;
+                var spansCollapsed = false;
+                for (var r = p.Row; r < p.Row + p.RowSpan && r < rowCount; r++)
+                    if (collapsedRows.Contains(r)) { spansCollapsed = true; break; }
+                if (!spansCollapsed) continue;
+                List<(float Start, float End)>? visible = null;
+                var borderTop = rowYs[p.Row];
+                for (var r = p.Row; r < p.Row + p.RowSpan && r < rowCount; r++)
+                {
+                    if (collapsedRows.Contains(r)) continue;
+                    visible ??= new List<(float Start, float End)>();
+                    visible.Add((rowYs[r] - borderTop, rowYs[r] + rowHeights[r] - borderTop));
+                }
+                p.Cell.CollapsedRowClip = visible;
+            }
+
         // ── Pass 2: commit final positions to every cell ──────────────────
         void CommitPlacements()
         {
@@ -229,6 +273,25 @@ internal static class TableEngine
                 var finalH = Math.Max(0f,
                     cellH - p.Marg.Top - p.Bord.Top - p.Pad.Top
                           - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom);
+
+                // §17.5.2.1: a cell's border box is its column area (the sum of the spanned
+                // column widths). A fixed-layout table can hand an auto column 0 width while
+                // the cell keeps 50px of padding (fixed-table-layout-025/028/030/031's red
+                // cells), and the content box then falls wholly outside the column. Browsers
+                // clamp the painted box to the column area — the padding overlaps it instead
+                // of widening the cell — while the content still lays out at its padded
+                // origin. Shrink the stored padding/border edges to fit so the derived
+                // BorderBox is the column area; the layout calls below keep the real edges.
+                var cellLeft = CellX(contentX, colWidths, p.Col, spacing) + p.Marg.Left;
+                var cellRight = cellLeft + cellW;
+                var boxLeft = Math.Min(Math.Max(cx, cellLeft), cellRight);
+                var boxRight = Math.Min(Math.Max(cx + cw, cellLeft), cellRight);
+                var leftInset = boxLeft - cellLeft;
+                var rightInset = cellRight - boxRight;
+                var bordL = Math.Min(p.Bord.Left, leftInset);
+                var padL = Math.Max(0f, leftInset - bordL);
+                var bordR = Math.Min(p.Bord.Right, rightInset);
+                var padR = Math.Max(0f, rightInset - bordR);
 
                 BoxEngine.LayoutChildrenPublic(cell.Children, cx, cy, cw, viewportW, viewportH, finalH);
 
@@ -263,9 +326,9 @@ internal static class TableEngine
 
                 cell.Box = new BoxDimensions
                 {
-                    ContentBox = new SKRect(cx, cy, cx + cw, cy + finalH),
-                    Padding = p.Pad,
-                    Border = p.Bord,
+                    ContentBox = new SKRect(boxLeft, cy, boxRight, cy + finalH),
+                    Padding = new EdgeSizes { Top = p.Pad.Top, Right = padR, Bottom = p.Pad.Bottom, Left = padL },
+                    Border = new EdgeSizes { Top = p.Bord.Top, Right = bordR, Bottom = p.Bord.Bottom, Left = bordL },
                     Margin = p.Marg,
                 };
             }
@@ -361,7 +424,7 @@ internal static class TableEngine
         }
 
         if (caption is not null && captionBottom)
-            captionBottomH = LayoutCaptionBlock(caption, contentX, ry, contentW, viewportW, viewportH);
+            captionBottomH = LayoutCaptionBlock(caption, captionX, ry + captionBorder.Bottom + captionPad.Bottom, captionW, viewportW, viewportH);
         ry += captionBottomH;
 
         // §17.5.1, separated borders model: the background of a row, row group, column or column
@@ -529,7 +592,7 @@ internal static class TableEngine
         {
             using var font = TextMeasure.CreateFont(caption);
             var lh = caption.GetLineHeight(fs);
-            var lines = TextMeasure.WrapText(caption.RenderedText(), Math.Max(cw, 1f), font, caption.GetWhiteSpace(), lh);
+            var lines = TextMeasure.WrapText(caption.RenderedText(), Math.Max(cw, 1f), font, caption.GetWhiteSpace(), lh, node: caption);
             contentH = lines.Sum(l => l.Height);
         }
         // Honour an explicit height on the caption.
@@ -718,11 +781,12 @@ internal static class TableEngine
             if (byPosition.TryGetValue((p.Row, p.Col - 1), out var west))
             {
                 left = Dominant(NodeEdgeBorders(west.Cell)["right"], left); // left over right
-                var westRow = RowOf(west.Cell);
-                if (rowBorders is not null)
-                    left = Dominant(left, westRow is not null
-                        ? Dominant(NodeEdgeBorders(westRow)["right"], rowBorders["left"])
-                        : rowBorders["left"]);                              // left over right
+                // §17.6.2.1: a row's left/right borders run along the row's OUTER edges — the
+                // table's left/right boundary over the row's y range — so they join only the
+                // first/last cell's edge (the else branches below). An interior vertical edge
+                // between two cells of the same row adjoins no row border
+                // (border-collapse-dynamic-row-001's yellow frame must not bleed between the
+                // middle row's cells).
                 // Column borders join every vertical edge they span, the groups' facing edges
                 // join at a group boundary — candidates in precedence order (§17.6.2.1 column >
                 // column group), and same-type ties go to the left, or to the right under
@@ -756,11 +820,8 @@ internal static class TableEngine
             if (byPosition.TryGetValue((p.Row, p.Col + p.ColSpan), out var east))
             {
                 right = Dominant(right, NodeEdgeBorders(east.Cell)["left"]);
-                var eastRow = RowOf(east.Cell);
-                if (rowBorders is not null)
-                    right = Dominant(right, eastRow is not null
-                        ? Dominant(rowBorders["right"], NodeEdgeBorders(eastRow)["left"])
-                        : rowBorders["right"]);
+                // Same as the west side: the row's right border only adjoins the row's last
+                // cell's edge (the else branch below), never an interior vertical.
                 var eastColSpanIndex = p.Col + p.ColSpan;
                 var rtl2 = table.GetDirection() == "rtl";
                 if (columnBorders is not null)
@@ -802,10 +863,15 @@ internal static class TableEngine
                 // red cells' edges on BOTH sides of the boundary).
                 var northRowGroup = northRow?.Parent?.GetDisplay() == DisplayType.TableRowGroup
                     ? northRow.Parent : null;
-                if (rowGroup is not null && ReferenceEquals(FirstRowOf(rowGroup), row))
-                    top = Dominant(top, Bd(groupBorders, "top"));
+                // Two row groups of equal width and style tie at their shared edge: the group
+                // furthest to the top wins (§17.6.2.1), so the north group's bottom border
+                // must precede the own group's top in the tie-winning order
+                // (border-conflict-element-021's red top borders lost to the north group's
+                // black ones).
                 if (northRowGroup is not null && ReferenceEquals(LastRowOf(northRowGroup), northRow))
                     top = Dominant(top, NodeEdgeBorders(northRowGroup)["bottom"]);
+                if (rowGroup is not null && ReferenceEquals(FirstRowOf(rowGroup), row))
+                    top = Dominant(top, Bd(groupBorders, "top"));
             }
             else
             {
@@ -1228,9 +1294,26 @@ internal static class TableEngine
     /// content and must not split a cell's words (inline-table-zorder-004).</summary>
     private static readonly char[] CssWhiteSpace = [' ', '\t', '\n', '\r', '\f'];
 
-    public static float MeasureTableWidth(LayoutNode table, float availW, float viewportW, float viewportH)
+    public static float MeasureTableWidth(LayoutNode table, float availW, float viewportW, float viewportH,
+        float containingBlockW = float.NaN)
     {
-        var explicitTableW = table.GetWidth(availW);
+        // §10.2 / §17.4: a percentage 'width' refers to the table wrapper's containing block,
+        // not to the space left once the table's own borders are taken out, and the result is
+        // the table's CONTENT width (box-sizing: content-box). The HTML TABLE element is the
+        // border-box exception, as in the block path (BoxEngine.Block: "the tag — not the
+        // display — decides"). An inline-table with 'width: 100%; border: solid' resolved the
+        // percentage against the line minus its border, so its border box came out exactly
+        // 100% wide where its display:table siblings are 100% + borders
+        // (text-align-applies-to-007; Chromium: 406px in a 400px container for both).
+        var percentBase = float.IsNaN(containingBlockW) ? availW : containingBlockW;
+        var explicitTableW = table.GetWidth(percentBase);
+        if (explicitTableW > 0f && !float.IsNaN(containingBlockW) &&
+            (table.TagName == "TABLE" || table.Style.GetPropertyValueSafe("box-sizing") == "border-box"))
+        {
+            var bord = table.GetBorderWidth();
+            var pad = IsBorderCollapse(table) ? default : table.GetPadding(percentBase, viewportH, table.GetFontSize());
+            explicitTableW = Math.Max(0f, explicitTableW - bord.Left - bord.Right - pad.Left - pad.Right);
+        }
         if (explicitTableW > 0f) return explicitTableW;
         var (sumMin, sumMax, colCount) = MeasureTableContentWidths(table, availW, viewportH);
         // §17.2.1: a table whose content is only its own text wraps it in an anonymous row and
@@ -1592,7 +1675,9 @@ internal static class TableEngine
             using var font = TextMeasure.CreateFont(node);
             var ws = node.GetWhiteSpace();
             var preserves = ws is WhiteSpace.Pre or WhiteSpace.PreWrap;
-            var raw = node.RenderedText();
+            // UAX #9 X9 / §5.2: explicit bidi embedding controls (RLE/LRE/RLO/LRO/PDF) reserve
+            // zero width in table cell intrinsic sizing (bidi-008/008a/008b, bidi-009/009a/009b).
+            var raw = Bidi.WithoutExplicitFormatting(node.RenderedText());
             if (string.IsNullOrWhiteSpace(raw) && !preserves)
             {
                 pendingBoundarySpace = true;

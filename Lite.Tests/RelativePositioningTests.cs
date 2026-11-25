@@ -74,6 +74,26 @@ public static class RelativePositioningTests
     }
 
     [Test]
+    public static void FixedAutoLeft_TakesTheShiftedStaticPositionOfItsFlowColumn()
+    {
+        // §9.3.2 + §10.1: 'left: auto' on a fixed box is its static position — the flow position
+        // it would have had. The containing block of a fixed box is the viewport, so the §9.4.3
+        // paint-time shift of a relatively positioned ancestor never reaches it; the static
+        // position must carry that shift itself (left-offset-position-fixed-001: the red fixed
+        // box has to land on the shifted column, under the green absolute box).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#col{position:relative;left:300px;width:200px;height:50px}" +
+            "#fixed{position:fixed;left:auto;width:100px;height:100px;background:red}" +
+            "#abs{position:absolute;left:300px;width:100px;height:100px;background:green}" +
+            "</style><div id=\"col\"><div id=\"fixed\"></div></div><div id=\"abs\"></div>");
+        var fixedNode = Find(root, "fixed");
+        True(fixedNode is not null, "node missing");
+        True(Math.Abs(fixedNode!.Box.ContentBox.Left - 300f) < 0.5f,
+            $"a fixed box's auto 'left' must take the relpos ancestor's shifted static position " +
+            $"(300), got {fixedNode.Box.ContentBox.Left}");
+    }
+
+    [Test]
     public static void InheritedTop_TakesTheParentSComputedValue()
     {
         // dynamic-top-change-001: 'top: inherit' (§6.2 Inheritance) resolves to the parent's

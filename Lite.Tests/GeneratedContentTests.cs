@@ -277,6 +277,166 @@ public static class GeneratedContentTests
         Equal("T", LettersIn(cleared));
     }
 
+    [Test]
+    public static void ListStyleShorthand_UrlAndNone_SetsTheImageAndNoType()
+    {
+        // §12.5.1: "A value of 'none' within the 'list-style' property sets whichever of
+        // 'list-style-type' and 'list-style-image' are not otherwise specified to 'none'."
+        // `list-style: url(x) none` is an image with no type (list-style-020's .five).
+        var item = Find(Parse("<div></div>", "div { display: list-item; list-style: url(diamond.png) none; }"), "DIV")!;
+        Equal("diamond.png", item.GetListStyleImage());
+        True(item.GetListStyleType() == ListStyleType.None, item.GetListStyleType().ToString());
+        True(item.GetListStylePosition() == ListStylePosition.Outside, item.GetListStylePosition().ToString());
+    }
+
+    [Test]
+    public static void ListStyleShorthand_OneNoneWithoutTypeOrImage_SetsBoth()
+    {
+        // A lone 'none' names neither property, so it sets both to none.
+        var item = Find(Parse("<div></div>", "div { display: list-item; list-style: none; }"), "DIV")!;
+        True(item.GetListStyleType() == ListStyleType.None, item.GetListStyleType().ToString());
+        True(item.GetListStyleImage() is null, item.GetListStyleImage() ?? "none");
+    }
+
+    [Test]
+    public static void ListStyleShorthand_TwoNones_NameEachProperty()
+    {
+        // 'none none' is valid and sets both; the type stays none while the image is null.
+        var item = Find(Parse("<div></div>", "div { display: list-item; list-style: none none; }"), "DIV")!;
+        True(item.GetListStyleType() == ListStyleType.None, item.GetListStyleType().ToString());
+        True(item.GetListStyleImage() is null, item.GetListStyleImage() ?? "none");
+    }
+
+    [Test]
+    public static void ListStyleShorthand_TypeAndImagePlusNone_IsIgnoredWhole()
+    {
+        // §12.5.1: "However, if both are otherwise specified, the declaration is in error (and
+        // thus ignored)." All nine .seven declarations of list-style-020 are of that shape; the
+        // element keeps the base rule's disc, not one half of the last declaration.
+        var item = Find(Parse("<div></div>",
+            "div { display: list-item; list-style: disc; } " +
+            "div { list-style: none url(red.png) square; list-style: square url(red.png) none; }"), "DIV")!;
+        True(item.GetListStyleType() == ListStyleType.Disc, item.GetListStyleType().ToString());
+        True(item.GetListStyleImage() is null, item.GetListStyleImage() ?? "none");
+    }
+
+    [Test]
+    public static void ListStyleShorthand_ExplicitLonghandAfterTheShorthand_Wins()
+    {
+        // §6.4.1: within one declaration block the later declaration wins, so a longhand after
+        // the shorthand is not reset by the shorthand's initial values.
+        var item = Find(Parse("<div></div>",
+            "div { display: list-item; list-style: none; list-style-image: url(dot.png); }"), "DIV")!;
+        Equal("dot.png", item.GetListStyleImage());
+    }
+
+    [Test]
+    public static void ListStyleShorthand_InheritTakesTheParentsThreeValues()
+    {
+        // §6.2.1: 'inherit' on the shorthand sets every longhand to the parent's computed value
+        // (list-style-017/018: `div span { list-style: inherit }` takes `square inside`).
+        var root = Parse("<div><span>text</span></div>",
+            "div { list-style: square inside; } span { display: list-item; list-style: disc outside; } " +
+            "div span { list-style: inherit; }");
+        var span = Find(root, "SPAN")!;
+        True(span.GetListStyleType() == ListStyleType.Square, span.GetListStyleType().ToString());
+        True(span.GetListStylePosition() == ListStylePosition.Inside, span.GetListStylePosition().ToString());
+    }
+
+    [Test]
+    public static void ContentList_UrlToken_IsItsOwnInlineBox()
+    {
+        // §12.2: 'content' is a list of strings/uris/counters/attr()/quotes; a url() between two
+        // strings is an inline replaced box between them, not a dropped token
+        // (before-after-display-types-001's outline square).
+        var root = Parse("<div></div>", "div:before { content: 'a' url(bullet.png) 'b'; }");
+        var pseudo = Find(root, "#pseudo-before")!;
+        Equal("#text,#pseudo-image,#text", string.Join(",", pseudo.Children.Select(c => c.TagName)));
+        Equal("a", pseudo.Children[0].DisplayText);
+        Equal("b", pseudo.Children[2].DisplayText);
+        using var bitmap = new SkiaSharp.SKBitmap(4, 4);
+        pseudo.Children[1].Image = bitmap;
+        True(Layout.BoxEngine.IsReplacedImage(pseudo.Children[1]), "the url() box is not replaced");
+        True(pseudo.GetDisplay() == DisplayType.Inline, pseudo.GetDisplay().ToString());
+    }
+
+    [Test]
+    public static void ContentList_LoneUrl_KeepsThePseudoBoxAsTheReplacedElement()
+    {
+        // The single-url form stays on the pseudo box itself (content-004's bitmap); only a
+        // mixed list needs child boxes.
+        var root = Parse("<div></div>", "div:before { content: url(bullet.png); }");
+        var pseudo = Find(root, "#pseudo-before")!;
+        True(pseudo.Children.Count == 0, string.Join(",", pseudo.Children.Select(c => c.TagName)));
+    }
+
+    [Test]
+    public static void EmptyPositionedPseudo_PaintsItsBox()
+    {
+        // §12.2/§14.2: `#test:before { content:""; position:fixed; width:50px; height:100px;
+        // background:blue }` is a real box with a background; the inline paint path is keyed on
+        // text, so the empty generated box painted nothing (before-after-positioned-002/003).
+        var root = Parse("<div id='t'></div>",
+            "#t:before { content: ''; position: fixed; right: 0; bottom: 0; width: 50px; height: 100px; background: blue; }");
+        using var bitmap = Drawer.DrawToBitmap(800, 600, root, new Viewport { ViewportHeight = 600 });
+        var blue = false;
+        for (var y = 0; y < 600 && !blue; y++)
+        for (var x = 0; x < 800 && !blue; x++)
+            if (bitmap.GetPixel(x, y) == SkiaSharp.SKColors.Blue) blue = true;
+        True(blue, "the positioned generated box painted no background");
+    }
+
+    [Test]
+    public static void Counters_WithAnUnknownStyle_IsAnInvalidDeclaration()
+    {
+        // §12.4.2: counter styles are <'list-style-type'> keywords; an unknown one makes the
+        // whole 'content' declaration invalid and ignored (content-counters-018's `unknowntype`
+        // must fall back to the earlier valid declaration, not render "1000.1000").
+        var root = Parse("<div id='t'></div>",
+            "#t { counter-reset: f 1000; } #t:before { content: counters(f, \".\", unknowntype); }");
+        True(Find(root, "#pseudo-before") is null, "an invalid counters() still generated a box");
+    }
+
+    [Test]
+    public static void CounterIncrementInherit_TakesTheParentsDeclaration()
+    {
+        // §6.2.1: `counter-increment: inherit` copies the parent's computed declaration
+        // (counter-increment-054 renders 5 then 10).
+        var root = Parse("<div id='w'><div id='t'></div></div>",
+            "#w { counter-increment: ident 5; } #t { counter-increment: inherit; } " +
+            "div:before { content: counter(ident); }");
+        var texts = new List<string>();
+        void Walk(LayoutNode node)
+        {
+            if (node.TagName == "#pseudo-before") texts.Add(node.DisplayText);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(root);
+        Equal("5,10", string.Join(",", texts));
+    }
+
+    [Test]
+    public static void FirstLetter_SplitInsideATextChild_IsLaidOut()
+    {
+        // When the block's first text is a #text child (mixed content), the ::first-letter split
+        // is nested inside that child. The block's inline-run test saw an empty #text and skipped
+        // the run, so the letter and the tail both laid out at x=0 and painted over each other
+        // (first-letter-abspos rendered "PASS" as overlapping glyphs).
+        var root = Parse("<div><span style='position: absolute; color: transparent'>F</span>PASS</div>",
+            "div::first-letter { color: green }");
+        var letter = Find(root, "#pseudo-first-letter")!;
+        LayoutNode? tail = null;
+        void Walk(LayoutNode n)
+        {
+            if (n.TagName == "#text" && n.DisplayText == "ASS") tail = n;
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(root);
+        True(tail is not null, "no tail box");
+        True(tail!.Box.ContentBox.Left > letter.Box.ContentBox.Left + 5f,
+            $"letter at {letter.Box.ContentBox.Left}, tail at {tail.Box.ContentBox.Left}");
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";

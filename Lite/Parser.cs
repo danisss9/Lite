@@ -2086,12 +2086,15 @@ internal static partial class Parser
     private static void ApplyPresentationalHints(IElement element, LayoutNode node, string tag)
     {
         if (element.NamespaceUri is { } ns && ns != "http://www.w3.org/1999/xhtml") return;
-        ICssStyleDeclaration? computed = null;
+        // Mid-parse the document state is not yet attached and the ambient CssRules are the
+        // page's own; dynamically (RefreshPresentationalHints) the node's document snapshot is
+        // the authoritative rule list (StyleResolver.Apply reads the same pair).
+        var hintRules = node.OwningDocument?.StyleRules;
         void Hint(string property, string value)
         {
-            computed ??= ComputeCurrentStyle(element);
-            var declared = computed.GetPropertyValueSafe(property)?.Trim();
-            if ((string.IsNullOrEmpty(declared) || declared == "auto") && !node.StyleOverrides.ContainsKey(property))
+            // §6.4.4: the hint is an author rule of specificity 0 — only author (and user
+            // !important) declarations override it, never an inherited or UA/user value.
+            if (!node.StyleOverrides.ContainsKey(property) && !PresentationalHintIsOverridden(element, property, hintRules))
             {
                 node.StyleOverrides[property] = value;
                 node.HintAppliedProps.Add(property);

@@ -1512,6 +1512,21 @@ public class JsElement
         }
     }
 
+    /// <summary>HTMLElement.lang reflects the 'lang' attribute (HTML 5.1 §2.6.4; CSS 2.1
+    /// §5.8.1 attribute selectors and §5.11.4 :lang() read the live value). Without the IDL
+    /// property `root.lang = "en-after"` created a JS expando and never touched the DOM, so
+    /// html[lang] rules kept matching the old value (background-root-103).</summary>
+    public string lang
+    {
+        get => Node.Attributes.GetValueOrDefault("lang", string.Empty);
+        set
+        {
+            var old = Node.Attributes.GetValueOrDefault("lang");
+            Node.Attributes["lang"] = value;
+            OnAttributeChanged(Node, "lang", old);
+        }
+    }
+
     // ---- attributes ----
 
     /// <summary>DOM §4.6 attribute-name case rules: for an HTML-namespace element in an HTML
@@ -1558,7 +1573,7 @@ public class JsElement
     }
 
     /// <summary>Shared attribute-change side effects: re-cascade for selector-affecting attributes
-    /// (class/id) and queue a MutationRecord. Used by setAttribute/removeAttribute and Attr.value.</summary>
+    /// and queue a MutationRecord. Used by setAttribute/removeAttribute and Attr.value.</summary>
     internal static void OnAttributeChanged(LayoutNode node, string name, string? oldValue)
     {
         if (node.DomNode is IElement element && !name.StartsWith('_'))
@@ -1567,7 +1582,11 @@ public class JsElement
             else element.RemoveAttribute(name);
         }
         if (IsPresentationalHintAttribute(name)) Parser.RefreshPresentationalHints(node);
-        if (name is "class" or "id" || name.StartsWith("data-"))
+        // CSS 2.1 §5.8.1: attribute selectors are matched against the CURRENT attribute
+        // values, so a changed attribute that a selector reads must re-run the cascade — not
+        // only class/id/data-* (html[lang="en-after"] > body must restyle the body when the
+        // root's lang changes: background-root-103). :lang() reads the attribute too (§5.11.4).
+        if (name is "class" or "id" || name.StartsWith("data-") || AttributeIsReadBySelectors(node, name))
         {
             // Rules that matched the OLD attribute value but not the new one lose their
             // winners entirely; collect their properties so the recascade stamps the
@@ -1616,6 +1635,19 @@ public class JsElement
         "width" or "height" or "border" or "cellpadding" or "cellspacing" or "nowrap" or
         "color" or "face" or "size" or "hspace" or "vspace" or "background" or "bgproperties";
 
+    /// <summary>The attributes a selector can read: an attribute selector (<c>[lang]</c>,
+    /// <c>[*|lang]</c>) or the <c>:lang()</c> pseudo-class. Scanned case-insensitively because
+    /// HTML attribute names and selector keywords are case-insensitive (CSS 2.1 §4.1.1).</summary>
+    private static bool AttributeIsReadBySelectors(LayoutNode node, string name) =>
+        (node.OwningDocument?.StyleRules ?? Parser.CssRules)
+            .Any(rule => SelectorReadsAttribute(rule.Selector, name));
+
+    private static bool SelectorReadsAttribute(string selector, string name) =>
+        selector.Contains("[" + name, StringComparison.OrdinalIgnoreCase) ||
+        selector.Contains("|" + name, StringComparison.OrdinalIgnoreCase) ||
+        (name.Equals("lang", StringComparison.OrdinalIgnoreCase) &&
+         selector.Contains(":lang(", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A class/id change can change what matches the element's DESCENDANTS and its
     /// FOLLOWING SIBLINGS (descendant, child and sibling combinators): background-root-101's
     /// <c>head.after + body</c> must repaint the canvas green once the head's class changes.
@@ -1633,10 +1665,15 @@ public class JsElement
                 foreach (var cls in value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) tokens.Add("." + cls);
             else if (name == "id") tokens.Add("#" + value);
         }
-        if (name.StartsWith("data-")) tokens.Add("[" + name);
+        if (name.StartsWith("data-") || name is not ("class" or "id"))
+        {
+            // An attribute selector's token is the attribute name, independent of the value.
+            tokens.Add("[" + name);
+            if (name.Equals("lang", StringComparison.OrdinalIgnoreCase)) tokens.Add(":lang(");
+        }
         if (tokens.Count == 0) return;
         var relevant = (node.OwningDocument?.StyleRules ?? Parser.CssRules)
-            .Where(r => tokens.Any(t => r.Selector.Contains(t, StringComparison.Ordinal))).ToList();
+            .Where(r => tokens.Any(t => r.Selector.Contains(t, StringComparison.OrdinalIgnoreCase))).ToList();
         if (relevant.Count == 0) return;
 
         var candidates = new List<LayoutNode>();

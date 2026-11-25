@@ -831,7 +831,9 @@ public static class StyleExtensions
     }
 
     /// <summary>True when the inline text right before this node, within the same block, ends
-    /// in a non-space character — this node's text continues that word.</summary>
+    /// in a character that keeps the word open — a letter, digit, combining mark or Mid
+    /// separator. Opening punctuation ('"', '(') closed the word, so this node's first letter
+    /// starts a new one (text-transform-cap-003).</summary>
     private static bool ContinuesAWord(LayoutNode node)
     {
         for (var n = node; n.Parent is { } parent; n = parent)
@@ -839,7 +841,16 @@ public static class StyleExtensions
             var index = parent.Children.IndexOf(n);
             for (var i = index - 1; i >= 0; i--)
             {
-                if (LastRenderedChar(parent.Children[i]) is { } c) return !char.IsWhiteSpace(c);
+                // A forced break ends the line: the next word starts there, so this node's
+                // first letter capitalizes (§16.5; text-transform-cap-003's 'i ask<br>
+                // questions' renders 'Questions').
+                if (parent.Children[i].TagName == "BR") return false;
+                if (LastRenderedChar(parent.Children[i]) is { } c)
+                    return char.IsLetterOrDigit(c)
+                        || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
+                            or System.Globalization.UnicodeCategory.SpacingCombiningMark
+                            or System.Globalization.UnicodeCategory.EnclosingMark
+                        || IsMidWordSeparator(c);
             }
             if (parent.GetDisplay() != DisplayType.Inline) return false;
         }
@@ -869,11 +880,11 @@ public static class StyleExtensions
     {
         var text = node.RenderedText();
         if (string.IsNullOrEmpty(text)) return text;
-        // A bidi-override on the block reverses pure-Latin content too ('SSAP SSAP' →
-        // 'PASS PASS'), so the content gate cannot stand alone: unicode-bidi-applies-to-009's
-        // block carries no RTL-class character at all.
+        // A bidi-override or base-RTL direction on the block reorders pure-Latin text too
+        // ('SSAP SSAP' → 'PASS PASS' under override; '!a b c' → 'a b c!' under direction: rtl,
+        // bidi-direction-001), so the strong-RTL content gate cannot stand alone.
         var overrideScope = node.BidiReversesContent() || node.GetUnicodeBidi() == "bidi-override";
-        if (!Lite.Layout.Bidi.HasBidiContent(text) && !overrideScope) return text;
+        if (!Lite.Layout.Bidi.HasBidiContent(text) && !overrideScope && node.GetDirection() != "rtl") return text;
         // A block-leaf override scope WITH edge boxes keeps the legacy reversal (RenderedText
         // already returned the reversed text). An edge-less scope routes to the paragraph-level
         // reorder: the block's own content is one override span whose direction is the block's
@@ -1576,14 +1587,44 @@ public static class StyleExtensions
     {
         if (string.IsNullOrEmpty(text)) return text;
         var chars = text.ToCharArray();
-        bool newWord = true;
+        bool inWord = false;
+        bool midSeparator = false;   // the run since the last letter is all Mid separators
         for (int i = 0; i < chars.Length; i++)
         {
-            if (char.IsWhiteSpace(chars[i])) { newWord = true; }
-            else if (newWord) { chars[i] = char.ToUpperInvariant(chars[i]); newWord = false; }
+            var c = chars[i];
+            // Combining marks extend the previous character (UAX #29 WB4): an accent after a
+            // letter neither opens a word nor closes one.
+            if (char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.NonSpacingMark
+                or System.Globalization.UnicodeCategory.SpacingCombiningMark
+                or System.Globalization.UnicodeCategory.EnclosingMark)
+                continue;
+            if (char.IsWhiteSpace(c)) { inWord = false; midSeparator = false; continue; }
+            if (char.IsLetterOrDigit(c))
+            {
+                // §16.5 'capitalize' upper-cases the first character of each WORD. Words run
+                // UAX #29: a Mid separator (apostrophe, '.', ':', '·') between letters keeps
+                // the word open ('don't', 'x.x'), other punctuation closes it and the next
+                // letter starts a new word ('"questions"', '(x.x. XX)' — text-transform-cap-003,
+                // c545-txttrans-000).
+                if (!inWord && !midSeparator) chars[i] = char.ToUpperInvariant(chars[i]);
+                inWord = true;
+                midSeparator = false;
+            }
+            else
+            {
+                var mid = IsMidWordSeparator(c);
+                midSeparator = (inWord || midSeparator) && mid;
+                inWord = inWord && mid;
+            }
         }
         return new string(chars);
     }
+
+    /// <summary>UAX #29 MidLetter/MidNumLet separators that keep one word open between
+    /// letters: the apostrophes and the dot family ('don't', 'x.x'). Numeric-context
+    /// separators (',', ';') are left to close the word — the corpus words none.</summary>
+    private static bool IsMidWordSeparator(char c) =>
+        c is '\'' or '\u2019' or '.' or '\u00B7' or ':';
 
     /// <summary>Parses all box-shadow layers. Returns empty list when unset.</summary>
     public static List<BoxShadow> GetBoxShadows(this LayoutNode node)
@@ -2160,6 +2201,13 @@ public static class StyleExtensions
             if (part.Length == 0) continue;
             var quoted = part[0] is '"' or '\'';
             var name = part.Trim('"', '\'');
+            // CSS Fonts 4 §2.1.1: an unquoted identifier that could be misinterpreted as a
+            // pre-defined keyword or a CSS-wide keyword is not allowed as a family name — the
+            // matcher must not consider it a match, so the whole declaration falls back to the
+            // UA default font. Quoted, the same word is an ordinary name the provisioned faces
+            // answer to (font-family-rule-011: unquoted 'default' vs "default").
+            if (!quoted && name is "inherit" or "initial" or "unset" or "default")
+                continue;
             // §15.3.1: an UNQUOTED generic keyword always matches and names the UA's own
             // implementation; it is never an ordinary family. A quoted "sans-serif" is just a
             // family name — the test suites provision fonts under exactly those names to prove
@@ -2336,9 +2384,35 @@ public static class StyleExtensions
         // resolving em/rem against the element's own font-size.
         // NOTE: this deliberately reads node.Style directly rather than going through
         // TryResolveStyle — making it honour StyleOverrides globally has been tried and breaks
-        // Acid2, which relies on the current pseudo/anonymous-box border behaviour.
+        // Acid2, which relies on the current pseudo/anonymous-box border behaviour. An INLINE
+        // STYLE MUTATION (element.style.borderWidth = …) is different: it is an author
+        // declaration (§6.4.3) whose key lands in StyleOverrides UNMARKED — the cascade and the
+        // presentational-hint pass stamp their own writes into CascadeAppliedProps /
+        // HintAppliedProps, and JsStyle.Set clears the marking. Honouring only unmarked keys
+        // keeps every cascade/hint border read on node.Style (Acid2 has no script) while the
+        // border-collapse-dynamic families see the scripted width change.
         // 'ex' is the element's own font's x-height (Ahem: 0.8em, border-top-width-083's 6ex).
         using var font = CssUnits.ForFont(node);
+        var overridden = node.StyleOverrides.TryGetValue(propertyName, out var inline) &&
+                         !node.CascadeAppliedProps.Contains(propertyName) &&
+                         !node.HintAppliedProps.Contains(propertyName);
+        if (overridden)
+        {
+            // Same conversions the node.Style path below applies, on the inline text.
+            var text = inline.Trim().ToLowerInvariant();
+            var keyword = text switch
+            {
+                "thin" => 1f,
+                "medium" => 3f,
+                "thick" => 5f,
+                "initial" or "unset" => 3f,
+                _ => 0f,
+            };
+            if (keyword > 0f) return keyword;
+            if (CssUnits.TryParse(text, node.GetFontSize(), 0f, 0f, 0f, out var inlinePx) && inlinePx > 0f)
+                return inlinePx;
+            // A value that is not a usable width falls through to the declared style.
+        }
         var raw = node.Style.GetProperty(propertyName)?.RawValue;
         var computed = raw is CssLengthValue borderLength
             ? CssUnits.ToPx(borderLength, node.GetFontSize(), 0, 0, 0)

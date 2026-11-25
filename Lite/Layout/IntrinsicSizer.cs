@@ -234,9 +234,15 @@ internal static class IntrinsicSizer
         var pad = node.GetPadding(0, viewportHeight, fs);
         var bord = node.GetBorderWidth();
         var marg = node.GetMargin(0, viewportHeight, fs);
-        var extra = pad.Left + pad.Right + bord.Left + bord.Right
-                    + Math.Max(0f, marg.Left) + Math.Max(0f, marg.Right);
-        return (cMin + extra, cMax + extra);
+        // The OUTER width is the margin box: a negative margin really does shrink the width the
+        // parent must provide (margin-right-007's float holds an empty block with
+        // 'margin-right: -2px' and a 2px border, so it shrink-to-fits to 0, not 2). 'auto' is not
+        // a length here — the generic resolver centres it against a zero basis, so it must read 0
+        // (margin-005 / margin-right-112's shrink-to-fit abs and float boxes).
+        var margLeft = node.IsAutoMarginLeft() ? 0f : marg.Left;
+        var margRight = node.IsAutoMarginRight() ? 0f : marg.Right;
+        var extra = pad.Left + pad.Right + bord.Left + bord.Right + margLeft + margRight;
+        return (Math.Max(0f, cMin + extra), Math.Max(0f, cMax + extra));
     }
 
     // ── Inline flattening ─────────────────────────────────────────────────────
@@ -478,7 +484,9 @@ internal static class IntrinsicSizer
 
     private static (float Min, float Max) TextMinMax(LayoutNode node, float firstLineIndent = 0f)
     {
-        var text = node.RenderedText();
+        // UAX #9 X9 / §5.2: explicit bidi embedding controls (RLE/LRE/RLO/LRO/PDF) occupy zero
+        // advance and must not inflate shrink-to-fit widths (bidi-007b, bidi-010b).
+        var text = Bidi.WithoutExplicitFormatting(node.RenderedText());
         if (string.IsNullOrEmpty(text)) return (0f, 0f);
 
         using var font = TextMeasure.CreateFont(node);

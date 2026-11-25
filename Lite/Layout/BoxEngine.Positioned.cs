@@ -66,29 +66,46 @@ internal static partial class BoxEngine
     }
 
     /// <summary>The containing block a positioned descendant sees through this box (§10.1). A
-    /// block-level positioned box is its own Box; an inline positioned box contributes the
-    /// bounding box of its padding boxes across every line it fragments over — collected from the
-    /// inline geometry its in-flow subtree recorded during layout.</summary>
+    /// block-level positioned box is its own Box. An inline positioned box contributes "the
+    /// bounding box around the padding boxes of the first and the last inline boxes generated for
+    /// that element": the START edge of the first line fragment's padding box and the END edge of
+    /// the last one's (each under the box's own 'direction'), between the first fragment's top and
+    /// the last fragment's bottom. A join edge is not an edge of the element, so a full first line
+    /// must not reach past the last fragment's end (containing-block-017's corner squares sat
+    /// 60px left and 209px right of the controls they have to cover).</summary>
     private static BoxDimensions ContainingBlockOf(LayoutNode node)
     {
         if (node.GetDisplay() is not DisplayType.Inline) return node.Box;
+        if (node.InlineFragmentBoxes is { Count: > 0 } fragments)
+        {
+            var first = fragments[0].PaddingBox;
+            var last = fragments[^1].PaddingBox;
+            return new BoxDimensions
+            {
+                // ContentBox carries the PADDING-box extent with zero Padding/Border edges so
+                // ResolveAbsoluteBox's cb.PaddingBox reads exactly §10.1's bounding box.
+                ContentBox = node.GetDirection() == "rtl"
+                    ? new SKRect(last.Left, first.Top, first.Right, last.Bottom)
+                    : new SKRect(first.Left, first.Top, last.Right, last.Bottom),
+            };
+        }
         var rect = InlineExtent(node);
         if (rect.Width <= 0f && rect.Height <= 0f) return node.Box;
         var pad = node.GetPadding(0, 0, node.GetFontSize());
-        var bord = node.GetBorderWidth();
         return new BoxDimensions
         {
             // ContentBox carries the PADDING-box extent with zero Padding/Border edges so
             // ResolveAbsoluteBox's cb.PaddingBox reads exactly §10.1's bounding box.
             ContentBox = new SKRect(
-                rect.Left - pad.Left - bord.Left, rect.Top - pad.Top - bord.Top,
-                rect.Right + pad.Right + bord.Right, rect.Bottom + pad.Bottom + bord.Bottom),
+                rect.Left - pad.Left, rect.Top - pad.Top,
+                rect.Right + pad.Right, rect.Bottom + pad.Bottom),
         };
     }
 
-    /// <summary>Bounding box of an inline box's line fragments: the node's own fragments plus, in
-    /// flow, the fragments/atomic boxes of its inline descendants. Block-level and out-of-flow
-    /// descendants are not part of the inline box's extent.</summary>
+    /// <summary>Bounding box of an inline box's line fragments when the line layout recorded no
+    /// fragment boxes for it: the node's own fragments plus, in flow, the fragments/atomic boxes
+    /// of its inline descendants, around their padding. Block-level and out-of-flow descendants
+    /// are not part of the inline box's extent.</summary>
     private static SKRect InlineExtent(LayoutNode node)
     {
         var has = false;
@@ -134,6 +151,14 @@ internal static partial class BoxEngine
         var right = node.GetOffsetRight(cbRect.Width, fontSize);
         var bottom = node.GetOffsetBottom(cbRect.Height, fontSize);
         var left = node.GetOffsetLeft(cbRect.Width, fontSize);
+
+        // §9.3.2 + §10.1: 'left'/'top: auto' take the static position — the flow position the
+        // box would have had. A fixed box's containing block is the viewport, so the paint-time
+        // shifts of relatively positioned ancestors (§9.4.3) never reach it; fold them into the
+        // recorded static position here (left-offset-position-fixed-001: 'left: auto' inside a
+        // relative column must land on that column, under the green box, not at the page edge).
+        var (fixDx, fixDy) = node.GetPosition() == PositionType.Fixed
+            ? AncestorRelativeShift(node) : (0f, 0f);
 
         // §10.3.7 / §10.6.4: an 'auto' margin resolves to zero unless its axis's constraint
         // equation is over-determined (offsets AND size all given — then the leftover is
@@ -187,7 +212,7 @@ internal static partial class BoxEngine
             else if (!float.IsNaN(right)) availW -= right;
             // Both offsets auto: the box starts at its static position, so only what is left of
             // the containing block from there is available to it (§10.3.7 rule 3).
-            else if (node.StaticX is { } sx) availW -= Math.Max(0f, sx - cbRect.Left);
+            else if (node.StaticX is { } sx) availW -= Math.Max(0f, sx + fixDx - cbRect.Left);
             contentW = IntrinsicSizer.ShrinkToFit(node, Math.Max(0f, availW), viewportHeight);
         }
 
@@ -224,11 +249,20 @@ internal static partial class BoxEngine
             }
         }
 
+        // §10.3.7 (and §10.3.8, which applies the same rules to a replaced box): with 'left',
+        // 'width' and 'right' all given and no auto margin the equation is over-constrained —
+        // "ignore the value for 'left' if the 'direction' property of the containing block is
+        // 'ltr'; ignore the value for 'right' if 'direction' is 'rtl'". Honouring 'left'
+        // unconditionally put an rtl replaced box one 'margin-left' right of the reference
+        // (absolute-replaced-width-071/076).
+        var overConstrained = !float.IsNaN(left) && !float.IsNaN(right) && explicitW > 0
+                              && !node.IsAutoMarginLeft() && !node.IsAutoMarginRight();
+
         // Resolve X — §10.3.7 rule 1: with 'left' and 'right' both auto the box takes its static
         // position, which under 'direction: rtl' is measured from the RIGHT edge — the hypothetical
         // static box sits at the end of the line, so an RTL containing block puts it flush right.
         float contentX;
-        if (!float.IsNaN(left))
+        if (!float.IsNaN(left) && !(overConstrained && isRtl))
             contentX = cbRect.Left + left + margin.Left + border.Left + padding.Left;
         else if (!float.IsNaN(right))
             contentX = cbRect.Right - right - margin.Right - border.Right - padding.Right - contentW;
@@ -238,10 +272,10 @@ internal static partial class BoxEngine
             // the containing block's edge (the static position lives inside the flow, e.g. inside
             // BODY's margins when the containing block is the initial one).
             contentX = node.StaticX is { } rtlBandRight
-                ? rtlBandRight - margin.Right - border.Right - padding.Right - contentW
+                ? rtlBandRight + fixDx - margin.Right - border.Right - padding.Right - contentW
                 : cbRect.Right - margin.Right - border.Right - padding.Right - contentW;
         else if (node.StaticX.HasValue)
-            contentX = node.StaticX.Value + margin.Left + border.Left + padding.Left;
+            contentX = node.StaticX.Value + fixDx + margin.Left + border.Left + padding.Left;
         else
             contentX = cbRect.Left + margin.Left + border.Left + padding.Left;
 
@@ -282,7 +316,7 @@ internal static partial class BoxEngine
         {
             using var font = TextMeasure.CreateFont(node);
             var lh = node.GetLineHeight(node.GetFontSize());
-            var lines = TextMeasure.WrapText(node.RenderedText(), Math.Max(contentW, 1f), font, node.GetWhiteSpace(), lh);
+            var lines = TextMeasure.WrapText(node.RenderedText(), Math.Max(contentW, 1f), font, node.GetWhiteSpace(), lh, node: node);
             contentH = lines.Sum(l => l.Height);
         }
 
@@ -333,7 +367,7 @@ internal static partial class BoxEngine
         else if (!float.IsNaN(bottom))
             contentY = cbRect.Bottom - bottom - margin.Bottom - border.Bottom - padding.Bottom - contentH;
         else if (node.StaticY.HasValue)
-            contentY = node.StaticY.Value + margin.Top + border.Top + padding.Top;
+            contentY = node.StaticY.Value + fixDy + margin.Top + border.Top + padding.Top;
         else
             contentY = cbRect.Top + margin.Top + border.Top + padding.Top;
 
@@ -434,6 +468,26 @@ internal static partial class BoxEngine
             return a.GetDirection();
         }
         return node.GetDirection();
+    }
+
+    /// <summary>The relative offsets (§9.4.3) of a fixed box's ancestors, which the box's own
+    /// paint does not pick up: they are applied when the ancestor paints its content, but a
+    /// fixed box anchors to the viewport (§10.1). Added to its recorded static position so
+    /// 'left'/'top: auto' lands where the box would have been in the flow
+    /// (left-offset-position-fixed-001). A fixed ancestor is skipped, not crossed: its own box
+    /// already sits in viewport coordinates, shifts included.</summary>
+    private static (float Dx, float Dy) AncestorRelativeShift(LayoutNode node)
+    {
+        float dx = 0f, dy = 0f;
+        for (var a = node.Parent; a is not null; a = a.Parent)
+        {
+            if (a.GetPosition() == PositionType.Fixed) break;
+            if (a.GetPosition() != PositionType.Relative) continue;
+            var (rx, ry) = RelativeOffset(a);
+            dx += rx;
+            dy += ry;
+        }
+        return (dx, dy);
     }
 
     /// <summary>The far edges of a scroll container's in-flow content (§11.1.1): every

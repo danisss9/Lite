@@ -427,6 +427,7 @@ PAINTED_FONT = re.compile(
     r'^this\s+text\s+should\s+be\s+(\d+)px\s+([a-z-]+)\s*(?:,\s*)?(.*?)(?:\.\s+there\s+should\s+be\s+(\d+)px\s+between\s+baselines.*)?$'
     r'|^this\s+text\s+should\s+be\s+small\s+and\s+cursive,?\s+with\s+double\s+line\s+spacing')
 BULLET_GLYPH_SHAPES = {'•': 'round-dot', '◦': 'hollow-circle', '■': 'tiny-square', '▪': 'tiny-square'}
+SQUARE_BULLET_GLYPHS = {'■', '▪'}
 
 # Per-side border templates (border-color-*, border-style-*, border-style-shorthand-*): each
 # pattern is whole-sentence and captures the side specs in stated order. A spec is a color, a
@@ -489,6 +490,10 @@ def border_sides_check(clause: str) -> dict | None:
             for side, color_group, style_group in mapping:
                 color = m.group(color_group) if isinstance(color_group, int) else color_group
                 style = m.group(style_group) if isinstance(style_group, int) else style_group
+                # The sentence's "a single line for the bottom border" is the solid style
+                # word; the side scan spells it 'solid' (border-style-004's left side).
+                if style == 'single':
+                    style = 'solid'
                 spec = {'color': color, 'shape': style}
                 sides[side] = {k: v for k, v in spec.items() if v}
             return {'kind': 'border-sides', 'sides': sides}
@@ -591,10 +596,14 @@ def painted_check(clause: str) -> dict | None:
     if m := PAINTED_TEXT.match(clause):
         if m.group(1):  # "the letters 'ABC' appear, in the same order, in the box below"
             return {'kind': 'painted-text', 'needle': m.group(1)}
-        if m.group(2):  # "there is a bullet (GLYPH) below" — content glyphs paint as text;
-            # list-marker bullets paint as shapes and map to their ink judges.
+        if m.group(2) or m.group(3):  # "there is a bullet (GLYPH) below/in the box below" —
+            # content glyphs paint as text; list-marker bullets paint as shapes and map to
+            # their ink judges. A counter()'s square bullet is a painted glyph
+            # (content-008), the list marker of list-style-type-003 is painted ink.
             glyph = m.group(2) or m.group(3)
             if glyph in BULLET_GLYPH_SHAPES:
+                if glyph in SQUARE_BULLET_GLYPHS and 'in the box below' in clause:
+                    return {'kind': 'painted-bullet', 'variant': 'square'}
                 return {'kind': BULLET_GLYPH_SHAPES[glyph]}
             return {'kind': 'painted-text', 'needle': glyph}
         needle = 'a.' if 'lowercase' in clause or 'uppercase' in clause else '1.'
@@ -908,7 +917,11 @@ def visual_check(sentence: str | None) -> dict | None:
     if m := LOOK_SAME.match(clause):
         return {'kind': 'look-same'}
     if m := SOLID_LINE.match(clause):
-        return {k: v for k, v in {'kind': 'solid-line', 'color': m.group(1) or m.group(3)}.items() if v}
+        # "a short green line" names a line whose thickness is a border width, not a square:
+        # the judge relaxes its length/thickness ratio for the stated short variant.
+        short = ' short ' in f' {clause} '
+        return {k: v for k, v in {'kind': 'solid-line', 'color': m.group(1) or m.group(3),
+                                  'variant': 'short' if short else None}.items() if v}
     if m := BORDER_RING.match(clause):
         style = m.group(1) or m.group(2) or m.group(3)
         color = m.group(4) if m.group(2) else None
@@ -1055,6 +1068,11 @@ def visual_check(sentence: str | None) -> dict | None:
         return {'kind': 'lines-spaced', 'colorA': m.group(1), 'colorB': m.group(2),
                 'marker': 'marker bullet' in clause}
     if m := LINES_IDENTICAL.match(clause):
+        if re.match(r'^the\s+following\s+two\s+columns\s+of\s+numbers\s+should\s+be\s+identical$', clause):
+            # Two side-by-side columns of rendered numbers: the render's glyph rasterization
+            # shifts each column by a subpixel, so the paint log's TEXT sequences compare, not
+            # the pixels (list-style-type-017: the markers against the literal numbers).
+            return {'kind': 'painted-columns', 'count': 2}
         count = 3 if 'three' in clause else 2
         return {'kind': 'lines-same', 'count': count}
     if m := IMAGE_TILED.match(clause):
@@ -1079,7 +1097,9 @@ def visual_check(sentence: str | None) -> dict | None:
                 'colorA': m.group(2), 'colorB': m.group(3)}
     if m := GAP_BETWEEN.match(clause):
         if 'no horizontal gap' in clause:
-            return {'kind': 'shape-relation', 'relation': 'no-horizontal-gap', 'colorA': m.group(3), 'colorB': m.group(4)}
+            # The no-gap branch's colours are the alternation's second pair (4, 5); (3) is the
+            # "vertical|horizontal" gap word of the other branch.
+            return {'kind': 'shape-relation', 'relation': 'no-horizontal-gap', 'colorA': m.group(4), 'colorB': m.group(5)}
         return {'kind': 'shape-relation', 'relation': f'{"vertical" if m.group(3) == "vertical" else "horizontal"}-gap',
                 'colorA': m.group(1), 'colorB': m.group(2)}
     if m := CORNERS.match(clause):

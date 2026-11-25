@@ -1,4 +1,4 @@
-# Lane T: text: inline, line box and fonts (batch 3)
+﻿# Lane T: text: inline, line box and fonts (batch 3)
 
 Merges 6.A ([6A-inline.md](6A-inline.md)) and 6.J ([6J-fonts.md](6J-fonts.md)). Branch `css21/b3-t`, worktree `C:\Repos\Lite\.claude\worktrees\b3-t`.
 Case list `Lite.Conformance/artifacts/lanes/T.txt` (pass list `T-pass.txt`). The
@@ -37,7 +37,147 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `first-line-selector-016` (official + WPT): fixed on lane S — the `span, div:first-line` list no longer neutralizes whole, the `span` part reaches the cascade; both copies reach their reviewed MANUALPENDING status (the fail-closed selftest no longer sees the red). From lane S.
+
+- `text-indent-rtl-001`, `text-indent-rtl-002` (official + WPT): `Drawer.Text.cs:398` skips
+  `textIndent` when `node.GetDirection() == "rtl"` instead of subtracting `textIndent` from `drawX`
+  (§16.1) (from Bd).
+- `white-space-bidirectionality-001` (official + WPT), `white-space-collapsing-bidi-001`, `-002`
+  (WPT): §16.6.1 Phase 1 consecutive-space collapsing runs in `BoxEngine.Inline.cs:860` *after*
+  `ReorderForBidi` instead of before it (from Bd).
+- `text-align-bidi-008..011` (official + WPT): wrapped/justified RTL lines need per-line bidi
+  reordering in `DrawWrappedText` (`Drawer.Text.cs`), and last-line RTL justify falls into
+  left-align (from Bd).
+- `bidi-002`, `bidi-004`, `bidi-008.xht`, `bidi-009.xht`, `bidi-009a/b`, `bidi-010.xht`, `bidi-010a`:
+  §8.6 multi-fragment wrapper boxes for split inlines and wrapped-line bidi assembly (from Bd).
+
+- `c42-ibx-ht-000`, `c42-ibx-pad-000`, `c5505-imrgn-000`, `c5506-padn-t-000` (official + WPT
+  css1 twins, from F): inline half-leading and inline margin/padding geometry. The block layout
+  matches; the ink differs within the line (leading with a bordered/padded inline, inline margins
+  in a run).
+- `blocks-018`, `blocks-019` (official html4 + WPT, from F): top/bottom padding on an inline must
+  not affect line layout; ours grows the red block band around the green span.
+- `block-in-inline-align-last-001` (WPT, from F): the last line of a block-in-inline piece is
+  aligned as a LAST line (its alignment differs from the first).
+- `margin-right-114` (WPT, from F): a negative `margin-right` on an inline split by a block
+  descendant must not hide the border-right (needs the inline fragment's trailing edge).
+- `margin-collapse-020`, `margin-collapse-021` (official html4 + WPT, from F): the green geometry
+  and margin collapse are correct; only the 12pt-serif `<p>` ink differs (~1292 px at y=78..92) —
+  font metrics, no layout difference.
+- `floats-line-wrap-shifted-001` (WPT, from F): §9.5.1 rule 6 — a float after a line that wraps
+  must move to the next line's top. The float placement is in `BoxEngine.Floats.cs`; the break
+  re-entry that would carry it is in `BoxEngine.Inline.cs`.
+
+- `css/CSS2/box-display/containing-block-017.xht`, `containing-block-018.xht` and their official twins (4): an inline fragment with a NEGATIVE margin gets a box 35px too wide. `FlushWrapperFragments` (BoxEngine.Inline.cs ~1206) takes the content edge as `rect.Left + margin.Left + padding.Left + border.Left` (mirrored on the right), but `rect` — the union the line layout folded — does not contain a negative leading/trailing margin (the edge item's span is empty there). `#tl-control` (`margin-left: -50px; padding: 20px 15px; border-top: 30px solid red`) gets the 65px-wide box [81.15..146.15] where its border box is [116.15..146.15]; `margin-right: -50px` (`#br-control`) mirrors it: [350.57..415.57] instead of [350.57..380.57]. The red controls are then 35px wider than the 30px green squares that must cover them: 2100 red pixels stay in 017/018 after lane P's §10.1 containing-block fix (was 3775/3900). The strip should span the fragment's padding box only. (from lane P)
+- `css/CSS2/box-display/containing-block-018.xht` (WPT): under `direction: rtl` an inline's START-side border and padding are reserved on the wrong side. `#test` (`border: 5px solid; padding: 50px`) has the padding box [511.15..556.15] on BOTH lines; the first fragment's must be [506.15..556.15] (line 1 starts at the right content edge 506.15; padding then border to 561.15) and the last fragment's [456.15..506.15] (line 2 ends at 506.15, less the 50px end padding). The leading edge's box parts belong on the right under rtl (`FlushWrapperFragments` / the edge item's span). Lane P's containing block reads the first and last fragments' padding edges, so it follows these boxes once they are right. (from lane P)
+- Not a case — a one-line request in your file. Appendix E step 10 now queues an outline while its stacking context paints and draws the queue once the context's content is done (lane P, `Drawer.cs`: `PaintOutline`, owned by the context root in `PaintNodeInner`; outline-layout-002 passes). All seven call sites in `Drawer.cs` go through `PaintOutline`; the eighth is yours: `Drawer.Text.cs` 52, the P/H/LABEL text-block path, still calls `DrawOutline` directly, so an outline on a `p` or a heading paints with the box's own decorations while one on a `div` paints last. Please change that call to `PaintOutline` (same signature). No failing case is known for it yet. (from lane P)
+- `content-counter-009` / `content-counters-009` (official + WPT): `TextMeasure.CreateFont` only
+  tries system font fallback for `text.Length <= 20`; the long Georgian reference line stays in a
+  face without Georgian glyphs (tofu) while the short generated counters render (lane G).
+- `c542-letter-sp-001` (official + WPT): the Ahem stripes break at line boundaries (lane G).
+- `content-height-005` (WPT): inline-level content height from the primary font (lane G).
+- `content-174` (WPT): a `white-space: nowrap` generated box wider than its parent paints its
+  background only for the first ~5em (lane G).
+
+- From lane V (batch 3), `border-001/003` (official + WPT): the test render is a correct hollow
+  square (black 25px / blue 5px border). The maintained reference draws the left and right stripes
+  with Ahem text plus `word-spacing`; our reference render mis-wraps and leaves one extra glyph
+  stripe at x≈260 (visible in `wpt-reference-border-001-*-expected.png`), so the pair never matches.
+  This is the reference's Ahem text layout, not the border painter.
 
 ## Edits outside owned files
 
+- `Lite/Extensions/DrawCommandExtensions.cs` (batch 3, commits ef8345e9 / d7702af1): the
+  font-family list matcher treats an unquoted CSS-wide keyword as reserved (CSS Fonts 4 §2.1.1,
+  font-family-rule-011); `CapitalizeText`/`ContinuesAWord` run UAX #29 word boundaries and a
+  `<br>` sibling starts the next word (§16.5, text-transform-cap-003, c545-txttrans-000).
+- `Lite/Layout/BoxEngine.Block.cs`, `BoxEngine.Floats.cs`, `BoxEngine.Positioned.cs`,
+  `FlexEngine.cs`, `TableEngine.cs`, `Drawer.cs` (commit 7f882a8a): each engine's
+  `WrapText`/`WrapTextWithFirstLine` call passes its node, so every wrap measures per-character
+  fallback faces exactly as the painter draws them (§15.3).
+
 ## Progress
+
+### 2026-11-22 — Batch 3: per-character font fallback, inline-block baselines, UAX #29 capitalize
+Six commits on `css21/b3-t` (`ef8345e9`, per-char fallback, the engines' wrap wiring, the
+inline-block last-line baseline, the explicit-height fixup, `d7702af1` UAX #29 capitalize).
+
+- **`ef8345e9` §15.3 / CSS Fonts 4 §2.1.1, an unquoted CSS-wide keyword is not a family name**
+  (`DrawCommandExtensions.cs`): unquoted `default`/`inherit`/`initial`/`unset` never match a
+  family; quoted they do. **Moved:** font-family-rule-011 (official + WPT).
+- **Per-character fallback (§15.3, CSS Fonts 3 §5.2 step 8)** (`TextMeasure.cs`,
+  `Drawer.Text.cs`, `BoxEngine.Inline.cs` measure wiring): `MixedRuns` splits a run so the
+  primary face keeps every character it covers and each missing character takes the first face
+  that renders it (the node's remaining families, then the system symbol fonts, cached per
+  face/weight/style/list/character). `MeasureWithSpacing`, the wrap helpers and the painter's
+  `DrawTextWithSpacing` all take the node and advance per segment, so layout and paint agree.
+  The old whole-run switch moved EVERY glyph of 'XXXX İ FAIL' out of Ahem because the fallback
+  covered the rest of the run (fonts-012's stripes died); an all-missing run (Ţęşţ) resolves to
+  the same face per character, so font-family-013/fonts-013 keep passing. **Moved:**
+  fonts-012 (WPT). **Also moved by the follow-up wiring commit:** text-transform-bicameral-015,
+  text-transform-bicameral-016 (official + WPT — their 5em centered pairs matched only when the
+  painter's wrap measured the same advances as layout).
+- **c84fcfb8 + 002a67c7 §10.8.1, an inline-block bases on its LAST in-flow line box**
+  (`BoxEngine.Inline.cs`): the leaf branch derives the last line from the wrap itself (an
+  explicit-height box's ContentBox.Bottom is the box's height, not its content's), the
+  inline-children branch reads `FindLastBaselineY` instead of the first line, and the
+  block-children branch lays explicit-height subtrees out before reading. **Test side fixed:**
+  vertical-align-baseline-003 (arrows share the box's last line) and inline-block-valign-001 —
+  both still fail on their REFERENCE side, handed to lane Tb (td vertical-align §17.5.3; the
+  col-width hint §17.5.2.1). inline-block-baseline-016 stays passing.
+- **`d7702af1` §16.5, 'capitalize' words run UAX #29** (`DrawCommandExtensions.cs`): opening
+  punctuation starts a word, Mid separators (don't, x.x) keep one, combining marks extend, and a
+  `<br>` sibling starts the next word. **Moved:** text-transform-capitalize-003 (official + WPT)
+  and c545-txttrans-000 (official + WPT).
+- **Handed to other lanes:** S (invalid-characters-002..004 ×6, font-147), Tb
+  (vertical-align-applies-to-007 ×2; the reference-side table gaps of
+  vertical-align-baseline-003 ×2 and inline-block-valign-001 ×2; the table-height-algorithm-013/
+  014 ink-top judge note), J (font-family-015), F (float-nowrap-7 — its float-in-nowrap fix
+  gates the `ch` fix).
+- **Still failing (102 of the queue's 114; 11 pass, 1 manual-pending), honestly:**
+  - css1 "HI" 003 twins ×8 (c5502-imrgn-r-003, c5504-imrgn-l-003, c5507-ipadn-r-003,
+    c5509-ipadn-l-003, official + WPT): the reference's default-font space is 4.448px where the
+    snapped advance gives 4px — the I bar lands 1px short. Font-snap dependent; the default font
+    cannot change before the font-matching-rule-009 ruling.
+  - css1 image-row 1px shifts ×16 (c5502-imrgn-r-005/006, c5504-imrgn-l-005/006, c5507-ipadn-r-004,
+    c5509-ipadn-l-004, c5510-ipadn-000, c5508-ipadn-b-003, official + WPT): the reference's strut
+    descent below a 15px image is 3px where Lite's is 4px — Blink rounds ascent/descent to whole
+    pixels and gives the floored half-leading to the ascent. Lite centres unrounded metrics
+    (`ComputeAscent`); changing it re-snaps every line in the corpus (batch 2's reverted attempt
+    lost 29 passes on the same seam) — needs the paint-side snap re-aligned first (the 6.J
+    batch-2 hand-off).
+  - css1 text/line-height twins ×4: c547-indent-001 (the 1px-indent read), c548-ln-ht-002 — same
+    metric-snap family as the image rows; not attacked this batch.
+  - `first-line-*` ×14: first-line-000 ×2, first-line-floats-002 ×2, first-line-pseudo-012/013
+    (official only, undiagnosed beyond batch 1); first-line-selector-001 ×2 (an antialiased green
+    read `#ff219021` — judge call); first-line-selector-007/008 ×4 (font shorthand / font-size /
+    letter-spacing / text-decoration in ::first-line); first-line-selector-016 ×2 (`span,
+    div:first-line` selector-list neutralization — lane S's 6.K item, handed there in batch 1).
+  - white-space ×10: mixed-001/002 (mixed normal/pre boundary handling), normal-004 (U+FEFF +
+    nbsp), normal-007 (the parser trims a whitespace-only `<span> </span>` to empty Text without
+    setting TrimmedLeadingSpace), processing-054 (en quad) — official + WPT twins.
+  - text-indent ×7: 012 ×2, 014 ×2, applies-to-003 ×2, percent-001 — undiagnosed beyond batch 1.
+  - text-align-white-space ×6: 005/006/007/008 official, 006/008 WPT — nowrap/pre-line with
+    text-align — undiagnosed.
+  - letter-spacing-080/102 ×4, word-spacing-justify-001 ×2: justify across wrapped lines (the
+    single-wrapped-item painter path, 6.A batch-1 note) — undiagnosed beyond that.
+  - linebox ×8 (WPT): inline-negative-margin-001 (2/13 subtests: a negative margin-left span's
+    line height 20 vs 10), line-height-123 (no green line below), line-height-oof-descendants-001
+    (an empty abs/float span gives a line-height:0 line real height; the reference renders wrong
+    too), line-height-203/206 (web-font woff ascent/descent — @font-face metrics),
+    vertical-align-122 (undiagnosed).
+  - inlines-011/012 ×4 (cats-on-bar): no green bar below the instructions — undiagnosed.
+  - vertical-align-sub/super-001 ×4: the 6.A batch-1 antialiasing-fringe classification
+    candidates — for lane J's exclusion/defect proposals, not engine work.
+  - font-family-invalid-characters-002..004 ×6 + font-147: handed to lane S. font-matching-rule-009
+    ×2: awaiting the user's serif-default ruling. font-size-116 (WPT): the alias-metrics vs
+    rasterized-ink split, fully diagnosed in 6.J batch 2 (fix reverted on 29 pass losses).
+  - Handed to other lanes: vertical-align-applies-to-007 ×2, inline-block-valign-001 ×2,
+    vertical-align-baseline-003 ×2 (test sides fixed; reference-side table gaps — lane Tb);
+    float-nowrap-7 (lane F).
+- **Checks (final tree, commit d7702af1):** units 792 passed / 5 pre-existing vendor-checkout
+  failures; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; lane list 11 pass (5 official,
+  6 WPT), 1 manual-pending (font-family-015), 102 fail of 114; T-pass 1982/1982; canary 963/963;
+  F-pass 3562/3562; P-pass 1240/1240; Tb-pass 1788/1788; V-pass 3769/3769; J-pass 206/206.
+  0 losses anywhere; 6 commits on the branch (`ef8345e9`, the per-char fallback commit, the
+  wrap-wiring commit, c84fcfb8, 002a67c7, d7702af1).

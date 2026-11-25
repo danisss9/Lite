@@ -446,7 +446,7 @@ internal static partial class BoxEngine
         {
             using var font = TextMeasure.CreateFont(child);
             var lh = child.GetLineHeight(child.GetFontSize());
-            var lines = TextMeasure.WrapText(child.RenderedText(), Math.Max(childContentW, 1f), font, child.GetWhiteSpace(), lh);
+            var lines = TextMeasure.WrapText(child.RenderedText(), Math.Max(childContentW, 1f), font, child.GetWhiteSpace(), lh, node: child);
             childContentH = lines.Sum(l => l.Height);
         }
         if (explicitH > 0)

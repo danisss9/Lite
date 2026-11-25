@@ -1,4 +1,4 @@
-# Lane F: flow: block, margins, floats and clear (batch 3)
+﻿# Lane F: flow: block, margins, floats and clear (batch 3)
 
 Merges 6.B ([6B-floats.md](6B-floats.md)) and 6.C ([6C-block.md](6C-block.md)). Branch `css21/b3-f`, worktree `C:\Repos\Lite\.claude\worktrees\b3-f`.
 Case list `Lite.Conformance/artifacts/lanes/F.txt` (pass list `F-pass.txt`). The
@@ -18,26 +18,164 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 
 - Clusters: `normal-flow` (43 WPT), `margin-padding-clear` (33), `floats` + `floats-clear` (43),
   `margin-collapse` + `margin-collapse-clear` (20), `css/CSS2/visudet` (10).
-- `margin-collapse-162/163`: the scalar running collapse loses negative margins in chains of three or
-  more. Carry the collapsed margin as (maxPositive, minNegative) through `LayoutBlock`'s returned
-  bottom margin.
-- `margin-collapse-145..148`: a float inside a collapsed-through chain must track the chain bottom (6C).
-- `list-style-*-applies-to-017` (WPT): an empty list item beside a float keeps its full-width band (6B).
-- `border-dynamic-001/002`: inside a bordered auto-height block, an empty child's self-collapsed margin
-  is lost (6C).
-- `margin-percentage-inherit-001` still fails on the abs-pos overlay geometry (6C).
-- The float behaviour behind the reverted `ch` fix (6D): a right float inside nowrap text paints over
-  the line instead of shortening it (`float-nowrap-3/4/8/9`). Fix this first, then lane T lands `ch`.
-- `c5525-fltinln-000`, `c5525-fltmrgn-000`: an anonymous `#text` paints its block parent's background
-  colour over the background image (`Drawer.cs` `PaintInlineBoxOwnContent`, 6D). This touches lane V's
-  painting, so coordinate with V.
-- `hit-test-floats-003/005`: `elementFromPoint` over floats returns "error" (6M). This is hit testing:
-  check it before assuming a layout cause.
+- **Stale notes from batches 1–2 (verified 23 November):** `margin-collapse-145..148`,
+  `margin-collapse-132/133` and `margin-collapse-clear-000/004/006/010` are judge readings (see
+  Handed in / J); the `float-nowrap-3/4/8/9` family and `c5525-fltinln/fltmrgn` now match their
+  references here, so the T `ch` landing is unblocked and no `Drawer.cs` edit was needed.
+- `margin-collapse-162`: the float inside a self-collapsing chain must ride the chain bottom, and
+  the chain's escape value must span the joins across it.
+- `no-clearance-due-to-large-margin` (+`-after-left-right`): a cleared first child whose
+  hypothetical is past an *external* float must let its margin collapse through its parent's top
+  edge; the chain walker severs a cleared child's margin unconditionally.
+- `new-fc-separates-from-float-2/3` and `adjoining-float-nested-forced-clearance-002`: the
+  "BFC that cannot fit separates like clearance" edge conditions.
+- `margin-collapse-134` (table row 2) and `blocks-025` (percentage height in an auto-height
+  cell) belong to Tb; the replaced/SVG family and the multicol cases are outside the lane.
+- `hit-test-floats-003/005`: `elementFromPoint` over floats returns "error" (J).
 
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `list-style-applies-to-017`, `list-style-image-applies-to-017`, `list-style-type-applies-to-017`,
+  `list-style-position-applies-to-017` (WPT): the list item beside a block-level float keeps its
+  full-width content box, so the marker paints off the left edge (lane G).
+
+- `float-nowrap-7` (WPT, 1): a right float inside nowrap text paints over the line instead of
+  shortening it — the same float-in-nowrap bug as `float-nowrap-3/4/8/9` from the reverted `ch`
+  fix (6.D). Fix this first; lane T then lands `ch` (the case also sizes its 10ch/5ch boxes with
+  the `ch` unit, whose fix is parked on yours). From lane T.
+- `css/CSS2/zorder/z-index-020.xht` and its official twin (on P.txt): what is left is the float's vertical position. After lane P's Appendix E step-10 outline change the fuchsia ring matches the reference exactly and so does every other box; the blue `.float` (`float: left; margin-left: 75px; margin-top: 0`) has the right left edge (86) but its top is 62 in the engine and 86 in the reference. Engine geometry, test container content origin (11,11): the `.outline` block occupies y 56..141 with `margin-bottom: -80px`; the aqua `.inline` inline-block (100px tall, `vertical-align: bottom`, `margin-bottom: -75px`) sits at y 61..161 in both images. Lane P's reading of the reference: its line box is 61..86 (25px — the inline-block's margin box) and the float, which does not fit beside the inline content of that line, goes below it; the engine makes the line 61..161 and puts the float at the line top. Two parts, the first lane T's: the height of a line box holding a bottom-aligned atomic inline with a negative bottom margin; then yours: a float that follows inline content on a line and does not fit beside it. (from lane P)
+- `table-valign-001` (official) — float placement, not tables: four `float: left` tables (plus a
+  10px control float) inside a shrink-wrap float container stack VERTICALLY instead of beside
+  each other (geom: offsetTop 33.9/133.9/233.9 at offsetLeft 0). The container's shrink-to-fit
+  width under-measures the float run, so each new float "wraps". The table boxes' own widths
+  measure correctly (26.68/40.02); the wrap decision is the float-placement width code. — from Tb
 
 ## Edits outside owned files
 
+- **Lite/Layout/IntrinsicSizer.cs** (commit 5db69e6a, one return expression in `OuterMinMax`):
+  the outer (margin-box) width now adds signed horizontal margins instead of clamping them at 0,
+  and `auto` reads 0. Merge-next expect: a shrink-to-fit float or abs box whose content has a
+  negative horizontal margin is that much smaller (margin-right-007); `margin-005` and
+  `margin-right-112` pin the auto side. F-pass 1645/1917 and canary green with it in.
+
 ## Progress
+
+### Commit 93190245 — percentage margins in a nested empty chain use its own containing width
+
+- **Moved (4):** `margin-bottom-103` and `margin-bottom-104` (official html4 + WPT twins).
+- **What changed:** §8.3 makes a percentage margin resolve against the containing block's
+  WIDTH. `FirstInFlowSiblingChain` recursed with the width it was handed, so an empty child's
+  `margin-bottom: 50%` inside a 2in wrapper resolved against the body (392px instead of 96px)
+  and the sibling after it landed a wrapper-width too low. The walk now resolves each level's
+  own content width (`ContentWidthOf`, §10.3.3: specified width, else the containing block
+  minus non-auto horizontal margins/border/padding) before reading the children's margins.
+- **Still fails, honestly:** the float/percentage cases in the queue (`float-percentage-
+  resolution-quirks-mode`) are not this path; the `margin-em-inherit` family still needs the
+  parse-time AngleSharp fix (6.K).
+- **Checks:** units 792/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 2/77 + 2/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit 25b4b754 — negative clearance when the cleared margin is the float's chain
+
+- **Moved (4):** WPT `adjoining-float-before-clearance`, `negative-clearance-after-adjoining-float`,
+  `adjoining-float-new-fc`, `adjoining-float-nested-forced-clearance`.
+- **What changed:** §9.5.1 rule 4 (a float occurring between two collapsing margins is positioned
+  as if an empty anonymous in-flow block took part) means a cleared box whose top margin is still
+  in that chain would have pulled the float down to its own hypothetical top, so clearance IS
+  introduced. `ClearanceBottom` now returns the raw float bottom (it was clamped at the cursor, so
+  the box could never move back up), and the cleared box is placed exactly on that bottom —
+  §9.5.2's second permitted reading, "set exactly to the amount necessary to place the border edge
+  even with the bottom outer edge of the lowest float", whose note allows negative clearance.
+- **Reading chosen where the suite disagrees:** §9.5.2 permits both readings. The negative one
+  applies only where nothing is committed above the float and the box has no top border/padding
+  (the float and the cleared margin are the first thing in the box). With committed content above
+  the float the Microsoft-era `clear-clearance-calculation-001/003` assert the first reading
+  ("the margin is collapsed with previous in-flow children ... placed at the point of the
+  resulting collapsed margin") and are kept green.
+- **Still fails, honestly:** `no-clearance-due-to-large-margin` (+`-after-left-right`) needs the
+  other half: a cleared first child whose hypothetical is past an *external* float must let its
+  margin collapse through its parent's top edge (the parent's border box then starts at the
+  child's top). The chain walker still severs a cleared child's margin unconditionally.
+  `new-fc-separates-from-float-2/3` and `adjoining-float-nested-forced-clearance-002` remain.
+- **Checks:** units 793/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 2/77 + 6/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit 2c6e7ffc — over-constrained rtl block solves margin-left and keeps its left edges
+
+- **Moved (6):** `block-non-replaced-width-004`, `block-in-inline-margins-002a`,
+  `block-in-inline-margins-002b` (official html4 + WPT twins).
+- **What changed:** §10.3.3 ignores and solves `margin-left` when the horizontal equation is
+  over-constrained under the containing block's `direction: rtl`. The rtl branch derived a
+  content edge that subtracted the box's own left border and padding a second time (a 110px
+  inner box in a 100px rtl parent landed 20px too far left) and never stored the solved margin.
+  It now solves `margin.Left` and recomputes the content edge from it.
+- **Checks:** units 794/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 5/77 + 9/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit 396077ce — block-level out-of-flow static position follows the line it interrupts
+
+- **Moved (2):** `block-non-replaced-width-001` (official html4 + WPT twin).
+- **What changed:** §10.6.4 with §9.7: an absolutely positioned `<div>`'s hypothetical box is
+  block-level, so its static position is the containing block's content edge at the flow position
+  after the inline content preceding it. The inline run recorded the pen, putting
+  block-non-replaced-width-001's absolute bar beside the inline-block. Boxes with no inline
+  content before them keep the line start (the body-level abs square ahead of an inline-table —
+  `height-width-inline-table-001a..e` stay green).
+- **Checks:** units 795/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 6/77 + 10/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit e8010ed8 — BFC beside a float checks its border-box rectangle, not the free band
+
+- **Moved (4):** WPT `floats-wrap-bfc-with-margin-004`, `-005`, `-008.tentative`,
+  `-009.tentative`.
+- **What changed:** §9.5 requires a BFC's BORDER box to avoid every float's margin box, but
+  `FitBfcBesideFloats` measured only the containing block's free band and ignored the box's own
+  horizontal margins. It now resolves the border rectangle (rtl anchors at the band's right
+  edge, zero-area floats block nothing) and moves down one float bottom at a time.
+- **Still fails:** `-006`/`-007` (negative start margin with the float outside the wrapper's
+  containing block) and `-001..-003` (flex-based references, 6.K `align-content`).
+- **Checks:** units 796/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 6/77 + 14/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+### Commit 5db69e6a — shrink-to-fit outer width counts signed margins and treats auto as zero (edit outside owned files)
+
+- **Moved (2):** `margin-right-007` (official html4 + WPT twin).
+- **What changed:** §10.3.5 — a float's shrink-to-fit width follows its content's outer
+  (margin-box) width. `IntrinsicSizer.OuterMinMax` clamped negative margins to 0 (the empty block
+  with `border-right: 2px; margin-right: -2px` measured 2px, so the float's black border passed
+  its own red border). Signed margins now count; `auto` reads 0 as before (`margin-005`,
+  `margin-right-112` pin that side).
+- **Checks:** units 797/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1
+  expected-fail, wpt 86 + 2; lane list 7/77 + 15/139; `F-pass.txt` 1645/1645 + 1917/1917;
+  `canary.txt` 497/497 + 466/466.
+
+## Batch 3 stop
+
+Eight engine commits on `css21/b3-f` (the ninth is the outside-owned `IntrinsicSizer.cs` edit).
+Lane list **22/216** pass (from 0/216): 7/77 official + 15/139 WPT. Every commit was read with
+units, both curated gates, the lane list, `F-pass.txt` and `canary.txt`; no pass-list or canary
+losses in the final state. Units need the `vendor/test262` and `vendor/html5lib-tests` junctions
+to the main checkout (they are gitignored and absent from a fresh worktree).
+
+**What moved:** `margin-bottom-103/104`, four `adjoining-float-*`/negative-clearance cases,
+`block-non-replaced-width-001/004`, `block-in-inline-margins-002a/b`, four
+`floats-wrap-bfc-with-margin-*`, `margin-right-007` (official+WPT twins where they exist).
+
+**Out of the lane (not fixable here, listed for the integrator's regenerated list):**
+- the SVG replaced family (`replaced-intrinsic-001/003/004/005`, `block-replaced-height-007`,
+  `inline-block-replaced-height-007/008`, `inline-replaced-height-007`,
+  `float-replaced-height-007`, `block-replaced-width-003/004`,
+  `inline-block-replaced-width-002/003/004`, `inline-replaced-width-002/003/004`, the ten
+  `visudet/replaced-elements-*` cases): SVG images are not decoded (6C's parked root cause) and
+  §10.3.2's ratio rules are missing — media layer, integrator scope;
+- `floats-clear-multicol-*` (4): CSS Multi-column Layout, outside CSS 2.1;
+- judge readings and table/inline/font/positioning cases are in the other lanes' "Handed in"
+  notes (J, Tb, T, P, S).
+
+
