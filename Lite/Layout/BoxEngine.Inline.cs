@@ -1712,6 +1712,13 @@ internal static partial class BoxEngine
             or "SCRIPT" or "STYLE" or "TEMPLATE") &&
         !IsReplacedImage(node);
 
+    /// <summary>Whether the node's margin, padding and border are its own. Element boxes, and the
+    /// ::first-letter box (§5.12.2: its margin and padding properties apply), whose borrowed
+    /// geometry the parser resets to the initial values. Other '#' boxes are anonymous and
+    /// read their element's values.</summary>
+    internal static bool HasOwnInlineEdges(LayoutNode node) =>
+        !node.TagName.StartsWith('#') || node.TagName == "#pseudo-first-letter";
+
     private static InlineItem EdgeItem(LayoutNode node, float width, bool trailing = false) =>
         new(InlineItemKind.InlineEdge, node, null, width, 0, default, default, default, width, 0, 0, trailing);
 
@@ -1725,7 +1732,7 @@ internal static partial class BoxEngine
     {
         // Anonymous boxes (#text and friends) resolve their styles from the element they came
         // from, so asking them for a margin would apply the parent's a second time.
-        if (node.TagName.StartsWith('#')) return (0f, 0f);
+        if (!HasOwnInlineEdges(node)) return (0f, 0f);
 
         if (IsBrokenAroundInFlowBlock(node)) return (0f, 0f);
 
@@ -2877,8 +2884,8 @@ internal static partial class BoxEngine
                         node.Box = new BoxDimensions
                         {
                             ContentBox = union,
-                            Padding = node.TagName.StartsWith('#') ? default : node.GetPadding(0, 0, node.GetFontSize()),
-                            Border = node.TagName.StartsWith('#') ? default : node.GetBorderWidth(),
+                            Padding = !HasOwnInlineEdges(node) ? default : node.GetPadding(0, 0, node.GetFontSize()),
+                            Border = !HasOwnInlineEdges(node) ? default : node.GetBorderWidth(),
                         };
                         break;
                     }
@@ -2897,7 +2904,7 @@ internal static partial class BoxEngine
                     // of the space the line gave the box. Anonymous boxes (#text) resolve their
                     // styles from the element that produced them, so taking edges there would
                     // apply the parent's a second time.
-                    var noEdges = node.TagName.StartsWith('#') || IsBrokenAroundInFlowBlock(node);
+                    var noEdges = !HasOwnInlineEdges(node) || IsBrokenAroundInFlowBlock(node);
                     node.Box = new BoxDimensions
                     {
                         ContentBox = rect,

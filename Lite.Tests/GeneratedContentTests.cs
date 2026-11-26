@@ -438,6 +438,31 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void FirstLetter_LaysOutItsOwnMarginAndPaddingNotTheBlocks()
+    {
+        // §5.12.2: the margin and padding properties apply to ::first-letter. The letter box
+        // reserved none of them (first-letter-selector-012/013's 15px margin and 24px padding),
+        // and once it does, the block's own 40px side margin must not leak into it.
+        var root = Parse("<p id='m'>Filler</p><p id='p'>Filler</p><p id='n'>Filler</p>",
+            "p { margin-left: 40px; } #m:first-letter { margin: 15px; } #p:first-letter { padding: 24px; } " +
+            "#n:first-letter { color: green; }");
+        LayoutNode P(string id) => FindById(root, id)!;
+        float Gap(string id)
+        {
+            var letter = Find(P(id), "#pseudo-first-letter")!;
+            var tail = letter.Parent!.Children[letter.Parent.Children.IndexOf(letter) + 1];
+            return tail.Box.ContentBox.Left - letter.Box.ContentBox.Right;
+        }
+        float Indent(string id) => Find(P(id), "#pseudo-first-letter")!.Box.ContentBox.Left - P(id).Box.ContentBox.Left;
+        True(Math.Abs(Indent("m") - 15f) < 0.5f && Math.Abs(Gap("m") - 15f) < 0.5f,
+            $"margin: indent {Indent("m")}, gap {Gap("m")}");
+        True(Math.Abs(Indent("p") - 24f) < 0.5f && Math.Abs(Gap("p") - 24f) < 0.5f,
+            $"padding: indent {Indent("p")}, gap {Gap("p")}");
+        True(Math.Abs(Indent("n")) < 0.5f && Math.Abs(Gap("n")) < 0.5f,
+            $"no edges declared: indent {Indent("n")}, gap {Gap("n")}");
+    }
+
+    [Test]
     public static void FirstLetter_ReachesTheFirstInFlowBlockChild()
     {
         // §5.12.1: the first formatted line of `div#test` is its inner div's first line, so
