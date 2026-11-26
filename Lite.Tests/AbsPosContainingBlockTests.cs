@@ -112,6 +112,26 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void AbsPosMinMaxHeight_ClampsTheHeightItsChildrenResolveAgainst()
+    {
+        // absolute-non-replaced-max-001 / -min-001: §10.7 applies 'max-height' / 'min-height' to
+        // the tentative height before the box's content is laid out, so a child's percentage
+        // height resolves against the clamped height (the containing block's "new size").
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#max{position:absolute;width:80px;height:80px;max-width:40px;max-height:40px}" +
+            "#min{position:absolute;left:100px;width:0;height:0;min-width:20px;min-height:20px}" +
+            "#a{width:50%;height:50%}#b{width:100%;height:100%}</style>" +
+            "<div id=\"max\"><div id=\"a\"></div></div><div id=\"min\"><div id=\"b\"></div></div>");
+        var a = Find(root, "DIV", "a");
+        var b = Find(root, "DIV", "b");
+        True(a is not null && b is not null, "nodes missing");
+        True(Math.Abs(a!.Box.ContentBox.Width - 20f) < 0.5f && Math.Abs(a.Box.ContentBox.Height - 20f) < 0.5f,
+            $"50% of a max-clamped 40x40 abs box must be 20x20, got {a.Box.ContentBox.Size}");
+        True(Math.Abs(b!.Box.ContentBox.Width - 20f) < 0.5f && Math.Abs(b.Box.ContentBox.Height - 20f) < 0.5f,
+            $"100% of a min-clamped 20x20 abs box must be 20x20, got {b.Box.ContentBox.Size}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos

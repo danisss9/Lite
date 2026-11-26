@@ -295,6 +295,18 @@ internal static partial class BoxEngine
             selfContentH = Math.Max(0, cbRect.Height - top - bottom - margin.Top - margin.Bottom - border.Top - border.Bottom - padding.Top - padding.Bottom);
         else
             selfContentH = 0f;
+        // §10.7: when the height is definite (a specified 'height', even 0, or 'top' + 'bottom'),
+        // 'min-height' / 'max-height' clamp it BEFORE the children lay out — "the tentative used
+        // height is calculated … if [it] is greater than 'max-height', the rules above are applied
+        // again, but this time using the value of 'max-height' as the computed value for 'height'".
+        // A child's percentage height then resolves against the clamped height
+        // (absolute-non-replaced-max-001: 'height: 4em; max-height: 2em' gives a 50% child 1em,
+        // not 2em; -min-001: 'height: 0; min-height: 1em' gives a 100% child 1em).
+        if (!autoHeight || (!float.IsNaN(top) && !float.IsNaN(bottom)))
+        {
+            selfContentH = Math.Min(selfContentH, node.GetMaxHeight(cbRect.Height, fontSize));
+            selfContentH = Math.Max(selfContentH, node.GetMinHeight(cbRect.Height, fontSize));
+        }
 
         // Lay out children to get content height. The formatting context is the box's OWN display,
         // exactly as LayoutBlock dispatches it: an absolutely positioned table or flex container
