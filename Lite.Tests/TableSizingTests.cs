@@ -631,6 +631,29 @@ public static class TableSizingTests
         True(first["left"].Color == SKColors.Black, $"both sides agree on black, got {first["left"].Color}");
     }
 
+    [Test]
+    public static void CollapsedRow_GivesUpItsHeightAndSpacing()
+    {
+        // §17.5.5: a 'visibility: collapse' row is removed and its space made available
+        // (row-visibility-001: the green row moves up into the red row's place). Chromium:
+        // rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0 tall), 70; a cell
+        // spanning the collapsed row ends where the visible row does.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:10px}" +
+            "td{padding:0;height:50px;width:50px} #c{visibility:collapse}</style>" +
+            "<table id='t'><tr><td id='a'></td><td id='s' rowspan='2'></td></tr>" +
+            "<tr id='c'><td></td></tr><tr><td id='b'></td></tr></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        var s = Find(root, "TD", "s")!.Box.BorderBox;
+        var c = Find(root, "TR", "c")!.Box.BorderBox;
+        True(Math.Abs(a.Top - 10f) < 0.5f && Math.Abs(b.Top - 70f) < 0.5f,
+            $"the visible rows sit at 10 and 70, got {a.Top} and {b.Top}");
+        True(c.Height < 0.5f, $"the collapsed row is 0 tall, got {c.Height}");
+        True(Math.Abs(s.Bottom - 60f) < 0.5f, $"the spanning cell ends with the first row at 60, got {s.Bottom}");
+        var t = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - 130f) < 0.5f, $"the table is 130px tall, got {t.Height}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

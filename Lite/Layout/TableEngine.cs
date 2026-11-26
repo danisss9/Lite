@@ -222,23 +222,34 @@ internal static class TableEngine
             }
         }
 
+        // §17.5.5: "If a row ... has 'visibility: collapse', it is removed from the display, and
+        // the space normally taken up by the row is made available for other content." The
+        // rows are sized first (a spanning cell and the table 'height' still see them), then a
+        // collapsed row drops to zero height together with the border-spacing before it —
+        // Chromium's geometry: rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0
+        // tall), 70. A collapsed row kept its full height (row-visibility-001/002's green row
+        // sat 100px low, under the collapsed red one's space). 'hidden' rows keep their space.
+        var collapsedRows = new HashSet<int>();
+        for (int r = 0; r < rowCount && r < rows.Count; r++)
+            if (rows[r].Row.GetVisibility() == Visibility.Collapse) collapsedRows.Add(r);
+        foreach (var r in collapsedRows) rowHeights[r] = 0f;
+
         // ── Compute row Y positions ──────────────────────────────────────
         var rowYs = new float[rowCount];
-        var ry = cursorY;
+        var ry = cursorY - verticalSpacing;
         for (int r = 0; r < rowCount; r++)
         {
+            if (!collapsedRows.Contains(r)) ry += verticalSpacing;
             rowYs[r] = ry;
-            ry += rowHeights[r] + verticalSpacing;
+            ry += rowHeights[r];
         }
+        ry += verticalSpacing;
 
         // §17.5.1 dynamic effects: a cell SPANNING a 'visibility: collapse' row paints only the
         // visible rows' slices — the intersecting slice is clipped (row-visibility-003's red
         // 'F' painted the collapsed row's slice in full). The stored intervals are the VISIBLE
         // rows' y-ranges, relative to the cell's border-box top (the paint origin), mirroring
         // the collapsed-column clip above.
-        var collapsedRows = new HashSet<int>();
-        for (int r = 0; r < rowCount && r < rows.Count; r++)
-            if (rows[r].Row.GetVisibility() != Visibility.Visible) collapsedRows.Add(r);
         if (collapsedRows.Count > 0)
             foreach (var p in placements)
             {
@@ -265,9 +276,10 @@ internal static class TableEngine
             {
                 var cell = p.Cell;
                 var cellW = CellSpanWidth(colWidths, p.Col, p.ColSpan, spacing);
-                var cellH = 0f;
-                for (int r = p.Row; r < p.Row + p.RowSpan && r < rowCount; r++)
-                    cellH += rowHeights[r] + (r > p.Row ? verticalSpacing : 0f);
+                // The span runs from its first row's top to its last row's bottom: the
+                // spacing between the rows is inside it, except before a collapsed row (§17.5.5).
+                var lastRow = Math.Min(p.Row + p.RowSpan, rowCount) - 1;
+                var cellH = rowYs[lastRow] + rowHeights[lastRow] - rowYs[p.Row];
 
                 var cx = CellX(contentX, colWidths, p.Col, spacing) + p.Marg.Left + p.Bord.Left + p.Pad.Left;
                 var cy = rowYs[p.Row] + p.Marg.Top + p.Bord.Top + p.Pad.Top;

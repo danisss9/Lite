@@ -312,8 +312,16 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   floors an explicit-width `display: table` box at `TableEngine.MinimumContentWidth`.
   **Moved: separated-border-model-004c/004d (WPT), table-columns-example-003 (official + WPT).**
   Unit `FixedTableWidth_GrowsToItsColumnsPlusSpacing`.
-- **`<S2>` — under rtl a collapsed cell tie goes to the right-hand cell (§17.6.2.1 rule 4)**:
+- **`8de86d99` — under rtl a collapsed cell tie goes to the right-hand cell (§17.6.2.1 rule 4)**:
   the cell-vs-cell tie always kept the west cell's border; under `direction: rtl` "the one further
   to the right" wins (the column-edge ties were already rtl-aware; lane Bd's rtl column order
   `acbfcf9a` supplies the mirrored grid). **Moved: border-conflict-element-002 (WPT).** Unit
   `CollapsedCellTie_UnderRtl_TheRightCellWins`.
+- **`<S3>` — a `visibility: collapse` row gives up its space (§17.5.5)**: the row kept its full
+  height. After sizing (spanning cells and a specified table height still see it, as in Chromium),
+  a collapsed row drops to zero height together with the border-spacing before it; a spanning
+  cell's height is now read from the row positions, and `hidden` rows keep their space (the
+  b0bbb953 slice clip now applies to `collapse` rows only, as §17.5.1 says). Chromium geometry
+  checked in the browser pane: rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0 tall),
+  70. **Moved: row-visibility-001/002 (official + WPT, 4).** Unit
+  `CollapsedRow_GivesUpItsHeightAndSpacing`.
