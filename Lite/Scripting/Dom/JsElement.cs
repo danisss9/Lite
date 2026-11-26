@@ -1665,10 +1665,12 @@ public class JsElement
                 foreach (var cls in value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) tokens.Add("." + cls);
             else if (name == "id") tokens.Add("#" + value);
         }
+        // An attribute selector's token is the attribute name, independent of the value — for
+        // class and id too: '[class=foo] + div' reads the class attribute without a '.foo'
+        // token (CSS 2.1 §5.8, dynamic-sibling-combinator-001).
+        tokens.Add("[" + name);
         if (name.StartsWith("data-") || name is not ("class" or "id"))
         {
-            // An attribute selector's token is the attribute name, independent of the value.
-            tokens.Add("[" + name);
             if (name.Equals("lang", StringComparison.OrdinalIgnoreCase)) tokens.Add(":lang(");
         }
         if (tokens.Count == 0) return;
