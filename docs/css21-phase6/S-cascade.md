@@ -92,6 +92,35 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Progress
 
+### Batch 4, commit 1 - malformed statements and declaration blocks recover at their own block (§4.2)
+
+- **Spec:** CSS 2.1 §4.2 (malformed statements: read to the end of the statement observing
+  matching pairs; unknown at-keywords: ignore to the end of the containing block, the next `;`
+  or the next block, whichever comes first; malformed declarations: read to the end of the
+  declaration observing matching pairs) with §4.1.6/§4.1.8.
+- **Root cause (fork, patch 014):** `CssBuilder.JumpToEnd` ran a block-less at-rule to the next
+  `;`, so `@media all { … @import "x" }` ate the group's `}` and the following `#eob { color:
+  green }` (at-rule-013). A malformed declaration-block item skipped to the next `;`, so
+  `#p3 { @foo {color: red} color: green }` dropped the trailing declaration
+  (malformed-decl-block-001). A top-level stray `}` wrongly ended a malformed at-rule statement,
+  letting the rest of its prelude swallow the next rule (matching-brackets-001).
+- **Fix:** `JumpToBlockItemEnd` reads a malformed declaration observing `()`/`[]`/`{}` and
+  strings; a known at-rule at the item's start (`@media`, `@import`, …) is a malformed
+  declaration that runs to its `;`/`}`, while an unknown at-keyword is skipped through its block
+  and parsing resumes (the two halves declarations-009 and malformed-decl-block-001 need).
+  `_groupDepth`/`_closedByBrace` hand the group's closing `}` back to its owner. Fork patch 014
+  is recorded in `Lite.AngleSharp.Css/README.md` with its regression test.
+- **Moved (5):** `css21-official/html4/at-rule-013.htm`, `…/matching-brackets-001.htm`;
+  `css/CSS2/syntax/at-rule-013.xht`, `…/malformed-decl-block-001.xht`,
+  `…/matching-brackets-001.xht` now PASS.
+- **Still fails, honestly:** the other 56 queue cases. `matching-brackets-003` needs the raw
+  `background` rescue to read statements like the parser (next commit).
+- **Units:** `CssErrorRecoveryTests` 15/15, including the new
+  `StatementsEndAtTheirOwnBlockOrTheEnclosingClose` (fails against the pristine source).
+- **Checks:** css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 2/27 official + 3/34 WPT
+  (the five above); `S-pass.txt` 1,196/1,196 (620 official + 576 WPT); canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
 - **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
