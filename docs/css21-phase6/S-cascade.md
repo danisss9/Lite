@@ -43,6 +43,7 @@ Base `6c764fd3`, branch `css21/b4-s`, worktree `C:\Repos\Lite\.claude\worktrees\
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- Batch 4, from lane G: `first-letter-selector-011..014` (official + WPT) need the mixed-list fix re-landed (`714fac75`, reverted for `first-line-pseudo-014/015`). In `div p:first-letter, span` the `span` half gets no style (no green, no margin), so the reference line never matches. `-011`'s letter-spacing already works on the letter box. Lane G handles the letter box's margin and padding. `before-after-011` and `content-counters-017` are the same cause.
 - `before-after-011` (official + WPT): a selector list mixing `.cell` with `.row.test:before/:after`
   is lifted whole, so `.cell` never reaches the cascade and the row's cells stack (lane G).
 - `content-counters-017` (official + WPT): `div, :before, :after { white-space: pre }` loses its
