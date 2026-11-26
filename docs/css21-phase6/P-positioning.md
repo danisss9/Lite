@@ -90,6 +90,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   copies the inline's offsets onto a hoisted block; it gives a static block the inline's 'position' and
   'z-index' and sets the new `LayoutNode.PositionFromSplitInline` (`Lite/Models/LayoutNode.cs`). Floats keep
   the old offset copy (`PropagateRelativeOffsets`). `Tb-pass.txt` 1823/1823.
+- Batch 4, 3b779656, 28021fee, 611ef4ee: `Lite/Layout/BoxEngine.Block.cs` (lane F): the run's "has inline
+  content" test reads U+00A0 as content (`IsCssWhiteSpaceOnly`, one line), and the run's block-level
+  static-position fix-up became a walk (nested inlines, content edge past floats, rtl line start, an
+  inline's non-zero start edge counts as content; helper `InlineStartEdgeIsNonZero`). `F-pass.txt`
+  3586/3586.
 
 ## Remaining after this batch (65 fail, 3 manual-pending)
 
@@ -126,6 +131,54 @@ Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
   (official + WPT).
 
 ## Progress
+
+### 26 November 2026 — commits 31095d2a, 3b779656, 28021fee, fd5aaded, 611ef4ee (batch 4)
+
+- **31095d2a — §10.3.7, an rtl abs box with auto offsets shrinks to the space left of its static
+  position.** StaticX is the right edge under rtl, but the available width was taken as for ltr.
+- **3b779656 — §16.6.1 / §9.4.2, a line of only no-break spaces is inline content** (`Trim()` stripped
+  U+00A0; lane F's file).
+- **28021fee — §10.3.7 / §10.6.4, block-level abs static positions after nested inline content and
+  under rtl** (lane F's file): the fix-up walks into inlines, starts the hypothetical block at the
+  content edge (blocks ignore floats, §9.5), and anchors an rtl one before any content at the right edge.
+- **fd5aaded — §9.3.2 / §10.5, a percentage top/bottom under an auto-height containing block computes
+  to auto.**
+- **611ef4ee — §9.4.2, an inline's non-zero start edge comes before a nested abs block** (lane F's file).
+- Moved: `abspos-007` official + WPT, `abspos-negative-margin-001`, `between-float-and-text`,
+  `abspos-block-level-001`, `top-115`, `static-inside-inline-002`. With the first three commits:
+  **14 of 65 pass, 0 losses.**
+- Readings on 611ef4ee: units 869/0 (each new test fails on the pre-fix engine); css21 51 + 1
+  expected-fail; wpt 86 + 2 expected-fail; lane list 14 pass / 51 fail, 0 losses; `P-pass.txt`
+  1258/1258; `canary.txt` 963/963; `P-route.txt` 78/78 still manual-pending (no new fail);
+  `F-pass.txt` 3586/3586; `Tb-pass.txt` 1823/1823. No `Drawer.cs` change on this branch, so the
+  other lanes' pass lists were not required.
+
+Still failing in this lane, with causes:
+- `dynamic-top-change-005`, `-005a` (official + WPT): `top: inherit` not re-resolved after a script
+  change (S). 005 went 10000 → 5000 red; its block-in-inline part is fixed.
+- `left/right-offset-position-fixed-001` (WPT): fixed boxes still paint after the whole tree
+  (`PaintFixedNodes`). Painting them in tree order (Appendix E step 8) means: collect a fixed box as an
+  atomic stacking item, paint it through `PaintNodeInner` with the scroll translation undone, past its
+  ancestors' overflow clips and relative shifts (keeping an abs/fixed ancestor's 'clip'), with nested
+  fixed boxes not compensated twice. `Drawer.cs`, so every lane's pass list; left for a dedicated pass.
+- `overflow-propagation-001b/c` (WPT): `b.style = "…"` is ignored. WebIDL `[PutForwards=cssText]`
+  is missing: `JsElement.style` is getter-only and `QuickJsInterop` has no PutForwards. With
+  `setAttribute("style", …)` the page matches its reference. `Lite/Scripting` belongs to no lane and
+  needs the HTML5 gate, so it is for the integrator.
+- `absolute-non-replaced-width-028` (WPT): an `overflow: scroll` abs box must lay its content out in
+  the scrollport (the 100% image height against 100px minus the bar) and size the image width from
+  that (T's `IntrinsicSizer`); plus J's serving divergence.
+- `abspos-float-with-inline-container` (WPT): handed to [T-text.md](T-text.md) (no fragment for a
+  span holding only a float).
+- `abspos-inline-007` (WPT): the test render loses the relative spans' borders and wraps the first
+  line where the reference keeps it on one line — a line-layout cause; handed to T.
+- Unchanged and already handed: `containing-block-017/018` (T, Bd), `abspos-containing-block-initial-*`
+  and `root-box-002` (Tb, G), `z-index-020` (F), `position-relative-035`, `z-index-abspos-009`,
+  `absolute-non-replaced-height-013`, `abspos-001`, `abspos-*-width-margin-000`, `viewport-002/003`
+  (J), `abspos-024/027` (Bd), `absolute-replaced-width-030/031/032`, `root-canvas-001`
+  (unsupported).
+- Parked items: the viewport scrollbar gutter landed in batch 3 (`background-bg-pos-207` is on
+  `V-pass.txt`); `containing-block-017/018` and `z-index-020` are other lanes' causes (above).
 
 ### 26 November 2026 — commits 4a9dc081, f3e72988, fb7ca708 (batch 4)
 

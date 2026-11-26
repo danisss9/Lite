@@ -91,6 +91,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   with Ahem text plus `word-spacing`; our reference render mis-wraps and leaves one extra glyph
   stripe at x≈260 (visible in `wpt-reference-border-001-*-expected.png`), so the pair never matches.
   This is the reference's Ahem text layout, not the border painter.
+- `css/CSS2/positioning/abspos-float-with-inline-container.html` (WPT): `span { position: relative; padding-left: 100px }` holds only white space and a float (which holds the abs box, `left: 0; right: 0`). §10.1 makes the span's padding box the abs box's containing block, 100px wide, but the line layout records no `InlineFragmentBoxes` for a wrapper whose in-flow content is only its edges: the empty-span strut path (`IsEmptyNonReplacedInline` + `Children.All(RendersNothingInline)`) does not take a span with a float or abs child, and the general path folds fragments only from text. The abs box gets a 0-wide containing block and paints nothing. Lane P's `ContainingBlockOf` reads the fragments; it needs the span's padding box on its line (x 8..108 at the line top). (from lane P)
+- `css/CSS2/positioning/abspos-inline-007.xht` (WPT): rendered through the conformance server (Ahem loaded), the test loses the 1px black borders of its three `position: relative` spans and wraps the first line (a 120px bar on a second line), where the reference keeps one line with three bordered boxes. The abs squares follow the spans' fragments, so the line layout of an inline holding inline-blocks comes first. (from lane P)
 
 ## Edits outside owned files
 
