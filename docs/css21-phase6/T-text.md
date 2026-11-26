@@ -44,6 +44,8 @@ Base `6c764fd3`, branch `css21/b4-t`, worktree `C:\Repos\Lite\.claude\worktrees\
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `bidi-009b` (official + WPT): with the anonymous-cell line-height fixed (Bd `05bd4a73`, which moved `bidi-009a`), the remaining diff is 'letter-spacing' at an inline element boundary: the reference (`bidi-005b-ref`, `white-space: pre`) paints 'k' (end of a span) and 'l' with no letter-space between them, and the test drops the overflowing 'm'. From Bd.
+- `bidi-breaking-002` (official + WPT): with the RLM ink gone (Bd `0f6e352a`) only the `<bdo>` control boxes differ. Their Hebrew letter is not in Consolas: `IntrinsicSizer.TextMinMax` measures it with `font.MeasureText` (the primary face's .notdef advance) while line layout measures the fallback face (`TextMeasure.MeasureRun`), so the shrink-to-fit float is narrower than its own line and the trailing `&nbsp;` wraps to a line of its own. Switching `TextMinMax` to `MeasureRun` widens the float, but the bidi-override paint path then re-wraps the second line at paint time (its `ת` drops below the box), breaking `bidi-breaking-001`'s first box that matched before — so it was not landed. Needs layout and the override paint path to agree on fallback widths. From Bd.
 - `first-line-selector-016` (official + WPT): fixed on lane S — the `span, div:first-line` list no longer neutralizes whole, the `span` part reaches the cascade; both copies reach their reviewed MANUALPENDING status (the fail-closed selftest no longer sees the red). From lane S.
 
 - `text-indent-rtl-001`, `text-indent-rtl-002` (official + WPT): `Drawer.Text.cs:398` skips

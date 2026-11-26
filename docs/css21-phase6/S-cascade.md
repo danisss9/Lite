@@ -43,6 +43,7 @@ Base `6c764fd3`, branch `css21/b4-s`, worktree `C:\Repos\Lite\.claude\worktrees\
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `bidi-border-collapse-001..004` (WPT), `border-conflict-element-002` (WPT), and P's `abspos-024/027` hand-in: the UA sheet's bidi rules (`Lite.AngleSharp.Css/native/src/CssDefaultStyleSheetProvider.cs`, 'Begin bidirectionality settings') are written `BDO[DIR='ltr']`, `*[DIR='rtl']`. An XHTML-served `.xht` matches element and attribute names case-sensitively, so `dir="rtl"` never sets 'direction'; the HTML-parsed official twins pass (Bd's rtl column order). Lower-casing the selectors (`bdo[dir='ltr']`, `[dir='rtl']`) should fix them; it is a fork patch and a cascade change (every lane's pass list). From Bd.
 - `before-after-011` (official + WPT): a selector list mixing `.cell` with `.row.test:before/:after`
   is lifted whole, so `.cell` never reaches the cascade and the row's cells stack (lane G).
 - `content-counters-017` (official + WPT): `div, :before, :after { white-space: pre }` loses its
