@@ -670,6 +670,22 @@ public static class TableSizingTests
             $"the anonymous cell inherits text-indent 20px, got {anon.GetTextIndent(100f, 16f)}");
     }
 
+    [Test]
+    public static void MisparentedCaption_JoinsTheAnonymousTable()
+    {
+        // §17.2.1 3.2: a 'table-caption' beside a misparented 'table-cell' is wrapped in the
+        // same anonymous table and placed as its caption (caption-position-001: ABOVE over the
+        // cat), not laid out as a block after the cell.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .c{display:table-cell;margin:0}" +
+            ".t{display:table-caption;caption-side:top;margin:0}</style>" +
+            "<div id='d'><p class='c' id='cell'>cell</p> <p class='t' id='cap'>caption</p></div>");
+        var cell = Find(root, "P", "cell")!;
+        var cap = Find(root, "P", "cap")!;
+        True(cap.Parent?.TagName == "#anon-table", $"the caption's parent is {cap.Parent?.TagName}, not the anonymous table");
+        True(cap.Box.BorderBox.Bottom <= cell.Box.BorderBox.Top + 0.5f,
+            $"the top caption ({cap.Box.BorderBox.Top}..{cap.Box.BorderBox.Bottom}) sits above the cell ({cell.Box.BorderBox.Top})");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

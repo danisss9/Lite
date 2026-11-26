@@ -325,9 +325,15 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   checked in the browser pane: rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0 tall),
   70. **Moved: row-visibility-001/002 (official + WPT, 4).** Unit
   `CollapsedRow_GivesUpItsHeightAndSpacing`.
-- **`<S4>` — anonymous table boxes inherit the parent's override channel (§17.2.1)**: the
+- **`721ae992` — anonymous table boxes inherit the parent's override channel (§17.2.1)**: the
   anonymous table/row/cell shared the parent's style object but not its `StyleOverrides`, so a
   script's `table.style.textIndent = '20px'` never reached the anonymous cell. No queue case moves
   alone: `table-anonymous-text-indent`'s anonymous cell now indents, but its real `First cell`
   element still misses the scripted inherited value (handed to lane S). Unit
   `AnonymousCell_InheritsTheTablesScriptedStyle`.
+- **`<S5>` — a misparented caption joins the anonymous table (§17.2.1 3.2)**: only rows, groups
+  and cells joined the run wrapped in an anonymous table, so a `table-caption` beside a
+  misparented `table-cell` laid out as a block after it. A caption now joins a run that holds (or
+  is followed by) an internal table box; a lone caption is left as it was. Moves
+  `caption-position-001` (WPT) together with the next commit.
+  Unit `MisparentedCaption_JoinsTheAnonymousTable`.
