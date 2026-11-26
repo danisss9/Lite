@@ -225,6 +225,9 @@ public static class CssErrorRecoveryTests
         Equal(0, Parse(".-1ident, .three { color: red; }").Rules.Length);
         Equal(0, Parse("#-1ident, .four { color: red; }").Rules.Length);
         Equal(1, Parse(".-ident, .one { color: green; }").Rules.Length);
+        // …nor with two hyphens: the whole list is ignored so `.one` keeps its green (ident-020).
+        Equal(0, Parse(".--ident, .one { color: red; }").Rules.Length);
+        Equal(0, Parse("#--ident, .two { color: red; }").Rules.Length);
 
         // CSS 2.1 §4.1.3: pseudo-class and pseudo-element names are ASCII case-insensitive (pseudo-007/008).
         var pseudoSheet = Parse("div:fiRsT-cHiLd { color: green; } div:bEfOre { content: 'A'; } div:aFtEr { content: 'B'; }");

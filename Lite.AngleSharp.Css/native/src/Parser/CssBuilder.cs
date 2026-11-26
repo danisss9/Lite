@@ -551,8 +551,8 @@ namespace AngleSharp.Css.Parser
         //  - reject empty items in comma-separated selector groups (body,,div; bad-selector-001);
         //  - reject any tokens following a pseudo-element (p:first-line[id="p1"], p:first-line+p,
         //    p:first-line.two; pseudo-014, pseudo-016, c25-pseudo-elmnt-000);
-        //  - reject class/ID identifiers starting with an unescaped digit or '-' + digit
-        //    (.-1ident, #-1ident; ident-003);
+        //  - reject class/ID identifiers starting with an unescaped digit, '-' + digit, or two
+        //    hyphens (.-1ident, #-1ident; ident-003/020);
         //  - ASCII-lowercase pseudo-class and pseudo-element names so AngleSharp's case-sensitive
         //    selector table matches :fiRsT-cHiLd, :bEfOre, :aFtEr (pseudo-007, pseudo-008).
         private static Boolean TryNormalizeAndValidateSelector(String selectorText, out String normalized)
@@ -718,6 +718,13 @@ namespace AngleSharp.Css.Parser
                         return false;
                     }
                     if (i + 1 < len && selectorText[i] == '-' && selectorText[i + 1] >= '0' && selectorText[i + 1] <= '9')
+                    {
+                        return false;
+                    }
+                    // Lite patch 015: CSS 2.1 §4.1.3 — an identifier starts with at most one
+                    // hyphen, so `.--ident`/`#--ident` are invalid selectors and the whole
+                    // selector list is ignored (§4.1.7; ident-020).
+                    if (i + 1 < len && selectorText[i] == '-' && selectorText[i + 1] == '-')
                     {
                         return false;
                     }
