@@ -716,6 +716,19 @@ public static class TableSizingTests
         True(Math.Abs(b.Width - 100f) < 0.5f, $"border-box: the float is 100px wide, got {b.Width}");
     }
 
+    [Test]
+    public static void BaselineShiftedCell_DoesNotGrowTheLastRow()
+    {
+        // §17.5.3: baseline alignment moves a cell's content down; the row grows only when the
+        // SHIFTED content no longer fits. Measuring the stretched content box grew the last row
+        // by every shift (collapsing-border-model-010b: 105px for a 100px table).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            "td{padding:0;font:20px/1 Ahem;vertical-align:baseline} #p{padding-top:10px}</style>" +
+            "<table id='t'><tr><td id='p'>X</td><td>X</td></tr></table>");
+        var t = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - 30f) < 0.5f, $"the row is 10 + 20 = 30px tall, got {t.Height}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

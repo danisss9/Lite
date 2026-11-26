@@ -344,8 +344,13 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   comparison in `DrawCommandExtensions.cs` (lane V's file). **Moved: inline-table-zorder-005
   (official + WPT), table-anonymous-objects-213 (WPT), caption-position-001 (WPT, with the
   previous commit).** Unit `AnonymousTableBoxes_DoNotPaintTheParentsBorder`.
-- **`<S7>` — shrink-to-fit ignores a collapsed table's padding (§17.6.2)**: "in this model, a
+- **`784ed889` — shrink-to-fit ignores a collapsed table's padding (§17.6.2)**: "in this model, a
   table does not have padding" — layout already ignored it, but `IntrinsicSizer` added it back, so
   a float around a 100px collapsed table with 100px padding measured 300px (200px with
   `box-sizing: border-box`). A `BoxPadding` helper in `IntrinsicSizer.cs` (lane T's file).
   **Moved: collapsing-border-model-013/014 (WPT).** Unit `CollapsedTablePadding_IsIgnoredByShrinkToFit`.
+- **`<S8>` — a baseline-shifted cell grows the last row only when its content overflows
+  (§17.5.3)**: the fit test used the committed content box, which is already stretched to the row,
+  so every baseline shift in the last row grew the table by the shift. It now uses the cell's
+  natural (pass-1) content height. **Moved: collapsing-border-model-010b (WPT).** Unit
+  `BaselineShiftedCell_DoesNotGrowTheLastRow`.

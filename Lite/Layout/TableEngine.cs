@@ -1188,7 +1188,12 @@ internal static class TableEngine
                 if (va is VerticalAlignType.Sub or VerticalAlignType.Super
                     or VerticalAlignType.TextTop or VerticalAlignType.TextBottom)
                     va = VerticalAlignType.Baseline;
-                var contentH = p.Cell.Box.ContentBox.Height;
+                // The cell's NATURAL content height (pass 1), not its committed content box: the
+                // committed box is stretched to the row, so any baseline shift then "overflowed"
+                // it and grew the last row by the shift (collapsing-border-model-010b's padded
+                // footer cells pushed the table 5px past its 100px).
+                var contentH = Math.Max(0f, p.MeasuredOuterH - p.Marg.Top - p.Bord.Top - p.Pad.Top
+                                                             - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom);
                 switch (va)
                 {
                     case VerticalAlignType.Baseline or VerticalAlignType.Length or VerticalAlignType.Percentage:
