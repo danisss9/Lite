@@ -30,6 +30,24 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void RtlTable_LaysItsFirstColumnRightMost()
+    {
+        // §17.5: "the direction of the table's columns is given by the table's 'direction'" —
+        // under rtl the first cell of a row is the right-most, its <col> width and background
+        // follow it, and the collapsed borders resolve between PHYSICAL neighbours
+        // (direction-applies-to-013/014, bidi-table-001, border-conflict-element-029).
+        var root = Layout(
+            "<!DOCTYPE html><style>table{border-spacing:0;direction:rtl} td{padding:0}</style>" +
+            "<table><col style='width:60px'><col style='width:20px'>" +
+            "<tr><td id='a'>a</td><td id='b'>b</td></tr></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        True(a.Left > b.Left, $"first cell at {a.Left} should sit right of the second at {b.Left}");
+        True(MathF.Abs(a.Width - 60f) < 0.5f, $"first cell is {a.Width}px wide, expected its column's 60px");
+        True(MathF.Abs(b.Right - a.Left) < 0.5f, $"cells should abut: second ends {b.Right}, first starts {a.Left}");
+    }
+
+    [Test]
     public static void AnonymousCell_InheritsLineHeightThroughItsRow()
     {
         // §17.2.1: the anonymous cell around a 'table-row' paragraph's text inherits the
