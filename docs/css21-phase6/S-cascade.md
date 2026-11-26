@@ -196,6 +196,21 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   cut treated `href="#"` as visited and cost html-attribute-020 and pseudo-013 on both suites;
   S-pass caught it before the commit.)
 
+### Batch 4, commit 6 - a class or id identifier may not start with two hyphens (§4.1.3, §4.1.7)
+
+- **Spec:** CSS 2.1 §4.1.3 (`[-]?{nmstart}{nmchar}*`, at most one leading hyphen) and §4.1.7
+  (an error anywhere in a selector ignores the whole list).
+- **Root cause:** the selector validator rejected a leading digit and `-`+digit but accepted
+  `.--ident`/`#--ident`, so `.--ident, .one { color: red }` matched and painted `.one` red
+  (ident-020).
+- **Fix:** fork patch 015 extends the check to two leading hyphens.
+- **Moved:** `css21-official/html4/ident-020.htm` FAIL → its reviewed MANUALPENDING (the red is
+  gone; the "This should be green." sentence has no strict machine reading in the judge set). No
+  new PASS on the lane list; the other 44 queue cases are untouched.
+- **Checks:** build clean; `CssErrorRecoveryTests` 15/15; css21 gate 51/0/1 xfail; wpt gate
+  86/0/2 xfail; lane S 7/27 official + 7/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
 - **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
