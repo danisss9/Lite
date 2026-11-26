@@ -814,6 +814,21 @@ internal static partial class BoxEngine
     /// of flow — the hypothetical box §10.6.4/§9.7 gives an absolutely positioned element for its
     /// static position. A positioned &lt;div&gt; gets a block box; a positioned &lt;span&gt; stays
     /// inline and keeps the line's pen as its static position.</summary>
+    /// <summary>Whether an inline box has a non-zero margin, border or padding on its start side
+    /// (the right side under 'direction: rtl') — §9.4.2's test for an inline box that makes its
+    /// line box non-empty.</summary>
+    private static bool InlineStartEdgeIsNonZero(LayoutNode node)
+    {
+        var fontSize = node.GetFontSize();
+        var rtl = node.GetDirection() == "rtl";
+        var m = node.GetMargin(0, 0, fontSize);
+        var b = node.GetBorderWidth();
+        var p = node.GetPadding(0, 0, fontSize);
+        return rtl
+            ? m.Right != 0f || b.Right != 0f || p.Right != 0f
+            : m.Left != 0f || b.Left != 0f || p.Left != 0f;
+    }
+
     private static bool StaticDisplayIsBlockLevel(LayoutNode node)
     {
         var raw = RawStyle(node, "display");
@@ -1496,7 +1511,14 @@ internal static partial class BoxEngine
                             continue;
                         }
                         if (n.GetDisplay() == DisplayType.Inline && !n.TagName.StartsWith('#') && !IsReplacedImage(n))
+                        {
+                            // §9.4.2: an inline box's non-zero start margin, border or padding is
+                            // content of the line even with nothing in it yet
+                            // (static-inside-inline-002: the span's 100px start border, pulled
+                            // back by a -100px margin, comes before the abs <div>).
+                            if (InlineStartEdgeIsNonZero(n)) contentBefore = true;
                             PlaceBlockLevelStatics(n.Children);
+                        }
                         contentBefore = true;
                     }
                 }

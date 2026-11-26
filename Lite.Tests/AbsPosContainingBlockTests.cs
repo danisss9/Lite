@@ -205,6 +205,20 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void BlockLevelAbsAfterAnInlineStartBorder_TakesTheNextLine()
+    {
+        // static-inside-inline-002, §9.4.2: an inline box's non-zero start border is content of
+        // the line, so an abs <div> right after it (and before any text) starts below the line.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#s{line-height:50px;border-left:20px solid transparent;margin-left:-20px}" +
+            "#a{position:absolute;width:10px;height:10px}</style>" +
+            "<div><span id=\"s\"><div id=\"a\"></div>X</span></div>");
+        var a = Find(root, "DIV", "a");
+        True(a is not null, "node missing");
+        True(Math.Abs(a!.Box.ContentBox.Top - 50f) < 0.5f, $"the abs box must start below the 50px line, got {a.Box.ContentBox.Top}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos
