@@ -686,6 +686,21 @@ public static class TableSizingTests
             $"the top caption ({cap.Box.BorderBox.Top}..{cap.Box.BorderBox.Bottom}) sits above the cell ({cell.Box.BorderBox.Top})");
     }
 
+    [Test]
+    public static void AnonymousTableBoxes_DoNotPaintTheParentsBorder()
+    {
+        // §17.2.1: anonymous table boxes take the initial value of the non-inherited properties —
+        // their stamped 'border-*-width: 0' must win over the bordered parent's shared style
+        // object (caption-position-001's anonymous row framed the cell in the div's border).
+        var root = Layout("<!DOCTYPE html><style>div{border:5px solid black}" +
+            "p{display:table-cell;margin:0}</style><div><p>x</p></div>");
+        var row = Find(root, "#anon-row");
+        True(row is not null, "the misparented cell gets an anonymous row");
+        var b = row!.GetBorderWidth();
+        True(b.Top == 0f && b.Right == 0f && b.Bottom == 0f && b.Left == 0f,
+            $"the anonymous row has no border, got {b.Top}/{b.Right}/{b.Bottom}/{b.Left}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

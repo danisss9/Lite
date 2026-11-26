@@ -331,9 +331,16 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   alone: `table-anonymous-text-indent`'s anonymous cell now indents, but its real `First cell`
   element still misses the scripted inherited value (handed to lane S). Unit
   `AnonymousCell_InheritsTheTablesScriptedStyle`.
-- **`<S5>` — a misparented caption joins the anonymous table (§17.2.1 3.2)**: only rows, groups
+- **`f16802b2` — a misparented caption joins the anonymous table (§17.2.1 3.2)**: only rows, groups
   and cells joined the run wrapped in an anonymous table, so a `table-caption` beside a
   misparented `table-cell` laid out as a block after it. A caption now joins a run that holds (or
   is followed by) an internal table box; a lone caption is left as it was. Moves
   `caption-position-001` (WPT) together with the next commit.
   Unit `MisparentedCaption_JoinsTheAnonymousTable`.
+- **`<S6>` — a zero border-width override is honoured (§17.2.1, §8.5.1)**: my batch-3
+  `c73d7f4f` honoured unmarked `border-*-width` overrides only when > 0, so the anonymous table
+  boxes' stamped `0` fell through to the bordered parent's shared style and painted its border
+  around the anonymous row (and a scripted `borderWidth = '0'` was ignored the same way). One
+  comparison in `DrawCommandExtensions.cs` (lane V's file). **Moved: inline-table-zorder-005
+  (official + WPT), table-anonymous-objects-213 (WPT), caption-position-001 (WPT, with the
+  previous commit).** Unit `AnonymousTableBoxes_DoNotPaintTheParentsBorder`.
