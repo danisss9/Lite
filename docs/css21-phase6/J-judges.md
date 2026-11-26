@@ -178,6 +178,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expectations are mutually exclusive, so this needs a ruling/exclusion proposal for the official
   copies. Official `border-width-010` is different: its invalid `border: red solid -1px` shorthand
   must be dropped (§4.2) and that is a real engine bug, handed to S.
+- From lane V (batch 4, re-run on `e470f447` + V's commits): all of the background hand-ins above
+  are unchanged and still unlanded on the judge side; the renders still match the sentences. Fresh
+  evidence: `background-013` at `artifacts/b4v-bg013.png` (98px period, bottom row complete) and
+  `background-028` at `artifacts/b4v-bg028.png` (top-right cat complete). No engine change is
+  proposed for `background-013/023/028/046/049/067/072/079/084` or official
+  `background-root-101/102/103`. The inset/outset painter fix in `d8c5ebe3` does not touch these.
 - `margin-bottom-applies-to-012..015` (WPT, on F.txt): they share `margin-bottom-applies-to-009-ref.xht` (two full-width 10px bars 50px apart), but 012 is a 200x200 `inline-block` with a 10px bottom border, so the pair cannot match by construction. The stated condition ("space between the blue and orange lines") holds in our render. Judge reading. (from F)
 
 ## Edits outside owned files

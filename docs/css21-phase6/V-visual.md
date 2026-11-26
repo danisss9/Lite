@@ -51,6 +51,10 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- `Lite/Drawer.cs` (commit `0f549103`, batch 4): `PaintChildrenSorted` is lane P's file.
+  A float or inline-block now paints its own in-flow content in Appendix E steps 3/4/5, so
+  inline boxes inside it reach `PaintInlineContent` and draw their borders (the Bd hand-in).
+  Unit: `BorderStyleTests.InlineBoxBorders_PaintInsideFloatsAndInlineBlocks`.
 - `Lite/Scripting/Dom/SelectorEngine.cs` (commit `6ce0b069`): attribute selectors honour the
   serialized `i`/`s` case-sensitivity flag (Selectors 4 §6.3). `MatchAttribute` kept the flag in the
   value, so no dynamic re-cascade could match AngleSharp's `[lang="…" i]` selectors.
@@ -62,6 +66,83 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   `Lite.Tests/DynamicStyleTests.cs` (`LangAttributeChange_RecascadesTheRulesThatReadIt`).
 
 ## Progress
+
+### Batch 4 — 2026-11-26
+
+**Queue audit (34 cases).** Every case was run on this branch and the background renders were
+inspected. No case on `V.txt` has an engine cause this lane can fix: 18 are judge/route
+misreads already handed to J in batch 3, 4 belong to Tb/T, and 2 to S. Details below.
+
+**Moved: none on `V.txt`.** Two commits land engine fixes for behaviour the queue does not
+contain:
+
+- `0f549103` — **floats and inline-blocks paint their content in Appendix E step order (E.2
+  steps 4, 7.2.1.4; 8.5).** A float and an inline-block are painted "as if" they created a
+  stacking context without owning one; `PaintChildrenSorted` painted their subtrees in plain
+  document order, sending an inline box through the generic node path, which never draws an
+  inline box's borders. They now split their in-flow content into steps 3/4/5 like a
+  `z-index: auto` positioned box. Moved `bidi-010a` (official + WPT) — the hand-in from Bd;
+  `bidi-007a` still passes. Edit outside owned files: `PaintChildrenSorted` is lane P's
+  (`Lite/Drawer.cs`). Unit: `BorderStyleTests.InlineBoxBorders_PaintInsideFloatsAndInlineBlocks`.
+  Checks: units 887/0; css21 51 + 1 expected-fail; wpt 86 + 2; V.txt 0/34 (unchanged);
+  every lane's pass list 16140/16140 (Bd 290, F 3598, G 1838, J 324, P 1272, S 1196, T 2008,
+  Tb 1826, V 3788); canary 963/963; V-route 167, no new fail.
+- `d8c5ebe3` — **inset and outset borders shade by side, and collapse to ridge and groove
+  (CSS 2.1 §8.5.3, §17.6.3).** The painter inferred the side from the line's own coordinates,
+  but `y1 < (y1 + y2) / 2 + 1` is true for every side, so all four sides took the top/left
+  shade and a 10px `inset` box painted as a flat solid ring. `DrawBorders` now passes the side
+  explicitly (`leading`), and a collapsed cell edge or a collapsed table's own border draws
+  `inset` as `ridge` and `outset` as `groove` per §17.6.3. No queue case moves: the four
+  `border-style-inset/outset-001/002` copies (official + WPT) are manual-pending, but their
+  renders now satisfy the stated condition (four sides shade oppositely; a collapsed `outset`
+  border is pixel-identical to `groove`; `artifacts/b4v-inset001.png`). Unit:
+  `BorderStyleTests.InsetAndOutset_ShadeTheTopLeftAndBottomRightSidesOppositely`.
+  Checks: units 888/0; css21 51 + 1 expected-fail; wpt 86 + 2; V.txt 0/34 (unchanged);
+  V-pass 3788/3788 (2303 official + 1485 WPT); canary 963/963; V-route 155 manual-pending +
+  12 unsupported, 0 fail.
+
+**Backgrounds (18 cases, WPT + official).** No engine bug. Render evidence on this branch:
+
+- `background-013/023` (official + WPT): `artifacts/b4v-bg013.png` shows the 98×99 cat tiled at
+  period 98 in the 196×150 box, bottom row complete and top row cut — exactly what the sentence
+  allows. `VisualChecks.ImageTiled`'s `BestPeriod` caps the search at `region.Width / 2` (96 after
+  the 3px inflate), so it cannot see a 98px period. Judge (J).
+- `background-028` (official + WPT): `artifacts/b4v-bg028.png` shows the top-right cat complete.
+  The `grid-topright` variant measures the ROW window with the COLUMN period (98 while the row
+  period is 99), hence the 1.8e308 profile diff. Judge (J).
+- `background-046/049/067/072/079/084` (official + WPT): the render at `#div1.scrollTop = 200`
+  (batch 3) has the bottom-left cat complete; the pass condition scrolls to `bottom-right`, which
+  removes that left column. Route (J): `{"to":"bottom"}` with `variant: left`.
+- `background-root-101/102/103` (official): the self-test route snapshots before
+  `body onload="setTimeout(test, 5)"`; the WPT twins pass because they carry `reftest-wait`.
+  Route (J) needs a timer/frame pump. `-103`'s `lang` re-cascade already landed in batch 3.
+- `background-position-applies-to-001a/002a` (WPT): §17.5.1 makes a row group's background area
+  the union of its cells' corners (the reference's 93px/18px arithmetic is exactly that); the
+  engine's tbody box still includes the outer border-spacing. Layout, lane Tb.
+- `border-001/003` (official + WPT) are the Ahem `word-spacing` reference wrap (lane T);
+  `border-width-010` is the negative `border: red solid -1px` shorthand (lane S);
+  `border-width-011/012` + `outline-width-096` (official) encode the 2011 REC computed-value
+  rule that conflicts with their passing WPT twins (J ruling); `outline-applies-to-016/017` need
+  the replaced `table-column(-group)` box (lane Tb).
+
+**Parked items.**
+
+- **SVG background-image decode.** Already resolved in batch 2 and still good on this branch:
+  `FetchImage` routes SVG bytes through `RememberVector` before raster decoding (so `SKCodec`
+  never sees them) and `FetchSvgImage`/`SvgImage` supplies the vector; `background-intrinsic-
+  001/002/003/006/007/008/009/010` (official + WPT) are on `V-pass.txt`, and
+  `BackgroundPaintTests.SvgBackgroundImage_SizesAgainstPositioningAreaAndRasterizes` passes.
+  No change made.
+- **`data:` URL `;` split.** Already resolved in batch 2 (`Parser.Cascade.cs`'s
+  `SplitCssDeclarations`, lane S's file) and still good: `BackgroundPaintTests.
+  BackgroundShorthand_DataUriWithSemicolonSurvivesCascade` passes on this tree and
+  `cascade-import-001.xht` is in `S-pass.txt`. No edit to S's file was made or requested; a
+  coordination line was added to [S-cascade.md](S-cascade.md).
+- **Inset/outset borders.** Fixed in `d8c5ebe3`.
+
+**Still failing (34) and why:** the audit above accounts for every case — 22 background
+(judge/route, J), 2 table geometry (Tb), 4 text/font reference wrap (T), 1 negative shorthand
+(S), 3 computed-value ruling (J), 2 replaced table columns (Tb).
 
 ### Batch 3 — 2026-11-22
 

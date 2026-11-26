@@ -67,6 +67,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   border-width: 8px; border-style: solid`. AngleSharp keeps `-1px solid red` and the engine paints a
   red 3px border; the WPT reference is a green 8px border. Needs parse-time rejection of a negative
   border width in the shorthand (and longhand).
+- From lane V (batch 4), coordination on the parked `data:` URL `;` split: **no work is needed in
+  `Parser.Cascade.cs`.** Probed on this branch — `SplitCssDeclarations` keeps
+  `url(data:image/png;base64,…)` whole, `BackgroundPaintTests.
+  BackgroundShorthand_DataUriWithSemicolonSurvivesCascade` passes, and
+  `css/CSS2/cascade-import/cascade-import-001.xht` is on `S-pass.txt`. Lane V made no edit to
+  your file; the batch-2 fix stands.
 - From lane V (batch 3), note the two commits in `JsElement.cs`/`SelectorEngine.cs` (`6ce0b069`,
   `ca8797f7`) named in [V-visual.md](V-visual.md) under "Edits outside owned files": the dynamic
   re-cascade now runs for any attribute a selector reads (and parses the idl `i`/`s` flag). The WPT
