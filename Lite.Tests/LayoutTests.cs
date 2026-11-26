@@ -265,6 +265,22 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void NoBreakSpaceOnly_BuildsALineBox()
+    {
+        // §16.6.1 / §9.4.2: U+00A0 is not collapsible white space, so a block holding only
+        // '&nbsp;' (beside a float and an abs box) has a line box. .NET's Trim() strips U+00A0, so
+        // the run read as empty and the block was 0px tall (between-float-and-text).
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>body{margin:0}</style>" +
+            "<div id=\"d\" style=\"line-height:20px\">&nbsp;<div style=\"position:absolute\"></div>" +
+            "<div style=\"float:left;width:10px;height:5px\"></div></div>", isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        LayoutNode? Find(LayoutNode n) { if (n.Id == "d") return n; foreach (var c in n.Children) if (Find(c) is { } f) return f; return null; }
+        var d = Find(page.Root);
+        True(d is not null, "node missing");
+        True(Math.Abs(d!.Box.ContentBox.Height - 20f) < 0.5f, $"the nbsp line must be 20px tall, got {d.Box.ContentBox.Height}");
+    }
+
+    [Test]
     public static void FirstChildMargin_PropagatesOutOfParent()
     {
         // CSS 2.1 §8.3.1: a block with no top border/padding does not contain its first in-flow
