@@ -654,6 +654,22 @@ public static class TableSizingTests
         True(Math.Abs(t.Height - 130f) < 0.5f, $"the table is 130px tall, got {t.Height}");
     }
 
+    [Test]
+    public static void AnonymousCell_InheritsTheTablesScriptedStyle()
+    {
+        // §17.2.1: anonymous boxes inherit from their enclosing non-anonymous box — including a
+        // value a script set on it (table-anonymous-text-indent: `style.textIndent = '20px'`).
+        var page = Parser.ParseChildPage("<!DOCTYPE html><div id='t' style='display:table'>" +
+            "<div style='display:table-cell'>a</div>bare text</div>", isSrcdoc: true, "http://test/", 800, 600);
+        var table = Find(page.Root, "DIV", "t")!;
+        table.StyleOverrides["text-indent"] = "20px";
+        BoxEngine.Layout(page.Root, 800, 600);
+        var anon = Find(table, "#anon-cell");
+        True(anon is not null, "the bare text sits in an anonymous cell");
+        True(Math.Abs(anon!.GetTextIndent(100f, 16f) - 20f) < 0.01f,
+            $"the anonymous cell inherits text-indent 20px, got {anon.GetTextIndent(100f, 16f)}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

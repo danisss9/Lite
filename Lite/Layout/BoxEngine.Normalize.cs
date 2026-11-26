@@ -490,6 +490,8 @@ internal static partial class BoxEngine
             {
                 var anon = new LayoutNode(null, "#anon-table", "", node.Style);
                 anon.ResetNonInheritedStyles();
+                // §17.2.1: inherits the parent's override channel too (see WrapAnonymousTableBoxes).
+                StyleResolver.InheritOverrideChannel(node, anon);
                 // An anonymous box shares the parent's style object; if that parent suppressed a
                 // borrowed border (a generated-content box, §12.1), the wrapper must not paint it
                 // either — border widths are read from the shared style, not the overrides.
@@ -682,6 +684,11 @@ internal static partial class BoxEngine
             { run.Clear(); newChildren.AddRange(deferred); deferred.Clear(); return; }
             var anon = new LayoutNode(null, wrapAsRow ? "#anon-row" : "#anon-cell", "", parent.Style);
             anon.ResetNonInheritedStyles();
+            // §17.2.1: "anonymous boxes inherit property values from their enclosing non-anonymous
+            // box". Sharing the parent's style object carries its cascade, but not the override
+            // channel — a script's `table.style.textIndent = '20px'` never reached the anonymous
+            // cell around the table's bare text (table-anonymous-text-indent).
+            StyleResolver.InheritOverrideChannel(parent, anon);
             // See WrapMisparentedTableBoxes: a wrapper around a generated box must not repaint
             // the host's suppressed border through the shared style object.
             anon.SharedBorderSuppressed = parent.SharedBorderSuppressed;

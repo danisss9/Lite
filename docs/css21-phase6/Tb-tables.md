@@ -317,7 +317,7 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   to the right" wins (the column-edge ties were already rtl-aware; lane Bd's rtl column order
   `acbfcf9a` supplies the mirrored grid). **Moved: border-conflict-element-002 (WPT).** Unit
   `CollapsedCellTie_UnderRtl_TheRightCellWins`.
-- **`<S3>` — a `visibility: collapse` row gives up its space (§17.5.5)**: the row kept its full
+- **`d91d8e9c` — a `visibility: collapse` row gives up its space (§17.5.5)**: the row kept its full
   height. After sizing (spanning cells and a specified table height still see it, as in Chromium),
   a collapsed row drops to zero height together with the border-spacing before it; a spanning
   cell's height is now read from the row positions, and `hidden` rows keep their space (the
@@ -325,3 +325,9 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   checked in the browser pane: rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0 tall),
   70. **Moved: row-visibility-001/002 (official + WPT, 4).** Unit
   `CollapsedRow_GivesUpItsHeightAndSpacing`.
+- **`<S4>` — anonymous table boxes inherit the parent's override channel (§17.2.1)**: the
+  anonymous table/row/cell shared the parent's style object but not its `StyleOverrides`, so a
+  script's `table.style.textIndent = '20px'` never reached the anonymous cell. No queue case moves
+  alone: `table-anonymous-text-indent`'s anonymous cell now indents, but its real `First cell`
+  element still misses the scripted inherited value (handed to lane S). Unit
+  `AnonymousCell_InheritsTheTablesScriptedStyle`.
