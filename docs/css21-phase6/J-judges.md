@@ -12,6 +12,7 @@ Scope: the lane's **failing** cases only. Manual-pending and unsupported cases a
 Base `6c764fd3`, branch `css21/b4-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j`. Queue: `J.txt` (26 failing). Route list: `J-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
 
 - **Still blocked:** `text-align-applies-to-007/012/013/015` wait for lane Tb. Tb's batch-3 fixes (`c0b8e804`, `d32b5ac2`) resolve table percentage widths against the containing block, but the 12 passing siblings `...-006/008/009/010/011/014` still paint at x=798. A bordered `width: 100%` table is still sized as a content box. Act when Tb notes the border-box fix here.
+  _Resolved in wave 2 (`a107aac0`): Tb's hand-in (`17410c72` on `css21/b4-tb`) says the content-box width is the conforming one and no engine change is coming; see "Batch 4, wave 2" under Progress._
 - Then the 26 on `J.txt`, and the exclusion proposals for any case that survived two batches.
 
 ## Owned files
@@ -277,4 +278,118 @@ was checked by eye against a dumped render. Nothing moved to pass without the re
   `first-letter-punctuation-184` (S: first-letter extent), `outline-style-applies-to-008` ×2 (V: the
   dotted outline's right side is solid). Waiting: `text-align-applies-to-007/012/013/015` ×8 (lane
   Tb). Exclusion proposals waiting on the user: the four `inline-svg` WPT cases.
+
+### Batch 4, wave 2 (26 November)
+
+Base `e470f447` (`main` after wave 1). Queue `J.txt`: 24 failing (10 official, 14 WPT). Every render
+below was dumped (`--dump-renders`) and read by eye against its sentence before any judge change.
+
+**Commits.**
+
+- `b91d336c` **border-ring reads short dotted sides on their outer edge** (§18.4, §8.5.3). The ring
+  judge demanded three components per dashed/dotted side. `outline-style-applies-to-008`'s 10px dotted
+  outline round one text line has 38px sides (room for one dot between the corners), and the `t` of
+  "Filler Text" touches the ring's inner edge and bridges the right side's two dots into one component.
+  A side with fewer than three components is now read on its OUTER edge line (one pixel in from the
+  union extent, which content inside the ring never reaches) for runs of the ring's colour; two runs
+  with a 2px+ gap are a broken side. The batch-3 diagnosis "the right side is solid" was the judge's
+  merge, not the render: the right side's outer column breaks at y 55..63. The outline's left 2px sit at
+  x<0 and are clipped by the canvas, as a 10px outline at x=8 must be. Unit
+  `VisualChecks_BorderRingReadsShortDottedSidesOnTheirOuterEdge` (a solid right side still fails).
+- `25e05d47` **direction-unicode-bidi-028's needle keeps the inline div inside the override** (§9.10).
+  `.test div { display: inline; unicode-bidi: normal }` opens no embedding, so the block's
+  `bidi-override` covers it. The derivation split every nested div off as a block paragraph; it now
+  reads the nested div's `display`. The new needle is one line with both copies mirrored, which is what
+  `support/direction-unicode-bidi-028.png` shows and what the paint log reads. Only the two 028 entries
+  change. The batch-3 note "line 1 is not overridden" (handed to Bd) was the stale needle, not the
+  engine.
+- `a107aac0` **align-right reads the bordered table box the sentence names** (§9.2.1, §10.2, §17.4).
+  On a table page the judge used to walk past the cell/caption to the root (content edge 0/800) and
+  read the table's whole ink, borders included. The 12 display:table siblings passed only because
+  their table border reached 798, within 2px of 800. The judge now walks from the deepest element
+  carrying the text up to the filler subject and takes the first box that paints a border, the "box"
+  of "aligned to the left/right side of the box". It reads the glyph ink inside that box's content box
+  against its content edge. Lane Tb's hand-in (`17410c72` on `css21/b4-tb`, in this file once merged)
+  confirms a bordered `width: 100%` display:table is content-box by spec, Lite's geometry matches
+  Chromium's (790/790/784), and no engine change is coming. So the judge change was safe on this
+  branch: the 12 siblings were run and still pass, now against the table's own content edge. Unit
+  `VisualChecks_AlignRightReadsTheBorderedTableBox`.
+
+**Not committed: stale needles for `direction-unicode-bidi-007/008` (needs a decision).** Bd's batch-3
+hand-in is right. Worked by hand under UAX #9 with X10 level runs (sos/eos from the higher adjacent
+level), 007 reads `!"i18n activity "<ar>، W3C` and 008 reads `<ar2> ,i18n activity" <ar1>"!`. These
+are exactly `support/direction-unicode-bidi-016.png` and `-017.png`, the images the pages embed. The
+reviewed needles were derived without X10 (the quote neutrals took the paragraph direction across the
+embedding boundary), and the engine paints that stale order. Both official and WPT copies of 007/008
+therefore **pass on renders that differ from their reference images** (dumped and compared by eye: the
+test line and the reference line on the page are in different orders). The derivation fix
+(per-level-run sos/eos for W7 and N1/N2) changes exactly these four entries and no other needle. It
+sits as a patch in the shared notes folder, `j-b4-bidi-x10-needles.patch` (`git apply
+--ignore-whitespace`, then run `gen_css21_pass_conditions.py`). Committing it alone turns 4 passing
+cases into fails, which the 0-loss rule would revert. It should land with Bd's X10 engine change
+(`unicode-bidi-002`, +2), which these needles block, or on its own if the user accepts 4 honest
+losses. The user's ruling is needed.
+
+**Still failing (engine; renders checked by eye, judges read them right).**
+
+- `border-left-width-applies-to-010` (official + WPT): the empty `display: list-item` div paints its
+  square but no marker. §12.5.1 puts no line-box condition on the marker box. Lane G (handed in batch
+  3, still open).
+- `border-spacing-083/084` (official + WPT): the table's `border-spacing: 7.5ex` resolves at 75px
+  (ex = 0.5em) while the marker div's `7.5ex` in the same `font: 20px Ahem` is 120px (Ahem's ex is
+  0.8em). Lane Tb.
+- `border-spacing-095.html` (WPT): the `colspan="3"` cell with `width: 100px` and 20px spacing paints
+  its green content 140px wide, not 100. Lane Tb.
+- `border-spacing-applies-to-015` (official + WPT): the second `display: table-caption` (orange)
+  paints nothing; only the blue caption shows. Lane Tb.
+- `first-letter-punctuation-184` (official): only U+166D is green. That is correct under current
+  Unicode, so it becomes an exclusion proposal, below.
+- inline-svg (4 WPT): `-100-percent-in-body` paints no SVG; `-intrinsic-size-100-percent-1` draws the
+  rect with the wrong aspect (red bands either side); `-margin-padding-border` ignores the `<svg>`'s
+  CSS border/padding/margin (the red container border shows). Ruled 20 November: keep applicable,
+  engine queue. No lane owns SVG, so the splitter keeps routing them here. See the proposals.
+
+**Exclusion proposals (for the user's ruling; nothing written to `css21-applicability.json`).**
+
+- **New: `css21-official/html4/first-letter-punctuation-184.htm` → defective, `superseded-in-profile`.**
+  - Citation: CSS 2.1 §5.12.2 includes in `:first-letter` the punctuation Unicode classes Ps, Pe, Pi,
+    Pf and Po. Unicode 12.0 recategorized U+166D CANADIAN SYLLABICS CHI SIGN from Po to So. WPT removed
+    the twin for that reason in `680484ac6f` (2019-04-25, "Remove test for U+166D after update to
+    Unicode 12").
+  - Detail: the case asserts that U+166D, T, U+166D all take the first-letter style, which holds only
+    under Unicode < 12. .NET 8 and Python 3.13 (Unicode 17) both give So; no current engine can pass.
+  - Replacement: no maintained twin (WPT deleted it). `css21.5.12.2` is carried by the passing official
+    siblings `first-letter-punctuation-183/185` (on `G-pass.txt`) and the WPT
+    `first-letter-punctuation-*` family; relation `authored-equivalent`.
+- **Still waiting (earlier batches):** `s-11-1-1b-002/003/004` (defective upstream references) and
+  `font-matching-rule-009`.
+- **inline-svg (4 WPT) — re-ask.** The 20 November ruling (keep applicable, engine queue) stands, but
+  the cases have now survived batches 3 and 4 with no engine lane owning inline SVG sizing. Either
+  assign them to a lane for batch 5 (V or P: replaced-element sizing, §10.3.2/§10.6.2), or rule them
+  later-feature (the sizing rules they exercise come from SVG 1.1 §IntrinsicSizing, not CSS 2.1).
+- The engine cases above (`border-left-width-applies-to-010`, `border-spacing-083/084/095`,
+  `border-spacing-applies-to-015`) also survived two batches, but each is a real CSS 2.1 bug whose
+  conforming render browsers produce. No defective/optional reading applies; recommend keep
+  applicable, route to G/Tb.
+
+**Case by case (24).** Pass now (10): `outline-style-applies-to-008` ×2, `direction-unicode-bidi-028`
+×2, `text-align-applies-to-012/013/015` ×2. Fail (14): `border-left-width-applies-to-010` ×2 (G),
+`border-spacing-083/084` ×4, `border-spacing-095`, `border-spacing-applies-to-015` ×2 (Tb),
+`first-letter-punctuation-184` (proposal), inline-svg ×4 (proposal).
+
+**Readings (HEAD `a107aac0`, net8.0).**
+- Units: 888/888.
+- Curated gates: css21 51 passed + 1 expected-fail; wpt 86 passed + 2 expected-fail.
+- Lane list `J.txt`: 10/24 (5/10 official + 5/14 WPT, from 0/24).
+- `J-pass.txt`: 324/324 (207 + 117).
+- Canary: 963/963 (493 + 470).
+- `J-route.txt`: 57/57 still manual-pending, no new fail.
+- Every case of each changed kind:
+  - border-ring 96/96; the only flips are the two outline-008 copies;
+  - painted-order 56/56; the only flips are the two 028 copies;
+  - align-right 35/35; the only flips are 012/013/015 in both corpora.
+- Cross-lane: every file changed (`VisualChecks.cs`, `Css21CoverageTests.cs`,
+  `gen_css21_bidi_expectations.py`, the two pass-condition JSON files) is J-owned or J's tests. No other
+  lane's pass list applies; the per-kind sweeps cover every case those judges read.
+- Edits outside owned files: none.
 
