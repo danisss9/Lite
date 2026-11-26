@@ -181,6 +181,30 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void BlockLevelAbsAfterText_TakesTheNextLineAtTheContentEdge()
+    {
+        // abspos-007 / between-float-and-text, §10.3.7 / §10.6.4: the hypothetical box of an
+        // abs <div> is a block, so after inline content it starts below that line, at the
+        // content edge (in-flow blocks ignore floats, §9.5) — also when the abs box is nested in
+        // an inline. Under rtl a block-level abs box before any content starts at the right edge.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0;font:20px/20px serif}" +
+            "#f{float:left;width:50px;height:100px}.a{position:absolute;width:10px;height:10px}</style>" +
+            "<div><div id=\"f\"></div><span>x<div class=\"a\" id=\"n\"></div></span></div>" +
+            "<div style=\"margin-top:200px\">&nbsp;<div class=\"a\" id=\"b\"></div></div>" +
+            "<div style=\"direction:rtl;width:400px\"><div class=\"a\" id=\"r\"></div><span>abc</span></div>");
+        var n = Find(root, "DIV", "n");
+        var b = Find(root, "DIV", "b");
+        var r = Find(root, "DIV", "r");
+        True(n is not null && b is not null && r is not null, "nodes missing");
+        True(n!.Box.ContentBox.Left == 0f && Math.Abs(n.Box.ContentBox.Top - 20f) < 0.5f,
+            $"nested abs after 'x' must sit at 0,20 (next line, content edge, over the float), got {n.Box.ContentBox.Location}");
+        True(b!.Box.ContentBox.Left == 0f && Math.Abs(b.Box.ContentBox.Top - 240f) < 0.5f,
+            $"abs after the nbsp line (220..240) must sit at 0,240, got {b.Box.ContentBox.Location}");
+        True(Math.Abs(r!.Box.ContentBox.Right - 400f) < 0.5f,
+            $"rtl block-level abs before content must end at the right edge 400, got {r.Box.ContentBox.Right}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos

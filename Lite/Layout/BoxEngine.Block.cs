@@ -1451,24 +1451,56 @@ internal static partial class BoxEngine
                 // §9.2.1.1 is about in-flow block-level boxes), so the run's bottom is used; the
                 // tail case is exact (block-non-replaced-width-001: the abs 150px bar sits below
                 // the inline-block, at the content's left edge).
-                foreach (var oof in run)
+                // The same holds for an abs box nested in an in-flow inline of the run (abspos-007:
+                // the abs <div> after the text of a 'display: inline' div), so the walk descends
+                // through plain inline boxes in document order.
+                var contentBefore = false;
+                void PlaceBlockLevelStatics(IEnumerable<LayoutNode> nodes)
                 {
-                    if (oof.TagName == "#text" || oof.GetFloat() != FloatType.None) continue;
-                    if (oof.GetPosition() is not (PositionType.Absolute or PositionType.Fixed)) continue;
-                    if (!StaticDisplayIsBlockLevel(oof)) continue;
-                    // Before any inline content the hypothetical block sits at the line's start —
-                    // the pen position already recorded — not below the line (a body-level abs
-                    // square before an inline-table stays at the content top).
-                    var index = run.IndexOf(oof);
-                    var contentBefore = run.Take(index).Any(n => n.TagName != "#text"
-                        ? n.GetFloat() == FloatType.None && n.GetPosition() is not (PositionType.Absolute or PositionType.Fixed)
-                        : !string.IsNullOrWhiteSpace(n.DisplayText));
-                    if (!contentBefore) continue;
-                    var (staticBandX, staticBandW) = AvailableBand(floats, runY, 1, contentX, contentW);
-                    oof.StaticX = (oof.Parent ?? oof).GetDirection() == "rtl"
-                        ? staticBandX + staticBandW : staticBandX;
-                    oof.StaticY = runY;
+                    foreach (var n in nodes)
+                    {
+                        if (n.TagName == "#text")
+                        {
+                            if (!n.DisplayText.IsCssWhiteSpaceOnly()) contentBefore = true; // U+00A0 is content (§16.6.1)
+                            continue;
+                        }
+                        if (n.GetFloat() != FloatType.None) continue;
+                        if (n.GetPosition() is PositionType.Absolute or PositionType.Fixed)
+                        {
+                            // Before any inline content the hypothetical block sits at the line's
+                            // start — the pen position already recorded — not below the line (a
+                            // body-level abs square before an inline-table stays at the content top).
+                            if (!StaticDisplayIsBlockLevel(n)) continue;
+                            if (!contentBefore)
+                            {
+                                // Under 'direction: rtl' the line's start is its RIGHT edge, but the
+                                // line pen recorded for a zero-width out-of-flow item sits at the
+                                // left end of the (right-aligned) content after it
+                                // (abspos-block-level-001's rtl green box ended at the red text's
+                                // left edge, not at the content's right edge). Anchor it at the
+                                // band's right edge, the edge the rtl StaticX reader expects.
+                                if ((n.Parent ?? n).GetDirection() == "rtl" && n.StaticY is { } lineTop)
+                                {
+                                    var (rtlBandX, rtlBandW) = AvailableBand(floats, lineTop, 1, contentX, contentW);
+                                    n.StaticX = rtlBandX + rtlBandW;
+                                }
+                                continue;
+                            }
+                            // The hypothetical box is an in-flow block, and in-flow blocks are
+                            // laid out as if floats were not there (§9.5: only line boxes are
+                            // shortened), so it starts at the content edge, not beside a float
+                            // (between-float-and-text: the abs square covers the float on the
+                            // line it follows).
+                            n.StaticX = (n.Parent ?? n).GetDirection() == "rtl" ? contentX + contentW : contentX;
+                            n.StaticY = runY;
+                            continue;
+                        }
+                        if (n.GetDisplay() == DisplayType.Inline && !n.TagName.StartsWith('#') && !IsReplacedImage(n))
+                            PlaceBlockLevelStatics(n.Children);
+                        contentBefore = true;
+                    }
                 }
+                PlaceBlockLevelStatics(run);
                 lastPlacedWasBlock = false;
             }
         }
