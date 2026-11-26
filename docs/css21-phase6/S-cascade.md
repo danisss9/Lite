@@ -179,6 +179,23 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   86/0/2 xfail; lane S 5/27 official + 5/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
   `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
 
+### Batch 4, commit 5 - the current document's own link is `:visited`, a fragment link is not (§5.11.3)
+
+- **Spec:** CSS 2.1 §5.11.3: `:link` applies to unvisited links, `:visited` to visited ones.
+  The rendered document is in the history; a fragment-only `#` target is not a visited page.
+- **Root cause:** the cascade treated every link as unvisited, so `a:visited` never applied and
+  the CSS1 `c21-pseud-link-002/003` link to the current document stayed red.
+- **Fix:** `:link`/`:visited` parts are kept or dropped per the link state; the pseudo is
+  stripped before `element.Matches`; the document URL comes from the parse state's base URL when
+  an XML-served `.xht` reports `about:blank` (the WPT twins); a `#` fragment stays `:link`.
+- **Moved (4):** `css21-official/html4/c21-pseud-link-002.htm`, `-003.htm` and the WPT
+  `css/CSS2/css1/c21-pseud-link-002.xht`, `-003.xht` now PASS.
+- **Checks:** build clean; `CascadeTests` 22/22 including the new `SameDocumentLink_IsVisited`;
+  css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 7/27 official + 7/34 WPT; `S-pass.txt`
+  1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL. (A first
+  cut treated `href="#"` as visited and cost html-attribute-020 and pseudo-013 on both suites;
+  S-pass caught it before the commit.)
+
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
 - **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
