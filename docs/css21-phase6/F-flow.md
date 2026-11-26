@@ -201,6 +201,16 @@ Builds here need `-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=C:\Re
   F-route no new fail (185 + 8); `F-pass.txt` 1657/1657 + 1929/1929; canary 490/490 + 473/473;
   `Bd-pass.txt` 129/129 + 141/141.
 
+### Commit 0eb3873a — auto margins beside floats report used values to the containing-block edges
+
+- **Moved (1):** WPT `auto-margins-used-values-with-floats.tentative` (6/6 subtests).
+- **What changed:** §10.3.3 with §9.5 (CSSWG issue 9174): an `auto` margin of a BFC in the band
+  beside floats resolves within the band, but its used value runs to the containing block's
+  content edge, so the float's intrusion counts in it. Only the stored `Box.Margin` changes (what
+  `getComputedStyle` reads); the box does not move.
+- **Checks:** units 864/0 (1 new test); gates css21 51 + 1, wpt 86 + 2; lane list 0/65 + 9/127;
+  F-route no new fail; `F-pass.txt` 1657/1657 + 1929/1929; canary 490/490 + 473/473.
+
 ### Handed out (batch 4)
 
 - P: `margin-collapse-clear-002/003/008/009`, abs-pos marker bars paint 1px low against the
@@ -208,6 +218,22 @@ Builds here need `-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=C:\Re
 - J: `margin-bottom-applies-to-012..015`, the shared reference cannot match by construction.
 - T: `intrinsic-size-float-and-line` and `table-valign-001`, max-content must sum floats beside
   each other and the line (`IntrinsicSizer.ContentMinMax`).
+
+## Batch 4 stop
+
+Three engine commits on `css21/b4-f` (all in owned files): lane list **9/192** (0/65 official +
+9/127 WPT, from 0/192). Every commit was read with units, both gates, the lane list, F-route,
+`F-pass.txt` and `canary.txt`; `Bd-pass.txt` was also read for the BFC re-land, which held Bd's
+lost case. Cross-lane rule: the branch changes only `BoxEngine.Block.cs` and `BoxEngine.Floats.cs`
+(F), the shared unit file and docs, so F-pass is the only owning-lane list; no `Drawer.cs` change.
+
+**Still fails, honestly (owned):** `no-clearance-due-to-large-margin` (+`-after-left-right`; the
+chain walker severs a cleared first child's margin before knowing whether clearance is needed),
+`new-fc-separates-from-float-2/3`, `adjoining-float-nested-forced-clearance-002`,
+`zero-width-floats-positioning` (the auto-BFC "props up" rule for a negative START margin pushes
+it below; Chrome absorbs it at the zero-width float's edge), `floats-wrap-bfc-with-margin-006/007`,
+`margin-collapse-162`. The SVG/replaced family, the multicol cases and the cross-lane items listed
+under batch 3 stand.
 
 ## Batch 3 stop
 
