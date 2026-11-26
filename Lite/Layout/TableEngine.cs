@@ -776,6 +776,7 @@ internal static class TableEngine
             lastInGroup = mirroredLast;
         }
 
+        var tableRtl = table.GetDirection() == "rtl";
         foreach (var p in placements)
         {
             var own = NodeEdgeBorders(p.Cell);
@@ -799,7 +800,13 @@ internal static class TableEngine
             var left = own["left"];
             if (byPosition.TryGetValue((p.Row, p.Col - 1), out var west))
             {
-                left = Dominant(NodeEdgeBorders(west.Cell)["right"], left); // left over right
+                // §17.6.2.1 rule 4: two cells tie → "the one further to the left (if the table's
+                // 'direction' is 'ltr'; right, if it is 'rtl')" wins. The cell tie always took
+                // the west cell, so under rtl border-conflict-element-002's red right borders
+                // beat their right-hand neighbours' black left borders.
+                left = tableRtl
+                    ? Dominant(left, NodeEdgeBorders(west.Cell)["right"])
+                    : Dominant(NodeEdgeBorders(west.Cell)["right"], left);
                 // §17.6.2.1: a row's left/right borders run along the row's OUTER edges — the
                 // table's left/right boundary over the row's y range — so they join only the
                 // first/last cell's edge (the else branches below). An interior vertical edge
@@ -838,7 +845,9 @@ internal static class TableEngine
             var right = own["right"];
             if (byPosition.TryGetValue((p.Row, p.Col + p.ColSpan), out var east))
             {
-                right = Dominant(right, NodeEdgeBorders(east.Cell)["left"]);
+                right = tableRtl
+                    ? Dominant(NodeEdgeBorders(east.Cell)["left"], right)  // rtl: the right cell wins ties
+                    : Dominant(right, NodeEdgeBorders(east.Cell)["left"]);
                 // Same as the west side: the row's right border only adjoins the row's last
                 // cell's edge (the else branch below), never an interior vertical.
                 var eastColSpanIndex = p.Col + p.ColSpan;

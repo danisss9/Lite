@@ -614,6 +614,23 @@ public static class TableSizingTests
         True(Math.Abs(t.Width - 100f) < 0.5f, $"the fixed table grows to 100px, got {t.Width}");
     }
 
+    [Test]
+    public static void CollapsedCellTie_UnderRtl_TheRightCellWins()
+    {
+        // §17.6.2.1 rule 4: equal width, style and element type → the cell further to the
+        // right wins under 'direction: rtl' (border-conflict-element-002: the red right borders
+        // lose to their right-hand neighbours' black left borders).
+        var root = Layout("<!DOCTYPE html><style>table{border-collapse:collapse;direction:rtl}" +
+            "td{border:5px solid black;padding:0;width:20px;height:20px} .r{border-right-color:red}</style>" +
+            "<table><tr><td id='first'></td><td id='second' class='r'></td></tr></table>");
+        // Under rtl the first cell is the right-most: the second cell's right edge is shared
+        // with the first cell's left edge.
+        var second = Find(root, "TD", "second")!.CollapsedEdgeBorders!;
+        var first = Find(root, "TD", "first")!.CollapsedEdgeBorders!;
+        True(second["right"].Color == SKColors.Black, $"the shared edge is the right cell's black, got {second["right"].Color}");
+        True(first["left"].Color == SKColors.Black, $"both sides agree on black, got {first["left"].Color}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

@@ -307,8 +307,13 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   caption floor joins the shrink-to-fit path. **Moved: anonymous-table-box-width-001 (WPT);
   unicode-bidi-applies-to-015 (official + WPT, lane Bd's list).** Unit
   `TableWidth_NeverBelowItsCaptionOrColumns`.
-- **`<S1>` — a block-level table's specified width yields to its columns (§17.5.2.1/§17.5.2.2)**:
+- **`2b520827` — a block-level table's specified width yields to its columns (§17.5.2.1/§17.5.2.2)**:
   one `else if` in `BoxEngine.Block.cs` (lane F's file, listed under "Edits outside owned files")
   floors an explicit-width `display: table` box at `TableEngine.MinimumContentWidth`.
   **Moved: separated-border-model-004c/004d (WPT), table-columns-example-003 (official + WPT).**
   Unit `FixedTableWidth_GrowsToItsColumnsPlusSpacing`.
+- **`<S2>` — under rtl a collapsed cell tie goes to the right-hand cell (§17.6.2.1 rule 4)**:
+  the cell-vs-cell tie always kept the west cell's border; under `direction: rtl` "the one further
+  to the right" wins (the column-edge ties were already rtl-aware; lane Bd's rtl column order
+  `acbfcf9a` supplies the mirrored grid). **Moved: border-conflict-element-002 (WPT).** Unit
+  `CollapsedCellTie_UnderRtl_TheRightCellWins`.
