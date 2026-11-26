@@ -159,4 +159,34 @@ public static class BorderStyleTests
         if (cNode.GetBorderLeftColor() != new SkiaSharp.SKColor(255, 0, 0)) throw new Exception("a declared border-left-color must win");
         if (cNode.GetBorderTopColor() != new SkiaSharp.SKColor(0, 128, 0)) throw new Exception("#c undeclared top border must be green");
     }
+
+    [Test]
+    public static void InlineBoxBorders_PaintInsideFloatsAndInlineBlocks()
+    {
+        // CSS 2.1 Appendix E steps 4 and 7.2.1.4: a float and an inline-block paint their content
+        // as if they created a stacking context, so an inline box inside them paints through the
+        // inline-content step, borders included (§8.5). Painted in plain document order, the
+        // span's border was laid out but never drawn (bidi-010a's floated references). The counts
+        // compare loosely: the boxes land on different sub-pixel offsets.
+        static int CountRed(string body)
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><style>body{margin:0;font-size:20px} span{border:4px solid red}</style>" + body,
+                isSrcdoc: true, "http://test/", 200, 100);
+            BoxEngine.Layout(page.Root, 200, 100);
+            using var bitmap = Drawer.DrawToBitmap(200, 100, page.Root, new Viewport { ViewportHeight = 100 });
+            var red = 0;
+            for (var y = 0; y < 100; y++)
+                for (var x = 0; x < 200; x++)
+                    if (bitmap.GetPixel(x, y) == SkiaSharp.SKColors.Red) red++;
+            return red;
+        }
+
+        var inFlow = CountRed("<div>a<span>b</span>c</div>");
+        if (inFlow == 0) throw new Exception("control: an in-flow inline box must paint its border");
+        var inFloat = CountRed("<div style=\"float:left\">a<span>b</span>c</div>");
+        if (inFloat < inFlow * 9 / 10) throw new Exception($"the border of an inline box in a float must paint like in flow ({inFloat} vs {inFlow} red pixels)");
+        var inInlineBlock = CountRed("<div><b style=\"display:inline-block\">a<span>b</span>c</b></div>");
+        if (inInlineBlock < inFlow * 9 / 10) throw new Exception($"the border of an inline box in an inline-block must paint like in flow ({inInlineBlock} vs {inFlow} red pixels)");
+    }
 }
