@@ -211,6 +211,36 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   86/0/2 xfail; lane S 7/27 official + 7/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
   `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
 
+### Batch 4, commit 7 - `border-width: inherit` takes the parent's computed width (§6.2.1)
+
+- **Spec:** CSS 2.1 §6.2.1: `inherit` takes the parent's COMPUTED value.
+- **Root cause:** AngleSharp resolves `inherit` by copying the parent's SPECIFIED declaration into
+  the child's cascade, so `div { border-width: 1em } p { font-size: 2em; border-width: inherit }`
+  reached the child as `1em`, which its 32px font rescaled to 32px instead of the parent's 16px
+  (inherit-computed-002).
+- **Fix:** `StampOwnInheritOverRelativeLengths` adds `border-*-width` to its candidates and its
+  `inherit` test also consults the `border-width` shorthand, lifting the keyword into the override
+  channel where `StyleResolver` resolves it against the parent.
+- **Moved (1):** `css/CSS2/cascade/inherit-computed-002.html` now PASS.
+- **Checks:** build clean; `CssWideKeywordTests` 8/8 including the new
+  `Inherit_BorderWidth_TakesTheParentsComputedValue` (16px, not 32px); css21 gate 51/0/1 xfail;
+  wpt gate 86/0/2 xfail; lane S 7/27 official + 8/34 WPT; `S-pass.txt` 1,196/1,196; canary
+  963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 8 - a selector list keeps its non-`:visited` parts (§5.2, §5.11.3)
+
+- **Spec:** CSS 2.1 §5.2 (a selector list is a set of independent selectors).
+- **Root cause:** the first `:visited` cut skipped the whole rule when the element's link state
+  could not satisfy the selector's `:link`/`:visited` part, so in `a:visited:hover, #p:hover` the
+  `#p:hover` part never reached a non-link element (`DynamicPseudoClassTests.
+  VisitedParts_NeverApplyButTheirListSiblingsDo` caught it).
+- **Fix:** the link state is applied per list part; parts that cannot match are dropped and the
+  rest continue.
+- **Moved:** none (keeps the four c21-pseud-link-002/003 PASSes).
+- **Checks:** build clean; `DynamicPseudoClassTests` 15/15; `CascadeTests` 22/22; css21 gate
+  51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 7/27 official + 8/34 WPT; `S-pass.txt`
+  1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
 - **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
@@ -423,5 +453,60 @@ reach their reviewed MANUALPENDING, 29 official + 36 WPT still fail. Case by cas
 - **Final checks (last commit f590e416 state):** build clean; units 796 passed / 0 failed;
   css21 51/0/1 xfail; wpt 86/0/2 xfail; `S-pass.txt` 1,187/1,187; canary 963/963;
   `Tb-pass.txt` 1,788/1,788; `F-pass.txt` 3,562/3,562; `V-pass.txt` 3,769/3,769 (run at the
-  commit-3 state; commits 4–5 do not touch the hint/background paths those lists exercise
+  commit-3 state; commits 4-5 do not touch the hint/background paths those lists exercise
   beyond what S-pass/canary cover).
+
+## Batch 4 wrap-up (lane S stops here)
+
+Lane S lands 8 commits on top of the batch-4 base. Final lane-list reading
+(`css21-full --filter @S.txt`): **7/27 official and 8/34 WPT now PASS**, 1 official reaches its
+reviewed MANUALPENDING (`ident-020`), 45 still fail. The re-landed mixed-list fix (714fac75)
+passes `first-line-pseudo-014/015` (lane T) as required.
+
+- **PASS (15):**
+  - `css21-official/html4/at-rule-013.htm` + `css/CSS2/syntax/at-rule-013.xht`,
+    `matching-brackets-001` (official + WPT), `malformed-decl-block-001` (WPT) — commit 1.
+  - `matching-brackets-003` (official + WPT) — commit 2.
+  - `character-encoding-017` (official) — commit 3.
+  - `dynamic-sibling-combinator-001` (official + WPT) — commit 4.
+  - `c21-pseud-link-002/003` (official + WPT) — commit 5/8.
+  - `inherit-computed-002` (WPT) — commit 7.
+- **MANUALPENDING (1, its reviewed status):** `css21-official/html4/ident-020.htm` — the red is
+  gone (commit 6); the "This should be green." sentence has no strict machine reading.
+- **Still fail (45) and why, cluster by cluster:**
+  - **Encoding twin conflicts (5):** `at-charset-001`, `at-charset-041`, `character-encoding-028`,
+    `character-encoding-018` (WPT) and `at-charset-034` (official + WPT). The WPT twins assert
+    BOM-over-HTTP / "ignore the @charset declaration"; official `character-encoding-028`
+    (S-pass) pins HTTP-over-BOM and official `character-encoding-018` (S-pass) pins "ignore the
+    stylesheet". Same bytes, opposite expectations — J's ruling needed.
+  - **First-line / generated content / fonts (9):** `c25-pseudo-elmnt-000` (official + WPT),
+    `specificity-011` (WPT), `escaped-newline-001` (official + WPT), `escapes-001`
+    (official + WPT), `character-representation-001` (official + WPT). Handed to T/G/J.
+  - **Colours (2):** `colors-006` (official) is a diagnostic that counts its own intended red
+    swatch as "failure red" (J); `colors-007` (WPT) needs CSSOM canonical colour serialization
+    plus `#1000` as 4-digit RGBA, which conflicts with patch 011's CSS 2.1 rejection (J).
+  - **Missing vendor/evidence (8):** `c64-uri-000` (official + WPT), `cascade-001/004/006/010/011`
+    (official, user-style sheet), `html-precedence-004/005` (user sheet quoted in the test text)
+    — 6.X/6.M.
+  - **Other lanes (13):** `default-attribute-selector-007/008` (official + WPT, 6.I UA chrome),
+    `html-attribute-021/022` (official + WPT, 6.H iframe canvas), `s-11-1-1b-002/003/004` (6.E
+    table overflow), `numbers-units-018` (6.C root em/ex), `inherit-static-offset-003` (P: the
+    static `top/left: inherit` offset is the same computed-value problem as
+    `inherit-computed-002`, but stamping offsets would re-open `dynamic-top-change-002/003`),
+    `cascade-import-dynamic-control` (the parked document-recascade item).
+  - **Judges (3):** `pseudo-007` (official + WPT — the WPT reference is for a blue-border case),
+    `first-child-selector-003` (`:root:first-child` is Selectors 3+, CSS 2.1 says "some other
+    element"), `dom-hover-001` (reviewed manual, but the "no red" heuristic sees the intended
+    red).
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsElement.cs` (batch 4, commit 4 — the
+  class/id attribute token). The HTML5 gate was not rerun (lane rules). The fork now carries
+  patches 014 and 015.
+- **Final checks (last commit state):** build clean; units 893 passed / 0 failed; css21 51/0/1
+  xfail; wpt 86/0/2 xfail; `S-pass.txt` 1,196/1,196; canary 963/963; `S-route.txt` 52
+  MANUALPENDING + 2 UNSUPPORTED, 0 FAIL. All nine lane pass lists on the final commit, no losses:
+  `T-pass` 2,008/2,008 (972 official + 1,036 WPT), `F-pass` 3,598/3,598 (1,658 + 1,940),
+  `P-pass` 1,272/1,272 (582 + 690), `Tb-pass` 1,826/1,826 (857 + 969), `G-pass` 1,838/1,838
+  (909 + 929), `Bd-pass` 290/290 (141 + 149), `V-pass` 3,788/3,788 (2,303 + 1,485),
+  `S-pass` 1,196/1,196 (620 + 576), `J-pass` 324/324 (207 + 117).
+
+
