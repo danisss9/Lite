@@ -364,4 +364,22 @@ public static class InlineFormattingTests
             $"the first word sits on the first line at the 120px indent, got ({span.Box.BorderBox.Left}, {span.Box.BorderBox.Top})");
     }
 
+    [Test]
+    public static void AbsPos_SpecifiedZeroWidthDoesNotShrinkToFit()
+    {
+        // CSS 2.1 §10.3.7: shrink-to-fit applies only when 'width' is 'auto'. An absolutely
+        // positioned box with 'width: 0' keeps a zero content width; its float overflows it and
+        // drops below the image's line (inlines-013), instead of the box growing to hold both.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id=c style='position:absolute;width:0;font:20px/1 Ahem'>" +
+            "<span style='display:inline-block;width:1px;height:1px'></span> " +
+            "<div id=f style='float:left'>XXXX</div></div>" +
+            "</body></html>");
+        var c = FindNode(root, n => n.Id == "c")!;
+        var f = FindNode(root, n => n.Id == "f")!;
+        True(Math.Abs(c.Box.ContentBox.Width) < 0.5f, $"'width: 0' is a used width of 0, got {c.Box.ContentBox.Width}");
+        True(f.Box.BorderBox.Top >= c.Box.ContentBox.Top + 19.5f,
+            $"the float drops below the first line, got top {f.Box.BorderBox.Top}");
+    }
 }
