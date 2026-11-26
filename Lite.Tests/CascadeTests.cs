@@ -70,6 +70,33 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void RawBackgroundRescue_ReadsStatementsAsTheParserDoes()
+    {
+        // CSS 2.1 §4.2: a '{' inside '()' or '[]' belongs to the enclosing prelude, so
+        // `p ( { … } p { background: red } ) p { color: red }` is ONE malformed rule set and its
+        // inner `p { background: red }` is no rule at all (matching-brackets-003). The raw
+        // 'background' rescue scanned any '{' as a block start and painted every p red. An
+        // at-rule without a block ends at its ';': `@import "x"; div { background: … }` keeps
+        // the div rule's rescued shorthand.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>p { color: green }\n" +
+            "p ( { border: solid red; } p { background: red; } )\np { color: red; }\n" +
+            "@import \"none.css\"; div { background: bottom green }</style>" +
+            "<p id='p'>x</p><div id='d'>x</div>", isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        static string Prop(LayoutNode n, string p) =>
+            (n.TryResolveStyle(p, out var v) ? v : null) ?? n.Style.GetPropertyValueSafe(p) ?? "";
+        var p = F(page.Root, "p")!;
+        True(Prop(p, "background-color") is "" or "rgba(0, 0, 0, 0)" or "transparent",
+            "the bracketed `p { background: red }` is not a rule, got " + Prop(p, "background-color"));
+        True(Prop(p, "color") == "rgba(0, 128, 0, 1)", "the malformed rule set's color is dropped, got " + Prop(p, "color"));
+        var d = F(page.Root, "d")!;
+        True(Prop(d, "background-color") is "green" or "rgba(0, 128, 0, 1)",
+            "the rule after a block-less at-rule keeps its rescued background, got " + Prop(d, "background-color"));
+    }
+
+    [Test]
     public static void MixedPseudoElementSelectorList_KeepsItsNormalPartsInTheCascade()
     {
         // §5.2: a comma-separated selector list is a set of independent selectors, each

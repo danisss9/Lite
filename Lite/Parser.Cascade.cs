@@ -2366,12 +2366,12 @@ internal static partial class Parser
         var i = 0;
         while (i < css.Length)
         {
-            var open = IndexOfSignificant(css, i, '{');
+            var (start, open) = NextStatementBlock(css, i);
             if (open < 0) break;
             var close = MatchingBrace(css, open);
             if (close < 0) break;
 
-            var prelude = css[i..open].Trim();
+            var prelude = css[start..open].Trim();
             var body = css[(open + 1)..close];
             if (prelude.StartsWith('@'))
             {
@@ -2399,6 +2399,34 @@ internal static partial class Parser
             }
             i = close + 1;
         }
+    }
+
+    /// <summary>The next statement that owns a block: its start and the index of its block's
+    /// <c>{</c>, or -1. CSS 2.1 §4.2 (as the parser reads it, patch 001): a <c>{</c> inside
+    /// <c>()</c> or <c>[]</c> belongs to the enclosing prelude, an at-rule without a block ends
+    /// at a top-level <c>;</c>, and a stray <c>}</c> or <c>)</c>/<c>]</c> is skipped. Taking
+    /// any <c>{</c> as a block start read <c>p ( { … } p { background: red } ) p { … }</c>'s
+    /// inner <c>p { background: red }</c> as a rule of its own, and the rescue painted every
+    /// <c>p</c> red (matching-brackets-003).</summary>
+    private static (int Start, int Open) NextStatementBlock(string css, int from)
+    {
+        var start = from;
+        var depth = 0;
+        var quote = '\0';
+        for (var i = from; i < css.Length; i++)
+        {
+            var c = css[i];
+            if (c == '\\') { i++; continue; }
+            if (quote != '\0') { if (c == quote) quote = '\0'; continue; }
+            if (c is '"' or '\'') { quote = c; continue; }
+            if (c is '(' or '[') { depth++; continue; }
+            if (c is ')' or ']') { depth = Math.Max(0, depth - 1); continue; }
+            if (depth > 0) continue;
+            if (c == '{') return (start, i);
+            if (c == '}' || (c == ';' && css.AsSpan(start, i - start).TrimStart().StartsWith("@")))
+                start = i + 1;
+        }
+        return (start, -1);
     }
 
     /// <summary>Index of the next <paramref name="wanted"/> character that the CSS tokenizer would
