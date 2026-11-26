@@ -1041,6 +1041,35 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_BorderRingReadsShortDottedSidesOnTheirOuterEdge()
+    {
+        // outline-style-applies-to-008: a 10px dotted outline round one line of text. The
+        // 38px sides fit only their two corner dots, and a glyph touching the ring's inner
+        // edge bridges the right side's dots into one component. The outer edge line still
+        // breaks: the side is dotted.
+        var blue = SkiaSharp.SKColors.Blue;
+        SkiaSharp.SKBitmap Ring(bool solidRight) => Render(c =>
+        {
+            foreach (var x in new[] { 20, 40, 60, 80, 100 })
+            {
+                c.DrawRect(new SkiaSharp.SKRect(x, 30, x + 10, 40), Fill(blue));
+                c.DrawRect(new SkiaSharp.SKRect(x, 58, x + 10, 68), Fill(blue));
+            }
+            if (solidRight) c.DrawRect(new SkiaSharp.SKRect(100, 30, 110, 68), Fill(blue));
+            // The glyph: inside the ring, touching both right-hand dots' inner edges.
+            c.DrawRect(new SkiaSharp.SKRect(96, 39, 101, 59), Fill(SkiaSharp.SKColors.Black));
+        });
+        var dotted = Ring(solidRight: false);
+        var read = Judge(dotted, new VisualCheck("border-ring", "dotted"), dotted);
+        True(read.Passed, $"short dotted sides: {read.Detail}");
+        // A solid right side is one run along its outer edge: not dotted.
+        var solid = Ring(solidRight: true);
+        True(!Judge(solid, new VisualCheck("border-ring", "dotted"), solid).Passed, "a solid side is not dotted");
+        True(VisualChecks.EdgeRuns(dotted, "right", 20, 30, 110, 68, blue) == 2);
+        True(VisualChecks.EdgeRuns(solid, "right", 20, 30, 110, 68, blue) == 1);
+    }
+
+    [Test]
     public static void VisualChecks_LineMarkerReadsDashedLinesAndAnyBulletSide()
     {
         // border-bottom-style-applies-to-010: the dashed line is a row of segments and the
