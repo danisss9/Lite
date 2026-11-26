@@ -347,4 +347,21 @@ public static class InlineFormattingTests
         True(Math.Abs(c.Box.BorderBox.Left) < 0.5f,
             $"the ltr overflowing run stays start-aligned at 0 despite text-align:right, got {c.Box.BorderBox.Left}");
     }
+
+    [Test]
+    public static void TextIndent_LeadingSpaceDoesNotWrapTheFirstLine()
+    {
+        // CSS 2.1 §16.6.1 / §16.1: a collapsible space at the start of a line is removed, so it
+        // cannot push the first word off an indented first line. ' BlockA ' after a 6em indent
+        // fills a 12em line exactly; fitted WITH its leading space it wrapped, the first
+        // formatted line went out empty and the word lost its indent (text-indent-014).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:20px/1 Ahem'>" +
+            "<div id=d style='width:240px;text-indent:120px'><span id=s> BlockA </span><div>BlockB</div></div>" +
+            "</body></html>");
+        var span = FindNode(root, n => n.Id == "s")!;
+        True(Math.Abs(span.Box.BorderBox.Left - 120f) < 0.5f && Math.Abs(span.Box.BorderBox.Top) < 0.5f,
+            $"the first word sits on the first line at the 120px indent, got ({span.Box.BorderBox.Left}, {span.Box.BorderBox.Top})");
+    }
+
 }
