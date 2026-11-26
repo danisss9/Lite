@@ -149,6 +149,7 @@ def case_config(source: str) -> dict:
         elif sel == '.test div':
             config['div_dir'] = (re.search(r'direction:\s*(\w+)', decl) or [None, None])[1]
             config['div_bidi'] = (re.search(r'unicode-bidi:\s*(\S+?)\s*[;}]', decl) or [None, 'normal'])[1]
+            config['div_display'] = (re.search(r'display:\s*([\w-]+)', decl) or [None, 'block'])[1]
         elif sel == '.test':
             # The suite's "not part of the test" style block repeats `.test` for font sizing
             # without a direction of its own; a rule that does not DECLARE direction must not
@@ -182,6 +183,14 @@ def expectations_for(source: str) -> list[str]:
         # boxes in the exact order - a block child re-establishes its own paragraph with the
         # inherited base direction), so only the outer inline content carries the span.
         inner = re.search(r'<div[^>]*>(.*?)</div>', body, re.S)
+        if inner and cfg.get('div_display', 'block') == 'inline' and cfg['div_bidi'] == 'normal':
+            # direction-unicode-bidi-028: `.test div { display: inline; unicode-bidi: normal }`.
+            # An inline child with 'normal' opens no embedding (9.10), so it stays inside the
+            # block's override: the whole content is one overridden paragraph, as
+            # support/direction-unicode-bidi-028.png shows (both copies mirrored on one line).
+            plain = re.sub(r'<[^>]+>', '', body).strip()
+            return [visual_line(plain, cfg['test_dir'] != 'rtl',
+                                [(0, len(plain), cfg['test_dir'], 'override')])]
         rest = body.replace(inner.group(0), '', 1) if inner else body
         result = []
         if inner:

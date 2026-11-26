@@ -13768,7 +13768,7 @@
    "reviewed": true,
    "check": {
     "kind": "painted-order",
-    "needle": "!i18n activity ليودتلا طاشن W3C\n!ytivitca n81i ليودتلا طاشن C3W"
+    "needle": "!ytivitca n81i ليودتلا طاشن C3W!ytivitca n81i ليودتلا طاشن C3W"
    },
    "note": "bidi glyph order computed from the case source by the reviewed reordering (scripts/gen_css21_bidi_expectations.py) and verified against support/direction-unicode-bidi-028.png where the suite ships a distinct reference; the WPT document is equivalent to the official one"
   },
@@ -76543,7 +76543,7 @@
    "reviewed": true,
    "check": {
     "kind": "painted-order",
-    "needle": "!i18n activity ليودتلا طاشن W3C\n!ytivitca n81i ليودتلا طاشن C3W"
+    "needle": "!ytivitca n81i ليودتلا طاشن C3W!ytivitca n81i ليودتلا طاشن C3W"
    },
    "note": "bidi glyph order computed from the case source by the reviewed reordering (scripts/gen_css21_bidi_expectations.py) and verified against support/direction-unicode-bidi-028.png where the suite ships a distinct reference"
   },
