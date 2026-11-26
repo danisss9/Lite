@@ -30,6 +30,22 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void AnonymousCell_InheritsLineHeightThroughItsRow()
+    {
+        // §17.2.1: the anonymous cell around a 'table-row' paragraph's text inherits the
+        // 'line-height: 1' the row itself inherited from the 'font' shorthand above it, so its
+        // line is 32px like the block paragraph's, not the font's 'normal' box (bidi-009a/b).
+        var root = Layout(
+            "<!DOCTYPE html><style>div{font:32px/1 serif} p{margin:0}</style>" +
+            "<div id='row'><p style='display:table-row'>abc</p></div>" +
+            "<div id='block'><p>abc</p></div>");
+        var block = Find(root, "DIV", "block")!.Box.ContentBox.Height;
+        var row = Find(root, "DIV", "row")!.Box.ContentBox.Height;
+        True(MathF.Abs(block - 32f) < 0.01f, $"block paragraph line is {block}px, expected 32");
+        True(MathF.Abs(row - 32f) < 0.01f, $"table-row paragraph line is {row}px, expected 32");
+    }
+
+    [Test]
     public static void CellWithGeneratedContent_IsAsWideAsItsText()
     {
         // content-037/080: a ::before (and the #text the cell's own text moves into) share the

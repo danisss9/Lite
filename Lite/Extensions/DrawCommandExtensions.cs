@@ -579,6 +579,14 @@ public static class StyleExtensions
             if (ov.Length > 0 && !ov.Equals("normal", StringComparison.OrdinalIgnoreCase))
                 return false;
         }
+        // §17.2.1: an anonymous table box inherits its inheritable properties — 'line-height'
+        // among them — from its parent. It has no cascade entry of its own: it shares the
+        // parent's style object, which holds only what was declared on the parent, so a value
+        // the parent itself inherited (`div { font: 2em/1 serif }` over a 'table-row' <p>) read
+        // as 'normal' here and the anonymous cell's strut grew to the font's 1.107em box while
+        // GetLineHeight (which walks the ancestors) answered 1em (bidi-009a/b).
+        if (node.TagName.StartsWith("#anon-", StringComparison.Ordinal) && node.Parent is { } host)
+            return host.IsNormalLineHeight();
         var str = node.Style.GetPropertyValueSafe(PropertyNames.LineHeight);
         if (!string.IsNullOrEmpty(str) && str != "normal") return false;
         return node.Style.GetProperty(PropertyNames.LineHeight)?.RawValue is not CssLengthValue;
