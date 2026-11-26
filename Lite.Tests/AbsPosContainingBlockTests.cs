@@ -166,6 +166,21 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void RtlAbsPosWithAutoOffsets_ShrinksToTheSpaceLeftOfItsStaticPosition()
+    {
+        // abspos-block-level-001: §10.3.7 shrink-to-fit with 'left' and 'right' both auto uses the
+        // width the containing block leaves from the static position; under rtl the box grows
+        // leftward from its right-edge static position, so a short text fits on one line.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0;font:16px serif}" +
+            "#c{direction:rtl;width:600px}#a{position:absolute}</style>" +
+            "<div id=\"c\"><div id=\"a\">Block-level abspos before inline content</div></div>");
+        var a = Find(root, "DIV", "a");
+        True(a is not null, "node missing");
+        True(a!.Box.ContentBox.Height < 30f && Math.Abs(a.Box.ContentBox.Right - 600f) < 0.5f,
+            $"the rtl abs box must be one line ending at 600, got {a.Box.ContentBox}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos

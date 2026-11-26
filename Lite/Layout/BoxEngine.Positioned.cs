@@ -257,7 +257,14 @@ internal static partial class BoxEngine
             else if (!float.IsNaN(right)) availW -= right;
             // Both offsets auto: the box starts at its static position, so only what is left of
             // the containing block from there is available to it (§10.3.7 rule 3).
-            else if (node.StaticX is { } sx) availW -= Math.Max(0f, sx + fixDx - cbRect.Left);
+            // Under 'direction: rtl' StaticX records the hypothetical box's RIGHT edge (the box
+            // grows leftward from it), so what is left lies between the containing block's left
+            // edge and that point (abspos-block-level-001: the rtl green box wrapped to a third of
+            // its text width).
+            else if (node.StaticX is { } sx)
+                availW -= node.GetDirection() == "rtl"
+                    ? Math.Max(0f, cbRect.Right - (sx + fixDx))
+                    : Math.Max(0f, sx + fixDx - cbRect.Left);
             contentW = IntrinsicSizer.ShrinkToFit(node, Math.Max(0f, availW), viewportHeight);
         }
 
