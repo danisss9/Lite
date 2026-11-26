@@ -1060,7 +1060,7 @@ internal static partial class BoxEngine
         // §8.4/§8.6: a boxless inline wrapper's borders paint PER LINE, so line layout assembles
         // each wrapper's per-line border-box fragments from its edge items (which side landed on
         // the line — mirrored for a rtl box split by reordering) and its content's rects.
-        var wrapperFragments = new Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing)>>();
+        var wrapperFragments = new Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>>();
         for (var pi = 0; pi < placed.Count; pi++)
         {
             var (item, relX, relY) = placed[pi];
@@ -1096,7 +1096,7 @@ internal static partial class BoxEngine
     /// saying WHICH of the box's edges landed on this line (mirrored for a rtl box split by
     /// reordering, §8.6).</summary>
     private static void AccumulateWrapperFragment(
-        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing)>> acc,
+        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>> acc,
         InlineItem item, float absX, float absY, int lineIndex)
     {
         if (item.Kind is InlineItemKind.OutOfFlow or InlineItemKind.LineBreak) return;
@@ -1110,13 +1110,17 @@ internal static partial class BoxEngine
             var node = item.Node;
             while (true)
             {
-                Fold(acc, node, lineIndex, span, !item.TrailingEdge, item.TrailingEdge);
+                Fold(acc, node, lineIndex, span, !item.TrailingEdge, item.TrailingEdge, false);
                 node = node.Parent;
                 if (node is null || node.GetDisplay() != DisplayType.Inline) break;
             }
             return;
         }
         var rect = new SKRect(absX, absY, absX + item.Width, absY + item.Height);
+        // An element carrying its own text is the text item's node: its own 'vertical-align'
+        // already moves the text off its parent's baseline.
+        var shifted = item.Kind == InlineItemKind.Text && !item.Node.TagName.StartsWith('#') &&
+                      item.Node.GetVerticalAlign() != VerticalAlignType.Baseline;
         // A strut is its own element's (empty) content: it folds onto that element first.
         for (var node = item.Kind == InlineItemKind.Strut ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
         {
@@ -1141,7 +1145,13 @@ internal static partial class BoxEngine
                 var baseline = absY + item.Ascent;
                 folded = new SKRect(rect.Left, baseline - ascent, rect.Right, baseline + descent);
             }
-            Fold(acc, node, lineIndex, folded, null, null);
+            Fold(acc, node, lineIndex, folded, null, null, shifted);
+            // §10.8.1: an inline box with a non-'baseline' 'vertical-align' moves its content off
+            // its parent's baseline, so above it the item's baseline is no longer the
+            // ancestor's: the ancestor's content area sits on its OWN baseline and only widens
+            // to cover the item (first-line-pseudo-014/015: a 'top' span's background reached
+            // 0.2em of its 'top'-aligned child's taller font below its own content area).
+            if (node.GetVerticalAlign() != VerticalAlignType.Baseline) shifted = true;
         }
     }
 
@@ -1194,16 +1204,19 @@ internal static partial class BoxEngine
     }
 
     private static void Fold(
-        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing)>> acc,
-        LayoutNode node, int lineIndex, SKRect rect, bool? leading, bool? trailing)
+        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>> acc,
+        LayoutNode node, int lineIndex, SKRect rect, bool? leading, bool? trailing, bool shifted)
     {
         if (!acc.TryGetValue(node, out var lines))
             acc[node] = lines = [];
-        if (!lines.TryGetValue(lineIndex, out var entry))
-            lines[lineIndex] = (rect, leading ?? false, trailing ?? false);
-        else
-            lines[lineIndex] = (entry.Rect is { } r ? SKRect.Union(r, rect) : rect,
-                entry.HasLeading || (leading ?? false), entry.HasTrailing || (trailing ?? false));
+        lines.TryGetValue(lineIndex, out var entry);
+        // A content rect folded off this box's own baseline (below a shifted inline) is kept
+        // apart: it only widens the box once the box has content on its own baseline.
+        SKRect? own = shifted ? entry.Rect : Unite(entry.Rect, rect);
+        SKRect? off = shifted ? Unite(entry.Shifted, rect) : entry.Shifted;
+        lines[lineIndex] = (own, entry.HasLeading || (leading ?? false), entry.HasTrailing || (trailing ?? false), off);
+
+        static SKRect Unite(SKRect? a, SKRect b) => a is { } r ? SKRect.Union(r, b) : b;
     }
 
     /// <summary>§8.4/§8.6: turns a wrapper's per-line unions into border-box fragments for the
@@ -1211,7 +1224,7 @@ internal static partial class BoxEngine
     /// item landed — the join sides hug the content; the top/bottom borders paint outside the
     /// content area on every line (nothing vertical is reserved in the line box).</summary>
     private static void FlushWrapperFragments(
-        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing)>> acc)
+        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>> acc)
     {
         foreach (var (node, lines) in acc)
         {
@@ -1224,12 +1237,12 @@ internal static partial class BoxEngine
             // line that §9.4.2 turns into no line box at all) hangs OUTWARD past the content,
             // exactly like the element-text Box path. Content on SEVERAL lines is a split box:
             // a side masks to the join unless its own edge landed on that line.
-            var painted = lines.Where(static l => l.Value.Rect is { } r && r.Height > 0f)
+            var painted = lines.Where(static l => LineRect(l.Value) is { } r && r.Height > 0f)
                                .OrderBy(static l => l.Key).ToList();
             var unsplit = painted.Count == 1;
             foreach (var kv in lines.OrderBy(static l => l.Key))
             {
-                if (kv.Value.Rect is not { } rect || rect.Height <= 0f) continue;
+                if (LineRect(kv.Value) is not { } rect || rect.Height <= 0f) continue;
                 var (hasLeading, hasTrailing) = (kv.Value.HasLeading, kv.Value.HasTrailing);
                 var keepLeft = hasLeading || unsplit;
                 var keepRight = hasTrailing || unsplit;
@@ -1263,6 +1276,19 @@ internal static partial class BoxEngine
             }
             node.InlineFragmentBoxes = boxes.Count > 0 ? boxes : null;
         }
+
+        // The line's content area: the box's own-baseline content, widened (never heightened)
+        // by content shifted off it. A box with no content on its own baseline (only edge
+        // spans, which are 0 tall) keeps the shifted content's extent, as before.
+        static SKRect? LineRect((SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted) line) =>
+            (line.Rect, line.Shifted) switch
+            {
+                ({ } own, { } off) when own.Height > 0f =>
+                    new SKRect(Math.Min(own.Left, off.Left), own.Top, Math.Max(own.Right, off.Right), own.Bottom),
+                ({ } own, { } off) => new SKRect(Math.Min(own.Left, off.Left), off.Top, Math.Max(own.Right, off.Right), off.Bottom),
+                (var own, null) => own,
+                (null, var off) => off,
+            };
     }
 
     /// <summary>

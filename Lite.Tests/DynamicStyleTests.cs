@@ -169,6 +169,25 @@ public static class DynamicStyleTests
             $"setAttribute must re-cascade p[lang] too, got '{p?.StyleOverrides.GetValueOrDefault("font-weight")}'");
     }
 
+    [Test]
+    public static void ClassChange_RecascadesSiblingsOfAClassAttributeSelector()
+    {
+        // CSS 2.1 §5.8 / §5.7: '[class=foo] + div' reads the class ATTRIBUTE, so a scripted
+        // className change must re-cascade the following siblings the combinator reaches. Only
+        // rules naming '.foo' were re-matched, so the siblings stayed red
+        // (dynamic-sibling-combinator-001).
+        var root = Layout("<!DOCTYPE html><html><head><style>" +
+            "div{color:red} [class=foo] + div{color:green} [class=foo] + div + div{color:green}" +
+            "</style></head><body onload=\"document.getElementById('t').className='foo'\">" +
+            "<div id='t'></div><div id='a'>x</div><div id='b'>x</div></body></html>");
+        foreach (var id in new[] { "a", "b" })
+        {
+            var node = FindTagOrId(root, id);
+            var color = node?.StyleOverrides.GetValueOrDefault("color") ?? node?.Style.GetPropertyValueSafe("color");
+            True(color == "rgba(0, 128, 0, 1)", $"#{id} must re-cascade green after the class change, got '{color}'");
+        }
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

@@ -1,4 +1,4 @@
-﻿using AngleSharp.Io;
+using AngleSharp.Io;
 using AngleSharp;
 using AngleSharp.Css;
 using AngleSharp.Dom;
@@ -37,6 +37,11 @@ internal static partial class Parser
     /// unvisited): stripped from the selector the live state re-matches.</summary>
     private static readonly Regex DynamicStripRegex =
         new(":link\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    /// <summary>The :link and :visited names as a pair: both are decided by Lite's own link
+    /// state, so a part kept by that state still has to lose the pseudo-class before
+    /// <see cref="IElement.Matches(string)"/> sees it (§5.11.3).</summary>
+    private static readonly Regex LinkStateStripRegex =
+        new(":(link|visited)\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     /// <summary>The pseudo-classes whose match follows the live interaction state.</summary>
     private static readonly Regex DynamicStateRegex =
         new(":(hover|focus|active)\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -668,27 +673,38 @@ internal static partial class Parser
     {
         usedCharset = "utf-8";
 
-        // The pinned CSS 2.1 §4.4 gives transport metadata priority over BOM/@charset.
-        // Strip a BOM only when it belongs to the selected encoding.
+        // 1. The transport charset (CSS 2.1 §4.4's first tier). Official
+        // character-encoding-028 pins HTTP iso-8859-1 over the sheet's UTF-8 BOM; the modern
+        // BOM-first read (CSS Syntax 3 §3.2) would lose that pass, so the lane holds the CSS 2.1
+        // order. (The WPT twins that assert BOM over HTTP — at-charset-001, character-encoding-028
+        // and -041 — stay queued: the same sheet bytes cannot satisfy both twins.)
         if (TryGetEncoding(httpCharset) is { } transportEncoding)
         {
             usedCharset = transportEncoding.WebName;
+            // Strip a BOM only when it belongs to the selected encoding (a UTF-8 BOM under an
+            // HTTP utf-8 label is consumed; the same bytes under iso-8859-1 are content).
             var preamble = transportEncoding.GetPreamble();
             var offset = preamble.Length > 0 && bytes.AsSpan().StartsWith(preamble) ? preamble.Length : 0;
             return transportEncoding.GetString(bytes, offset, bytes.Length - offset);
         }
-        // 2. BOM and/or @charset, consulted only without a usable transport charset. UTF-32
-        // BOMs are NOT in the sniffing table (CSS Syntax 3 §3.2 decodes through WHATWG Decode,
-        // whose BOM sniff knows only UTF-8/16) — a UTF-32 sheet falls through to the chain
-        // below, whose UTF-8 read drops every non-ASCII rule (what the at-charset UTF-32
-        // cases on both suites rely on).
+
+        // 2. BOM and/or @charset. UTF-32 BOMs are NOT in the sniffing table (CSS Syntax 3 §3.2
+        // decodes through WHATWG Decode, whose BOM sniff knows only UTF-8/16) — a UTF-32 sheet
+        // falls through to the chain below, whose UTF-8 read drops every non-ASCII rule (what
+        // the at-charset UTF-32 cases on both suites rely on).
         if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
-            // §4.4 tier 2: the BOM decides, and an @charset rule the sheet also carries is
-            // simply ignored — the detection is done (character-encoding-017's UTF-8-BOM sheet
-            // declaring iso-8859-15 still applies its ASCII rules; at-charset-042's "UTF-16BE"
-            // declaration loses to the BOM the same way). The old throw-out contradicted the
-            // very cases it cited: their green references need the BOM-decoded sheet applied.
+            // The BOM decides, and an @charset rule the sheet also carries is simply ignored —
+            // the detection is done (at-charset-042's "UTF-16BE" declaration loses to the BOM,
+            // and its WPT twin pins the applied sheet). The one exception is CSS 2.1 §4.4's
+            // "as specified" row: a BOM followed by an @charset naming a NON-Unicode encoding
+            // cannot produce a decoded stream that begins with its own @charset rule (the BOM
+            // bytes survive as stray characters), so the sheet is ignored (character-encoding-017).
+            if (BomConflictsWithNonUnicodeCharset(bytes, 3))
+            {
+                return string.Empty;
+            }
+
             return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
         }
         if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
@@ -696,11 +712,21 @@ internal static partial class Parser
             usedCharset = "utf-16le";
             // The BOM decides (at-charset-043's sheet declares "UTF-8" and at-charset-045's
             // declares "UTF-16BE" — both payloads are UTF-16LE and both must apply).
+            if (BomConflictsWithNonUnicodeCharset(bytes, 2))
+            {
+                return string.Empty;
+            }
+
             return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
         }
         if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
         {
             usedCharset = "utf-16be";
+            if (BomConflictsWithNonUnicodeCharset(bytes, 2))
+            {
+                return string.Empty;
+            }
+
             return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
         }
 
@@ -710,7 +736,7 @@ internal static partial class Parser
         // what the utf-16-named sheets on both suites rely on. (The old branch decoded the
         // pattern's own endianness per the CSS 2.1 table; no case on either suite needs it.)
 
-        // 2. @charset at the very start of the sheet. Its own name has to be readable as ASCII,
+        // 3. @charset at the very start of the sheet. Its own name has to be readable as ASCII,
         //    which it is in every encoding CSS 2.1 allows here.
         var probe = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 128));
         if (probe.StartsWith("@charset \"", StringComparison.Ordinal))
@@ -730,7 +756,7 @@ internal static partial class Parser
             }
         }
 
-        // 3. Linking metadata, 4. referring sheet/document, 5. UTF-8.
+        // 4. Linking metadata, 5. referring sheet/document, 6. UTF-8.
         foreach (var candidate in new[] { linkCharset, referrerCharset })
             if (TryGetEncoding(candidate) is { } enc)
             {
@@ -738,6 +764,32 @@ internal static partial class Parser
                 return enc.GetString(bytes);
             }
         return Encoding.UTF8.GetString(bytes);
+    }
+
+    /// <summary>CSS 2.1 §4.4: when a BOM is followed by an @charset naming a non-Unicode legacy
+    /// encoding, the "as specified" row cannot yield a decoded stream that begins with its own
+    /// @charset rule (decoding the BOM bytes in that encoding leaves them as stray characters
+    /// in front of it), so the user agent must ignore the style sheet. A Unicode @charset keeps
+    /// the modern BOM-wins read (at-charset-042's WPT twin, whose reference needs the applied
+    /// sheet).</summary>
+    private static bool BomConflictsWithNonUnicodeCharset(byte[] bytes, int bomLength)
+    {
+        var probe = Encoding.ASCII.GetString(bytes, bomLength, Math.Min(bytes.Length - bomLength, 128));
+        if (!probe.StartsWith("@charset \"", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var end = probe.IndexOf("\";", 10, StringComparison.Ordinal);
+        if (end <= 10 || TryGetEncoding(probe[10..end]) is not { } declared)
+        {
+            return false;
+        }
+
+        var name = declared.WebName;
+        return !name.StartsWith("utf", StringComparison.OrdinalIgnoreCase) &&
+               !name.StartsWith("ucs", StringComparison.OrdinalIgnoreCase) &&
+               !name.StartsWith("unicode", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Resolves a charset name to an encoding, or null when it is unknown. The legacy
@@ -1014,12 +1066,18 @@ internal static partial class Parser
             foreach (var property in node.Style)
             {
                 if (property.Name is not { Length: > 0 } name || node.StyleOverrides.ContainsKey(name)) continue;
-                // Margins and padding only: those are the properties whose 'inherit' StyleResolver
-                // re-resolves from the declared channel on every recascade. A stamped 'inherit' on
-                // an offset was resolved once, so a later script change to the parent's 'top' never
-                // reached the child (dynamic-top-change-002/003 kept a stale position).
+                // Margins, padding and border widths: those are the properties whose 'inherit'
+                // StyleResolver re-resolves from the declared channel on every recascade. A
+                // stamped 'inherit' on an offset was resolved once, so a later script change to
+                // the parent's 'top' never reached the child (dynamic-top-change-002/003 kept a
+                // stale position). Border widths join them because AngleSharp substitutes the
+                // parent's SPECIFIED font-relative length ('border-width: 1em' becomes '1em' in
+                // the child's cascade), which the child's own font then rescales
+                // (inherit-computed-002: a 2em-font child read 32px for the parent's 16px).
                 if (!(name.StartsWith("margin-", StringComparison.Ordinal) ||
-                      name.StartsWith("padding-", StringComparison.Ordinal))) continue;
+                      name.StartsWith("padding-", StringComparison.Ordinal) ||
+                      (name.StartsWith("border-", StringComparison.Ordinal) &&
+                       name.EndsWith("-width", StringComparison.Ordinal)))) continue;
                 if (s_fontRelativeLength.IsMatch(property.Value?.Trim() ?? "")) (candidates ??= []).Add(name);
             }
         }
@@ -1032,8 +1090,12 @@ internal static partial class Parser
         try { if (element.HasAttribute("style")) inline = element.GetStyle(); }
         catch { inline = null; }
         bool SaysInherit(ICssStyleDeclaration? style, string prop) =>
-            style is not null && string.Equals(style.GetPropertyValueSafe(prop)?.Trim(), "inherit",
-                StringComparison.OrdinalIgnoreCase);
+            style is not null && (string.Equals(style.GetPropertyValueSafe(prop)?.Trim(), "inherit",
+                StringComparison.OrdinalIgnoreCase) ||
+                (prop.StartsWith("border-", StringComparison.Ordinal) &&
+                 prop.EndsWith("-width", StringComparison.Ordinal) &&
+                 string.Equals(style.GetPropertyValueSafe("border-width")?.Trim(), "inherit",
+                     StringComparison.OrdinalIgnoreCase)));
         if (!candidates.Any(prop => SaysInherit(inline, prop) || _staticMatches.Any(m => SaysInherit(m.Style, prop))))
             return;
 
@@ -1977,21 +2039,23 @@ internal static partial class Parser
         // fragment that matches nothing.
         var baseSelector = DynamicPseudoRegex.Replace(LangPseudoRegex.Replace(selector, ""), "").Trim();
 
-        // ':link' is Lite's own matching (all links unvisited): AngleSharp's cascade skips
-        // rules carrying dynamic pseudo-classes entirely and its Matches never reports the
-        // link state, so a rule like ':LinK, :viSiTed { color: green }' would vanish and the
-        // injected UA sheet's `a { color: blue }` would win the cascade (case-sensitive-003).
-        // An unvisited link is an a/area/link element with an href attribute; a rule naming
-        // only :visited stays unapplied (privacy, §5.11.3's specified-permission).
+        // ':link'/':visited' are Lite's own matching: AngleSharp's cascade skips rules carrying
+        // dynamic pseudo-classes entirely and its Matches never reports the link state, so a
+        // rule like ':LinK, :viSiTed { color: green }' would vanish and the injected UA sheet's
+        // `a { color: blue }` would win the cascade (case-sensitive-003). §5.11.3: a link the
+        // user has visited is :visited; the current document is in the history, so a link to
+        // the document itself (the c21-pseud-link-002/003 `href=""`) is visited. Every other
+        // link is unvisited. A :visited rule keeps only the privacy-safe properties the engine
+        // applies (color); it is not treated as visited on an unvisited link.
+        var href = element.GetAttribute("href");
+        var isLink = element.LocalName is "a" or "area" or "link" && href is not null;
+        var isVisited = isLink && IsSameDocumentLink(element);
         var hasLinkPseudo = selector.Contains(":link", StringComparison.OrdinalIgnoreCase);
-        if (hasLinkPseudo)
+        var hasVisitedPseudo = selector.Contains(":visited", StringComparison.OrdinalIgnoreCase);
+        bool PartCanMatch(string part)
         {
-            var isUnvisitedLink = element.LocalName is "a" or "area" or "link"
-                && element.GetAttribute("href") is not null; // an empty href is a same-document link
-            if (!isUnvisitedLink) return true;
-        }
-        else if (selector.Contains(":visited", StringComparison.OrdinalIgnoreCase) && baseSelector.Length == 0)
-        {
+            if (part.Contains(":link", StringComparison.OrdinalIgnoreCase) && (!isLink || isVisited)) return false;
+            if (part.Contains(":visited", StringComparison.OrdinalIgnoreCase) && !isVisited) return false;
             return true;
         }
 
@@ -2016,7 +2080,7 @@ internal static partial class Parser
             }
             if (anyPart && !matched) return true;
         }
-        else if (!hasLinkPseudo && baseSelector.Length == 0 && !LangPseudoRegex.IsMatch(selector))
+        else if (!hasLinkPseudo && !hasVisitedPseudo && baseSelector.Length == 0 && !LangPseudoRegex.IsMatch(selector))
         {
             // A bare dynamic pseudo-class rule ('X:link', ':lAnG(en)', ':AcTiVe') that Lite does
             // not evaluate itself: AngleSharp's matching decides — with :hover/:active/:focus
@@ -2082,8 +2146,8 @@ internal static partial class Parser
             // :link/:lang are decided above and stripped (AngleSharp reports neither); a list
             // part that also needs :visited never applies, since every link is unvisited.
             var live = string.Join(", ", selector.Split(',')
-                .Where(part => !part.Contains(":visited", StringComparison.OrdinalIgnoreCase))
-                .Select(part => DynamicStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
+                .Where(PartCanMatch)
+                .Select(part => LinkStateStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
                 .Where(part => part.Length > 0));
             if ((hasHover || hasFocus || hasActive) && live.Length > 0)
             {
@@ -2111,8 +2175,8 @@ internal static partial class Parser
                 // A part that strips to nothing (':lang(en)', ':link') is universal: its
                 // pseudo-class was decided above.
                 var staticLive = string.Join(", ", selector.Split(',')
-                    .Where(part => !part.Contains(":visited", StringComparison.OrdinalIgnoreCase))
-                    .Select(part => DynamicStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
+                    .Where(PartCanMatch)
+                    .Select(part => LinkStateStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
                     .Select(part => part.Length > 0 ? part : "*"));
                 bool liveMatches;
                 try { liveMatches = staticLive.Length > 0 && element.Matches(staticLive); }
@@ -2138,6 +2202,53 @@ internal static partial class Parser
         }
 
         return true;
+    }
+
+    /// <summary>CSS 2.1 §5.11.3: a link is :visited when the user has visited its target. The
+    /// document being rendered is in the history, so a link to the document itself (an empty
+    /// or same-document href, as the CSS1 c21-pseud-link-002/003 cases use) is visited. Other
+    /// targets are not tracked by the headless engine and stay unvisited.</summary>
+    private static bool IsSameDocumentLink(IElement element)
+    {
+        var href = element.GetAttribute("href");
+        if (href is null)
+        {
+            return false;
+        }
+
+        if (href.Length == 0)
+        {
+            return true;
+        }
+
+        // A fragment-only href (the pseudo-013 / html-attribute-020 `<a href="#">`) points at a
+        // location inside the document that has not been visited as a separate page; §5.11.3's
+        // :link applies to it, so it is NOT treated as the visited current document. A href
+        // that resolves to the document's own URL (the c21-pseud-link-002/003 relative twin)
+        // is the visited document.
+        if (href.Contains('#'))
+        {
+            return false;
+        }
+
+        var documentUrl = element.Owner?.DocumentUri;
+        if (string.IsNullOrEmpty(documentUrl) || documentUrl == "about:blank")
+        {
+            // XML-parsed documents (the .xht WPT twins) report about:blank rather than the
+            // served URL; the parse state's base URL is the document's own URL.
+            documentUrl = _baseUrl;
+        }
+
+        if (string.IsNullOrEmpty(documentUrl) || documentUrl == "about:blank")
+        {
+            documentUrl = element.BaseUri;
+        }
+
+        return !string.IsNullOrEmpty(documentUrl)
+            && Uri.TryCreate(documentUrl, UriKind.Absolute, out var document)
+            && Uri.TryCreate(document, href, out var target)
+            && Uri.Compare(document, target, UriComponents.HttpRequestUrl, UriFormat.Unescaped,
+                   StringComparison.OrdinalIgnoreCase) == 0;
     }
 
     /// <summary>Whether every type selector in the selector list matches the element's
@@ -2366,12 +2477,12 @@ internal static partial class Parser
         var i = 0;
         while (i < css.Length)
         {
-            var open = IndexOfSignificant(css, i, '{');
+            var (start, open) = NextStatementBlock(css, i);
             if (open < 0) break;
             var close = MatchingBrace(css, open);
             if (close < 0) break;
 
-            var prelude = css[i..open].Trim();
+            var prelude = css[start..open].Trim();
             var body = css[(open + 1)..close];
             if (prelude.StartsWith('@'))
             {
@@ -2399,6 +2510,34 @@ internal static partial class Parser
             }
             i = close + 1;
         }
+    }
+
+    /// <summary>The next statement that owns a block: its start and the index of its block's
+    /// <c>{</c>, or -1. CSS 2.1 §4.2 (as the parser reads it, patch 001): a <c>{</c> inside
+    /// <c>()</c> or <c>[]</c> belongs to the enclosing prelude, an at-rule without a block ends
+    /// at a top-level <c>;</c>, and a stray <c>}</c> or <c>)</c>/<c>]</c> is skipped. Taking
+    /// any <c>{</c> as a block start read <c>p ( { … } p { background: red } ) p { … }</c>'s
+    /// inner <c>p { background: red }</c> as a rule of its own, and the rescue painted every
+    /// <c>p</c> red (matching-brackets-003).</summary>
+    private static (int Start, int Open) NextStatementBlock(string css, int from)
+    {
+        var start = from;
+        var depth = 0;
+        var quote = '\0';
+        for (var i = from; i < css.Length; i++)
+        {
+            var c = css[i];
+            if (c == '\\') { i++; continue; }
+            if (quote != '\0') { if (c == quote) quote = '\0'; continue; }
+            if (c is '"' or '\'') { quote = c; continue; }
+            if (c is '(' or '[') { depth++; continue; }
+            if (c is ')' or ']') { depth = Math.Max(0, depth - 1); continue; }
+            if (depth > 0) continue;
+            if (c == '{') return (start, i);
+            if (c == '}' || (c == ';' && css.AsSpan(start, i - start).TrimStart().StartsWith("@")))
+                start = i + 1;
+        }
+        return (start, -1);
     }
 
     /// <summary>Index of the next <paramref name="wanted"/> character that the CSS tokenizer would
@@ -2759,8 +2898,15 @@ internal static partial class Parser
             if (string.IsNullOrEmpty(selector) || !IsPseudoElementSelector(selector)) continue;
 
             _pseudoElementRules.Add((selector, styleRule.Style));
-            // A tag name that cannot occur in an HTML document, so the cascade never matches it.
-            try { styleRule.SelectorText = "lite-neutralized-pseudo-element"; }
+            // Only the PSEUDO-ELEMENT parts of a selector list are lifted out. A list that
+            // mixes them with normal parts (`div p:first-letter, span { … }`) used to be
+            // neutralized whole, so the normal part never reached the cascade and the span
+            // rendered unstyled (first-letter-selector-011..014, first-line-selector-016,
+            // first-letter-selector-028). The recorded entry keeps the ORIGINAL list, whose
+            // per-part handling in TryExtractPseudoElementRule skips non-pseudo parts.
+            var normalParts = SplitSelectorList(selector)
+                .Select(p => p.Trim()).Where(p => p.Length > 0 && !IsPseudoElementSelector(p)).ToList();
+            try { styleRule.SelectorText = normalParts.Count > 0 ? string.Join(", ", normalParts) : "lite-neutralized-pseudo-element"; }
             catch { /* read-only CSSOM: leave it; the element-level leak stays for this rule */ }
         }
     }

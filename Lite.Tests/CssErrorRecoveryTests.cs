@@ -225,6 +225,9 @@ public static class CssErrorRecoveryTests
         Equal(0, Parse(".-1ident, .three { color: red; }").Rules.Length);
         Equal(0, Parse("#-1ident, .four { color: red; }").Rules.Length);
         Equal(1, Parse(".-ident, .one { color: green; }").Rules.Length);
+        // …nor with two hyphens: the whole list is ignored so `.one` keeps its green (ident-020).
+        Equal(0, Parse(".--ident, .one { color: red; }").Rules.Length);
+        Equal(0, Parse("#--ident, .two { color: red; }").Rules.Length);
 
         // CSS 2.1 §4.1.3: pseudo-class and pseudo-element names are ASCII case-insensitive (pseudo-007/008).
         var pseudoSheet = Parse("div:fiRsT-cHiLd { color: green; } div:bEfOre { content: 'A'; } div:aFtEr { content: 'B'; }");
@@ -279,5 +282,59 @@ public static class CssErrorRecoveryTests
         // Without the bang it is not a priority; the value itself stays.
         var d = sheet.Rules.OfType<ICssStyleRule>().First(r => r.SelectorText == "d");
         Equal("", d.Style.GetPropertyPriority("color"));
+    }
+
+    private static string? DeclaredIn(ICssRuleList rules, string selector, string property)
+    {
+        string? value = null;
+        foreach (var rule in rules)
+            if (rule is ICssStyleRule style && style.SelectorText == selector &&
+                style.Style.GetPropertyValue(property) is { Length: > 0 } v)
+                value = v;
+            else if (rule is ICssGroupingRule group && DeclaredIn(group.Rules, selector, property) is { } inner)
+                value = inner;
+        return value;
+    }
+
+    [Test]
+    public static void StatementsEndAtTheirOwnBlockOrTheEnclosingClose()
+    {
+        // Patch 014, CSS 2.1 §4.2 / CSS Syntax 3 §5.4. A top-level stray '}' is a token of the
+        // malformed at-rule, which runs on to its ';' (matching-brackets-001): ending at the '}'
+        // let the rest of the prelude swallow the next rule.
+        var sheet = Parse("@foo ] } ) test-token [ ; # { color: red } ] ;\n#semicolon { color: green }");
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#semicolon", "color"));
+        // Inside a group, an at-rule without ';' ends at the group's '}' and does not eat the
+        // rule after the group (at-rule-013's `@import "x" }`).
+        sheet = Parse("@media all { #eob { background: transparent } @import \"x.css\" }\n#eob { color: green }");
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#eob", "color"));
+        Equal("rgba(0, 0, 0, 0)", DeclaredIn(sheet.Rules, "#eob", "background-color"));
+        sheet = Parse("@media all { #c { color: green } @import \"x.css\" [; #c { color: red } ] }\n#d { color: green }");
+        Equal("rgba(0, 128, 0, 1)", DeclaredIn(sheet.Rules, "#c", "color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#d", "color"));
+        // A declaration-block item that is not a declaration ends at its own block or ';'
+        // (CSS Syntax 3 "consume a block's contents"; malformed-decl-block-001).
+        sheet = Parse("#p3 {@foo {color: red} color: green}\n" +
+                      "#p6 {color: orange; 12 @page {color: red} color: green}\n" +
+                      "#p7 {@foo {color: red}; color: green}\n" +
+                      "#p4 {12; color: green}\n#p5 {color: green; 12 color: red}");
+        foreach (var id in new[] { "#p3", "#p6", "#p7", "#p4", "#p5" })
+            Equal("rgba(0, 128, 0, 1)", Declared(sheet, id, "color"));
+        // A *known* at-rule inside a declaration block is a malformed declaration that runs to
+        // the end of the declaration, so the trailing declaration after its block is dropped
+        // (declarations-009 #c/#d); an unknown at-keyword is skipped through its block and the
+        // next declaration still applies (#e). A leading anonymous block belongs to the malformed
+        // declaration, so the string/block item runs on to its ';' (blocks-and-strings-001).
+        sheet = Parse("#c { color: green; @media { #c { color: red !important } } color: red; }\n" +
+                      "#d { color: red; @media { #c { color: red !important } }; color: green; }\n" +
+                      "#e { color: green; @foo [ color: red; } #e { color: red; } ] }\n" +
+                      "#g { {{}}[]''; color: green; }");
+        foreach (var id in new[] { "#c", "#d", "#e", "#g" })
+            Equal("rgba(0, 128, 0, 1)", Declared(sheet, id, "color"));
+        // A malformed nested rule inside a declaration block stops at that block's '}' and
+        // the following rule survives.
+        sheet = Parse("a { color: green; *zoom: 1 }\nb { color: green }");
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "a", "color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "b", "color"));
     }
 }

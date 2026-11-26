@@ -70,6 +70,73 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void RawBackgroundRescue_ReadsStatementsAsTheParserDoes()
+    {
+        // CSS 2.1 §4.2: a '{' inside '()' or '[]' belongs to the enclosing prelude, so
+        // `p ( { … } p { background: red } ) p { color: red }` is ONE malformed rule set and its
+        // inner `p { background: red }` is no rule at all (matching-brackets-003). The raw
+        // 'background' rescue scanned any '{' as a block start and painted every p red. An
+        // at-rule without a block ends at its ';': `@import "x"; div { background: … }` keeps
+        // the div rule's rescued shorthand.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>p { color: green }\n" +
+            "p ( { border: solid red; } p { background: red; } )\np { color: red; }\n" +
+            "@import \"none.css\"; div { background: bottom green }</style>" +
+            "<p id='p'>x</p><div id='d'>x</div>", isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        static string Prop(LayoutNode n, string p) =>
+            (n.TryResolveStyle(p, out var v) ? v : null) ?? n.Style.GetPropertyValueSafe(p) ?? "";
+        var p = F(page.Root, "p")!;
+        True(Prop(p, "background-color") is "" or "rgba(0, 0, 0, 0)" or "transparent",
+            "the bracketed `p { background: red }` is not a rule, got " + Prop(p, "background-color"));
+        True(Prop(p, "color") == "rgba(0, 128, 0, 1)", "the malformed rule set's color is dropped, got " + Prop(p, "color"));
+        var d = F(page.Root, "d")!;
+        True(Prop(d, "background-color") is "green" or "rgba(0, 128, 0, 1)",
+            "the rule after a block-less at-rule keeps its rescued background, got " + Prop(d, "background-color"));
+    }
+
+    [Test]
+    public static void SameDocumentLink_IsVisited()
+    {
+        // CSS 2.1 §5.11.3: a link the user has visited is :visited, and the document being
+        // rendered is in the history, so `a[href=""]` (the c21-pseud-link-002/003 link) is
+        // visited; an external, untracked target is :link. A :visited rule wins its part of the
+        // list and a :link rule still styles the unvisited sibling.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>a{color:red} a:link{color:red} a:visited{color:green}" +
+            " #u{color:red} #u:link{color:blue} #f:link{color:blue}</style>" +
+            "<p><a id='v' href='page.xht'>same</a><a id='u' href='http://unvisited.example.com/'>ext</a>" +
+            "<a id='f' href='#'>frag</a></p>",
+            isSrcdoc: true, "http://test/dir/page.xht", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        static string Prop(LayoutNode n, string p) =>
+            (n.TryResolveStyle(p, out var v) ? v : null) ?? n.Style.GetPropertyValueSafe(p) ?? "";
+        Equal("rgba(0, 128, 0, 1)", Prop(F(page.Root, "v")!, "color"));
+        Equal("rgba(0, 0, 255, 1)", Prop(F(page.Root, "u")!, "color"));
+        Equal("rgba(0, 0, 255, 1)", Prop(F(page.Root, "f")!, "color"));
+    }
+
+    [Test]
+    public static void MixedPseudoElementSelectorList_KeepsItsNormalPartsInTheCascade()
+    {
+        // §5.2: a comma-separated selector list is a set of independent selectors, each
+        // matching on its own. Lifting a rule out of the cascade for its pseudo-element part
+        // must not drop the normal parts — the span stays styled
+        // (first-letter-selector-011..014, first-line-selector-016, first-letter-selector-028).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>div p:first-letter, span { color: green }" +
+            "span, div:first-line { letter-spacing: 2px }</style>" +
+            "<div><span id='s'>T</span>ext</div>", isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        var span = F(page.Root, "s")!;
+        var color = (span.TryResolveStyle("color", out var v) ? v : null) ?? span.Style.GetPropertyValueSafe("color");
+        True(color == "rgba(0, 128, 0, 1)", $"the normal part of the mixed list reaches the cascade, got {color}");
+    }
+
+    [Test]
     public static void PresentationalHint_OriginPrecedence()
     {
         // §6.4.4: a presentational hint (<font color>) is an author-level rule of specificity

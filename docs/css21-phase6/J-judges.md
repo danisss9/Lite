@@ -75,6 +75,14 @@ diagnoses are in [6M-judges.md](6M-judges.md) under "Handed in". By the kind of 
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `pseudo-007` (official + WPT): the WPT test's `<link rel="match" href="universal-selector-002-ref.xht">` is a blue-border reference for a different case, not this green-text `div:fiRsT-cHiLd`; the engine lowercases the pseudo name (patch 010) and the diagnostic passes, only the twin fails. From lane S (batch 4).
+- `character-representation-001` (official + WPT): the pass condition is `lines-same, count 2`, but the test renders two identical characters on ONE line (`div:before { content:"\611B" }` before the literal 愛); the judge finds 0 ink bands below the instructions. From lane S (batch 4).
+- `dom-hover-001`: reviewed MANUALPENDING, but the self-describing "no failure red" check sees the page's intended red before the scripted hover/removal; exclude it from the red heuristic. From lane S (batch 4).
+- `first-child-selector-003` (WPT): `:root:first-child` — CSS 2.1 §5.11.1 says "the first child of some other element", so the root (whose parent is the document, not an element) does not match under CSS 2.1; the test expects Selectors 3+ behaviour. Needs a ruling before touching the core fork's `IsFirstChild`. From lane S (batch 4).
+- `colors-007` (WPT): needs CSSOM color canonical serialization (`#000000` → `rgb(0, 0, 0)`) plus `#1000` as a 4-digit RGBA color (Color 4), which conflicts with patch 011's CSS 2.1 rejection of 4-digit hex (color-030 family). From lane S (batch 4).
+- `character-encoding-018` (WPT): the WPT twin says "ignore the @charset declaration" (apply the sheet), the official twin says "ignore the stylesheet" — same bytes, opposite expectations; the official copy is in S-pass. From lane S (batch 4).
+- `at-charset-001`, `at-charset-041`, `character-encoding-028` (WPT): these twins assert BOM-over-HTTP while official `character-encoding-028` pins HTTP-over-BOM (in S-pass); the same sheet bytes cannot satisfy both. From lane S (batch 4).
+- `at-charset-034` (official + WPT): the diagnostic is green; the twin reftest fails on the reference graph (same `filler-text-below-green.xht` that at-charset-049 passes) — needs a judge look. From lane S (batch 4).
 - `content-counters-018` (official only): the two shapes now render identically and the stated pass
   condition holds, but the self-describing check counts "1 ink lines below the instructions (the
   stated condition compares 2)" (lane G).

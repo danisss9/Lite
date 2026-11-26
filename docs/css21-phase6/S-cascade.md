@@ -89,8 +89,157 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   handler form (HTML §8.6) — a string is compiled once at scheduling time with the
   inline-handler idiom. Shared with the HTML5 track; **the HTML5 gate was not rerun** (lane
   rules). Hand-in line added to G-generated.md.
+- `Lite/Scripting/Dom/JsElement.cs` (batch 4, commit 4): the attribute token for a scripted
+  attribute change is added for `class`/`id` too, so `[class=foo] + div` re-cascades after a
+  `className` change (§5.7/§5.8). Shared with the HTML5 track; **the HTML5 gate was not rerun**
+  (lane rules).
 
 ## Progress
+
+### Batch 4, commit 1 - malformed statements and declaration blocks recover at their own block (§4.2)
+
+- **Spec:** CSS 2.1 §4.2 (malformed statements: read to the end of the statement observing
+  matching pairs; unknown at-keywords: ignore to the end of the containing block, the next `;`
+  or the next block, whichever comes first; malformed declarations: read to the end of the
+  declaration observing matching pairs) with §4.1.6/§4.1.8.
+- **Root cause (fork, patch 014):** `CssBuilder.JumpToEnd` ran a block-less at-rule to the next
+  `;`, so `@media all { … @import "x" }` ate the group's `}` and the following `#eob { color:
+  green }` (at-rule-013). A malformed declaration-block item skipped to the next `;`, so
+  `#p3 { @foo {color: red} color: green }` dropped the trailing declaration
+  (malformed-decl-block-001). A top-level stray `}` wrongly ended a malformed at-rule statement,
+  letting the rest of its prelude swallow the next rule (matching-brackets-001).
+- **Fix:** `JumpToBlockItemEnd` reads a malformed declaration observing `()`/`[]`/`{}` and
+  strings; a known at-rule at the item's start (`@media`, `@import`, …) is a malformed
+  declaration that runs to its `;`/`}`, while an unknown at-keyword is skipped through its block
+  and parsing resumes (the two halves declarations-009 and malformed-decl-block-001 need).
+  `_groupDepth`/`_closedByBrace` hand the group's closing `}` back to its owner. Fork patch 014
+  is recorded in `Lite.AngleSharp.Css/README.md` with its regression test.
+- **Moved (5):** `css21-official/html4/at-rule-013.htm`, `…/matching-brackets-001.htm`;
+  `css/CSS2/syntax/at-rule-013.xht`, `…/malformed-decl-block-001.xht`,
+  `…/matching-brackets-001.xht` now PASS.
+- **Still fails, honestly:** the other 56 queue cases. `matching-brackets-003` needs the raw
+  `background` rescue to read statements like the parser (next commit).
+- **Units:** `CssErrorRecoveryTests` 15/15, including the new
+  `StatementsEndAtTheirOwnBlockOrTheEnclosingClose` (fails against the pristine source).
+- **Checks:** css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 2/27 official + 3/34 WPT
+  (the five above); `S-pass.txt` 1,196/1,196 (620 official + 576 WPT); canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 2 - the raw `background` rescue reads statements as the parser does (§4.2)
+
+- **Spec:** CSS 2.1 §4.2: a malformed statement is read to its end observing matching `()`,
+  `[]`, `{}` and strings; an at-rule without a block ends at a top-level `;`; a stray `}` or
+  `)`/`]` is an ordinary token.
+- **Root cause:** `ScanRawBackgrounds` in `Parser.Cascade.cs` scanned any `{` as a rule block
+  start. In `p ( { border: solid red } p { background: red } ) p { color: red }` it read the
+  inner `p { background: red }` as a rule and the rescue painted every `p` red
+  (matching-brackets-003).
+- **Fix:** `NextStatementBlock` tracks `()`/`[]` depth and quoted strings, skips a stray `}` or
+  `)`/`]`, and resets the statement start after a block-less at-rule's `;`.
+- **Moved (2):** `css21-official/html4/matching-brackets-003.htm` and
+  `css/CSS2/syntax/matching-brackets-003.xht` now PASS.
+- **Checks:** build clean; `CascadeTests` 21/21 including the new
+  `RawBackgroundRescue_ReadsStatementsAsTheParserDoes`; full units 889 passed / 0 failed on this
+  tree; css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 3/27 official + 4/34 WPT; `S-pass.txt`
+  1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 3 - a BOM conflicting with a non-Unicode `@charset` ignores the sheet (§4.4)
+
+- **Spec:** CSS 2.1 §4.4's BOM/`@charset` table: a BOM followed by `@charset "...";` is
+  "as specified"; the UA ignores the sheet if the decoded stream does not parse an appropriate
+  `@charset` rule at its beginning. The transport charset keeps the first-tier priority.
+- **Root cause:** the UTF-8 BOM branch returned the UTF-8 decode unconditionally, so
+  `bom-charset15.css` (`\uFEFF@charset "iso-8859-15"; .hello { background: red }`) applied its
+  red rule; the sheet is undecodable "as specified" and must be ignored (official
+  character-encoding-017).
+- **Fix:** `BomConflictsWithNonUnicodeCharset` recognises the BOM + `@charset` prefix and
+  returns the empty sheet when the declared encoding is not Unicode. The transport charset
+  still wins over the BOM (official character-encoding-028), so the WPT twins that assert the
+  modern BOM-first read (at-charset-001, character-encoding-028/041) stay queued: the same
+  sheet bytes cannot satisfy both twins.
+- **Moved (1):** `css21-official/html4/character-encoding-017.htm` now PASS.
+- **Checks:** build clean; `CssWideKeywordTests` 7/7; css21 gate 51/0/1 xfail; wpt gate 86/0/2
+  xfail; lane S 4/27 official + 4/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 4 - a class change re-cascades attribute-selector siblings (§5.7, §5.8)
+
+- **Spec:** CSS 2.1 §5.8 (a class selector is an attribute selector on `class`) and §5.7 (the
+  adjacent-sibling combinator).
+- **Root cause:** `JsElement` added the `[name` attribute token only for non-`class`/`id`
+  attributes, so `[class=foo] + div` was never re-matched after a scripted `className` change and
+  the siblings stayed red (dynamic-sibling-combinator-001).
+- **Fix:** the attribute token is added for `class`/`id` too; the `.foo`/`#foo` tokens stay.
+- **Moved (2):** `css21-official/html4/dynamic-sibling-combinator-001.htm` and
+  `css/CSS2/selectors/dynamic-sibling-combinator-001.xht` now PASS.
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsElement.cs` (shared with the HTML5 track;
+  the HTML5 gate was not rerun, per the lane rules).
+- **Checks:** build clean; `DynamicStyleTests` 9/9 including the new
+  `ClassChange_RecascadesSiblingsOfAClassAttributeSelector`; css21 gate 51/0/1 xfail; wpt gate
+  86/0/2 xfail; lane S 5/27 official + 5/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 5 - the current document's own link is `:visited`, a fragment link is not (§5.11.3)
+
+- **Spec:** CSS 2.1 §5.11.3: `:link` applies to unvisited links, `:visited` to visited ones.
+  The rendered document is in the history; a fragment-only `#` target is not a visited page.
+- **Root cause:** the cascade treated every link as unvisited, so `a:visited` never applied and
+  the CSS1 `c21-pseud-link-002/003` link to the current document stayed red.
+- **Fix:** `:link`/`:visited` parts are kept or dropped per the link state; the pseudo is
+  stripped before `element.Matches`; the document URL comes from the parse state's base URL when
+  an XML-served `.xht` reports `about:blank` (the WPT twins); a `#` fragment stays `:link`.
+- **Moved (4):** `css21-official/html4/c21-pseud-link-002.htm`, `-003.htm` and the WPT
+  `css/CSS2/css1/c21-pseud-link-002.xht`, `-003.xht` now PASS.
+- **Checks:** build clean; `CascadeTests` 22/22 including the new `SameDocumentLink_IsVisited`;
+  css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 7/27 official + 7/34 WPT; `S-pass.txt`
+  1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL. (A first
+  cut treated `href="#"` as visited and cost html-attribute-020 and pseudo-013 on both suites;
+  S-pass caught it before the commit.)
+
+### Batch 4, commit 6 - a class or id identifier may not start with two hyphens (§4.1.3, §4.1.7)
+
+- **Spec:** CSS 2.1 §4.1.3 (`[-]?{nmstart}{nmchar}*`, at most one leading hyphen) and §4.1.7
+  (an error anywhere in a selector ignores the whole list).
+- **Root cause:** the selector validator rejected a leading digit and `-`+digit but accepted
+  `.--ident`/`#--ident`, so `.--ident, .one { color: red }` matched and painted `.one` red
+  (ident-020).
+- **Fix:** fork patch 015 extends the check to two leading hyphens.
+- **Moved:** `css21-official/html4/ident-020.htm` FAIL → its reviewed MANUALPENDING (the red is
+  gone; the "This should be green." sentence has no strict machine reading in the judge set). No
+  new PASS on the lane list; the other 44 queue cases are untouched.
+- **Checks:** build clean; `CssErrorRecoveryTests` 15/15; css21 gate 51/0/1 xfail; wpt gate
+  86/0/2 xfail; lane S 7/27 official + 7/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 7 - `border-width: inherit` takes the parent's computed width (§6.2.1)
+
+- **Spec:** CSS 2.1 §6.2.1: `inherit` takes the parent's COMPUTED value.
+- **Root cause:** AngleSharp resolves `inherit` by copying the parent's SPECIFIED declaration into
+  the child's cascade, so `div { border-width: 1em } p { font-size: 2em; border-width: inherit }`
+  reached the child as `1em`, which its 32px font rescaled to 32px instead of the parent's 16px
+  (inherit-computed-002).
+- **Fix:** `StampOwnInheritOverRelativeLengths` adds `border-*-width` to its candidates and its
+  `inherit` test also consults the `border-width` shorthand, lifting the keyword into the override
+  channel where `StyleResolver` resolves it against the parent.
+- **Moved (1):** `css/CSS2/cascade/inherit-computed-002.html` now PASS.
+- **Checks:** build clean; `CssWideKeywordTests` 8/8 including the new
+  `Inherit_BorderWidth_TakesTheParentsComputedValue` (16px, not 32px); css21 gate 51/0/1 xfail;
+  wpt gate 86/0/2 xfail; lane S 7/27 official + 8/34 WPT; `S-pass.txt` 1,196/1,196; canary
+  963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 8 - a selector list keeps its non-`:visited` parts (§5.2, §5.11.3)
+
+- **Spec:** CSS 2.1 §5.2 (a selector list is a set of independent selectors).
+- **Root cause:** the first `:visited` cut skipped the whole rule when the element's link state
+  could not satisfy the selector's `:link`/`:visited` part, so in `a:visited:hover, #p:hover` the
+  `#p:hover` part never reached a non-link element (`DynamicPseudoClassTests.
+  VisitedParts_NeverApplyButTheirListSiblingsDo` caught it).
+- **Fix:** the link state is applied per list part; parts that cannot match are dropped and the
+  rest continue.
+- **Moved:** none (keeps the four c21-pseud-link-002/003 PASSes).
+- **Checks:** build clean; `DynamicPseudoClassTests` 15/15; `CascadeTests` 22/22; css21 gate
+  51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 7/27 official + 8/34 WPT; `S-pass.txt`
+  1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
 
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
@@ -304,5 +453,60 @@ reach their reviewed MANUALPENDING, 29 official + 36 WPT still fail. Case by cas
 - **Final checks (last commit f590e416 state):** build clean; units 796 passed / 0 failed;
   css21 51/0/1 xfail; wpt 86/0/2 xfail; `S-pass.txt` 1,187/1,187; canary 963/963;
   `Tb-pass.txt` 1,788/1,788; `F-pass.txt` 3,562/3,562; `V-pass.txt` 3,769/3,769 (run at the
-  commit-3 state; commits 4–5 do not touch the hint/background paths those lists exercise
+  commit-3 state; commits 4-5 do not touch the hint/background paths those lists exercise
   beyond what S-pass/canary cover).
+
+## Batch 4 wrap-up (lane S stops here)
+
+Lane S lands 8 commits on top of the batch-4 base. Final lane-list reading
+(`css21-full --filter @S.txt`): **7/27 official and 8/34 WPT now PASS**, 1 official reaches its
+reviewed MANUALPENDING (`ident-020`), 45 still fail. The re-landed mixed-list fix (714fac75)
+passes `first-line-pseudo-014/015` (lane T) as required.
+
+- **PASS (15):**
+  - `css21-official/html4/at-rule-013.htm` + `css/CSS2/syntax/at-rule-013.xht`,
+    `matching-brackets-001` (official + WPT), `malformed-decl-block-001` (WPT) — commit 1.
+  - `matching-brackets-003` (official + WPT) — commit 2.
+  - `character-encoding-017` (official) — commit 3.
+  - `dynamic-sibling-combinator-001` (official + WPT) — commit 4.
+  - `c21-pseud-link-002/003` (official + WPT) — commit 5/8.
+  - `inherit-computed-002` (WPT) — commit 7.
+- **MANUALPENDING (1, its reviewed status):** `css21-official/html4/ident-020.htm` — the red is
+  gone (commit 6); the "This should be green." sentence has no strict machine reading.
+- **Still fail (45) and why, cluster by cluster:**
+  - **Encoding twin conflicts (5):** `at-charset-001`, `at-charset-041`, `character-encoding-028`,
+    `character-encoding-018` (WPT) and `at-charset-034` (official + WPT). The WPT twins assert
+    BOM-over-HTTP / "ignore the @charset declaration"; official `character-encoding-028`
+    (S-pass) pins HTTP-over-BOM and official `character-encoding-018` (S-pass) pins "ignore the
+    stylesheet". Same bytes, opposite expectations — J's ruling needed.
+  - **First-line / generated content / fonts (9):** `c25-pseudo-elmnt-000` (official + WPT),
+    `specificity-011` (WPT), `escaped-newline-001` (official + WPT), `escapes-001`
+    (official + WPT), `character-representation-001` (official + WPT). Handed to T/G/J.
+  - **Colours (2):** `colors-006` (official) is a diagnostic that counts its own intended red
+    swatch as "failure red" (J); `colors-007` (WPT) needs CSSOM canonical colour serialization
+    plus `#1000` as 4-digit RGBA, which conflicts with patch 011's CSS 2.1 rejection (J).
+  - **Missing vendor/evidence (8):** `c64-uri-000` (official + WPT), `cascade-001/004/006/010/011`
+    (official, user-style sheet), `html-precedence-004/005` (user sheet quoted in the test text)
+    — 6.X/6.M.
+  - **Other lanes (13):** `default-attribute-selector-007/008` (official + WPT, 6.I UA chrome),
+    `html-attribute-021/022` (official + WPT, 6.H iframe canvas), `s-11-1-1b-002/003/004` (6.E
+    table overflow), `numbers-units-018` (6.C root em/ex), `inherit-static-offset-003` (P: the
+    static `top/left: inherit` offset is the same computed-value problem as
+    `inherit-computed-002`, but stamping offsets would re-open `dynamic-top-change-002/003`),
+    `cascade-import-dynamic-control` (the parked document-recascade item).
+  - **Judges (3):** `pseudo-007` (official + WPT — the WPT reference is for a blue-border case),
+    `first-child-selector-003` (`:root:first-child` is Selectors 3+, CSS 2.1 says "some other
+    element"), `dom-hover-001` (reviewed manual, but the "no red" heuristic sees the intended
+    red).
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsElement.cs` (batch 4, commit 4 — the
+  class/id attribute token). The HTML5 gate was not rerun (lane rules). The fork now carries
+  patches 014 and 015.
+- **Final checks (last commit state):** build clean; units 893 passed / 0 failed; css21 51/0/1
+  xfail; wpt 86/0/2 xfail; `S-pass.txt` 1,196/1,196; canary 963/963; `S-route.txt` 52
+  MANUALPENDING + 2 UNSUPPORTED, 0 FAIL. All nine lane pass lists on the final commit, no losses:
+  `T-pass` 2,008/2,008 (972 official + 1,036 WPT), `F-pass` 3,598/3,598 (1,658 + 1,940),
+  `P-pass` 1,272/1,272 (582 + 690), `Tb-pass` 1,826/1,826 (857 + 969), `G-pass` 1,838/1,838
+  (909 + 929), `Bd-pass` 290/290 (141 + 149), `V-pass` 3,788/3,788 (2,303 + 1,485),
+  `S-pass` 1,196/1,196 (620 + 576), `J-pass` 324/324 (207 + 117).
+
+
