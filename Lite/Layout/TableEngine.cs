@@ -62,7 +62,7 @@ internal static class TableEngine
         var (spacing, verticalSpacing) = collapse ? (0f, 0f) : GetBorderSpacing(table);
 
         // Build 2D grid placement with colspan/rowspan support
-        var placements = BuildGrid(rows, out var colCount, out var rowCount);
+        var placements = BuildGrid(rows, out var colCount, out var rowCount, IsRtl(table));
         if (colCount == 0) return LayoutCaptionsOnly(table, contentX, contentY, contentW, viewportW, viewportH);
 
         // §17.5.1: 'visibility: collapse' on a column/column-group removes that column from
@@ -70,6 +70,8 @@ internal static class TableEngine
         // nothing. The mapping is structural, not DOM-hierarchical: the cells live in rows,
         // not under the collapsed group, so the flag is set from the grid here.
         var collapsedColumns = CollapsedColumnIndices(table);
+        if (IsRtl(table))
+            collapsedColumns = collapsedColumns.Select(c => colCount - 1 - c).ToHashSet();
         if (collapsedColumns.Count > 0)
             foreach (var p in placements)
             {
@@ -346,7 +348,7 @@ internal static class TableEngine
         // dominant border among all boxes adjoining it; store the winners on the cells for
         // the painter.
         if (collapse)
-            ResolveCollapsedBorders(table, placements);
+            ResolveCollapsedBorders(table, placements, colCount);
 
         // ── Row boxes ──────────────────────────────────────────────────────
         for (int r = 0; r < rows.Count && r < rowCount; r++)
@@ -400,6 +402,9 @@ internal static class TableEngine
                     }
                     var last = Math.Min(col, colCount) - 1;
                     if (last < first) continue;
+                    // §17.5: under 'direction: rtl' the logical columns run right to left — the
+                    // grid is mirrored (BuildGrid), so the column box covers the mirrored range.
+                    if (IsRtl(table)) (first, last) = (colCount - 1 - last, colCount - 1 - first);
                     var left = CellX(contentX, colWidths, first, spacing);
                     var right = CellX(contentX, colWidths, last, spacing) + colWidths[last];
                     child.Box = new BoxDimensions { ContentBox = new SKRect(left, gridTop, right, gridBottom) };
@@ -657,8 +662,8 @@ internal static class TableEngine
         var rows = CollectRows(table);
         if (rows.Count > 0)
         {
-            var placements = BuildGrid(rows, out var colCount, out var rowCount);
-            ResolveCollapsedBorders(table, placements);
+            var placements = BuildGrid(rows, out var colCount, out var rowCount, IsRtl(table));
+            ResolveCollapsedBorders(table, placements, colCount);
             static float W(Dictionary<string, EdgeBorder>? e, string side) =>
                 e is not null && e.TryGetValue(side, out var b) && b.Style is not (BorderStyle.None or BorderStyle.Hidden)
                     ? b.Width : 0f;
@@ -700,7 +705,7 @@ internal static class TableEngine
     /// shared edge) and the table box (at the outer boundary). Row, row-group, column, and
     /// column-group borders join the candidates in a later pass. Tie-breaking follows the
     /// specification: left over right, top over bottom, and cells over the table.</summary>
-    private static void ResolveCollapsedBorders(LayoutNode table, List<CellPlacement> placements)
+    private static void ResolveCollapsedBorders(LayoutNode table, List<CellPlacement> placements, int gridColumns)
     {
         var byPosition = new Dictionary<(int Row, int Col), CellPlacement>(placements.Count);
         foreach (var p in placements)
@@ -756,6 +761,20 @@ internal static class TableEngine
             }
         }
         CollectColumns(table);
+        if (IsRtl(table))
+        {
+            // §17.5: the grid is mirrored under 'direction: rtl' (BuildGrid), so the column
+            // elements, read in logical order, map onto mirrored physical indices and a group's
+            // first logical column becomes its right-most physical one.
+            static Dictionary<int, T> Mirror<T>(Dictionary<int, T> map, int n) =>
+                map.ToDictionary(kv => n - 1 - kv.Key, kv => kv.Value);
+            columnByIndex = Mirror(columnByIndex, gridColumns);
+            groupByIndex = Mirror(groupByIndex, gridColumns);
+            var mirroredFirst = lastInGroup.Select(c => gridColumns - 1 - c).ToHashSet();
+            var mirroredLast = firstInGroup.Select(c => gridColumns - 1 - c).ToHashSet();
+            firstInGroup = mirroredFirst;
+            lastInGroup = mirroredLast;
+        }
 
         foreach (var p in placements)
         {
@@ -994,7 +1013,7 @@ internal static class TableEngine
     /// <summary>
     /// Builds a 2D grid placement list, handling colspan and rowspan.
     /// </summary>
-    private static List<CellPlacement> BuildGrid(List<RowInfo> rows, out int colCount, out int rowCount)
+    private static List<CellPlacement> BuildGrid(List<RowInfo> rows, out int colCount, out int rowCount, bool rtl = false)
     {
         rowCount = rows.Count;
         // First pass: determine column count considering colspan
@@ -1058,8 +1077,20 @@ internal static class TableEngine
             }
         }
 
+        // §17.5 / §17.6: "the direction of the table's columns is given by the table's
+        // 'direction'": under 'rtl' the first logical column is the right-most. Every consumer
+        // of the grid works in PHYSICAL columns (x positions, widths, the collapsed-border
+        // neighbours and their §17.6.2.1 left/right tie order), so the placements mirror here
+        // and the column-element walks map their logical indices the same way
+        // (direction-applies-to-013/014, bidi-table-001, border-conflict-element-002/029/038).
+        if (rtl)
+            foreach (var p in placements)
+                p.Col = colCount - p.Col - p.ColSpan;
+
         return placements;
     }
+
+    private static bool IsRtl(LayoutNode table) => table.GetDirection() == "rtl";
 
     /// <summary>Computes the X position for a cell starting at column col.</summary>
     private static float CellX(float contentX, float[] colWidths, int col, float spacing)
@@ -1343,7 +1374,7 @@ internal static class TableEngine
         if (rows.Count == 0) return (0f, 0f, 0);
 
         var spacing = IsBorderCollapse(table) ? 0f : GetBorderSpacing(table).Horizontal;
-        var placements = BuildGrid(rows, out var colCount, out _);
+        var placements = BuildGrid(rows, out var colCount, out _, IsRtl(table));
         if (colCount == 0) return (0f, 0f, 0);
 
         var colMin = new float[colCount];
@@ -1420,6 +1451,8 @@ internal static class TableEngine
             }
         }
         Walk(table, 0f);
+        // §17.5: logical column order runs right to left under 'rtl' (BuildGrid mirrors the grid).
+        if (IsRtl(table)) Array.Reverse(widths);
         return widths;
     }
 
@@ -1518,6 +1551,8 @@ internal static class TableEngine
             }
         }
         Columns(table);
+        // §17.5: the grid is mirrored under 'rtl' (BuildGrid); the column elements follow it.
+        if (IsRtl(table)) { Array.Reverse(widths); Array.Reverse(known); }
 
         foreach (var p in placements.Where(p => p.Row == 0))
         {

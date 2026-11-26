@@ -187,6 +187,27 @@ internal static class TextMeasure
           or (>= '\u202A' and <= '\u202E')
           or (>= '\u2060' and <= '\u206F');
 
+    /// <summary>The text as it advances and paints: a default-ignorable code point is "rendered
+    /// completely invisible (and non-advancing)" (Unicode §5.21), whatever the face holds for it —
+    /// Consolas maps U+200F to a visible show-invisibles glyph and U+200B to an 11px advance. The
+    /// characters stay in the laid-out text — the U+200F RLM of CSS 2.1 §9.10 is a strong R for
+    /// the bidi algorithm, U+200B is a break opportunity, U+FEFF holds an empty list item's line —
+    /// only their ink and advance go (bidi-breaking-001/002 painted each RLM as a bracket). The
+    /// soft hyphen is left alone: it shows as a hyphen at a line break, which this path does not
+    /// model. Returns the input when nothing is dropped.</summary>
+    internal static string WithoutInvisibleMarks(string text)
+    {
+        static bool Invisible(char c) => c != '­' && IsDefaultIgnorable(c);
+        var i = 0;
+        while (i < text.Length && !Invisible(text[i])) i++;
+        if (i == text.Length) return text;
+        var sb = new System.Text.StringBuilder(text.Length);
+        sb.Append(text, 0, i);
+        for (; i < text.Length; i++)
+            if (!Invisible(text[i])) sb.Append(text[i]);
+        return sb.ToString();
+    }
+
     private static bool IsOnlyDefaultIgnorable(string text)
     {
         foreach (var c in text)
@@ -278,6 +299,7 @@ internal static class TextMeasure
     /// keep the plain shaped width.</summary>
     internal static float MeasureRun(string text, SKFont font, LayoutNode? node)
     {
+        text = WithoutInvisibleMarks(text);
         if (node is null || text.Length == 0) return font.MeasureText(text);
         float w = 0f;
         var weight = ComputedFontWeight(node);
@@ -384,6 +406,7 @@ internal static class TextMeasure
         float lineStartOffset = 0f, LayoutNode? node = null)
     {
         if (string.IsNullOrEmpty(text)) return 0f;
+        text = WithoutInvisibleMarks(text);
         if (letterSpacing == 0f && wordSpacing == 0f && text.IndexOf('\t') < 0)
             return MeasureRun(text, font, node);
 

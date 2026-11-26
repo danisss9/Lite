@@ -558,6 +558,18 @@ internal static partial class Drawer
                                             SKFont font, SKPaint paint, float letterSpacing, float wordSpacing,
                                             float? tabOriginX = null, LayoutNode? node = null)
     {
+        // Unicode §5.21: a default-ignorable character paints nothing and
+        // does not advance, exactly as TextMeasure measured it (an RLM is no .notdef box).
+        var visible = TextMeasure.WithoutInvisibleMarks(text);
+        if (!ReferenceEquals(visible, text))
+        {
+            // The paint log keeps the laid-out string; only the ink loses the invisible marks.
+            Rendering.PaintLog.Record(text, x, y, font, SKTextAlign.Left);
+            if (visible.Length > 0)
+                using (Rendering.PaintLog.Suspend())
+                    DrawTextWithSpacing(canvas, visible, x, y, font, paint, letterSpacing, wordSpacing, tabOriginX, node);
+            return;
+        }
         if (text.IndexOf('\t') >= 0)
         {
             // CSS 2.1 §16.6.1: tabs render as a horizontal shift to the next 8-space tab stop
@@ -667,6 +679,8 @@ internal static partial class Drawer
     private static void DrawTextSmallCaps(SKCanvas canvas, string text, float x, float y,
                                           SKFont font, SKPaint paint, float letterSpacing, float wordSpacing)
     {
+        // Unicode §5.21: default-ignorable characters paint nothing and do not advance.
+        text = TextMeasure.WithoutInvisibleMarks(text);
         using var smallFont = new SKFont(font.Typeface, font.Size * 0.75f);
         var curX = x;
         var runStart = -1;

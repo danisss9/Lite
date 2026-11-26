@@ -42,6 +42,7 @@ Base `6c764fd3`, branch `css21/b4-v`, worktree `C:\Repos\Lite\.claude\worktrees\
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `bidi-010a` (official + WPT), and `bidi-007a` passing by accident: inline boxes inside a FLOAT or an ABS-POS box never paint their borders. Those subtrees paint in a full-paint context (`PaintChildrenSorted` with `_stepFloats == null` → `PaintNode` → `PaintNodeContentBody`'s generic-inline branch, which has the old 'BORDERS are still not drawn' note), not through `PaintInlineContent`/`PaintInlineBoxOwnContent`. Layout records the border (`node.Box.Border` = 3px). Repro: `<div style=float:left>a<span style='border:solid red'>b</span>c</div>`. Shared painting: every lane's pass list. From Bd.
 - `data:` URL `;` split: lane S probed the rescue side on this tree — `SplitCssDeclarations`/`LastBackgroundDeclaration` keep `url(data:image/gif;base64,PAYLOAD)` whole (parens/quotes tracked), `GetBackgroundImage` returns the full payload, and `css/CSS2/cascade-import/cascade-import-001.xht` (the only vendored `url(data:)` case) now PASSES. If a `data:` image still decodes as `data:image/png` on your side, the cut is in the image fetch path (ResourceLoader/DataUri both look correct here) — worth a render probe on the page you saw it on. From lane S.
 - `before-inheritable-002` / `after-inheritable-002` (official + WPT): the generated inline box's
   own orange border (`border-style: solid`, initial width) is not painted -- inline box borders are

@@ -65,7 +65,54 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   explicit formatting controls (`Bidi.WithoutExplicitFormatting`) so they reserve zero intrinsic
   width in `display: table` boxes (`bidi-008a/b`). `Tb-pass.txt` verified 1788/1788 (0 losses).
 
+- (batch 4) `Lite/Extensions/DrawCommandExtensions.cs` (lane V), `05bd4a73`: `IsNormalLineHeight` defers to the
+  parent for `#anon-*` table boxes (§17.2.1). `V-pass.txt` 2303/2303 + 1485/1485.
+- (batch 4) `Lite/Layout/TextMeasure.cs`, `Lite/Drawer.Text.cs`, `Lite/Layout/IntrinsicSizer.cs` (lane T) and
+  `Lite/Rendering/PaintLog.cs`, `0f6e352a`: `TextMeasure.WithoutInvisibleMarks` drops default-ignorable marks
+  (not the soft hyphen) from advance and ink in `MeasureRun`, `MeasureWithSpacing`, `DrawTextWithSpacing`,
+  `DrawTextSmallCaps` and `TextMinMax`; the paint log keeps the laid-out text (`PaintLog.Suspend`).
+  `T-pass.txt` 967/967 + 1032/1032.
+- (batch 4) `Lite/Layout/TableEngine.cs` (lane Tb), `acbfcf9a`: `BuildGrid` mirrors an rtl table's placements into
+  physical columns; the column-element walks (column boxes, collapsed columns, `<col>` widths, fixed layout,
+  collapsed-border column/group maps) map logical indices the same way. `Tb-pass.txt` 856/856 + 967/967.
+
 ## Progress
+
+### 2026-11-26 - Batch 4: three commits (Bd list 0/28 + 0/34 -> 12/28 + 8/34)
+- **`05bd4a73` - §17.2.1 anonymous table boxes inherit 'line-height: normal' from their parent.** Moved
+  `bidi-009a` (official + WPT). The anonymous cell shares its parent's style object, which holds only the
+  parent's own declarations, so a row that inherited `line-height: 1` from a `font` shorthand made its cell
+  read 'normal' and the strut grew to the font's 1.107em box.
+- **`0f6e352a` - Unicode §5.21 / §9.10 default-ignorable marks neither advance nor paint.** Moved
+  `bidi-breaking-001`, `bidi-generated-content-001/002`, `text-align-bidi-011` (official + WPT). Consolas maps
+  RLM to a visible show-invisibles bracket and advances ZWSP 11px. The marks stay in the laid-out text (the
+  §5.2 rule holds: only RLE/LRE/RLO/LRO/PDF leave the text).
+- **`acbfcf9a` - §17.5 / §17.6.2.1 rtl tables lay their columns right to left.** Moved `direction-applies-to-013/014`
+  and `bidi-table-001` (official + WPT), `bidi-border-collapse-001..004` (official); on Tb's list
+  `border-conflict-element-029` (official + WPT) and `-038` (WPT); `table-visual-layout-008` (official + WPT).
+- **Tried and dropped:** measuring fallback glyphs in `IntrinsicSizer.TextMinMax` (for `bidi-breaking-002`) turned
+  `bidi-breaking-001` red again; handed to T.
+- **Still failing and why:**
+  - `bidi-border-collapse-001..004` (WPT), `border-conflict-element-002` (WPT): the UA sheet's `BDO[DIR=..]` /
+    `*[DIR=..]` rules do not match `dir` in XHTML-served documents (case-sensitive names) - handed to S.
+  - `bidi-010a` (2): its reference floats lose their inline borders (floats/abs-pos never paint inline
+    borders) - handed to V. `bidi-009b` (2): letter-spacing at an element boundary - handed to T.
+  - `bidi-breaking-002` (2): fallback-glyph width mismatch between shrink-to-fit and the override paint path - T.
+  - `bidi-002`, `bidi-004` (4) and `bidi-008/009/010.xht` (3): wrapped-line bidi (per-line reordering in the
+    line loop, lane T's `CommitLine`); `ReorderForBidi` still engages only on single-line runs.
+  - `unicode-bidi-applies-to-015` (2): the rtl caption overflows left because the table width ignores the
+    caption's min-content width (Tb).
+  - `bidi-alt-001` (2): a broken `<img>` with alt text should render as inline text (HTML rendering), not a
+    placeholder box.
+  - `unicode-bidi-002` (2): still blocked on J's stale `direction-unicode-bidi-007/008` needles.
+  - Not triaged this batch: `text-align-bidi-008..010`, `text-indent-rtl-001/002`,
+    `white-space-bidirectionality-001`, `white-space-collapsing-bidi-001/002`, `bidi-override-003/004`,
+    `bidi-first-letter-005`, `unicode-bidi-002` (see the batch-3 diagnoses below).
+- **Handed to other lanes:** T (`bidi-breaking-002`, `bidi-009b`), S (UA sheet `dir` selectors under XHTML),
+  V (inline borders in floats/abs-pos).
+- **Checks (final commit `acbfcf9a`):** units 862/862; curated css21 51 + 1 expected-fail, wpt 86 + 2;
+  `Bd-pass.txt` 129/129 + 141/141; `canary.txt` 490/490 + 473/473; `Bd-route.txt` 63 manual-pending, no fail;
+  `Tb-pass.txt` 856/856 + 967/967; every other lane's pass list: see the next entry.
 
 ### 2026-11-23 — Commit 4: CSS 2.1 §9.10 / UAX #9 X9 strip in TableEngine cell measurement
 - **Moved (Bd list, +4: 2 official, 2 WPT; official 6/36 → 8/36, WPT 9/45 → 11/45; total +19/81):**

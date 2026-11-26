@@ -30,6 +30,40 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void RtlTable_LaysItsFirstColumnRightMost()
+    {
+        // §17.5: "the direction of the table's columns is given by the table's 'direction'" —
+        // under rtl the first cell of a row is the right-most, its <col> width and background
+        // follow it, and the collapsed borders resolve between PHYSICAL neighbours
+        // (direction-applies-to-013/014, bidi-table-001, border-conflict-element-029).
+        var root = Layout(
+            "<!DOCTYPE html><style>table{border-spacing:0;direction:rtl} td{padding:0}</style>" +
+            "<table><col style='width:60px'><col style='width:20px'>" +
+            "<tr><td id='a'>a</td><td id='b'>b</td></tr></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        True(a.Left > b.Left, $"first cell at {a.Left} should sit right of the second at {b.Left}");
+        True(MathF.Abs(a.Width - 60f) < 0.5f, $"first cell is {a.Width}px wide, expected its column's 60px");
+        True(MathF.Abs(b.Right - a.Left) < 0.5f, $"cells should abut: second ends {b.Right}, first starts {a.Left}");
+    }
+
+    [Test]
+    public static void AnonymousCell_InheritsLineHeightThroughItsRow()
+    {
+        // §17.2.1: the anonymous cell around a 'table-row' paragraph's text inherits the
+        // 'line-height: 1' the row itself inherited from the 'font' shorthand above it, so its
+        // line is 32px like the block paragraph's, not the font's 'normal' box (bidi-009a/b).
+        var root = Layout(
+            "<!DOCTYPE html><style>div{font:32px/1 serif} p{margin:0}</style>" +
+            "<div id='row'><p style='display:table-row'>abc</p></div>" +
+            "<div id='block'><p>abc</p></div>");
+        var block = Find(root, "DIV", "block")!.Box.ContentBox.Height;
+        var row = Find(root, "DIV", "row")!.Box.ContentBox.Height;
+        True(MathF.Abs(block - 32f) < 0.01f, $"block paragraph line is {block}px, expected 32");
+        True(MathF.Abs(row - 32f) < 0.01f, $"table-row paragraph line is {row}px, expected 32");
+    }
+
+    [Test]
     public static void CellWithGeneratedContent_IsAsWideAsItsText()
     {
         // content-037/080: a ::before (and the #text the cell's own text moves into) share the
