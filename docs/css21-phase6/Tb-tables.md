@@ -337,10 +337,15 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   is followed by) an internal table box; a lone caption is left as it was. Moves
   `caption-position-001` (WPT) together with the next commit.
   Unit `MisparentedCaption_JoinsTheAnonymousTable`.
-- **`<S6>` — a zero border-width override is honoured (§17.2.1, §8.5.1)**: my batch-3
+- **`f08af002` — a zero border-width override is honoured (§17.2.1, §8.5.1)**: my batch-3
   `c73d7f4f` honoured unmarked `border-*-width` overrides only when > 0, so the anonymous table
   boxes' stamped `0` fell through to the bordered parent's shared style and painted its border
   around the anonymous row (and a scripted `borderWidth = '0'` was ignored the same way). One
   comparison in `DrawCommandExtensions.cs` (lane V's file). **Moved: inline-table-zorder-005
   (official + WPT), table-anonymous-objects-213 (WPT), caption-position-001 (WPT, with the
   previous commit).** Unit `AnonymousTableBoxes_DoNotPaintTheParentsBorder`.
+- **`<S7>` — shrink-to-fit ignores a collapsed table's padding (§17.6.2)**: "in this model, a
+  table does not have padding" — layout already ignored it, but `IntrinsicSizer` added it back, so
+  a float around a 100px collapsed table with 100px padding measured 300px (200px with
+  `box-sizing: border-box`). A `BoxPadding` helper in `IntrinsicSizer.cs` (lane T's file).
+  **Moved: collapsing-border-model-013/014 (WPT).** Unit `CollapsedTablePadding_IsIgnoredByShrinkToFit`.

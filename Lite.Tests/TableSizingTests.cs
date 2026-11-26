@@ -701,6 +701,21 @@ public static class TableSizingTests
             $"the anonymous row has no border, got {b.Top}/{b.Right}/{b.Bottom}/{b.Left}");
     }
 
+    [Test]
+    public static void CollapsedTablePadding_IsIgnoredByShrinkToFit()
+    {
+        // §17.6.2: a collapsing-model table has no padding, so a float wrapping it is as wide as
+        // the table's 100px width (collapsing-border-model-013/014 measured 300px / 200px).
+        var root = Layout("<!DOCTYPE html><style>div{float:left} table{border-collapse:collapse;" +
+            "width:100px;height:100px;padding:100px}</style>" +
+            "<div id='a'><table style='box-sizing:content-box'></table></div>" +
+            "<div id='b'><table style='box-sizing:border-box'></table></div>");
+        var a = Find(root, "DIV", "a")!.Box.ContentBox;
+        var b = Find(root, "DIV", "b")!.Box.ContentBox;
+        True(Math.Abs(a.Width - 100f) < 0.5f, $"content-box: the float is 100px wide, got {a.Width}");
+        True(Math.Abs(b.Width - 100f) < 0.5f, $"border-box: the float is 100px wide, got {b.Width}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
