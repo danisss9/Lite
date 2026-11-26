@@ -334,6 +334,61 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void BfcBesideFloat_StartMarginMustLeaveRoomForTheBorderBox()
+    {
+        // CSS 2.1 §9.5: a box establishing a new block formatting context must not overlap any
+        // float's margin box. In a 100px container a 50x40 right float leaves a 50px band, and a
+        // 51px margin-left leaves no room for the BFC's border box — so it goes below the float
+        // and the container grows to contain it (WPT floats-wrap-bfc-with-margin-004).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "50px", ["height"] = "40px" });
+        var bfc = Block(new() { ["display"] = "flow-root", ["height"] = "60px", ["margin-left"] = "51px" });
+        var container = Block(new() { ["width"] = "100px" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.BorderBox.Top - 40f) < 0.5f,
+            $"the BFC should sit below the float (40), got {bfc.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - 51f) < 0.5f,
+            $"the BFC keeps its 51px start margin, got {bfc.Box.BorderBox.Left}");
+        True(Math.Abs(container.Box.ContentBox.Height - 100f) < 0.5f,
+            $"the container must contain the drop (100), got {container.Box.ContentBox.Height}");
+    }
+
+    [Test]
+    public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
+    {
+        // CSS 2.1 §10.3.3 with §9.5 (CSSWG issue 9174): 'margin: auto' on a 40px BFC beside a 20px
+        // right float in a 90px block centres it in the 70px band, and the used margins are the
+        // distances to the containing block's content edges, 15 and 35
+        // (WPT auto-margins-used-values-with-floats).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "20px", ["height"] = "40px" });
+        var bfc = Block(new() { ["display"] = "flow-root", ["width"] = "40px", ["height"] = "10px",
+                                ["margin-left"] = "auto", ["margin-right"] = "auto" });
+        var container = Block(new() { ["width"] = "90px" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.Margin.Left - 15f) < 0.5f && Math.Abs(bfc.Box.Margin.Right - 35f) < 0.5f,
+            $"used margins should be 15 / 35, got {bfc.Box.Margin.Left} / {bfc.Box.Margin.Right}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - (container.Box.ContentBox.Left + 15f)) < 0.5f,
+            $"the box is centred in the band, got {bfc.Box.BorderBox.Left}");
+    }
+
+    [Test]
+    public static void BfcBesideFloat_NegativeMarginTowardTheFloatIsAbsorbed()
+    {
+        // CSS 2.1 §9.5: an auto-width BFC fills the band beside a float, and its border box must
+        // not overlap the float. In an rtl 100px block with a 50px left float, margin-left:-20px
+        // points into the float: the float's intrusion absorbs it, so the BFC stays beside the
+        // float at 50..100 rather than overlapping it or dropping below
+        // (WPT new-fc-beside-float-with-margin-rtl).
+        var floater = Block(new() { ["float"] = "left", ["width"] = "50px", ["height"] = "100px" });
+        var bfc = Block(new() { ["overflow"] = "hidden", ["height"] = "100px", ["margin-left"] = "-20px" });
+        var container = Block(new() { ["width"] = "100px", ["direction"] = "rtl" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.BorderBox.Top - container.Box.ContentBox.Top) < 0.5f,
+            $"the BFC stays beside the float, got top {bfc.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - 50f) < 0.5f && Math.Abs(bfc.Box.BorderBox.Right - 100f) < 0.5f,
+            $"the BFC border box is the 50..100 band, got {bfc.Box.BorderBox.Left}..{bfc.Box.BorderBox.Right}");
+    }
+
+    [Test]
     public static void OutOfFlowBlockInInlineRun_StaticPositionIsTheNextFlowPoint()
     {
         // CSS 2.1 §10.6.4 with §9.7: a positioned <div> has a block-level hypothetical box, so its
@@ -370,6 +425,40 @@ public static class LayoutTests
             $"border box should start at -50, got {child.Box.BorderBox.Left}");
         True(Math.Abs(child.Box.BorderBox.Right - 90f) < 0.5f,
             $"border box should end at the 10px right margin (90), got {child.Box.BorderBox.Right}");
+    }
+
+    [Test]
+    public static void Clearance_NegativeThroughCollapsingChainLandsOnFloatBottom()
+    {
+        // CSS 2.1 §9.5.1 rule 4 + §9.5.2: a float between two collapsing margins is positioned as
+        // if an anonymous in-flow block took part, so a cleared box whose top margin is in that
+        // same chain would have pulled the float down — clearance is therefore introduced, the
+        // margins are severed, and the box goes just below the float however large its margin is
+        // (the clearance may be negative). WPT adjoining-float-before-clearance.
+        var floater = Block(new() { ["float"] = "left", ["width"] = "100px", ["height"] = "50px" });
+        var holder = Block(new() { });
+        holder.AddChild(floater);
+        var cleared = Block(new() { ["height"] = "50px", ["margin-top"] = "400px", ["clear"] = "left" });
+        var container = Block(new() { ["width"] = "100px" }, holder, cleared);
+        LayoutTree(container);
+        True(Math.Abs(cleared.Box.ContentBox.Top - 50f) < 0.5f,
+            $"the 400px margin must still land the cleared box on the float bottom (50), got {cleared.Box.ContentBox.Top}");
+    }
+
+    [Test]
+    public static void Clearance_ChainHeldByAncestorBorderKeepsTheHypotheticalPosition()
+    {
+        // CSS 2.1 §9.5.2's first reading (clearance is the greater of the float-bottom and the
+        // hypothetical-position amounts) where the collapsing chain is held by an in-flow
+        // ancestor's top border: the cleared block's 48px margin stands below the bordered box's
+        // content edge, past the 24px float (margin-collapse-164 and its in-page control).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "80px", ["height"] = "24px" });
+        var cleared = Block(new() { ["height"] = "24px", ["margin-top"] = "48px", ["clear"] = "both" });
+        var box = Block(new() { }, floater, cleared);
+        var outer = Block(new() { ["width"] = "160px", ["border-top-width"] = "3px", ["border-top-style"] = "solid" }, box);
+        LayoutTree(Block(new() { ["width"] = "300px" }, outer));
+        True(Math.Abs(cleared.Box.BorderBox.Top - (outer.Box.ContentBox.Top + 48f)) < 0.5f,
+            $"the cleared box keeps its 48px margin below the bordered content edge ({outer.Box.ContentBox.Top + 48f}), got {cleared.Box.BorderBox.Top}");
     }
 
     [Test]

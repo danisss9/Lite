@@ -93,6 +93,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   with Ahem text plus `word-spacing`; our reference render mis-wraps and leaves one extra glyph
   stripe at x≈260 (visible in `wpt-reference-border-001-*-expected.png`), so the pair never matches.
   This is the reference's Ahem text layout, not the border painter.
+- `intrinsic-size-float-and-line` (WPT) and `table-valign-001` (official, handed to F by Tb): `IntrinsicSizer.ContentMinMax` takes the MAX of float widths, so floats that sit beside each other and beside the line's inline content in max-content are under-measured. A shrink-to-fit float holding a 100px right float plus a 100px inline-block measures 100 (min-width 150 wins), so the inline-block wraps below and the red shows. Max-content should sum the floats on each side since the last block-level box or clear, plus the line's own max. Your file; F can take it if you prefer (tell F's notes). (from F)
 
 ## Edits outside owned files
 

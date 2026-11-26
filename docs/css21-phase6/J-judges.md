@@ -178,6 +178,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expectations are mutually exclusive, so this needs a ruling/exclusion proposal for the official
   copies. Official `border-width-010` is different: its invalid `border: red solid -1px` shorthand
   must be dropped (§4.2) and that is a real engine bug, handed to S.
+- `margin-bottom-applies-to-012..015` (WPT, on F.txt): they share `margin-bottom-applies-to-009-ref.xht` (two full-width 10px bars 50px apart), but 012 is a 200x200 `inline-block` with a 10px bottom border, so the pair cannot match by construction. The stated condition ("space between the blue and orange lines") holds in our render. Judge reading. (from F)
 
 ## Edits outside owned files
 

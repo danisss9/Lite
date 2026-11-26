@@ -165,6 +165,76 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expected-fail, wpt 86 + 2; lane list 7/77 + 15/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
+## Batch 4 progress
+
+Base `6c764fd3`: lane list 0/65 official + 0/127 WPT; route list 185 manual-pending + 8 unsupported.
+Builds here need `-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=C:\Repos\Lite\Lite.QuickJs\runtimes\win-x64\native\litequickjs.dll`
+(no MinGW gcc on this machine) and the `Lite.Conformance\vendor` junctions to the main checkout.
+
+### Commit 641d2f4f — negative clearance re-landed, keeping margin-collapse-164
+
+- **Moved (4):** WPT `adjoining-float-before-clearance`, `negative-clearance-after-adjoining-float`,
+  `adjoining-float-new-fc`, `adjoining-float-nested-forced-clearance` (the reverted `25b4b754` gains).
+- **Why 164 went red, and the rule now:** §9.5.2 permits two clearance amounts (the greater of
+  float-bottom and hypothetical position, or "alternatively" exactly the float bottom). Hixie's
+  `margin-collapse-164` assumes the first; the four mstensho WPT cases assume the second, and their
+  structures are otherwise the same (a float and a cleared sibling inside a borderless box). The
+  engine takes the alternative only where the chain is anchored at a BFC root's content edge or at
+  preceding content; the new `TopChainHeldByAncestorEdge` keeps the first reading when an in-flow
+  ancestor's top border or padding holds the chain. That is an engine policy between permitted
+  readings, not a spec requirement. 164's cleared block now sits 48px below the bordered content
+  edge, as in its in-page control, and both twins stay manual-pending.
+- **Checks:** units 861/0 (2 new tests); gates css21 51 + 1 expected-fail, wpt 86 + 2; lane list
+  0/65 + 4/127; F-route 185 manual-pending + 8 unsupported, no new fail; `F-pass.txt` 1657/1657 +
+  1929/1929; `canary.txt` 490/490 + 473/473.
+
+### Commit d53d71cc — BFC border-box fit re-landed, with negative margins toward a float absorbed
+
+- **Moved (4):** WPT `floats-wrap-bfc-with-margin-004`, `-005`, `-008.tentative`, `-009.tentative`
+  (the reverted `e8010ed8` gains). `new-fc-beside-float-with-margin-rtl` (Bd-pass) passes again.
+- **Why the rtl case was lost, and the fix:** the batch-3 check laid the auto-width BFC's
+  `margin-left: -20px` into the band, read a 20px overlap with the left float and pushed the box
+  below it. An auto-width BFC fills the band, and a negative margin on a side a float bounds is now
+  absorbed by the float's intrusion: the border edge stays on the band edge, and layout gets a band
+  widened by the absorbed margin so §10.3.3 lands the box there.
+- **Checks:** units 863/0 (2 new tests); gates css21 51 + 1, wpt 86 + 2; lane list 0/65 + 8/127;
+  F-route no new fail (185 + 8); `F-pass.txt` 1657/1657 + 1929/1929; canary 490/490 + 473/473;
+  `Bd-pass.txt` 129/129 + 141/141.
+
+### Commit 0eb3873a — auto margins beside floats report used values to the containing-block edges
+
+- **Moved (1):** WPT `auto-margins-used-values-with-floats.tentative` (6/6 subtests).
+- **What changed:** §10.3.3 with §9.5 (CSSWG issue 9174): an `auto` margin of a BFC in the band
+  beside floats resolves within the band, but its used value runs to the containing block's
+  content edge, so the float's intrusion counts in it. Only the stored `Box.Margin` changes (what
+  `getComputedStyle` reads); the box does not move.
+- **Checks:** units 864/0 (1 new test); gates css21 51 + 1, wpt 86 + 2; lane list 0/65 + 9/127;
+  F-route no new fail; `F-pass.txt` 1657/1657 + 1929/1929; canary 490/490 + 473/473.
+
+### Handed out (batch 4)
+
+- P: `margin-collapse-clear-002/003/008/009`, abs-pos marker bars paint 1px low against the
+  reference; every box matches.
+- J: `margin-bottom-applies-to-012..015`, the shared reference cannot match by construction.
+- T: `intrinsic-size-float-and-line` and `table-valign-001`, max-content must sum floats beside
+  each other and the line (`IntrinsicSizer.ContentMinMax`).
+
+## Batch 4 stop
+
+Three engine commits on `css21/b4-f` (all in owned files): lane list **9/192** (0/65 official +
+9/127 WPT, from 0/192). Every commit was read with units, both gates, the lane list, F-route,
+`F-pass.txt` and `canary.txt`; `Bd-pass.txt` was also read for the BFC re-land, which held Bd's
+lost case. Cross-lane rule: the branch changes only `BoxEngine.Block.cs` and `BoxEngine.Floats.cs`
+(F), the shared unit file and docs, so F-pass is the only owning-lane list; no `Drawer.cs` change.
+
+**Still fails, honestly (owned):** `no-clearance-due-to-large-margin` (+`-after-left-right`; the
+chain walker severs a cleared first child's margin before knowing whether clearance is needed),
+`new-fc-separates-from-float-2/3`, `adjoining-float-nested-forced-clearance-002`,
+`zero-width-floats-positioning` (the auto-BFC "props up" rule for a negative START margin pushes
+it below; Chrome absorbs it at the zero-width float's edge), `floats-wrap-bfc-with-margin-006/007`,
+`margin-collapse-162`. The SVG/replaced family, the multicol cases and the cross-lane items listed
+under batch 3 stand.
+
 ## Batch 3 stop
 
 Eight engine commits on `css21/b3-f` (the ninth is the outside-owned `IntrinsicSizer.cs` edit).

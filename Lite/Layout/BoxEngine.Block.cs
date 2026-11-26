@@ -863,6 +863,39 @@ internal static partial class BoxEngine
         return inherited;
     }
 
+    /// <summary>§9.5.2 permits two clearance amounts: the greater of the float-bottom and the
+    /// hypothetical-position placements, or "alternatively" exactly the float-bottom one
+    /// (negative clearance). The engine takes the alternative only for a float in the cleared
+    /// box's own collapsing chain (§9.5.1 rule 4) whose chain is anchored at a BFC root's content
+    /// edge or at preceding content; this predicate is the exception. It is true when the
+    /// collapsing top-margin chain of <paramref name="box"/>'s content is held by an in-flow
+    /// ancestor's top border or padding: the box (and each ancestor its margin collapses through)
+    /// is the first in-flow content of its parent, up to a parent with a non-zero top border or
+    /// padding. That edge fixes the hypothetical position, so the first reading keeps the cleared
+    /// box there (margin-collapse-164: the 3em margin of the cleared aqua block inside the
+    /// bordered box stands, as in the in-page control).</summary>
+    private static bool TopChainHeldByAncestorEdge(LayoutNode box)
+    {
+        for (var c = box; c.Parent is { } p; c = p)
+        {
+            if (!string.IsNullOrEmpty(p.DisplayText)) return false;
+            foreach (var sib in p.Children)
+            {
+                if (ReferenceEquals(sib, c)) break;
+                if (sib.GetDisplay() == DisplayType.None) continue;
+                if (sib.GetPosition() is PositionType.Absolute or PositionType.Fixed) continue;
+                if (sib.GetFloat() != FloatType.None) continue;
+                if (sib.TagName == "#text" && string.IsNullOrWhiteSpace(sib.DisplayText)) continue;
+                if (SelfCollapses(sib, 0f)) continue;
+                return false; // the chain is anchored at preceding content
+            }
+            var pad = p.GetPadding(0f, 0f, p.GetFontSize());
+            if (pad.Top != 0f || p.GetBorderWidth().Top != 0f) return true;
+            if (EstablishesBlockFormattingContext(p) || p.TagName == "HTML") return false;
+        }
+        return false;
+    }
+
     /// <summary>Whether <paramref name="node"/> self-collapses: no in-flow content, no
     /// border/padding on either side, auto-or-zero height, not a BFC (§8.3.1) — its own top
     /// and bottom margins are adjoining and the chain flows through it.</summary>
@@ -1064,6 +1097,9 @@ internal static partial class BoxEngine
         // placed, since there is then no open line.
         var openLineY = float.NaN;
         var openLineUsedW = 0f;
+        // Floats inherited from the containing BFC before this box's content: they are not part
+        // of a chain opened here, so the chain-float ride and the clearance-pull test ignore them.
+        var entryFloatCount = floats.Count;
         var i = 0;
 
         while (i < children.Count)
@@ -1187,10 +1223,47 @@ internal static partial class BoxEngine
                 var clearanceSevered = false;
                 if (clear != ClearType.None)
                 {
-                    var clearedBorder = ApplyClear(clear, floats, borderTop);
-                    if (clearedBorder > borderTop)
+                    var clearedBottom = ClearanceBottom(clear, floats);
+                    // §9.5.1 rule 4: "When the float occurs between two collapsing margins, the
+                    // float is positioned as if it had an otherwise empty anonymous block parent
+                    // taking part in the flow." A cleared box whose top margin is still in the
+                    // chain the float was placed in would therefore have pulled the float down to
+                    // its own hypothetical top — flush with it, so clearance IS required. With
+                    // clearance the margins are severed (§9.5.2 "clearance inhibits margin
+                    // collapsing"), the float keeps the chain's committed position, and the box
+                    // goes just below it: the clearance is negative when the margin alone would
+                    // reach past the float (§9.5.2 note; the second permitted reading, "set
+                    // exactly to the amount necessary to place the border edge even with the
+                    // bottom outer edge of the lowest float"). adjoining-float-before-clearance:
+                    // a 400px top margin still lands the box on the float's bottom.
+                    var chainClears = false;
+                    for (var fi = Math.Max(chainFloatStart, entryFloatCount); fi < floats.Count; fi++)
                     {
-                        borderTop = clearedBorder;
+                        var f = floats[fi];
+                        if (clear == ClearType.Both ||
+                            (clear == ClearType.Left && f.Side == FloatType.Left) ||
+                            (clear == ClearType.Right && f.Side == FloatType.Right))
+                        {
+                            chainClears = true;
+                            break;
+                        }
+                    }
+                    var positiveClearance = clearedBottom is { } lower && lower > borderTop + 0.01f;
+                    // Rule 4 needs the cleared box's margin to be the chain the float sits in:
+                    // nothing committed above the float, and no top border/padding on the box
+                    // that would keep the parent's own top margin out of that chain. With
+                    // committed content above the float the suite's Microsoft-era cases assert
+                    // the FIRST §9.5.2 reading instead ("the margin is collapsed with previous
+                    // in-flow children. The element is then placed at the point of the resulting
+                    // collapsed margin" — clear-clearance-calculation-001/003), and that reading
+                    // is kept there.
+                    var marginAdjoinsAboveFloat = parentBorderPaddingTop == 0f && !hasCommittedContent;
+                    var negativeClearance = chainClears && marginAdjoinsAboveFloat &&
+                        clearedBottom is { } upper && upper < borderTop - 0.01f &&
+                        !(child.Parent is { } chainOwner && TopChainHeldByAncestorEdge(chainOwner));
+                    if (positiveClearance || negativeClearance)
+                    {
+                        borderTop = clearedBottom!.Value;
                         pending = MarginChain.Empty;
                         clearanceSevered = true;
                         chainSeveredByClearance = true;
@@ -1242,6 +1315,22 @@ internal static partial class BoxEngine
                     (h, childBottomMargin) = LayoutBlock(child, effX, borderTop - childMarginTop, effW,
                                                          viewportWidth, viewportHeight, parentContentHeight, floats);
                     borderBoxH = h - childMarginTop - childBottomMargin.Value;
+                }
+                // §10.3.3 with §9.5: an 'auto' margin of a box laid out in the band beside floats
+                // resolves within that band, but its used value is the distance to the containing
+                // block's content edge, so a float's intrusion on that side counts in it (CSSWG
+                // issue 9174; auto-margins-used-values-with-floats: 'margin: auto' on a 40px BFC
+                // beside a 20px right float in 90px reads 15 / 35). Non-auto margins keep their
+                // computed values.
+                if (avoidsFloats && (effX > contentX + 0.5f || effX + effW < contentX + contentW - 0.5f) &&
+                    (child.IsAutoMarginLeft() || child.IsAutoMarginRight()))
+                {
+                    var placed = child.Box;
+                    var usedMargin = placed.Margin;
+                    if (child.IsAutoMarginLeft()) usedMargin.Left = placed.BorderBox.Left - contentX;
+                    if (child.IsAutoMarginRight()) usedMargin.Right = contentX + contentW - placed.BorderBox.Right;
+                    placed.Margin = usedMargin;
+                    child.Box = placed;
                 }
 
                 // Self-collapsing block (§8.3.1): no in-flow content / border / padding / height (a
