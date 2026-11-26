@@ -43,6 +43,11 @@ namespace AngleSharp.Css.Parser
         private readonly CssParserOptions _options;
         private readonly IBrowsingContext _context;
         private CssRuleList _commentRuleTarget;
+        // Lite patch 014: how many blocks (group rules, declaration blocks) enclose the
+        // statement being parsed, and whether a skip stopped at the '}' closing the innermost
+        // one - the skip has already read that '}', so its owner must end without reading on.
+        private Int32 _groupDepth;
+        private Boolean _closedByBrace;
 
         #endregion
 
@@ -893,6 +898,7 @@ namespace AngleSharp.Css.Parser
 
             var token = NextToken();
             CollectTrivia(group.Owner, ref token);
+            _groupDepth++;
 
             while (token.IsNot(CssTokenType.EndOfFile, CssTokenType.CurlyBracketClose))
             {
@@ -902,10 +908,19 @@ namespace AngleSharp.Css.Parser
                     group.Add(rule);
                 }
 
+                // Lite patch 014: the statement stopped at this group's own '}'.
+                if (_closedByBrace)
+                {
+                    _closedByBrace = false;
+                    token = new CssToken(CssTokenType.CurlyBracketClose, "}");
+                    break;
+                }
+
                 token = NextToken();
                 CollectTrivia(group.Owner, ref token);
             }
 
+            _groupDepth--;
             _commentRuleTarget = previousRuleTarget;
 
             return token.Type == CssTokenType.CurlyBracketClose;
@@ -952,6 +967,7 @@ namespace AngleSharp.Css.Parser
             var previousRuleTarget = _commentRuleTarget;
 
             CollectTrivia(owner, ref token);
+            _groupDepth++;
 
             while (token.IsNot(CssTokenType.EndOfFile, CssTokenType.CurlyBracketClose))
             {
@@ -959,6 +975,7 @@ namespace AngleSharp.Css.Parser
                 CollectTrivia(owner, ref token);
             }
 
+            _groupDepth--;
             _commentRuleTarget = previousRuleTarget;
             return style;
         }
@@ -998,6 +1015,22 @@ namespace AngleSharp.Css.Parser
                     token = NextToken();
                     return;
                 }
+
+                // Lite patch 014: the failed nested rule was skipped as a whole (through its
+                // block, its ';', or up to the '}' closing this declaration block, which the
+                // skip has already read). Resuming from the stale start token re-skipped into
+                // the following statements.
+                if (_closedByBrace)
+                {
+                    _closedByBrace = false;
+                    token = new CssToken(CssTokenType.CurlyBracketClose, "}");
+                }
+                else
+                {
+                    token = NextToken();
+                }
+
+                return;
             }
 
             // Lite patch 012: CSS 2.1 §4.1.1 — a declaration property name must be an IDENT token,
@@ -1040,7 +1073,7 @@ namespace AngleSharp.Css.Parser
             else if (token.Type != CssTokenType.EndOfFile)
             {
                 RaiseErrorOccurred(CssParseError.IdentExpected, start);
-                JumpToDeclEnd(ref token);
+                JumpToBlockItemEnd(ref token);
             }
 
             if (token.Type == CssTokenType.Semicolon)
@@ -1053,13 +1086,11 @@ namespace AngleSharp.Css.Parser
 
         #region Helpers
 
-        private void JumpToEnd(ref CssToken current)
-        {
-            while (current.IsNot(CssTokenType.EndOfFile, CssTokenType.Semicolon))
-            {
-                current = NextToken();
-            }
-        }
+        // Lite patch 014: an at-rule statement (@charset, @import, @namespace) ends like every
+        // other one - at a top-level ';', after its own block, or at the '}' that closes the
+        // group it sits in. Running to the next ';' alone ate that '}' and the rule after it
+        // (at-rule-013's `@media all { … @import "x" }` swallowed `#eob { color: green }`).
+        private void JumpToEnd(ref CssToken current) => JumpToRuleEnd(ref current);
 
         private void JumpToRuleEnd(ref CssToken current) => JumpToRuleEnd(ref current, semicolonEnds: true);
 
@@ -1080,9 +1111,21 @@ namespace AngleSharp.Css.Parser
                 }
                 else if (nesting == 0 && current.Type == CssTokenType.CurlyBracketClose)
                 {
-                    scopes--;
-
-                    if (scopes <= 0)
+                    // Lite patch 014 (CSS 2.1 4.2, CSS Syntax 3 5.4): a '}' outside any block
+                    // of this statement closes the GROUP the statement sits in - the statement
+                    // ends there and the group sees its close - while at the top level it is
+                    // an ordinary token of the malformed statement, which runs on to its block
+                    // or ';' (matching-brackets-001's `@foo ] } ) …;` ended at the stray '}'
+                    // and the rest of its prelude swallowed `#semicolon { color: green }`).
+                    if (scopes == 0)
+                    {
+                        if (_groupDepth > 0)
+                        {
+                            _closedByBrace = true;
+                            break;
+                        }
+                    }
+                    else if (--scopes == 0)
                     {
                         break;
                     }
@@ -1164,6 +1207,79 @@ namespace AngleSharp.Css.Parser
                     nesting = Nest(nesting, current);
                 }
 
+                current = NextToken();
+            }
+        }
+
+        /// <summary>
+        /// Lite patch 014 (CSS 2.1 §4.2 "Malformed declarations" / "At-rules with unknown
+        /// at-keywords", CSS Syntax 3 §5.4.4 "consume a block's contents"): an item of a
+        /// declaration block that does not start with an identifier ends at a top-level ';' or
+        /// '}' (left for the caller), observing strings and the matching pairs (), [] and {}
+        /// (blocks-and-strings-001's `{{}}[]'';` is one malformed declaration), or right after
+        /// its own '{}' block when the block belongs to an at-rule (`#p6 { 12 @page {…} color:
+        /// green }` keeps the trailing declaration, malformed-decl-block-001).
+        /// A <em>known</em> at-rule at the start of the item is a malformed declaration that runs
+        /// to the end of the declaration, block included, so `#c { @media {…} color: red }` drops
+        /// the trailing declaration (declarations-009); an unknown at-keyword is skipped through
+        /// its block and parsing resumes (`#p3 { @foo {…} color: green }`, declarations-009 #e).
+        /// </summary>
+        private void JumpToBlockItemEnd(ref CssToken current)
+        {
+            var nesting = 0;
+            var knownAtStart = current.Type == CssTokenType.AtKeyword && AtRuleMap.ContainsKey(current.Data);
+            var sawToken = false;
+
+            while (current.Type != CssTokenType.EndOfFile)
+            {
+                if (nesting == 0)
+                {
+                    if (current.Is(CssTokenType.Semicolon, CssTokenType.CurlyBracketClose))
+                    {
+                        return;
+                    }
+
+                    if (current.Type == CssTokenType.CurlyBracketOpen)
+                    {
+                        var depth = 1;
+
+                        while (depth > 0)
+                        {
+                            current = NextToken();
+
+                            if (current.Type == CssTokenType.EndOfFile)
+                            {
+                                return;
+                            }
+
+                            if (current.Type == CssTokenType.CurlyBracketOpen)
+                            {
+                                depth++;
+                            }
+                            else if (current.Type == CssTokenType.CurlyBracketClose)
+                            {
+                                depth--;
+                            }
+                        }
+
+                        current = NextToken();
+
+                        // A known at-rule is a malformed declaration: its block is part of the
+                        // declaration, which runs on to its ';' or the block's '}'. A leading
+                        // anonymous block is a nested block of the malformed declaration and is
+                        // consumed likewise; any later block (an unknown at-rule, or an at-rule
+                        // reached inside a malformed declaration) ends the item there.
+                        if (knownAtStart || !sawToken)
+                        {
+                            continue;
+                        }
+
+                        return;
+                    }
+                }
+
+                sawToken = true;
+                nesting = Nest(nesting, current);
                 current = NextToken();
             }
         }
