@@ -89,6 +89,10 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   handler form (HTML §8.6) — a string is compiled once at scheduling time with the
   inline-handler idiom. Shared with the HTML5 track; **the HTML5 gate was not rerun** (lane
   rules). Hand-in line added to G-generated.md.
+- `Lite/Scripting/Dom/JsElement.cs` (batch 4, commit 4): the attribute token for a scripted
+  attribute change is added for `class`/`id` too, so `[class=foo] + div` re-cascades after a
+  `className` change (§5.7/§5.8). Shared with the HTML5 track; **the HTML5 gate was not rerun**
+  (lane rules).
 
 ## Progress
 
@@ -156,6 +160,23 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - **Moved (1):** `css21-official/html4/character-encoding-017.htm` now PASS.
 - **Checks:** build clean; `CssWideKeywordTests` 7/7; css21 gate 51/0/1 xfail; wpt gate 86/0/2
   xfail; lane S 4/27 official + 4/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
+### Batch 4, commit 4 - a class change re-cascades attribute-selector siblings (§5.7, §5.8)
+
+- **Spec:** CSS 2.1 §5.8 (a class selector is an attribute selector on `class`) and §5.7 (the
+  adjacent-sibling combinator).
+- **Root cause:** `JsElement` added the `[name` attribute token only for non-`class`/`id`
+  attributes, so `[class=foo] + div` was never re-matched after a scripted `className` change and
+  the siblings stayed red (dynamic-sibling-combinator-001).
+- **Fix:** the attribute token is added for `class`/`id` too; the `.foo`/`#foo` tokens stay.
+- **Moved (2):** `css21-official/html4/dynamic-sibling-combinator-001.htm` and
+  `css/CSS2/selectors/dynamic-sibling-combinator-001.xht` now PASS.
+- **Edits outside owned files:** `Lite/Scripting/Dom/JsElement.cs` (shared with the HTML5 track;
+  the HTML5 gate was not rerun, per the lane rules).
+- **Checks:** build clean; `DynamicStyleTests` 9/9 including the new
+  `ClassChange_RecascadesSiblingsOfAClassAttributeSelector`; css21 gate 51/0/1 xfail; wpt gate
+  86/0/2 xfail; lane S 5/27 official + 5/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
   `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
 
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
