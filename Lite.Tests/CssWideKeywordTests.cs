@@ -93,9 +93,25 @@ public static class CssWideKeywordTests
             "an @charset-declared encoding must decode legacy text");
         Equal(utf8.GetString(sjis), Parser.DecodeCss(sjis, "utf-8", null, null, out var transport));
         Equal("utf-8", transport);
+        // The transport charset outranks the BOM (CSS 2.1 §4.4's first tier, which the official
+        // character-encoding-028 pins: an HTTP iso-8859-1 header over a UTF-8 signature). The WPT
+        // twins that assert the modern BOM-first read stay queued rather than cost that pass.
         Equal(System.Text.Encoding.GetEncoding("iso-8859-5").GetString(bom),
             Parser.DecodeCss(bom, "iso-8859-5", null, null, out _));
         Equal("#a { color: green }", Parser.DecodeCss(bom, "utf-8", null, null, out _));
+        // CSS 2.1 §4.4's "as specified" row: a BOM followed by an @charset naming a NON-Unicode
+        // encoding cannot decode to a stream that begins with its own @charset rule, so the
+        // whole sheet is ignored (character-encoding-017's UTF-8 BOM + iso-8859-15). A Unicode
+        // @charset keeps the BOM read.
+        var bomCharset15 = bom.AsSpan(0, 3).ToArray()
+            .Concat(System.Text.Encoding.ASCII.GetBytes("@charset \"iso-8859-15\";\n.hello { color: red }"))
+            .ToArray();
+        Equal("", Parser.DecodeCss(bomCharset15, null, null, null, out _));
+        var bomCharset16 = bom.AsSpan(0, 3).ToArray()
+            .Concat(System.Text.Encoding.ASCII.GetBytes("@charset \"UTF-16BE\";\n#div1 { color: green }"))
+            .ToArray();
+        True(Parser.DecodeCss(bomCharset16, null, null, null, out _).Contains("#div1"),
+            "a Unicode @charset loses to the BOM, not the whole sheet");
         // A debugger stops on first-chance ArgumentException if the resolver probes
         // UTF_8 before trying UTF-8, even though decoding eventually succeeds.
         var unsupportedUtf8Probes = 0;

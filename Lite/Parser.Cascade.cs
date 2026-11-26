@@ -668,27 +668,38 @@ internal static partial class Parser
     {
         usedCharset = "utf-8";
 
-        // The pinned CSS 2.1 §4.4 gives transport metadata priority over BOM/@charset.
-        // Strip a BOM only when it belongs to the selected encoding.
+        // 1. The transport charset (CSS 2.1 §4.4's first tier). Official
+        // character-encoding-028 pins HTTP iso-8859-1 over the sheet's UTF-8 BOM; the modern
+        // BOM-first read (CSS Syntax 3 §3.2) would lose that pass, so the lane holds the CSS 2.1
+        // order. (The WPT twins that assert BOM over HTTP — at-charset-001, character-encoding-028
+        // and -041 — stay queued: the same sheet bytes cannot satisfy both twins.)
         if (TryGetEncoding(httpCharset) is { } transportEncoding)
         {
             usedCharset = transportEncoding.WebName;
+            // Strip a BOM only when it belongs to the selected encoding (a UTF-8 BOM under an
+            // HTTP utf-8 label is consumed; the same bytes under iso-8859-1 are content).
             var preamble = transportEncoding.GetPreamble();
             var offset = preamble.Length > 0 && bytes.AsSpan().StartsWith(preamble) ? preamble.Length : 0;
             return transportEncoding.GetString(bytes, offset, bytes.Length - offset);
         }
-        // 2. BOM and/or @charset, consulted only without a usable transport charset. UTF-32
-        // BOMs are NOT in the sniffing table (CSS Syntax 3 §3.2 decodes through WHATWG Decode,
-        // whose BOM sniff knows only UTF-8/16) — a UTF-32 sheet falls through to the chain
-        // below, whose UTF-8 read drops every non-ASCII rule (what the at-charset UTF-32
-        // cases on both suites rely on).
+
+        // 2. BOM and/or @charset. UTF-32 BOMs are NOT in the sniffing table (CSS Syntax 3 §3.2
+        // decodes through WHATWG Decode, whose BOM sniff knows only UTF-8/16) — a UTF-32 sheet
+        // falls through to the chain below, whose UTF-8 read drops every non-ASCII rule (what
+        // the at-charset UTF-32 cases on both suites rely on).
         if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
-            // §4.4 tier 2: the BOM decides, and an @charset rule the sheet also carries is
-            // simply ignored — the detection is done (character-encoding-017's UTF-8-BOM sheet
-            // declaring iso-8859-15 still applies its ASCII rules; at-charset-042's "UTF-16BE"
-            // declaration loses to the BOM the same way). The old throw-out contradicted the
-            // very cases it cited: their green references need the BOM-decoded sheet applied.
+            // The BOM decides, and an @charset rule the sheet also carries is simply ignored —
+            // the detection is done (at-charset-042's "UTF-16BE" declaration loses to the BOM,
+            // and its WPT twin pins the applied sheet). The one exception is CSS 2.1 §4.4's
+            // "as specified" row: a BOM followed by an @charset naming a NON-Unicode encoding
+            // cannot produce a decoded stream that begins with its own @charset rule (the BOM
+            // bytes survive as stray characters), so the sheet is ignored (character-encoding-017).
+            if (BomConflictsWithNonUnicodeCharset(bytes, 3))
+            {
+                return string.Empty;
+            }
+
             return Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
         }
         if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
@@ -696,11 +707,21 @@ internal static partial class Parser
             usedCharset = "utf-16le";
             // The BOM decides (at-charset-043's sheet declares "UTF-8" and at-charset-045's
             // declares "UTF-16BE" — both payloads are UTF-16LE and both must apply).
+            if (BomConflictsWithNonUnicodeCharset(bytes, 2))
+            {
+                return string.Empty;
+            }
+
             return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
         }
         if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
         {
             usedCharset = "utf-16be";
+            if (BomConflictsWithNonUnicodeCharset(bytes, 2))
+            {
+                return string.Empty;
+            }
+
             return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
         }
 
@@ -710,7 +731,7 @@ internal static partial class Parser
         // what the utf-16-named sheets on both suites rely on. (The old branch decoded the
         // pattern's own endianness per the CSS 2.1 table; no case on either suite needs it.)
 
-        // 2. @charset at the very start of the sheet. Its own name has to be readable as ASCII,
+        // 3. @charset at the very start of the sheet. Its own name has to be readable as ASCII,
         //    which it is in every encoding CSS 2.1 allows here.
         var probe = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 128));
         if (probe.StartsWith("@charset \"", StringComparison.Ordinal))
@@ -730,7 +751,7 @@ internal static partial class Parser
             }
         }
 
-        // 3. Linking metadata, 4. referring sheet/document, 5. UTF-8.
+        // 4. Linking metadata, 5. referring sheet/document, 6. UTF-8.
         foreach (var candidate in new[] { linkCharset, referrerCharset })
             if (TryGetEncoding(candidate) is { } enc)
             {
@@ -738,6 +759,32 @@ internal static partial class Parser
                 return enc.GetString(bytes);
             }
         return Encoding.UTF8.GetString(bytes);
+    }
+
+    /// <summary>CSS 2.1 §4.4: when a BOM is followed by an @charset naming a non-Unicode legacy
+    /// encoding, the "as specified" row cannot yield a decoded stream that begins with its own
+    /// @charset rule (decoding the BOM bytes in that encoding leaves them as stray characters
+    /// in front of it), so the user agent must ignore the style sheet. A Unicode @charset keeps
+    /// the modern BOM-wins read (at-charset-042's WPT twin, whose reference needs the applied
+    /// sheet).</summary>
+    private static bool BomConflictsWithNonUnicodeCharset(byte[] bytes, int bomLength)
+    {
+        var probe = Encoding.ASCII.GetString(bytes, bomLength, Math.Min(bytes.Length - bomLength, 128));
+        if (!probe.StartsWith("@charset \"", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var end = probe.IndexOf("\";", 10, StringComparison.Ordinal);
+        if (end <= 10 || TryGetEncoding(probe[10..end]) is not { } declared)
+        {
+            return false;
+        }
+
+        var name = declared.WebName;
+        return !name.StartsWith("utf", StringComparison.OrdinalIgnoreCase) &&
+               !name.StartsWith("ucs", StringComparison.OrdinalIgnoreCase) &&
+               !name.StartsWith("unicode", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Resolves a charset name to an encoding, or null when it is unknown. The legacy
