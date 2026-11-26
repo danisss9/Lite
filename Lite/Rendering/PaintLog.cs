@@ -22,6 +22,20 @@ public static class PaintLog
         return list;
     }
 
+    /// <summary>Pauses collection on this thread until the returned scope is disposed — for a
+    /// draw that already recorded its laid-out text and only re-draws a derived string.</summary>
+    internal static IDisposable Suspend()
+    {
+        var saved = _entries;
+        _entries = null;
+        return new Resume(saved);
+    }
+
+    private sealed class Resume(List<Entry>? saved) : IDisposable
+    {
+        public void Dispose() => _entries = saved;
+    }
+
     internal static void Record(string text, float x, float baselineY, SKFont font, SKTextAlign align)
     {
         if (_entries is not { } list) return;

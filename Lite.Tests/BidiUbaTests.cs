@@ -276,6 +276,28 @@ div { direction: rtl; font-size: 28px; }
     }
 
     [Test]
+    public static void ImplicitMarks_NeitherAdvanceNorPaint()
+    {
+        // Unicode §5.21 / CSS 2.1 §9.10: RLM, LRM and ZWSP are default-ignorable — invisible and
+        // non-advancing whatever glyph the face holds (Consolas, the 'monospace' face here, paints
+        // RLM as a bracket and advances ZWSP 11px; bidi-breaking-001/002). The shrink-to-fit
+        // float around the marked text is exactly as wide as the one around 'ab'; the marks stay
+        // in the laid-out text for the bidi algorithm and line breaking.
+        float FloatWidth(string text)
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><html><body style='margin:0'>" +
+                $"<p id='p' style='float:left;margin:0;font:bold 20px monospace'>{text}</p></body></html>",
+                isSrcdoc: true, "http://test/", 800, 600);
+            BoxEngine.Layout(page.Root, 800, 600);
+            return Find(page.Root, "P")!.Box.ContentBox.Width;
+        }
+        var plain = FloatWidth("ab");
+        var marked = FloatWidth("a‏​b‎");
+        True(MathF.Abs(plain - marked) < 0.01f, $"'ab' is {plain}px wide but 'a<RLM><ZWSP>b<LRM>' is {marked}px");
+    }
+
+    [Test]
     public static void TableCell_ExplicitBidiControlsReserveZeroIntrinsicWidth()
     {
         // CSS 2.1 §9.10 / UAX #9 X9: TableEngine's cell width measurement must strip RLE/LRE/

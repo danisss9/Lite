@@ -485,8 +485,10 @@ internal static class IntrinsicSizer
     private static (float Min, float Max) TextMinMax(LayoutNode node, float firstLineIndent = 0f)
     {
         // UAX #9 X9 / §5.2: explicit bidi embedding controls (RLE/LRE/RLO/LRO/PDF) occupy zero
-        // advance and must not inflate shrink-to-fit widths (bidi-007b, bidi-010b).
-        var text = Bidi.WithoutExplicitFormatting(node.RenderedText());
+        // advance and must not inflate shrink-to-fit widths (bidi-007b, bidi-010b). Nor do the
+        // default-ignorable marks (RLM/LRM/ZWSP, Unicode §5.21), whose ink and advance
+        // TextMeasure drops as well — Consolas advances a ZWSP 11px.
+        var text = TextMeasure.WithoutInvisibleMarks(Bidi.WithoutExplicitFormatting(node.RenderedText()));
         if (string.IsNullOrEmpty(text)) return (0f, 0f);
 
         using var font = TextMeasure.CreateFont(node);
