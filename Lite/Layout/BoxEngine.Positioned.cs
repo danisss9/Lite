@@ -26,7 +26,13 @@ internal static partial class BoxEngine
 
             if (pos == PositionType.Absolute || pos == PositionType.Fixed)
             {
-                var cb = pos == PositionType.Fixed ? viewportBox : containingBox;
+                // A box hoisted out of a positioned inline (§9.2.1.1) — e.g. a block made
+                // absolute again after a static toggle split it out — is still contained by
+                // that inline (§10.1), which sits nearer than any box above its block container.
+                var cb = pos == PositionType.Fixed ? viewportBox
+                    : PositionedSplitInline(child) is { } splitCb
+                      && SplitInlineContainingBlock(splitCb, child) is { } splitBox ? splitBox
+                    : containingBox;
                 ResolveAbsoluteBox(child, cb, viewportWidth, viewportHeight);
                 // Recurse using this child as the new containing block
                 LayoutPositioned(child, child.Box, viewportWidth, viewportHeight);
@@ -37,7 +43,13 @@ internal static partial class BoxEngine
                 // positioned box the Box field is not its geometry (ApplyInlineItem leaves inline
                 // wrappers boxless — their painted geometry is their fragments), so §10.1's
                 // inline containing block is computed from those fragments instead.
-                var nextCb = child.IsPositioned() ? ContainingBlockOf(child) : containingBox;
+                // A block hoisted out of a positioned inline (§9.2.1.1) hands its descendants the
+                // inline's §10.1 box, unless it is positioned in its own right
+                // (abspos-in-block-in-inline-in-relpos-inline: 100px, not the 800px page).
+                var nextCb = child.IsPositioned() && !child.PositionFromSplitInline ? ContainingBlockOf(child)
+                    : PositionedSplitInline(child) is { } splitInline
+                      && SplitInlineContainingBlock(splitInline, child) is { } splitBox ? splitBox
+                    : containingBox;
                 LayoutPositioned(child, nextCb, viewportWidth, viewportHeight);
             }
         }
@@ -483,6 +495,79 @@ internal static partial class BoxEngine
     /// containing block is 'ltr', the value of 'left' wins … If the 'direction' property of the
     /// containing block is 'rtl', 'right' wins and 'left' is ignored."</summary>
     internal static (float Dx, float Dy) RelativeOffset(LayoutNode node)
+    {
+        // §9.2.1.1: a block broken out of relatively positioned inlines moves with them — their
+        // offsets add to its own (it has none of its own when it took its position from them).
+        var (sx, sy) = SplitInlineShift(node);
+        if (node.PositionFromSplitInline) return (sx, sy);
+        var (ox, oy) = OwnRelativeOffset(node);
+        return (ox + sx, oy + sy);
+    }
+
+    /// <summary>The summed relative offsets (§9.4.3) of the inline boxes a hoisted block or
+    /// float was broken out of (§9.2.1.1), innermost to outermost; zero for any other box.</summary>
+    private static (float Dx, float Dy) SplitInlineShift(LayoutNode node)
+    {
+        if (node.SplitFrom is not { } inline || node.GetDisplay() == DisplayType.Inline) return (0f, 0f);
+        float dx = 0f, dy = 0f;
+        for (var n = inline; n is not null && !n.TagName.StartsWith('#')
+                             && n.GetDisplay() == DisplayType.Inline; n = n.Parent)
+        {
+            if (n.GetPosition() != PositionType.Relative) continue;
+            var (rx, ry) = OwnRelativeOffset(n);
+            dx += rx;
+            dy += ry;
+        }
+        return (dx, dy);
+    }
+
+    /// <summary>The nearest positioned inline a hoisted box was broken out of (§9.2.1.1) — the
+    /// containing block (§10.1) its absolutely positioned descendants see — or null.</summary>
+    private static LayoutNode? PositionedSplitInline(LayoutNode node)
+    {
+        if (node.SplitFrom is not { } inline || node.GetDisplay() == DisplayType.Inline) return null;
+        for (var n = inline; n is not null && !n.TagName.StartsWith('#')
+                             && n.GetDisplay() == DisplayType.Inline; n = n.Parent)
+            if (n.GetPosition() != PositionType.Static) return n;
+        return null;
+    }
+
+    /// <summary>§10.1 for an inline that was broken around a block (§9.2.1.1): the original inline
+    /// left the tree, so its first and last inline boxes are the first and last line fragments of
+    /// its pieces (the clones whose <see cref="LayoutNode.SplitFrom"/> is it), found in document
+    /// order under the block container that holds <paramref name="from"/>.</summary>
+    private static BoxDimensions? SplitInlineContainingBlock(LayoutNode inline, LayoutNode from)
+    {
+        var container = from.Parent;
+        while (container is not null && container.GetDisplay() == DisplayType.Inline) container = container.Parent;
+        if (container is null) return null;
+        BoxDimensions? first = null, last = null;
+        void Walk(LayoutNode n)
+        {
+            foreach (var c in n.Children)
+            {
+                if (ReferenceEquals(c.SplitFrom, inline) && c.GetDisplay() == DisplayType.Inline
+                    && c.InlineFragmentBoxes is { Count: > 0 } f)
+                {
+                    first ??= f[0];
+                    last = f[^1];
+                }
+                Walk(c);
+            }
+        }
+        Walk(container);
+        if (first is null || last is null) return null;
+        var a = first.Value.PaddingBox;
+        var b = last.Value.PaddingBox;
+        return new BoxDimensions
+        {
+            ContentBox = inline.GetDirection() == "rtl"
+                ? new SKRect(b.Left, a.Top, a.Right, b.Bottom)
+                : new SKRect(a.Left, a.Top, b.Right, b.Bottom),
+        };
+    }
+
+    private static (float Dx, float Dy) OwnRelativeOffset(LayoutNode node)
     {
         var fontSize = node.GetFontSize();
         // Percentage offsets use the containing block, not the positioned box itself.

@@ -359,6 +359,11 @@ public class LayoutNode
     /// inline's pieces and on the blocks hoisted out of it. The original inline leaves the tree,
     /// so the painter follows this to keep a broken link's hit region (href, node key).</summary>
     public LayoutNode? SplitFrom { get; set; }
+    /// <summary>Set on a static block hoisted out of a relatively positioned inline (§9.2.1.1):
+    /// its 'position: relative' is the inline's, carried over so it paints in the inline's
+    /// layer. It has no offsets of its own (its shift is the inline chain's) and it is not the
+    /// containing block of its absolutely positioned descendants — the inline is (§10.1).</summary>
+    public bool PositionFromSplitInline { get; set; }
 
     /// <summary>The vertical shift already applied to this box by the self-collapse placement
     /// (BoxEngine's collapsed-margin-chain anchoring) in the CURRENT layout pass. LayoutBlock

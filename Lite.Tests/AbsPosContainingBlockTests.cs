@@ -31,6 +31,23 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void AbsInBlockInRelativeInline_IsContainedByTheInline()
+    {
+        // abspos-in-block-in-inline-in-relpos-inline, §10.1: the block broken out of the relative
+        // span (§9.2.1.1) is not positioned, so the span stays the containing block of the abs
+        // box inside it — the bounding box of its first and last fragments (one 100px
+        // inline-block on each side of the block), not the 800px initial containing block.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}.ib{display:inline-block;width:100px;height:1px}" +
+            "#t{position:absolute;width:100%;height:10px}</style>" +
+            "<div><span style=\"position:relative\"><div class=\"ib\"></div><span><div><div id=\"t\"></div></div></span>" +
+            "<div class=\"ib\"></div></span></div>");
+        var t = Find(root, "DIV", "t");
+        True(t is not null, "node missing");
+        True(Math.Abs(t!.Box.ContentBox.Width - 100f) < 0.5f,
+            $"100% of the relative span's §10.1 box must be 100px, got {t.Box.ContentBox.Width}");
+    }
+
+    [Test]
     public static void AbsPosRoot_ResolvesAgainstInitialContainingBlock()
     {
         // abspos-containing-block-initial-004a: html itself is position:absolute at 100,100

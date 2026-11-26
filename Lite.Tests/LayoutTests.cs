@@ -247,8 +247,8 @@ public static class LayoutTests
     public static void BlockInInline_RelativePositionPropagatesToHoistedBlock()
     {
         // CSS 2.1 §9.2.1.1 last sentence: relative positioning of the broken inline also translates
-        // the block-level box hoisted out of it (block-in-inline-relpos-001). The propagation stamps
-        // the inline's position/offsets onto the otherwise-static hoisted block.
+        // the block-level box hoisted out of it (block-in-inline-relpos-001). The otherwise-static
+        // hoisted block takes the inline's position, and its paint shift is the inline's offset.
         var block = Block(new() { ["height"] = "20px" });
         var span = new LayoutNode(null, "SPAN", "", _styleCache.Style);
         span.StyleOverrides["display"] = "inline";
@@ -260,8 +260,8 @@ public static class LayoutTests
 
         True(block.StyleOverrides.GetValueOrDefault("position") == "relative",
             "the hoisted block should inherit the inline's relative positioning");
-        True(block.StyleOverrides.GetValueOrDefault("left") == "20px",
-            $"the hoisted block should take the inline's left offset, got '{block.StyleOverrides.GetValueOrDefault("left")}'");
+        var (dx, dy) = BoxEngine.RelativeOffset(block);
+        True(dx == 20f && dy == 0f, $"the hoisted block should shift by the inline's left offset (20,0), got {dx},{dy}");
     }
 
     [Test]
