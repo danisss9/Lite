@@ -1316,6 +1316,22 @@ internal static partial class BoxEngine
                                                          viewportWidth, viewportHeight, parentContentHeight, floats);
                     borderBoxH = h - childMarginTop - childBottomMargin.Value;
                 }
+                // §10.3.3 with §9.5: an 'auto' margin of a box laid out in the band beside floats
+                // resolves within that band, but its used value is the distance to the containing
+                // block's content edge, so a float's intrusion on that side counts in it (CSSWG
+                // issue 9174; auto-margins-used-values-with-floats: 'margin: auto' on a 40px BFC
+                // beside a 20px right float in 90px reads 15 / 35). Non-auto margins keep their
+                // computed values.
+                if (avoidsFloats && (effX > contentX + 0.5f || effX + effW < contentX + contentW - 0.5f) &&
+                    (child.IsAutoMarginLeft() || child.IsAutoMarginRight()))
+                {
+                    var placed = child.Box;
+                    var usedMargin = placed.Margin;
+                    if (child.IsAutoMarginLeft()) usedMargin.Left = placed.BorderBox.Left - contentX;
+                    if (child.IsAutoMarginRight()) usedMargin.Right = contentX + contentW - placed.BorderBox.Right;
+                    placed.Margin = usedMargin;
+                    child.Box = placed;
+                }
 
                 // Self-collapsing block (§8.3.1): no in-flow content / border / padding / height (a
                 // zero border-box height already implies height is auto-or-0 with no min-height), and

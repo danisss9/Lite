@@ -353,6 +353,24 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
+    {
+        // CSS 2.1 §10.3.3 with §9.5 (CSSWG issue 9174): 'margin: auto' on a 40px BFC beside a 20px
+        // right float in a 90px block centres it in the 70px band, and the used margins are the
+        // distances to the containing block's content edges, 15 and 35
+        // (WPT auto-margins-used-values-with-floats).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "20px", ["height"] = "40px" });
+        var bfc = Block(new() { ["display"] = "flow-root", ["width"] = "40px", ["height"] = "10px",
+                                ["margin-left"] = "auto", ["margin-right"] = "auto" });
+        var container = Block(new() { ["width"] = "90px" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.Margin.Left - 15f) < 0.5f && Math.Abs(bfc.Box.Margin.Right - 35f) < 0.5f,
+            $"used margins should be 15 / 35, got {bfc.Box.Margin.Left} / {bfc.Box.Margin.Right}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - (container.Box.ContentBox.Left + 15f)) < 0.5f,
+            $"the box is centred in the band, got {bfc.Box.BorderBox.Left}");
+    }
+
+    [Test]
     public static void BfcBesideFloat_NegativeMarginTowardTheFloatIsAbsorbed()
     {
         // CSS 2.1 §9.5: an auto-width BFC fills the band beside a float, and its border box must
