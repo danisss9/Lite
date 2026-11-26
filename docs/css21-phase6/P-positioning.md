@@ -83,6 +83,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   text, so the red `FAIL` is visible on top of the white outline. CSS 2.1 Appendix E step 10 draws
   outlines last in the stacking context; this needs the deferred outline pass in the Drawer
   stacking walk. (No engine border bug: the outline is present and correctly sized.)
+- `margin-collapse-clear-002/003/008/009` (WPT, on F.txt): every box matches the table reference (`--geom`: the bars and boxes share y 34.875 in both documents), but the absolutely positioned marker bars (`position:absolute; top:0/50/100` in a `position:relative` container with a thin border) paint one pixel row LOWER than the reference's in-flow bars; the in-flow boxes paint identically. Abs-pos paint snapping at a fractional y, not flow. (from F)
 
 ## Edits outside owned files
 
