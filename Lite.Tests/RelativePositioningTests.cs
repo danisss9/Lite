@@ -36,6 +36,24 @@ public static class RelativePositioningTests
     }
 
     [Test]
+    public static void PercentageTop_UnderAnAutoHeightContainingBlockComputesToAuto()
+    {
+        // top-115, §9.3.2 with §10.5: a percentage 'top' on a relatively positioned box whose
+        // containing block's height depends on its content computes to 'auto' (no shift); under
+        // a containing block with a specified height it resolves against that height.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}.r{position:relative;top:50%;height:10px}</style>" +
+            "<div><div class=\"r\" id=\"a\"></div></div>" +
+            "<div style=\"height:200px\"><div class=\"r\" id=\"b\"></div></div>");
+        var a = Find(root, "a");
+        var b = Find(root, "b");
+        True(a is not null && b is not null, "nodes missing");
+        var (_, ady) = BoxEngine.RelativeOffset(a!);
+        var (_, bdy) = BoxEngine.RelativeOffset(b!);
+        True(ady == 0f, $"'top: 50%' under an auto-height block must not shift, got {ady}");
+        True(Math.Abs(bdy - 100f) < 0.5f, $"'top: 50%' under a 200px block must shift 100, got {bdy}");
+    }
+
+    [Test]
     public static void BlockInRelativeInline_AddsTheInlineShiftToItsOwn()
     {
         // dynamic-top-change-005b, §9.2.1.1: "When such an inline box is affected by relative

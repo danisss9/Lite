@@ -584,6 +584,15 @@ internal static partial class BoxEngine
         var l = node.GetOffsetLeft(containingWidth, fontSize);
         var r = node.GetOffsetRight(containingWidth, fontSize);
         var b = node.GetOffsetBottom(containingHeight, fontSize);
+        // §9.3.2 ('top'/'bottom' percentages) with §10.5: when the containing block's height is
+        // not specified explicitly (it depends on its content) and the box is not absolutely
+        // positioned, a percentage computes to 'auto' (top-115: 'top: 50%' under an auto-height
+        // body must not move the red box out from under the green one).
+        if (!ContainingBlockHeightIsDefinite(node))
+        {
+            if (IsPercentValue(node, "top")) t = float.NaN;
+            if (IsPercentValue(node, "bottom")) b = float.NaN;
+        }
         float dx;
         if (!float.IsNaN(l) && !float.IsNaN(r))
             dx = RelativeContainingBlockDirection(node) == "rtl" ? -r : l;
@@ -591,6 +600,24 @@ internal static partial class BoxEngine
             dx = !float.IsNaN(l) ? l : !float.IsNaN(r) ? -r : 0f;
         var dy = !float.IsNaN(t) ? t : !float.IsNaN(b) ? -b : 0f;
         return (dx, dy);
+    }
+
+    /// <summary>Whether a relatively positioned box's containing block (the nearest block
+    /// container ancestor, §10.1 item 2) has a height that does not depend on its content: a
+    /// specified 'height', an absolutely positioned box with both 'top' and 'bottom', or the root
+    /// element's initial containing block.</summary>
+    private static bool ContainingBlockHeightIsDefinite(LayoutNode node)
+    {
+        for (var a = node.Parent; a is not null; a = a.Parent)
+        {
+            if (a.TagName.Length > 0 && a.TagName[0] == '#') continue;
+            if (a.GetDisplay() is DisplayType.Inline) continue;
+            if (!a.IsAutoHeight()) return true;
+            return a.GetPosition() is PositionType.Absolute or PositionType.Fixed
+                   && !float.IsNaN(a.GetOffsetTop(0f, a.GetFontSize()))
+                   && !float.IsNaN(a.GetOffsetBottom(0f, a.GetFontSize()));
+        }
+        return true; // the root: its containing block is the initial containing block
     }
 
     /// <summary>The 'direction' of a relatively positioned box's containing block (§10.1 item
