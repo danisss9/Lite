@@ -1,4 +1,4 @@
-﻿using AngleSharp.Io;
+using AngleSharp.Io;
 using AngleSharp;
 using AngleSharp.Css;
 using AngleSharp.Dom;
@@ -37,6 +37,11 @@ internal static partial class Parser
     /// unvisited): stripped from the selector the live state re-matches.</summary>
     private static readonly Regex DynamicStripRegex =
         new(":link\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    /// <summary>The :link and :visited names as a pair: both are decided by Lite's own link
+    /// state, so a part kept by that state still has to lose the pseudo-class before
+    /// <see cref="IElement.Matches(string)"/> sees it (§5.11.3).</summary>
+    private static readonly Regex LinkStateStripRegex =
+        new(":(link|visited)\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     /// <summary>The pseudo-classes whose match follows the live interaction state.</summary>
     private static readonly Regex DynamicStateRegex =
         new(":(hover|focus|active)\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -2024,21 +2029,25 @@ internal static partial class Parser
         // fragment that matches nothing.
         var baseSelector = DynamicPseudoRegex.Replace(LangPseudoRegex.Replace(selector, ""), "").Trim();
 
-        // ':link' is Lite's own matching (all links unvisited): AngleSharp's cascade skips
-        // rules carrying dynamic pseudo-classes entirely and its Matches never reports the
-        // link state, so a rule like ':LinK, :viSiTed { color: green }' would vanish and the
-        // injected UA sheet's `a { color: blue }` would win the cascade (case-sensitive-003).
-        // An unvisited link is an a/area/link element with an href attribute; a rule naming
-        // only :visited stays unapplied (privacy, §5.11.3's specified-permission).
+        // ':link'/':visited' are Lite's own matching: AngleSharp's cascade skips rules carrying
+        // dynamic pseudo-classes entirely and its Matches never reports the link state, so a
+        // rule like ':LinK, :viSiTed { color: green }' would vanish and the injected UA sheet's
+        // `a { color: blue }` would win the cascade (case-sensitive-003). §5.11.3: a link the
+        // user has visited is :visited; the current document is in the history, so a link to
+        // the document itself (the c21-pseud-link-002/003 `href=""`) is visited. Every other
+        // link is unvisited. A :visited rule keeps only the privacy-safe properties the engine
+        // applies (color); it is not treated as visited on an unvisited link.
+        var href = element.GetAttribute("href");
+        var isLink = element.LocalName is "a" or "area" or "link" && href is not null;
+        var isVisited = isLink && IsSameDocumentLink(element);
         var hasLinkPseudo = selector.Contains(":link", StringComparison.OrdinalIgnoreCase);
-        if (hasLinkPseudo)
+        var hasVisitedPseudo = selector.Contains(":visited", StringComparison.OrdinalIgnoreCase);
+        if (hasLinkPseudo && (!isLink || isVisited) && !hasVisitedPseudo) return true;
+        if (hasVisitedPseudo && !isVisited && !hasLinkPseudo) return true;
+        bool PartCanMatch(string part)
         {
-            var isUnvisitedLink = element.LocalName is "a" or "area" or "link"
-                && element.GetAttribute("href") is not null; // an empty href is a same-document link
-            if (!isUnvisitedLink) return true;
-        }
-        else if (selector.Contains(":visited", StringComparison.OrdinalIgnoreCase) && baseSelector.Length == 0)
-        {
+            if (part.Contains(":link", StringComparison.OrdinalIgnoreCase) && (!isLink || isVisited)) return false;
+            if (part.Contains(":visited", StringComparison.OrdinalIgnoreCase) && !isVisited) return false;
             return true;
         }
 
@@ -2063,7 +2072,7 @@ internal static partial class Parser
             }
             if (anyPart && !matched) return true;
         }
-        else if (!hasLinkPseudo && baseSelector.Length == 0 && !LangPseudoRegex.IsMatch(selector))
+        else if (!hasLinkPseudo && !hasVisitedPseudo && baseSelector.Length == 0 && !LangPseudoRegex.IsMatch(selector))
         {
             // A bare dynamic pseudo-class rule ('X:link', ':lAnG(en)', ':AcTiVe') that Lite does
             // not evaluate itself: AngleSharp's matching decides — with :hover/:active/:focus
@@ -2129,8 +2138,8 @@ internal static partial class Parser
             // :link/:lang are decided above and stripped (AngleSharp reports neither); a list
             // part that also needs :visited never applies, since every link is unvisited.
             var live = string.Join(", ", selector.Split(',')
-                .Where(part => !part.Contains(":visited", StringComparison.OrdinalIgnoreCase))
-                .Select(part => DynamicStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
+                .Where(PartCanMatch)
+                .Select(part => LinkStateStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
                 .Where(part => part.Length > 0));
             if ((hasHover || hasFocus || hasActive) && live.Length > 0)
             {
@@ -2158,8 +2167,8 @@ internal static partial class Parser
                 // A part that strips to nothing (':lang(en)', ':link') is universal: its
                 // pseudo-class was decided above.
                 var staticLive = string.Join(", ", selector.Split(',')
-                    .Where(part => !part.Contains(":visited", StringComparison.OrdinalIgnoreCase))
-                    .Select(part => DynamicStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
+                    .Where(PartCanMatch)
+                    .Select(part => LinkStateStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
                     .Select(part => part.Length > 0 ? part : "*"));
                 bool liveMatches;
                 try { liveMatches = staticLive.Length > 0 && element.Matches(staticLive); }
@@ -2185,6 +2194,53 @@ internal static partial class Parser
         }
 
         return true;
+    }
+
+    /// <summary>CSS 2.1 §5.11.3: a link is :visited when the user has visited its target. The
+    /// document being rendered is in the history, so a link to the document itself (an empty
+    /// or same-document href, as the CSS1 c21-pseud-link-002/003 cases use) is visited. Other
+    /// targets are not tracked by the headless engine and stay unvisited.</summary>
+    private static bool IsSameDocumentLink(IElement element)
+    {
+        var href = element.GetAttribute("href");
+        if (href is null)
+        {
+            return false;
+        }
+
+        if (href.Length == 0)
+        {
+            return true;
+        }
+
+        // A fragment-only href (the pseudo-013 / html-attribute-020 `<a href="#">`) points at a
+        // location inside the document that has not been visited as a separate page; §5.11.3's
+        // :link applies to it, so it is NOT treated as the visited current document. A href
+        // that resolves to the document's own URL (the c21-pseud-link-002/003 relative twin)
+        // is the visited document.
+        if (href.Contains('#'))
+        {
+            return false;
+        }
+
+        var documentUrl = element.Owner?.DocumentUri;
+        if (string.IsNullOrEmpty(documentUrl) || documentUrl == "about:blank")
+        {
+            // XML-parsed documents (the .xht WPT twins) report about:blank rather than the
+            // served URL; the parse state's base URL is the document's own URL.
+            documentUrl = _baseUrl;
+        }
+
+        if (string.IsNullOrEmpty(documentUrl) || documentUrl == "about:blank")
+        {
+            documentUrl = element.BaseUri;
+        }
+
+        return !string.IsNullOrEmpty(documentUrl)
+            && Uri.TryCreate(documentUrl, UriKind.Absolute, out var document)
+            && Uri.TryCreate(document, href, out var target)
+            && Uri.Compare(document, target, UriComponents.HttpRequestUrl, UriFormat.Unescaped,
+                   StringComparison.OrdinalIgnoreCase) == 0;
     }
 
     /// <summary>Whether every type selector in the selector list matches the element's

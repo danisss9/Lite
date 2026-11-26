@@ -97,6 +97,28 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void SameDocumentLink_IsVisited()
+    {
+        // CSS 2.1 §5.11.3: a link the user has visited is :visited, and the document being
+        // rendered is in the history, so `a[href=""]` (the c21-pseud-link-002/003 link) is
+        // visited; an external, untracked target is :link. A :visited rule wins its part of the
+        // list and a :link rule still styles the unvisited sibling.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>a{color:red} a:link{color:red} a:visited{color:green}" +
+            " #u{color:red} #u:link{color:blue} #f:link{color:blue}</style>" +
+            "<p><a id='v' href='page.xht'>same</a><a id='u' href='http://unvisited.example.com/'>ext</a>" +
+            "<a id='f' href='#'>frag</a></p>",
+            isSrcdoc: true, "http://test/dir/page.xht", 800, 600);
+        LayoutNode? F(LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => F(c, id)).FirstOrDefault(r => r != null);
+        static string Prop(LayoutNode n, string p) =>
+            (n.TryResolveStyle(p, out var v) ? v : null) ?? n.Style.GetPropertyValueSafe(p) ?? "";
+        Equal("rgba(0, 128, 0, 1)", Prop(F(page.Root, "v")!, "color"));
+        Equal("rgba(0, 0, 255, 1)", Prop(F(page.Root, "u")!, "color"));
+        Equal("rgba(0, 0, 255, 1)", Prop(F(page.Root, "f")!, "color"));
+    }
+
+    [Test]
     public static void MixedPseudoElementSelectorList_KeepsItsNormalPartsInTheCascade()
     {
         // §5.2: a comma-separated selector list is a set of independent selectors, each
