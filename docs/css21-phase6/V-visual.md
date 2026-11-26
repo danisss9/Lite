@@ -129,13 +129,15 @@ contain:
 
 - **SVG background-image decode.** Already resolved in batch 2 and still good on this branch:
   `FetchImage` routes SVG bytes through `RememberVector` before raster decoding (so `SKCodec`
-  never sees them) and `FetchSvgImage`/`SvgImage` supplies the vector; `background-intrinsic-
-  001/002/003/006/007/008/009/010` (official + WPT) are on `V-pass.txt`, and
+  never sees them) and `FetchSvgImage`/`SvgImage` supplies the vector;
+  `background-intrinsic-001/002/003/006/007/008/009/010` (official + WPT) are on
+  `V-pass.txt`, and
   `BackgroundPaintTests.SvgBackgroundImage_SizesAgainstPositioningAreaAndRasterizes` passes.
   No change made.
 - **`data:` URL `;` split.** Already resolved in batch 2 (`Parser.Cascade.cs`'s
-  `SplitCssDeclarations`, lane S's file) and still good: `BackgroundPaintTests.
-  BackgroundShorthand_DataUriWithSemicolonSurvivesCascade` passes on this tree and
+  `SplitCssDeclarations`, lane S's file) and still good:
+  `BackgroundPaintTests.BackgroundShorthand_DataUriWithSemicolonSurvivesCascade` passes on this
+  tree and
   `cascade-import-001.xht` is in `S-pass.txt`. No edit to S's file was made or requested; a
   coordination line was added to [S-cascade.md](S-cascade.md).
 - **Inset/outset borders.** Fixed in `d8c5ebe3`.
@@ -143,6 +145,14 @@ contain:
 **Still failing (34) and why:** the audit above accounts for every case — 22 background
 (judge/route, J), 2 table geometry (Tb), 4 text/font reference wrap (T), 1 negative shorthand
 (S), 3 computed-value ruling (J), 2 replaced table columns (Tb).
+
+**Final checks on `e61c9b3f`.** Build clean. Units 888 passed / 0 failed. Curated gates: `css21`
+51 + 1 expected-fail, `wpt` 86 + 2. `V.txt` 0/18 official + 0/16 WPT (unchanged).
+`V-pass.txt` 3788/3788 (2303 + 1485). `canary.txt` 963/963 (493 + 470). `V-route.txt` 167
+cases: 155 manual-pending + 12 unsupported, 0 fail. Cross-lane pass lists on the final commit
+(the branch edits `Lite/Drawer.cs` and `Lite/Drawer.Borders.cs`, so all of them):
+Bd + F + G + J + P + S + T + Tb + V, one combined run, **16140/16140 (8249 official + 7891
+WPT), 0 losses**.
 
 ### Batch 3 — 2026-11-22
 
