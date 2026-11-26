@@ -192,6 +192,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   is, the table box's own content edge (for -015, the caption's; for -012/013, the cell's).
   The ink then lines up exactly in all 12 siblings and in -012/013/015. — from Tb
 
+- `collapsing-table-borders-008/010` (official + WPT): the `cell-border` check (`VisualChecks.CellBorder`) reads the whole border ring of every middle-column cell (cells 1, 4, 7) and wants it blue, but only the column's TOP edge is blue by design (`#col { border-top: 10px solid blue }` on a 3x3 collapsed table) — `check.Edge == "top"` is only used in the description, never in the check. On the engine side the column's top border joins the conflict at the table's top edge (`ResolveCollapsedBorders`: `top = Dominant(top, Bd(columnBorders, "top"))`) and its 10px beats the cells' 1px black. The fix is to read only cell 1's top edge when `Edge` is `top`. (from Tb; diagnosed from the code, render not inspected)
+
 ## Edits outside owned files
 
 - `docs/css21-phase6/Tb-tables.md`, `G-generated.md`, `Bd-bidi.md`, `S-cascade.md`, `V-visual.md`:

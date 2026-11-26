@@ -75,6 +75,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 - `dynamic-top-change-005`, `dynamic-top-change-005a` (official + WPT): `#red { top: inherit }` keeps the parent's 'top' as it was at the first layout. `StyleResolver.ResolvePendingCssWideKeywords` stamps the inherited value into the override channel once, and a later script change to the parent's `style.top` (50px) never re-resolves it, so the red box stays 50px short. The block-in-inline part of 005 (the span's own shift) is fixed in lane P's fb7ca708; the static variant 005b passes. (from lane P)
 
+- `css/CSS2/tables/table-anonymous-text-indent.xht` (WPT): `onload` sets `#target.style.textIndent = '20px'` on a `display: table` div. The anonymous cell around its bare text now inherits it (lane Tb, the override channel is copied onto anonymous table boxes), but the real child element `<div>First cell</div>` (a `table-cell`) keeps its parse-time computed `text-indent: 0`: a scripted INHERITED property on an element does not reach its element children (StyleResolver's `InheritOverrideChannelIntoSubtree` runs at parse time only). The render differs from the reference only by that cell's missing 20px indent. (from Tb)
+
 ## Edits outside owned files
 
 - `Lite/Parser.cs`: `ApplyPresentationalHints` now consults
