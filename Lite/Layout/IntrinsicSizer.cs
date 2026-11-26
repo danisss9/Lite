@@ -63,7 +63,7 @@ internal static class IntrinsicSizer
             var contentW = explicitW;
             if (isBorderBox)
             {
-                var pad = node.GetPadding(0, viewportHeight, fs);
+                var pad = BoxPadding(node, viewportHeight, fs);
                 var bord = node.GetBorderWidth();
                 contentW = Math.Max(0f, explicitW - pad.Left - pad.Right - bord.Left - bord.Right);
             }
@@ -227,6 +227,15 @@ internal static class IntrinsicSizer
         return (min, max);
     }
 
+    /// <summary>The box's padding for intrinsic sizing. §17.6.2: "in this model, a table does
+    /// not have padding" — a collapsing-model table's 'padding' is ignored, as BoxEngine.Block
+    /// already ignores it in layout; the float shrink-wrapping such a table added it back
+    /// (collapsing-border-model-013/014: a 100px table measured 300px / 200px).</summary>
+    private static EdgeSizes BoxPadding(LayoutNode node, float viewportHeight, float fs) =>
+        node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable && TableEngine.IsBorderCollapse(node)
+            ? default
+            : node.GetPadding(0, viewportHeight, fs);
+
     /// <summary>
     /// The node's intrinsic (min, max) widths including its own horizontal margin, border and
     /// padding, and clamped by an explicit <c>min-width</c>/<c>max-width</c> (percentages ignored —
@@ -251,7 +260,7 @@ internal static class IntrinsicSizer
             if (minW > 0f) { cMin = Math.Max(cMin, minW); cMax = Math.Max(cMax, minW); }
         }
 
-        var pad = node.GetPadding(0, viewportHeight, fs);
+        var pad = BoxPadding(node, viewportHeight, fs);
         var bord = node.GetBorderWidth();
         var marg = node.GetMargin(0, viewportHeight, fs);
         // The OUTER width is the margin box: a negative margin really does shrink the width the

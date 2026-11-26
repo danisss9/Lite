@@ -123,6 +123,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `Lite/Extensions/DrawCommandExtensions.cs` (commit `c73d7f4f`): `GetBorderSideWidth` honours
   UNMARKED StyleOverrides keys (inline style mutations; the cascade/hint stamps stay excluded) —
   §6.4.3/§8.5.1, ~20 lines at the top of the method. Lane V's pass list ran green with it.
+- (batch 4) `Lite/Layout/BoxEngine.Block.cs` (lane F, commit `2b520827`): one `else if` floors an
+  explicit-width `display: table` at `TableEngine.MinimumContentWidth` (§17.5.2.1/§17.5.2.2).
+- (batch 4) `Lite/Extensions/DrawCommandExtensions.cs` (lane V, commit `f08af002`): `GetBorderSideWidth`
+  accepts a zero override (`>= 0` instead of `> 0`), so anonymous table boxes' stamped 0 wins (§17.2.1).
+- (batch 4) `Lite/Layout/IntrinsicSizer.cs` (lane T, commit `784ed889`): a `BoxPadding` helper drops a
+  collapsing-model table's padding from the intrinsic widths (§17.6.2).
 
 ## Progress
 
@@ -277,3 +283,116 @@ Border-conflict cluster triage (after `e7887fca`, 6 cases in the queue):
   two grids that must be identical: the collapsed grid and a separated grid — under half-border
   geometry the two grids CANNOT be pixel-identical in the first place, so the page predates the
   half-border clarification). Proposal candidate for J: exclusion or reviewed defect.
+
+### Batch 4 (wave 2, base `e470f447`)
+
+Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
+
+- **The bordered-table width: no engine change, by evidence.** The batch-4 opener asked for a
+  bordered `display: table; width: 100%` to stop overflowing its container. It must overflow:
+  CSS 2.1 §10.2 makes 'width' the content width, §17.4 puts it on the table box, and only the HTML
+  `<table>` element is border-box (UA sheet). Same page, 784px container, `border: solid` (3px):
+  Chromium 156 offsetWidth `display: table` 790, `inline-table` 790, `<table>` 784; Lite `--geom`
+  790 / 790 / 784. The `text-align-applies-to-006/008/009/010/011/014` render (text to x=795,
+  border box to 798) is the conforming one, so a border-box change would make Lite wrong and
+  diverge from browsers. Handed to J (`J-judges.md`, "Handed in"): read the edge of the box the
+  page names (the table's, the caption's or the cell's own content edge), not the body's.
+- **`421434d3` — only the first header/footer group moves to the table's edge (§17.2)**: "If a table
+  contains multiple elements with 'display: table-header-group', only the first is rendered as a
+  header; the others are treated as if they had 'display: table-row-group'" (the same for footer
+  groups). `CollectRows` moved every header group to the top and every footer group to the bottom.
+  **Moved: table-header-group-005, table-footer-group-005 (official + WPT each, 4).** Unit
+  `OnlyTheFirstHeaderAndFooterGroup_MoveToTheEdges`. Checks: units 887/887; css21 gate 51 + 1
+  expected-fail; wpt gate 86 + 2; Tb lane list 4/51 pass (47 failing); Tb-pass 1826/1826; canary
+  963/963; Tb-route 222 (218 manual-pending + 4 unsupported, no fail).
+- **`85b1eb79` — a table is never narrower than its columns or its caption (§17.5.2.1/§17.5.2.2,
+  CSS Tables 3 CAPMIN)**: `MeasureTableWidth` returned a specified width as-is and ignored
+  captions. New `TableEngine.MinimumContentWidth` (fixed layout: the fixed column widths + spacing;
+  auto layout: the columns' minimum + spacing; either way at least the widest caption's minimum,
+  less the table's own border/padding) floors the explicit-width path (inline-tables), and the
+  caption floor joins the shrink-to-fit path. **Moved: anonymous-table-box-width-001 (WPT);
+  unicode-bidi-applies-to-015 (official + WPT, lane Bd's list).** Unit
+  `TableWidth_NeverBelowItsCaptionOrColumns`.
+- **`2b520827` — a block-level table's specified width yields to its columns (§17.5.2.1/§17.5.2.2)**:
+  one `else if` in `BoxEngine.Block.cs` (lane F's file, listed under "Edits outside owned files")
+  floors an explicit-width `display: table` box at `TableEngine.MinimumContentWidth`.
+  **Moved: separated-border-model-004c/004d (WPT), table-columns-example-003 (official + WPT).**
+  Unit `FixedTableWidth_GrowsToItsColumnsPlusSpacing`.
+- **`8de86d99` — under rtl a collapsed cell tie goes to the right-hand cell (§17.6.2.1 rule 4)**:
+  the cell-vs-cell tie always kept the west cell's border; under `direction: rtl` "the one further
+  to the right" wins (the column-edge ties were already rtl-aware; lane Bd's rtl column order
+  `acbfcf9a` supplies the mirrored grid). **Moved: border-conflict-element-002 (WPT).** Unit
+  `CollapsedCellTie_UnderRtl_TheRightCellWins`.
+- **`d91d8e9c` — a `visibility: collapse` row gives up its space (§17.5.5)**: the row kept its full
+  height. After sizing (spanning cells and a specified table height still see it, as in Chromium),
+  a collapsed row drops to zero height together with the border-spacing before it; a spanning
+  cell's height is now read from the row positions, and `hidden` rows keep their space (the
+  b0bbb953 slice clip now applies to `collapse` rows only, as §17.5.1 says). Chromium geometry
+  checked in the browser pane: rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0 tall),
+  70. **Moved: row-visibility-001/002 (official + WPT, 4).** Unit
+  `CollapsedRow_GivesUpItsHeightAndSpacing`.
+- **`721ae992` — anonymous table boxes inherit the parent's override channel (§17.2.1)**: the
+  anonymous table/row/cell shared the parent's style object but not its `StyleOverrides`, so a
+  script's `table.style.textIndent = '20px'` never reached the anonymous cell. No queue case moves
+  alone: `table-anonymous-text-indent`'s anonymous cell now indents, but its real `First cell`
+  element still misses the scripted inherited value (handed to lane S). Unit
+  `AnonymousCell_InheritsTheTablesScriptedStyle`.
+- **`f16802b2` — a misparented caption joins the anonymous table (§17.2.1 3.2)**: only rows, groups
+  and cells joined the run wrapped in an anonymous table, so a `table-caption` beside a
+  misparented `table-cell` laid out as a block after it. A caption now joins a run that holds (or
+  is followed by) an internal table box; a lone caption is left as it was. Moves
+  `caption-position-001` (WPT) together with the next commit.
+  Unit `MisparentedCaption_JoinsTheAnonymousTable`.
+- **`f08af002` — a zero border-width override is honoured (§17.2.1, §8.5.1)**: my batch-3
+  `c73d7f4f` honoured unmarked `border-*-width` overrides only when > 0, so the anonymous table
+  boxes' stamped `0` fell through to the bordered parent's shared style and painted its border
+  around the anonymous row (and a scripted `borderWidth = '0'` was ignored the same way). One
+  comparison in `DrawCommandExtensions.cs` (lane V's file). **Moved: inline-table-zorder-005
+  (official + WPT), table-anonymous-objects-213 (WPT), caption-position-001 (WPT, with the
+  previous commit).** Unit `AnonymousTableBoxes_DoNotPaintTheParentsBorder`.
+- **`784ed889` — shrink-to-fit ignores a collapsed table's padding (§17.6.2)**: "in this model, a
+  table does not have padding" — layout already ignored it, but `IntrinsicSizer` added it back, so
+  a float around a 100px collapsed table with 100px padding measured 300px (200px with
+  `box-sizing: border-box`). A `BoxPadding` helper in `IntrinsicSizer.cs` (lane T's file).
+  **Moved: collapsing-border-model-013/014 (WPT).** Unit `CollapsedTablePadding_IsIgnoredByShrinkToFit`.
+- **`be47bedb` — a baseline-shifted cell grows the last row only when its content overflows
+  (§17.5.3)**: the fit test used the committed content box, which is already stretched to the row,
+  so every baseline shift in the last row grew the table by the shift. It now uses the cell's
+  natural (pass-1) content height. **Moved: collapsing-border-model-010b (WPT).** Unit
+  `BaselineShiftedCell_DoesNotGrowTheLastRow`.
+
+**Batch 4 wave 2 checks on the final commit (`be47bedb`)**: units 896/896; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; Tb lane list **21/51 pass** (6/17 official, 15/34 WPT; 30 failing); every lane's pass list plus the canary, run as one union list (Bd, F, G, J, P, S, T, Tb, V, canary: 16,140 cases) **16,140/16,140**; every lane's route list (1,146 cases) **no fail** (1,100 manual-pending, 44 unsupported, and `html-attribute-015` official + WPT now pass). Off-list: `unicode-bidi-applies-to-015` (official + WPT, Bd.txt) passes.
+
+The series was verified as a stack: the nine commits after `421434d3` were developed together,
+each intermediate commit builds (`Lite.Tests`, net8.0), and the readings above are on the final
+commit. Bisect by commit if the integrator's baseline names a loss.
+
+Still failing on `Tb.txt` (30 of 51), with causes:
+- **Judge side (J):** `collapsing-table-borders-008/010` ×4 (the `cell-border` check ignores its
+  `Edge: top`; handed in to J), `column-horizontal-alignment-003/005` ×4 (centred exactly; the judge
+  walks the wrong container), `table-anonymous-block-015` ×2 ("stated pass condition holds"),
+  `border-conflict-example-001` ×2 (red legitimately survives in the spec's own figure) — as in
+  batch 3.
+- **Parked, needs a ruling:** `border-collapse-offset-001/002` (official) and `-002` (WPT) — the
+  collapsed explicit-height rule (the two corpora's refs disagree); `border-conflict-element-001d`
+  (pattern test that predates half-border geometry).
+- **Collapsed columns (§17.5.5), not done:** `column-visibility-004`,
+  `border-collapse-visibility-collapse-001/002`. A collapsed column must give up its width (and the
+  spanning cell's content shifts left past the removed slice); the table width is fixed before
+  `LayoutTable`, so this needs the measure path to know about collapsed columns. Next batch.
+- **`border-collapse-006`:** §17.6.2 column widths must hold the widest half-border of every row
+  at each grid line (150/2 in row 1, 100/2 in row 2); the engine sizes per cell. Not started.
+- **`table-anonymous-objects-211`:** replaced `<img>` boxes with `display: table-cell` must act as
+  inline content (CSS Display 3: a layout-internal display on a replaced element behaves as
+  `inline`); the same gap makes `outline-applies-to-016/017` (lane V's list) paint nothing. A
+  `GetDisplay` change (shared, lane V's file); not attempted.
+- **`table-anonymous-text-indent`:** the anonymous cell now inherits the script's indent
+  (`721ae992`); the real `First cell` element does not — handed to S.
+- **`table-anonymous-objects-008`** ×2: a `<tr style="display: inline">` toggled by script nine
+  times renders differently from its static twin (416 red px). Not diagnosed.
+- **`basic-css-table-001`** ×2: the judge sees 2 shapes; render not inspected this batch.
+- **`table-vertical-align-baseline-009`:** an inline-table of two `table-row` spans beside an
+  abs-pos X; not diagnosed.
+- **Not tables:** `c5525-fltwidth-003` ×2 (float width, lane F) and
+  `table-sizing-with-adjacent-floats` (a table beside two stacked right floats must avoid both —
+  §9.5 BFC placement, lane F).

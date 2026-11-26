@@ -561,6 +561,174 @@ public static class TableSizingTests
             $"the visible slice is the first row's 100px, got 0..{spanner.CollapsedRowClip[0].End}");
     }
 
+    [Test]
+    public static void OnlyTheFirstHeaderAndFooterGroup_MoveToTheEdges()
+    {
+        // §17.2: only the first 'table-header-group' renders as a header and only the first
+        // 'table-footer-group' as a footer; later ones are row groups in source order
+        // (table-header-group-005 / table-footer-group-005: rows read 1..6 top to bottom).
+        static string Group(string display, string label) =>
+            $"<div style='display:{display}'><div style='display:table-row'>" +
+            $"<div id='c{label}' style='display:table-cell'>{label}</div></div></div>";
+        var root = Layout("<!DOCTYPE html><div style='display:table'>" +
+            Group("table-row-group", "2") + Group("table-header-group", "1") +
+            Group("table-footer-group", "7") + Group("table-header-group", "3") +
+            Group("table-row-group", "4") + Group("table-footer-group", "5") +
+            Group("table-row-group", "6") + "</div>");
+        var tops = new[] { "1", "2", "3", "4", "5", "6", "7" }
+            .Select(l => Find(root, "DIV", "c" + l)!.Box.BorderBox.Top).ToArray();
+        for (var i = 1; i < tops.Length; i++)
+            True(tops[i] > tops[i - 1] + 0.5f,
+                $"row {i + 1} (top {tops[i]}) should sit below row {i} (top {tops[i - 1]}): {string.Join(", ", tops)}");
+    }
+
+    [Test]
+    public static void TableWidth_NeverBelowItsCaptionOrColumns()
+    {
+        // §17.5.2.2: the used width is the greater of 'width' and what the columns need; the
+        // widest caption's minimum floors it too (CSS Tables 3 CAPMIN;
+        // anonymous-table-box-width-001's 100px caption over an empty cell).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0}" +
+            "caption{width:100px} #it{display:inline-table;width:30px;border-spacing:10px}" +
+            "#it span{display:table-cell;width:40px}</style>" +
+            "<table id='t'><caption></caption><tr><td></td></tr></table>" +
+            "<div><span id='it'><span></span><span></span></span></div>");
+        var t = Find(root, "TABLE", "t")!.Box.ContentBox;
+        True(Math.Abs(t.Width - 100f) < 0.5f, $"the auto table widens to its 100px caption, got {t.Width}");
+        var it = Find(root, "SPAN", "it")!.Box.ContentBox;
+        True(Math.Abs(it.Width - 110f) < 0.5f,
+            $"the 30px inline-table holds 2x40px columns and 3x10px spacing = 110px, got {it.Width}");
+    }
+
+    [Test]
+    public static void FixedTableWidth_GrowsToItsColumnsPlusSpacing()
+    {
+        // §17.5.2.1: "the table width is the greater of the value of the table's 'width'
+        // property and the sum of the column widths (plus cell spacing or borders)"
+        // (separated-border-model-004c: 70px set, 20+20 columns + 3x20 spacing = 100px).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#t{display:table;table-layout:fixed;width:70px;border-spacing:20px}" +
+            "#t>div{display:table-row} #t>div>div{display:table-cell;width:20px}</style>" +
+            "<div id='t'><div><div></div><div></div></div></div>");
+        var t = Find(root, "DIV", "t")!.Box.ContentBox;
+        True(Math.Abs(t.Width - 100f) < 0.5f, $"the fixed table grows to 100px, got {t.Width}");
+    }
+
+    [Test]
+    public static void CollapsedCellTie_UnderRtl_TheRightCellWins()
+    {
+        // §17.6.2.1 rule 4: equal width, style and element type → the cell further to the
+        // right wins under 'direction: rtl' (border-conflict-element-002: the red right borders
+        // lose to their right-hand neighbours' black left borders).
+        var root = Layout("<!DOCTYPE html><style>table{border-collapse:collapse;direction:rtl}" +
+            "td{border:5px solid black;padding:0;width:20px;height:20px} .r{border-right-color:red}</style>" +
+            "<table><tr><td id='first'></td><td id='second' class='r'></td></tr></table>");
+        // Under rtl the first cell is the right-most: the second cell's right edge is shared
+        // with the first cell's left edge.
+        var second = Find(root, "TD", "second")!.CollapsedEdgeBorders!;
+        var first = Find(root, "TD", "first")!.CollapsedEdgeBorders!;
+        True(second["right"].Color == SKColors.Black, $"the shared edge is the right cell's black, got {second["right"].Color}");
+        True(first["left"].Color == SKColors.Black, $"both sides agree on black, got {first["left"].Color}");
+    }
+
+    [Test]
+    public static void CollapsedRow_GivesUpItsHeightAndSpacing()
+    {
+        // §17.5.5: a 'visibility: collapse' row is removed and its space made available
+        // (row-visibility-001: the green row moves up into the red row's place). Chromium:
+        // rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0 tall), 70; a cell
+        // spanning the collapsed row ends where the visible row does.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:10px}" +
+            "td{padding:0;height:50px;width:50px} #c{visibility:collapse}</style>" +
+            "<table id='t'><tr><td id='a'></td><td id='s' rowspan='2'></td></tr>" +
+            "<tr id='c'><td></td></tr><tr><td id='b'></td></tr></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        var s = Find(root, "TD", "s")!.Box.BorderBox;
+        var c = Find(root, "TR", "c")!.Box.BorderBox;
+        True(Math.Abs(a.Top - 10f) < 0.5f && Math.Abs(b.Top - 70f) < 0.5f,
+            $"the visible rows sit at 10 and 70, got {a.Top} and {b.Top}");
+        True(c.Height < 0.5f, $"the collapsed row is 0 tall, got {c.Height}");
+        True(Math.Abs(s.Bottom - 60f) < 0.5f, $"the spanning cell ends with the first row at 60, got {s.Bottom}");
+        var t = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - 130f) < 0.5f, $"the table is 130px tall, got {t.Height}");
+    }
+
+    [Test]
+    public static void AnonymousCell_InheritsTheTablesScriptedStyle()
+    {
+        // §17.2.1: anonymous boxes inherit from their enclosing non-anonymous box — including a
+        // value a script set on it (table-anonymous-text-indent: `style.textIndent = '20px'`).
+        var page = Parser.ParseChildPage("<!DOCTYPE html><div id='t' style='display:table'>" +
+            "<div style='display:table-cell'>a</div>bare text</div>", isSrcdoc: true, "http://test/", 800, 600);
+        var table = Find(page.Root, "DIV", "t")!;
+        table.StyleOverrides["text-indent"] = "20px";
+        BoxEngine.Layout(page.Root, 800, 600);
+        var anon = Find(table, "#anon-cell");
+        True(anon is not null, "the bare text sits in an anonymous cell");
+        True(Math.Abs(anon!.GetTextIndent(100f, 16f) - 20f) < 0.01f,
+            $"the anonymous cell inherits text-indent 20px, got {anon.GetTextIndent(100f, 16f)}");
+    }
+
+    [Test]
+    public static void MisparentedCaption_JoinsTheAnonymousTable()
+    {
+        // §17.2.1 3.2: a 'table-caption' beside a misparented 'table-cell' is wrapped in the
+        // same anonymous table and placed as its caption (caption-position-001: ABOVE over the
+        // cat), not laid out as a block after the cell.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .c{display:table-cell;margin:0}" +
+            ".t{display:table-caption;caption-side:top;margin:0}</style>" +
+            "<div id='d'><p class='c' id='cell'>cell</p> <p class='t' id='cap'>caption</p></div>");
+        var cell = Find(root, "P", "cell")!;
+        var cap = Find(root, "P", "cap")!;
+        True(cap.Parent?.TagName == "#anon-table", $"the caption's parent is {cap.Parent?.TagName}, not the anonymous table");
+        True(cap.Box.BorderBox.Bottom <= cell.Box.BorderBox.Top + 0.5f,
+            $"the top caption ({cap.Box.BorderBox.Top}..{cap.Box.BorderBox.Bottom}) sits above the cell ({cell.Box.BorderBox.Top})");
+    }
+
+    [Test]
+    public static void AnonymousTableBoxes_DoNotPaintTheParentsBorder()
+    {
+        // §17.2.1: anonymous table boxes take the initial value of the non-inherited properties —
+        // their stamped 'border-*-width: 0' must win over the bordered parent's shared style
+        // object (caption-position-001's anonymous row framed the cell in the div's border).
+        var root = Layout("<!DOCTYPE html><style>div{border:5px solid black}" +
+            "p{display:table-cell;margin:0}</style><div><p>x</p></div>");
+        var row = Find(root, "#anon-row");
+        True(row is not null, "the misparented cell gets an anonymous row");
+        var b = row!.GetBorderWidth();
+        True(b.Top == 0f && b.Right == 0f && b.Bottom == 0f && b.Left == 0f,
+            $"the anonymous row has no border, got {b.Top}/{b.Right}/{b.Bottom}/{b.Left}");
+    }
+
+    [Test]
+    public static void CollapsedTablePadding_IsIgnoredByShrinkToFit()
+    {
+        // §17.6.2: a collapsing-model table has no padding, so a float wrapping it is as wide as
+        // the table's 100px width (collapsing-border-model-013/014 measured 300px / 200px).
+        var root = Layout("<!DOCTYPE html><style>div{float:left} table{border-collapse:collapse;" +
+            "width:100px;height:100px;padding:100px}</style>" +
+            "<div id='a'><table style='box-sizing:content-box'></table></div>" +
+            "<div id='b'><table style='box-sizing:border-box'></table></div>");
+        var a = Find(root, "DIV", "a")!.Box.ContentBox;
+        var b = Find(root, "DIV", "b")!.Box.ContentBox;
+        True(Math.Abs(a.Width - 100f) < 0.5f, $"content-box: the float is 100px wide, got {a.Width}");
+        True(Math.Abs(b.Width - 100f) < 0.5f, $"border-box: the float is 100px wide, got {b.Width}");
+    }
+
+    [Test]
+    public static void BaselineShiftedCell_DoesNotGrowTheLastRow()
+    {
+        // §17.5.3: baseline alignment moves a cell's content down; the row grows only when the
+        // SHIFTED content no longer fits. Measuring the stretched content box grew the last row
+        // by every shift (collapsing-border-model-010b: 105px for a 100px table).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            "td{padding:0;font:20px/1 Ahem;vertical-align:baseline} #p{padding-top:10px}</style>" +
+            "<table id='t'><tr><td id='p'>X</td><td>X</td></tr></table>");
+        var t = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - 30f) < 0.5f, $"the row is 10 + 20 = 30px tall, got {t.Height}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

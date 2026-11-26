@@ -479,10 +479,31 @@ internal static partial class BoxEngine
                 var later = node.Children[k];
                 if (later.TagName == "#text" && string.IsNullOrWhiteSpace(later.DisplayText)) continue;
                 if (later.GetDisplay() == DisplayType.None) continue;
+                return IsMisparentedTableBox(later) || IsMisparentedCaption(later);
+            }
+            return false;
+        }
+
+        // §17.2.1 3.2: a misparented PROPER table child — a 'table-caption' as well as a row,
+        // group or cell — joins the consecutive run wrapped in one anonymous table. Only rows
+        // and cells did, so caption-position-001's caption beside its 'table-cell' sibling
+        // laid out as a plain block below the cell instead of as the table's caption. A lone
+        // caption with no internal table box beside it is left as it was.
+        bool AnotherInternalBoxFollows(int fromIndex)
+        {
+            for (var k = fromIndex + 1; k < node.Children.Count; k++)
+            {
+                var later = node.Children[k];
+                if (later.TagName == "#text" && string.IsNullOrWhiteSpace(later.DisplayText)) continue;
+                if (later.GetDisplay() == DisplayType.None || IsMisparentedCaption(later)) continue;
                 return IsMisparentedTableBox(later);
             }
             return false;
         }
+
+        static bool IsMisparentedCaption(LayoutNode c) =>
+            IsCssTableCaption(c) && c.GetFloat() == FloatType.None &&
+            c.GetPosition() is not (PositionType.Absolute or PositionType.Fixed);
 
         void FlushRun()
         {
@@ -490,6 +511,8 @@ internal static partial class BoxEngine
             {
                 var anon = new LayoutNode(null, "#anon-table", "", node.Style);
                 anon.ResetNonInheritedStyles();
+                // §17.2.1: inherits the parent's override channel too (see WrapAnonymousTableBoxes).
+                StyleResolver.InheritOverrideChannel(node, anon);
                 // An anonymous box shares the parent's style object; if that parent suppressed a
                 // borrowed border (a generated-content box, §12.1), the wrapper must not paint it
                 // either — border widths are read from the shared style, not the overrides.
@@ -539,6 +562,9 @@ internal static partial class BoxEngine
                 if (!tableInternal) { deferred.Add(child); continue; }
             }
             if (IsMisparentedTableBox(child)) { run.Add(child); continue; }
+            if (IsMisparentedCaption(child) &&
+                (run.Any(IsMisparentedTableBox) || AnotherInternalBoxFollows(i)))
+            { run.Add(child); continue; }
             // Whitespace strictly BETWEEN two misparented table boxes is table-internal and is
             // not content (§17.2.1) — it must not split one table into several. Whitespace at the
             // run's END precedes ordinary inline content, so it belongs to the OUTER inline flow
@@ -682,6 +708,11 @@ internal static partial class BoxEngine
             { run.Clear(); newChildren.AddRange(deferred); deferred.Clear(); return; }
             var anon = new LayoutNode(null, wrapAsRow ? "#anon-row" : "#anon-cell", "", parent.Style);
             anon.ResetNonInheritedStyles();
+            // §17.2.1: "anonymous boxes inherit property values from their enclosing non-anonymous
+            // box". Sharing the parent's style object carries its cascade, but not the override
+            // channel — a script's `table.style.textIndent = '20px'` never reached the anonymous
+            // cell around the table's bare text (table-anonymous-text-indent).
+            StyleResolver.InheritOverrideChannel(parent, anon);
             // See WrapMisparentedTableBoxes: a wrapper around a generated box must not repaint
             // the host's suppressed border through the shared style object.
             anon.SharedBorderSuppressed = parent.SharedBorderSuppressed;

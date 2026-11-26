@@ -222,23 +222,34 @@ internal static class TableEngine
             }
         }
 
+        // §17.5.5: "If a row ... has 'visibility: collapse', it is removed from the display, and
+        // the space normally taken up by the row is made available for other content." The
+        // rows are sized first (a spanning cell and the table 'height' still see them), then a
+        // collapsed row drops to zero height together with the border-spacing before it —
+        // Chromium's geometry: rows 50 / collapsed / 50 with 10px spacing sit at 10, 60 (0
+        // tall), 70. A collapsed row kept its full height (row-visibility-001/002's green row
+        // sat 100px low, under the collapsed red one's space). 'hidden' rows keep their space.
+        var collapsedRows = new HashSet<int>();
+        for (int r = 0; r < rowCount && r < rows.Count; r++)
+            if (rows[r].Row.GetVisibility() == Visibility.Collapse) collapsedRows.Add(r);
+        foreach (var r in collapsedRows) rowHeights[r] = 0f;
+
         // ── Compute row Y positions ──────────────────────────────────────
         var rowYs = new float[rowCount];
-        var ry = cursorY;
+        var ry = cursorY - verticalSpacing;
         for (int r = 0; r < rowCount; r++)
         {
+            if (!collapsedRows.Contains(r)) ry += verticalSpacing;
             rowYs[r] = ry;
-            ry += rowHeights[r] + verticalSpacing;
+            ry += rowHeights[r];
         }
+        ry += verticalSpacing;
 
         // §17.5.1 dynamic effects: a cell SPANNING a 'visibility: collapse' row paints only the
         // visible rows' slices — the intersecting slice is clipped (row-visibility-003's red
         // 'F' painted the collapsed row's slice in full). The stored intervals are the VISIBLE
         // rows' y-ranges, relative to the cell's border-box top (the paint origin), mirroring
         // the collapsed-column clip above.
-        var collapsedRows = new HashSet<int>();
-        for (int r = 0; r < rowCount && r < rows.Count; r++)
-            if (rows[r].Row.GetVisibility() != Visibility.Visible) collapsedRows.Add(r);
         if (collapsedRows.Count > 0)
             foreach (var p in placements)
             {
@@ -265,9 +276,10 @@ internal static class TableEngine
             {
                 var cell = p.Cell;
                 var cellW = CellSpanWidth(colWidths, p.Col, p.ColSpan, spacing);
-                var cellH = 0f;
-                for (int r = p.Row; r < p.Row + p.RowSpan && r < rowCount; r++)
-                    cellH += rowHeights[r] + (r > p.Row ? verticalSpacing : 0f);
+                // The span runs from its first row's top to its last row's bottom: the
+                // spacing between the rows is inside it, except before a collapsed row (§17.5.5).
+                var lastRow = Math.Min(p.Row + p.RowSpan, rowCount) - 1;
+                var cellH = rowYs[lastRow] + rowHeights[lastRow] - rowYs[p.Row];
 
                 var cx = CellX(contentX, colWidths, p.Col, spacing) + p.Marg.Left + p.Bord.Left + p.Pad.Left;
                 var cy = rowYs[p.Row] + p.Marg.Top + p.Bord.Top + p.Pad.Top;
@@ -776,6 +788,7 @@ internal static class TableEngine
             lastInGroup = mirroredLast;
         }
 
+        var tableRtl = table.GetDirection() == "rtl";
         foreach (var p in placements)
         {
             var own = NodeEdgeBorders(p.Cell);
@@ -799,7 +812,13 @@ internal static class TableEngine
             var left = own["left"];
             if (byPosition.TryGetValue((p.Row, p.Col - 1), out var west))
             {
-                left = Dominant(NodeEdgeBorders(west.Cell)["right"], left); // left over right
+                // §17.6.2.1 rule 4: two cells tie → "the one further to the left (if the table's
+                // 'direction' is 'ltr'; right, if it is 'rtl')" wins. The cell tie always took
+                // the west cell, so under rtl border-conflict-element-002's red right borders
+                // beat their right-hand neighbours' black left borders.
+                left = tableRtl
+                    ? Dominant(left, NodeEdgeBorders(west.Cell)["right"])
+                    : Dominant(NodeEdgeBorders(west.Cell)["right"], left);
                 // §17.6.2.1: a row's left/right borders run along the row's OUTER edges — the
                 // table's left/right boundary over the row's y range — so they join only the
                 // first/last cell's edge (the else branches below). An interior vertical edge
@@ -838,7 +857,9 @@ internal static class TableEngine
             var right = own["right"];
             if (byPosition.TryGetValue((p.Row, p.Col + p.ColSpan), out var east))
             {
-                right = Dominant(right, NodeEdgeBorders(east.Cell)["left"]);
+                right = tableRtl
+                    ? Dominant(NodeEdgeBorders(east.Cell)["left"], right)  // rtl: the right cell wins ties
+                    : Dominant(right, NodeEdgeBorders(east.Cell)["left"]);
                 // Same as the west side: the row's right border only adjoins the row's last
                 // cell's edge (the else branch below), never an interior vertical.
                 var eastColSpanIndex = p.Col + p.ColSpan;
@@ -1167,7 +1188,12 @@ internal static class TableEngine
                 if (va is VerticalAlignType.Sub or VerticalAlignType.Super
                     or VerticalAlignType.TextTop or VerticalAlignType.TextBottom)
                     va = VerticalAlignType.Baseline;
-                var contentH = p.Cell.Box.ContentBox.Height;
+                // The cell's NATURAL content height (pass 1), not its committed content box: the
+                // committed box is stretched to the row, so any baseline shift then "overflowed"
+                // it and grew the last row by the shift (collapsing-border-model-010b's padded
+                // footer cells pushed the table 5px past its 100px).
+                var contentH = Math.Max(0f, p.MeasuredOuterH - p.Marg.Top - p.Bord.Top - p.Pad.Top
+                                                             - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom);
                 switch (va)
                 {
                     case VerticalAlignType.Baseline or VerticalAlignType.Length or VerticalAlignType.Percentage:
@@ -1260,6 +1286,10 @@ internal static class TableEngine
         // uses — regardless of DOM order. The infer-cells reftests author row-group,
         // header-group and footer-group spans in interleaved order and expect the anonymous
         // table to present header rows first.
+        // §17.2: "If a table contains multiple elements with 'display: table-header-group', only
+        // the first is rendered as a header; the others are treated as if they had 'display:
+        // table-row-group'" — and the same for footer groups. Moving every header group to the
+        // top painted table-header-group-005's six rows as 1 3 5 2 4 6.
         var headers = new List<LayoutNode>();
         var body = new List<LayoutNode>();
         var footers = new List<LayoutNode>();
@@ -1267,8 +1297,8 @@ internal static class TableEngine
         {
             switch (GroupKind(child))
             {
-                case RowGroupKind.Header: headers.Add(child); break;
-                case RowGroupKind.Footer: footers.Add(child); break;
+                case RowGroupKind.Header when headers.Count == 0: headers.Add(child); break;
+                case RowGroupKind.Footer when footers.Count == 0: footers.Add(child); break;
                 default: body.Add(child); break;
             }
         }
@@ -1345,7 +1375,8 @@ internal static class TableEngine
             var pad = IsBorderCollapse(table) ? default : table.GetPadding(percentBase, viewportH, table.GetFontSize());
             explicitTableW = Math.Max(0f, explicitTableW - bord.Left - bord.Right - pad.Left - pad.Right);
         }
-        if (explicitTableW > 0f) return explicitTableW;
+        // §17.5.2.1 / §17.5.2.2: a 'width' below what the columns (and captions) need yields to it.
+        if (explicitTableW > 0f) return Math.Max(explicitTableW, MinimumContentWidth(table, availW, viewportH));
         var (sumMin, sumMax, colCount) = MeasureTableContentWidths(table, availW, viewportH);
         // §17.2.1: a table whose content is only its own text wraps it in an anonymous row and
         // cell — the text sizes the table. It measured 0 columns and shrank to nothing, so an
@@ -1357,10 +1388,63 @@ internal static class TableEngine
             colCount = 1;
         }
         var width = colCount == 0 ? 0f : Math.Max(sumMin, Math.Min(sumMax, availW));
+        // The widest caption's minimum floors the shrink-wrapped grid (see MinimumContentWidth).
+        width = Math.Max(width, CaptionContentFloor(table, availW, viewportH));
         // §10.4 on the shrink-wrapped width: max-width caps it, min-width (which wins) floors it
         // (min-width-applies-to-013: an empty-celled table with min-width 1in is 1in wide).
         var fs = table.GetFontSize();
         return Math.Max(Math.Min(width, table.GetMaxWidth(availW, fs)), table.GetMinWidth(availW, fs));
+    }
+
+    /// <summary>The narrowest CONTENT width the table box can take: §17.5.2.1 (fixed layout)
+    /// "the table width is the greater of the value of the table's 'width' property and the
+    /// sum of the column widths (plus cell spacing or borders)", §17.5.2.2 (automatic layout)
+    /// "the used width is the greater of W and the minimum width required by all the columns
+    /// plus cell spacing or borders". The wrapper's captions sit across the table box (§17.4)
+    /// and browsers widen the table to the widest caption's minimum (CSS Tables 3 §3.9.3
+    /// CAPMIN). A table 'width' below these was taken as-is, so the cells overflowed a box
+    /// too narrow for its own background (separated-border-model-004c's 70px table holds
+    /// 100px of columns and spacing; anonymous-table-box-width-001's 100px caption).</summary>
+    internal static float MinimumContentWidth(LayoutNode table, float availW, float viewportH)
+    {
+        var floor = 0f;
+        var rows = CollectRows(table);
+        if (rows.Count > 0)
+        {
+            if (IsFixedLayout(table))
+            {
+                var placements = BuildGrid(rows, out var colCount, out _, IsRtl(table));
+                if (colCount > 0)
+                {
+                    var spacing = IsBorderCollapse(table) ? 0f : GetBorderSpacing(table).Horizontal;
+                    floor = ComputeFixedColumnWidths(table, placements, colCount, 0f, viewportH).Sum()
+                            + spacing * (colCount + 1);
+                }
+            }
+            else
+            {
+                var (sumMin, _, colCount) = MeasureTableContentWidths(table, availW, viewportH);
+                if (colCount > 0) floor = sumMin;
+            }
+        }
+        return Math.Max(floor, CaptionContentFloor(table, availW, viewportH));
+    }
+
+    /// <summary>The content width the table box needs under its widest caption's minimum. A
+    /// caption spans the table's BORDER box, so the floor excludes the table's own horizontal
+    /// border and (separated model) padding. 0 without a rendered caption.</summary>
+    private static float CaptionContentFloor(LayoutNode table, float availW, float viewportH)
+    {
+        var captionMin = 0f;
+        foreach (var caption in table.Children)
+        {
+            if (!IsCaption(caption) || caption.GetDisplay() == DisplayType.None) continue;
+            captionMin = Math.Max(captionMin, IntrinsicSizer.OuterMinMax(caption, viewportH).Min);
+        }
+        if (captionMin <= 0f) return 0f;
+        var bord = table.GetBorderWidth();
+        var pad = IsBorderCollapse(table) ? default : table.GetPadding(availW, viewportH, table.GetFontSize());
+        return Math.Max(0f, captionMin - bord.Left - bord.Right - pad.Left - pad.Right);
     }
 
     /// <summary>The table's intrinsic content width: the PER-COLUMN max across rows, summed

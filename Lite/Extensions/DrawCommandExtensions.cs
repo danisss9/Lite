@@ -2417,7 +2417,12 @@ public static class StyleExtensions
                 _ => 0f,
             };
             if (keyword > 0f) return keyword;
-            if (CssUnits.TryParse(text, node.GetFontSize(), 0f, 0f, 0f, out var inlinePx) && inlinePx > 0f)
+            // A zero width is a usable width: the anonymous table boxes stamp 'border-*-width: 0'
+            // (§17.2.1 — they take the initial value of every non-inherited property) over the
+            // parent's shared style object, and a script may set 'borderWidth = 0'. Falling
+            // through painted the parent's border around the anonymous row (caption-position-001,
+            // abspos-containing-block-initial-004c/d/005b/d).
+            if (CssUnits.TryParse(text, node.GetFontSize(), 0f, 0f, 0f, out var inlinePx) && inlinePx >= 0f)
                 return inlinePx;
             // A value that is not a usable width falls through to the declared style.
         }
