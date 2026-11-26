@@ -132,6 +132,23 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void EmptyRelativeInline_IsContainingBlockAtItsLinePoint()
+    {
+        // toogle-abspos-on-relpos-inline-child: §10.1 — a relative span holding only white space
+        // and an abs child generates no line fragment, but it is still an inline box at the
+        // start of its line (the div's content corner, 58,58), so 'top/left: -50px' lands at
+        // 8,8 — not at -50,-50 from the page origin.
+        var root = Layout("<!DOCTYPE html><style>body{margin:8px}</style>" +
+            "<div style=\"width:50px;height:50px;padding-left:50px;padding-top:50px\">" +
+            " <span style=\"position:relative\"> <div id=\"v\" style=\"position:absolute;top:-50px;left:-50px;" +
+            "width:100px;height:100px\"></div> </span></div>");
+        var v = Find(root, "DIV", "v");
+        True(v is not null, "node missing");
+        True(Math.Abs(v!.Box.ContentBox.Left - 8f) < 0.5f && Math.Abs(v.Box.ContentBox.Top - 8f) < 0.5f,
+            $"abs child of an empty relative span must sit at 8,8, got {v.Box.ContentBox.Location}");
+    }
+
+    [Test]
     public static void AbsPosTableChild_TakesTheTableStartAsItsStaticPosition()
     {
         // top-applies-to-005 / left-applies-to-005: §9.7 blockifies an abs-pos

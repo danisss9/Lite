@@ -90,8 +90,21 @@ internal static partial class BoxEngine
             };
         }
         var rect = InlineExtent(node);
-        if (rect.Width <= 0f && rect.Height <= 0f) return node.Box;
         var pad = node.GetPadding(0, 0, node.GetFontSize());
+        if (rect.Width <= 0f && rect.Height <= 0f)
+        {
+            // An inline box whose only content is out of flow (collapsible white space around an
+            // absolutely positioned child) generates no line fragment, yet it is still an inline
+            // box at a point of its line (§9.2.2, §10.1): where its out-of-flow child was laid
+            // down, nothing in flow coming before it. Its containing block is that point
+            // (toogle-abspos-on-relpos-inline-child: 'top: -50px; left: -50px' from the empty
+            // span at the div's content corner, not from the page origin).
+            if (EmptyInlinePoint(node) is not { } at) return node.Box;
+            return new BoxDimensions
+            {
+                ContentBox = new SKRect(at.X - pad.Left, at.Y - pad.Top, at.X + pad.Right, at.Y + pad.Bottom),
+            };
+        }
         return new BoxDimensions
         {
             // ContentBox carries the PADDING-box extent with zero Padding/Border edges so
@@ -100,6 +113,26 @@ internal static partial class BoxEngine
                 rect.Left - pad.Left, rect.Top - pad.Top,
                 rect.Right + pad.Right, rect.Bottom + pad.Bottom),
         };
+    }
+
+    /// <summary>The line position of an inline box that holds nothing in flow: the static position
+    /// recorded for its first out-of-flow child (abs/fixed boxes record the pen where they were
+    /// met), provided only collapsible white space comes before that child. Null otherwise.</summary>
+    private static SKPoint? EmptyInlinePoint(LayoutNode node)
+    {
+        foreach (var c in node.Children)
+        {
+            if (c.TagName == "#text")
+            {
+                if (string.IsNullOrWhiteSpace(c.DisplayText)) continue;
+                return null;
+            }
+            if (c.TagName is "#comment" or "#pi" || c.GetDisplay() == DisplayType.None) continue;
+            if (c.GetPosition() is PositionType.Absolute or PositionType.Fixed)
+                return c.StaticX is { } x && c.StaticY is { } y ? new SKPoint(x, y) : null;
+            return null;
+        }
+        return null;
     }
 
     /// <summary>Bounding box of an inline box's line fragments when the line layout recorded no
