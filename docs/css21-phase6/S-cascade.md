@@ -139,6 +139,25 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   tree; css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 3/27 official + 4/34 WPT; `S-pass.txt`
   1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
 
+### Batch 4, commit 3 - a BOM conflicting with a non-Unicode `@charset` ignores the sheet (§4.4)
+
+- **Spec:** CSS 2.1 §4.4's BOM/`@charset` table: a BOM followed by `@charset "...";` is
+  "as specified"; the UA ignores the sheet if the decoded stream does not parse an appropriate
+  `@charset` rule at its beginning. The transport charset keeps the first-tier priority.
+- **Root cause:** the UTF-8 BOM branch returned the UTF-8 decode unconditionally, so
+  `bom-charset15.css` (`\uFEFF@charset "iso-8859-15"; .hello { background: red }`) applied its
+  red rule; the sheet is undecodable "as specified" and must be ignored (official
+  character-encoding-017).
+- **Fix:** `BomConflictsWithNonUnicodeCharset` recognises the BOM + `@charset` prefix and
+  returns the empty sheet when the declared encoding is not Unicode. The transport charset
+  still wins over the BOM (official character-encoding-028), so the WPT twins that assert the
+  modern BOM-first read (at-charset-001, character-encoding-028/041) stay queued: the same
+  sheet bytes cannot satisfy both twins.
+- **Moved (1):** `css21-official/html4/character-encoding-017.htm` now PASS.
+- **Checks:** build clean; `CssWideKeywordTests` 7/7; css21 gate 51/0/1 xfail; wpt gate 86/0/2
+  xfail; lane S 4/27 official + 4/34 WPT; `S-pass.txt` 1,196/1,196; canary 963/963;
+  `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
 - **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
