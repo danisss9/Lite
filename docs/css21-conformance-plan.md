@@ -873,6 +873,44 @@ The phases, in order:
       (5.4, 10.3.1, 16.5), written in `d6550d89`. Seven move from failing to untested, because
       they have only manual-pending or unsupported cases left: 4.1.1, 8.5.2, 10.7, 11.1.2, 11.2,
       12.3.1 and 17.5.2.1.
+  - **Batch 4, wave 1 (25–26 November): lanes F, T, P, G and Bd, 0 losses.**
+    - **Setup** (`794aaf56`).
+      - The same nine lanes and failing-only scope, on the 658 failing cases of `6c764fd3`.
+      - Lanes run in two waves, so sessions do not hit the usage limit together. Every wave-1
+        lane still stopped at least once on the 5-hour limit and resumed.
+      - Two new checks close batch 3's gaps:
+        - each lane's route list (`<lane>-route.txt`, its manual-pending and unsupported cases)
+          must show no new fail;
+        - each lane runs the pass lists of the lanes whose files it changes, and every lane's
+          list for a cascade, parser or shared-paint change.
+    - **Result.** 33 lane commits (23 fixes; lane Bd's notes commit was made by the integrator)
+      merged in the order T → Bd → F → P → G, with no code conflicts.
+      - A full upstream baseline at `5723f833` against `6c764fd3`: official 8,221 → **8,249**,
+        WPT 7,847 → **7,891**, and failing 658 → **583**. That is 72 new passes, with **0 losses**
+        and no new fail on any route case.
+      - Units 886/886; curated gates 51/1 and 86/2.
+      - New passes by lane: Bd 20, P 14, F 12, G 12, T 9, Tb 3 and J 2. The last two came
+        through other lanes' fixes.
+      - Three cases moved from fail to manual-pending: `border-conflict-element-038` and
+        `table-valign-001` (both suites). Their renders no longer show failure red, and their
+        sentences need recorded evidence.
+    - **What landed:**
+      - F re-landed both batch-3 reverts with their lost cases passing: `641d2f4f` negative
+        clearance (`margin-collapse-164` stays manual-pending, not red) and `d53d71cc` the
+        BFC border-box fit (`new-fc-beside-float-with-margin-rtl` passes). It also added the BFC
+        auto-margin used values (`0eb3873a`).
+      - P: abs-pos static positions after nested inline content and under rtl, an inline holding
+        only an abs child as a containing block, abs min/max-height clamps, a percentage
+        top/bottom under an auto-height containing block, `width: 0` abs boxes, and blocks
+        broken out of positioned inlines.
+      - G: DOM mutations regenerate `::before`/`::after` and counters; the `::first-letter` box
+        lays out its own edges and reaches into a first block child.
+      - Bd: rtl tables lay their columns right to left (§17.5, §17.6.2.1), default-ignorable
+        marks neither advance nor paint, and anonymous table boxes inherit
+        `line-height: normal`.
+      - T: rtl `justify` and overflowing lines start-aligned, the leading-space fit at a line
+        start, a line of only no-break spaces, and a float's share of an inline run's max-content.
+    - **Not started:** wave 2 (S, Tb, V, J) has worktrees and lists but no commits.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
