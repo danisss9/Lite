@@ -437,6 +437,32 @@ public static class GeneratedContentTests
             $"letter at {letter.Box.ContentBox.Left}, tail at {tail.Box.ContentBox.Left}");
     }
 
+    [Test]
+    public static void FirstLetter_ReachesTheFirstInFlowBlockChild()
+    {
+        // §5.12.1: the first formatted line of `div#test` is its inner div's first line, so
+        // `div#test:first-letter` styles that "A" (first-letter-selector-028). A child with its
+        // own ::first-letter keeps its own split.
+        var root = Parse("<div id='test'> <div>Adivtest</div> </div><div id='own'><p>Bp</p></div>",
+            "#test:first-letter { color: blue; } #own:first-letter, p:first-letter { color: green; }");
+        var letter = Find(FindById(root, "test")!, "#pseudo-first-letter");
+        True(letter is { DisplayText: "A" } && letter.Parent?.TagName == "DIV" && letter.Parent.Parent?.TagName == "DIV",
+            $"letter '{letter?.DisplayText}' under {letter?.Parent?.TagName}");
+        var own = FindById(root, "own")!;
+        var letters = new List<LayoutNode>();
+        void Walk(LayoutNode n) { if (n.TagName == "#pseudo-first-letter") letters.Add(n); foreach (var c in n.Children) Walk(c); }
+        Walk(own);
+        True(letters.Count == 1 && letters[0].DisplayText == "B", $"{letters.Count} letters in #own");
+    }
+
+    private static LayoutNode? FindById(LayoutNode node, string id)
+    {
+        if (node.Attributes.TryGetValue("id", out var value) && value == id) return node;
+        foreach (var child in node.Children)
+            if (FindById(child, id) is { } found) return found;
+        return null;
+    }
+
     private const string CounterSheet =
         "#test, .reset { counter-reset: c; } .increment:before { content: counters(c, '.') '-'; } " +
         ".increment { counter-increment: c; }";

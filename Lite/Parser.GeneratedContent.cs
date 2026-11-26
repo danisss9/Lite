@@ -704,7 +704,10 @@ internal static partial class Parser
     {
         var text = host.DisplayText;
         var letter = new LayoutNode(null, "#pseudo-first-letter", text[..len], host.Style);
-        letter.ResetNonInheritedStyles();
+        // §5.12.2: the letter is a box of its own whose margin, padding and background are its
+        // own declarations or their initial values; it borrows the block's style object, so
+        // reset the block's box geometry before applying the rule's declarations.
+        ResetGeneratedBoxGeometry(letter);
         letter.StyleOverrides["display"] = "inline";
         CopyInheritedStyles(host, letter);
         foreach (var (p, v) in styles)
@@ -821,6 +824,12 @@ internal static partial class Parser
             // matches only when nothing precedes it (§5.12.2 — an <img> or <br> before the text
             // stops the match entirely; first-letter-selector-002/005/016's red first letter).
             if (child.TagName is "BR" || BoxEngine.IsReplacedImage(child)) return null;
+            // §5.12.1: the first formatted line of a block container is the first line of its
+            // first in-flow block-level child when nothing precedes it, so the letter comes from
+            // there (first-letter-selector-028's `div#test:first-letter` over an inner div).
+            // A child that already carries its own ::first-letter keeps it.
+            if (child.TagName != "#text" && child.GetDisplay() is DisplayType.Block)
+                return HasFirstLetterSplit(child) ? null : FindFirstTextHost(child);
             if (child.TagName != "#text" && child.GetDisplay() != DisplayType.Inline)
                 return null;
             if (!string.IsNullOrWhiteSpace(child.DisplayText)) return child;
