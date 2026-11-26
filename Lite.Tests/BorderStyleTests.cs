@@ -189,4 +189,44 @@ public static class BorderStyleTests
         var inInlineBlock = CountRed("<div><b style=\"display:inline-block\">a<span>b</span>c</b></div>");
         if (inInlineBlock < inFlow * 9 / 10) throw new Exception($"the border of an inline box in an inline-block must paint like in flow ({inInlineBlock} vs {inFlow} red pixels)");
     }
+
+    [Test]
+    public static void InsetAndOutset_ShadeTheTopLeftAndBottomRightSidesOppositely()
+    {
+        // CSS 2.1 §8.5.3: 'inset' makes the box look embedded in the canvas (top/left sides
+        // shaded, bottom/right lit) and 'outset' raised (the opposite). §17.6.3: in the collapsing
+        // border model 'inset' draws as 'ridge' and 'outset' as 'groove'. The side used to be
+        // guessed from the line's own coordinates, which held for all four sides, so every side
+        // took the same shade (border-style-inset/outset-001/002).
+        static SkiaSharp.SKBitmap Render(string html)
+        {
+            var page = Parser.ParseChildPage("<!DOCTYPE html><style>body{margin:0}</style>" + html,
+                isSrcdoc: true, "http://test/", 120, 120);
+            BoxEngine.Layout(page.Root, 120, 120);
+            return Drawer.DrawToBitmap(120, 120, page.Root, new Viewport { ViewportHeight = 120 });
+        }
+        static int Luma(SkiaSharp.SKColor c) => c.Red + c.Green + c.Blue;
+
+        // A 100x100 border box with 10px sides: sample each side at its middle.
+        using var inset = Render("<div style=\"width:80px;height:80px;border:10px inset rgb(200,120,40)\"></div>");
+        int iTop = Luma(inset.GetPixel(50, 5)), iLeft = Luma(inset.GetPixel(5, 50));
+        int iBottom = Luma(inset.GetPixel(50, 95)), iRight = Luma(inset.GetPixel(95, 50));
+        if (!(iTop < iBottom && iLeft < iRight))
+            throw new Exception($"inset: top/left must be darker than bottom/right (top {iTop}, left {iLeft}, bottom {iBottom}, right {iRight})");
+
+        using var outset = Render("<div style=\"width:80px;height:80px;border:10px outset rgb(200,120,40)\"></div>");
+        int oTop = Luma(outset.GetPixel(50, 5)), oLeft = Luma(outset.GetPixel(5, 50));
+        int oBottom = Luma(outset.GetPixel(50, 95)), oRight = Luma(outset.GetPixel(95, 50));
+        if (!(oTop > oBottom && oLeft > oRight))
+            throw new Exception($"outset: top/left must be lighter than bottom/right (top {oTop}, left {oLeft}, bottom {oBottom}, right {oRight})");
+
+        // §17.6.3: a collapsed 'outset' cell border paints exactly as a collapsed 'groove' one.
+        const string table = "<table style=\"border-collapse:collapse\"><tr><td style=\"width:40px;height:40px;padding:0;border:20px {0} rgb(200,120,40)\"></td></tr></table>";
+        using var collapsedOutset = Render(table.Replace("{0}", "outset"));
+        using var collapsedGroove = Render(table.Replace("{0}", "groove"));
+        for (var y = 0; y < 90; y += 3)
+            for (var x = 0; x < 90; x += 3)
+                if (collapsedOutset.GetPixel(x, y) != collapsedGroove.GetPixel(x, y))
+                    throw new Exception($"a collapsed outset border must paint as groove (differs at {x},{y})");
+    }
 }
