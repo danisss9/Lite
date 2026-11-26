@@ -449,10 +449,18 @@ internal static partial class BoxEngine
             // §16.2 horizontal alignment: shift the whole line by the space left unused in ITS
             // band (which floats may have narrowed), not in the containing block.
             var dx = 0f;
-            if (lineAlign is TextAlign.Center or TextAlign.Right)
+            var lineSlack = bandRight - lineRight;
+            if (lineSlack < -0.01f)
             {
-                var slack = bandRight - lineRight;
-                if (slack > 0f) dx = lineAlign == TextAlign.Center ? slack / 2f : slack;
+                // CSS Text 3 §7.1 (CSS 2.1 §16.2's alignment, made precise): content too long
+                // for its line box is START-aligned and overflows the END edge, whatever
+                // 'text-align' says — under 'direction: rtl' the start is the right edge, so the
+                // line overflows to the left (text-align-white-space-005's underlay).
+                if (container?.GetDirection() == "rtl") dx = lineSlack;
+            }
+            else if (lineAlign is TextAlign.Center or TextAlign.Right)
+            {
+                if (lineSlack > 0f) dx = lineAlign == TextAlign.Center ? lineSlack / 2f : lineSlack;
             }
 
             for (var k = lineStart; k < placed.Count; k++)
@@ -706,14 +714,24 @@ internal static partial class BoxEngine
             // by the untrimmed width wrapped the whole item for one space too many — the abs-pos
             // overlays of the white-space band shed their last word (" d") off an exactly-sized
             // shrink-to-fit box.
+            // The same holds at the line's START (§16.6.1 removes collapsible spaces there too,
+            // below): before any content, the item is fitted without its leading space. Fitting
+            // ' BlockA ' with it after a 6em 'text-indent' overflowed a 12em line by one space,
+            // so the first formatted line went out empty and the word lost its indent
+            // (text-indent-014).
             var fitWidth = item.Width;
+            var fitAtLineStart = item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } startText &&
+                IsCssSpace(startText[0]) &&
+                placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
             if (item.Kind == InlineItemKind.Text && item.Text is { } fitText && fitText.Length > 0 &&
-                IsCssSpace(fitText[^1]) &&
+                (IsCssSpace(fitText[^1]) || fitAtLineStart) &&
                 item.Node?.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
             {
                 using var fitFont = TextMeasure.CreateFont(item.Node);
                 var (fitLs, fitWsp) = TextMeasure.SpacingOf(item.Node);
-                fitWidth = TextMeasure.MeasureSingleLine(fitText.TrimEndCss(), fitFont, -1f, fitLs, fitWsp, item.Node).Width;
+                var trimmed = fitText.TrimEndCss();
+                if (fitAtLineStart) trimmed = trimmed.TrimStartCss();
+                fitWidth = TextMeasure.MeasureSingleLine(trimmed, fitFont, -1f, fitLs, fitWsp, item.Node).Width;
             }
             if (Environment.GetEnvironmentVariable("LITE_TRACE_LINE") == "1")
                 File.AppendAllText("line-trace.txt",

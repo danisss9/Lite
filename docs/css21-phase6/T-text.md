@@ -103,6 +103,10 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   `WrapText`/`WrapTextWithFirstLine` call passes its node, so every wrap measures per-character
   fallback faces exactly as the painter draws them (§15.3).
 
+- `Lite/Layout/BoxEngine.Positioned.cs` (batch 4, commit d1296faf, lane P): an abs-pos box
+  with a specified `width: 0` no longer shrinks to fit (§10.3.7: only `auto` does). Without it
+  the float max-content commit lost inlines-013 (official + WPT). P-pass 1258/1258.
+
 ## Progress
 
 ### 2026-11-22 — Batch 3: per-character font fallback, inline-block baselines, UAX #29 capitalize
@@ -188,3 +192,47 @@ inline-block last-line baseline, the explicit-height fixup, `d7702af1` UAX #29 c
   F-pass 3562/3562; P-pass 1240/1240; Tb-pass 1788/1788; V-pass 3769/3769; J-pass 206/206.
   0 losses anywhere; 6 commits on the branch (`ef8345e9`, the per-char fallback commit, the
   wrap-wiring commit, c84fcfb8, 002a67c7, d7702af1).
+
+### 2026-11-26 — Batch 4: rtl justify/overflow alignment, indent fitting, floats in max-content
+Five commits on `css21/b4-t` over `794aaf56`. Setup for the worktree: junctions for
+`Lite.Conformance/vendor/{wpt,acid,manifest-venv-3.15,html5lib-tests,test262}` to the main
+checkout, and the build needs `-p:LiteQuickJsPrebuilt=true
+-p:LiteQuickJsPrebuiltSource=C:/Repos/Lite/Lite.QuickJs/runtimes/win-x64/native/litequickjs.dll`
+(no MinGW gcc here).
+
+- **`5feaeb1c` §16.2 / CSS Text 3 §7.1** (`Drawer.Text.cs`): an unstretched `justify` line
+  (last line, nowrap, pre/pre-wrap) is start-aligned, i.e. right under rtl. **Moved:**
+  text-align-white-space-006 (official + WPT), -008 (official + WPT).
+- **`21d7a6e0` CSS Text 3 §7.1** (`BoxEngine.Inline.cs`): a line too long for its box is
+  start-aligned and overflows the end edge, so it overflows LEFT under rtl. **Moved:**
+  text-align-white-space-005 (official; the WPT copy is not in the queue).
+- **`8c7ba68c` §16.6.1 / §16.1** (`BoxEngine.Inline.cs`): a text item at the line start is fitted
+  without its leading collapsible space; ' BlockA ' after a 6em indent no longer wraps to an
+  empty first line. **Moved:** text-indent-014 (official + WPT).
+- **`d1296faf` §10.3.7** (`BoxEngine.Positioned.cs`, lane P's file): `width: 0` on an abs-pos box
+  is a used width of 0, not shrink-to-fit. Keeps inlines-013 (official + WPT), which the next
+  commit would otherwise have lost.
+- **`570ad81e` §10.3.5 / §9.5 / §16.1** (`IntrinsicSizer.cs`): a float among inline content adds
+  its outer width to the run's max-content (floats side by side sum), and the first-line indent
+  goes to the first unit of line content. **Moved:** text-indent-012 (official + WPT).
+- **Diagnosed, not fixed:**
+  - text-align-white-space-007 (official only, dropped from WPT): expects the pre-wrap trailing
+    space on the visual RIGHT of an rtl line, against UAX #9 L1. A judge/exclusion candidate for J.
+  - text-indent-percent-001 (official only): takes 10% of the containing block (500px, CSS 2.1);
+    Lite resolves it against the box's own width (300px, CSS Text 3). Needs a ruling on which
+    basis to follow.
+  - text-indent-applies-to-003 (both): the list-item's marker sits 2em too far left of the
+    indented first line (the reference uses padding-left: 2em).
+  - A single overflowing word's re-measured item gets `ContentW = availW`
+    (`BoxEngine.Inline.cs` ~1000), so its span box is clipped to the band; no failing case
+    known yet.
+  - Not started this batch: white-space-mixed/normal/processing, letter-spacing,
+    word-spacing-justify, css1, linebox, first-line, and the parked snap and rasterized-ink items.
+    Their batch-3 diagnoses above still stand.
+- **Handed to other lanes:** none new.
+- **Checks (tip `570ad81e`):** units 864/864; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2;
+  lane list 9 pass / 87 fail of 96 (baseline 0/96; the 9 are listed above); T-pass 1999/1999;
+  canary 963/963; T-route 203 (185 manual-pending, 18 unsupported, 0 fail); cross-lane P-pass
+  1258/1258, F-pass 3586/3586, Bd-pass 270/270. 0 losses. Before d1296faf, T-pass read 1997/1999
+  (inlines-013 ×2), which is why that commit sits before the sizer change.
+

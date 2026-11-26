@@ -183,7 +183,9 @@ internal static partial class BoxEngine
         var replaced = TryResolveReplacedSize(node, cbRect.Width, cbRect.Height, viewportHeight);
         var explicitW = replaced?.Width ?? node.GetWidth(cbRect.Width);
         float contentW;
-        if (explicitW > 0)
+        // §10.3.7: only 'width: auto' shrinks to fit — a specified 'width: 0' is a used width of
+        // zero (inlines-013's 0-wide container must not grow to hold its float beside its image).
+        if (explicitW > 0 || (replaced is null && !node.IsAutoWidth()))
         {
             // §17.5.2: a HTML TABLE's specified width spans its borders and spacing (border-box) —
             // the same rule the in-flow path applies (fixed-table-layout-002a). A generic

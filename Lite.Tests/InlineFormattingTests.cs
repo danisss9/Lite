@@ -298,4 +298,115 @@ public static class InlineFormattingTests
             $"the inline-block's last line box shares the surrounding baseline ({neighbourBaseline}), got {ibLastBaseline}");
         True(ib.Box.ContentBox.Height > 40f, $"the test box wrapped to more than one line, height {ib.Box.ContentBox.Height}");
     }
+
+    [Test]
+    public static void JustifyRtl_UnstretchedLinesAlignToTheStartEdge()
+    {
+        // CSS 2.1 §16.2 / CSS Text 3 §7.1: a 'justify' line that is not stretched (the last line,
+        // or the only line of nowrap text) aligns to the START edge, which is the right edge under
+        // 'direction: rtl' (text-align-white-space-006/008). It was painted from the left edge.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0}" +
+            "div{direction:rtl;font:20px/1 Ahem;width:200px;text-align:justify;color:green}</style></head>" +
+            "<body><div id=n style='white-space:nowrap'>XX XX</div>" +
+            "<div id=w>XXX XXX XXX</div></body></html>",
+            isSrcdoc: true, "http://test/", 400, 300);
+        FontRegistry.RegisterFile(Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+        using var bitmap = Drawer.DrawToBitmap(400, 300, page.Root, new Viewport { ViewportHeight = 300 });
+        var n = FindNode(page.Root, x => x.Id == "n")!.Box.ContentBox;
+        var w = FindNode(page.Root, x => x.Id == "w")!.Box.ContentBox;
+        // nowrap 'XX XX' is 100px wide: it occupies [100, 200), the left half stays empty.
+        var (rightGreen, _) = CountColors(bitmap, new SKRect(n.Left + 140, n.Top, n.Left + 200, n.Top + 20));
+        var (leftGreen, _) = CountColors(bitmap, new SKRect(n.Left, n.Top, n.Left + 90, n.Top + 20));
+        True(rightGreen > 0 && leftGreen == 0,
+            $"the nowrap justify line sits at the right edge (left green {leftGreen}, right green {rightGreen})");
+        // Line 2 of the wrapped block ('XXX', the last line) also sits at the right edge.
+        var (lastRight, _) = CountColors(bitmap, new SKRect(w.Left + 140, w.Top + 20, w.Left + 200, w.Top + 40));
+        var (lastLeft, _) = CountColors(bitmap, new SKRect(w.Left, w.Top + 20, w.Left + 130, w.Top + 40));
+        True(lastRight > 0 && lastLeft == 0,
+            $"the last justify line sits at the right edge (left green {lastLeft}, right green {lastRight})");
+    }
+
+    [Test]
+    public static void OverflowingRtlLine_IsStartAlignedAndOverflowsLeft()
+    {
+        // CSS Text 3 §7.1 (CSS 2.1 §16.2): content too long for its line box is start-aligned
+        // and overflows the END edge. Under 'direction: rtl' the start edge is the right one, so
+        // an unbreakable 14em run in a 12em box ends at the right edge and overflows on the left
+        // (text-align-white-space-005's underlay). LTR overflow still starts at the left edge.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:20px/1 Ahem'>" +
+            "<div style='direction:rtl;width:240px'><span id=a>xxxxxxx</span><span id=b>xxxxxxx</span></div>" +
+            "<div style='width:240px;text-align:right'><span id=c>xxxxxxx</span><span id=d>xxxxxxx</span></div>" +
+            "</body></html>");
+        var b = FindNode(root, n => n.Id == "b")!;
+        var a = FindNode(root, n => n.Id == "a")!;
+        var c = FindNode(root, n => n.Id == "c")!;
+        True(Math.Abs(a.Box.BorderBox.Left + 40f) < 0.5f && Math.Abs(b.Box.BorderBox.Left - 100f) < 0.5f,
+            $"the rtl run starts at -40 so it ends at the right edge (240), got a.left={a.Box.BorderBox.Left}, b.left={b.Box.BorderBox.Left}");
+        True(Math.Abs(c.Box.BorderBox.Left) < 0.5f,
+            $"the ltr overflowing run stays start-aligned at 0 despite text-align:right, got {c.Box.BorderBox.Left}");
+    }
+
+    [Test]
+    public static void TextIndent_LeadingSpaceDoesNotWrapTheFirstLine()
+    {
+        // CSS 2.1 §16.6.1 / §16.1: a collapsible space at the start of a line is removed, so it
+        // cannot push the first word off an indented first line. ' BlockA ' after a 6em indent
+        // fills a 12em line exactly; fitted WITH its leading space it wrapped, the first
+        // formatted line went out empty and the word lost its indent (text-indent-014).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:20px/1 Ahem'>" +
+            "<div id=d style='width:240px;text-indent:120px'><span id=s> BlockA </span><div>BlockB</div></div>" +
+            "</body></html>");
+        var span = FindNode(root, n => n.Id == "s")!;
+        True(Math.Abs(span.Box.BorderBox.Left - 120f) < 0.5f && Math.Abs(span.Box.BorderBox.Top) < 0.5f,
+            $"the first word sits on the first line at the 120px indent, got ({span.Box.BorderBox.Left}, {span.Box.BorderBox.Top})");
+    }
+
+    [Test]
+    public static void ShrinkToFit_FloatBesideInlineContentSumsIntoMaxContent()
+    {
+        // CSS 2.1 §10.3.5 / §9.5 / §16.1: a float met among inline content sits BESIDE the line,
+        // so the shrink-to-fit max-content is float + text-indent + line content, and the indent
+        // belongs to the first unit of line content, not to the whitespace before the float
+        // (text-indent-012: 50 + 100 + 50 = 200px). Stacking the float against the run gave
+        // 50px and wrapped the inline-block under the float.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id=t style='position:absolute;text-indent:100px;font:50px/1 Ahem'> " +
+            "<div style='float:left;width:50px;height:50px'></div> " +
+            "<div id=b style='display:inline-block;width:50px;height:50px'></div> </div>" +
+            "<div id=u style='position:absolute;top:200px'><div style='float:left;width:50px;height:10px'></div>" +
+            "<div style='float:left;width:60px;height:10px'></div></div>" +
+            "</body></html>");
+        var t = FindNode(root, n => n.Id == "t")!;
+        var b = FindNode(root, n => n.Id == "b")!;
+        var u = FindNode(root, n => n.Id == "u")!;
+        True(Math.Abs(t.Box.ContentBox.Width - 200f) < 0.5f,
+            $"float + indent + inline-block = 200px, got {t.Box.ContentBox.Width}");
+        True(Math.Abs(b.Box.BorderBox.Left - 150f) < 0.5f && Math.Abs(b.Box.BorderBox.Top - t.Box.ContentBox.Top) < 0.5f,
+            $"the inline-block stays on the first line at 150px, got ({b.Box.BorderBox.Left}, {b.Box.BorderBox.Top})");
+        True(Math.Abs(u.Box.ContentBox.Width - 110f) < 0.5f,
+            $"two floats side by side sum to 110px, got {u.Box.ContentBox.Width}");
+    }
+
+    [Test]
+    public static void AbsPos_SpecifiedZeroWidthDoesNotShrinkToFit()
+    {
+        // CSS 2.1 §10.3.7: shrink-to-fit applies only when 'width' is 'auto'. An absolutely
+        // positioned box with 'width: 0' keeps a zero content width; its float overflows it and
+        // drops below the image's line (inlines-013), instead of the box growing to hold both.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id=c style='position:absolute;width:0;font:20px/1 Ahem'>" +
+            "<span style='display:inline-block;width:1px;height:1px'></span> " +
+            "<div id=f style='float:left'>XXXX</div></div>" +
+            "</body></html>");
+        var c = FindNode(root, n => n.Id == "c")!;
+        var f = FindNode(root, n => n.Id == "f")!;
+        True(Math.Abs(c.Box.ContentBox.Width) < 0.5f, $"'width: 0' is a used width of 0, got {c.Box.ContentBox.Width}");
+        True(f.Box.BorderBox.Top >= c.Box.ContentBox.Top + 19.5f,
+            $"the float drops below the first line, got top {f.Box.BorderBox.Top}");
+    }
 }
