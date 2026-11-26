@@ -365,6 +365,33 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void ShrinkToFit_FloatBesideInlineContentSumsIntoMaxContent()
+    {
+        // CSS 2.1 §10.3.5 / §9.5 / §16.1: a float met among inline content sits BESIDE the line,
+        // so the shrink-to-fit max-content is float + text-indent + line content, and the indent
+        // belongs to the first unit of line content, not to the whitespace before the float
+        // (text-indent-012: 50 + 100 + 50 = 200px). Stacking the float against the run gave
+        // 50px and wrapped the inline-block under the float.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id=t style='position:absolute;text-indent:100px;font:50px/1 Ahem'> " +
+            "<div style='float:left;width:50px;height:50px'></div> " +
+            "<div id=b style='display:inline-block;width:50px;height:50px'></div> </div>" +
+            "<div id=u style='position:absolute;top:200px'><div style='float:left;width:50px;height:10px'></div>" +
+            "<div style='float:left;width:60px;height:10px'></div></div>" +
+            "</body></html>");
+        var t = FindNode(root, n => n.Id == "t")!;
+        var b = FindNode(root, n => n.Id == "b")!;
+        var u = FindNode(root, n => n.Id == "u")!;
+        True(Math.Abs(t.Box.ContentBox.Width - 200f) < 0.5f,
+            $"float + indent + inline-block = 200px, got {t.Box.ContentBox.Width}");
+        True(Math.Abs(b.Box.BorderBox.Left - 150f) < 0.5f && Math.Abs(b.Box.BorderBox.Top - t.Box.ContentBox.Top) < 0.5f,
+            $"the inline-block stays on the first line at 150px, got ({b.Box.BorderBox.Left}, {b.Box.BorderBox.Top})");
+        True(Math.Abs(u.Box.ContentBox.Width - 110f) < 0.5f,
+            $"two floats side by side sum to 110px, got {u.Box.ContentBox.Width}");
+    }
+
+    [Test]
     public static void AbsPos_SpecifiedZeroWidthDoesNotShrinkToFit()
     {
         // CSS 2.1 §10.3.7: shrink-to-fit applies only when 'width' is 'auto'. An absolutely

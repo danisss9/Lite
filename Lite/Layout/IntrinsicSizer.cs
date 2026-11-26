@@ -108,17 +108,17 @@ internal static class IntrinsicSizer
             if (pos == PositionType.Absolute || pos == PositionType.Fixed) { i++; continue; }
 
             var floatSide = child.TagName == "#text" ? FloatType.None : child.GetFloat();
-            var isBlockLevel = display is DisplayType.Block or DisplayType.ListItem
+            var isBlockLevel = floatSide == FloatType.None && display is DisplayType.Block or DisplayType.ListItem
                             or DisplayType.Flex or DisplayType.Table;
 
-            if (isBlockLevel || floatSide != FloatType.None)
+            if (isBlockLevel)
             {
-                // Block-level (and floats, which shrink-to-fit): stacked — the container must be at
-                // least as wide as each one's outer intrinsic width.
+                // Block-level: stacked — the container must be at least as wide as each one's
+                // outer intrinsic width.
                 var (cMin, cMax) = OuterMinMax(child, viewportHeight);
                 min = Math.Max(min, cMin);
                 max = Math.Max(max, cMax);
-                if (isBlockLevel) firstLinePending = false;
+                firstLinePending = false;
                 i++;
             }
             else
@@ -131,8 +131,23 @@ internal static class IntrinsicSizer
                 {
                     var c = children[i];
                     var d = c.GetDisplay();
+                    if (d == DisplayType.None) { i++; continue; }
+                    if (c.TagName != "#text" && c.GetFloat() != FloatType.None &&
+                        c.GetPosition() is not (PositionType.Absolute or PositionType.Fixed))
+                    {
+                        // §9.5 / §10.3.5: a float among inline content sits BESIDE the line it is
+                        // met on, so the run's max-content carries its outer width next to the
+                        // line's (text-indent-012: float + indent + inline-block = 200px); it is
+                        // its own unit for min-content. It is no rendered predecessor for the
+                        // §16.6.1 boundary space, and floats side by side sum as well. Stacking
+                        // it instead shrank the box to the widest of the two and wrapped the line
+                        // under the float.
+                        var (fMin, fMax) = OuterMinMax(c, viewportHeight);
+                        toks.Add(new InlineTok(false, fMin, fMax, IsFloat: true));
+                        i++;
+                        continue;
+                    }
                     if (d is DisplayType.Block or DisplayType.ListItem or DisplayType.Flex or DisplayType.Table) break;
-                    if (c.TagName != "#text" && c.GetFloat() != FloatType.None) break;
                     FlattenInline(c, viewportHeight, toks, ref pendingBoundarySpace, ref atLineStart);
                     i++;
                 }
@@ -140,14 +155,19 @@ internal static class IntrinsicSizer
                 // For min-content the first unit's indented width clamps at 0; for max-content
                 // keep the signed indent so later tokens on the same first line add to it, and
                 // RunMinMax ensures max >= min.
-                var firstTok = toks.FindIndex(t => !t.IsBreak);
+                // A float is not line content: the indent goes to the first unit the line holds,
+                // and a run with no line content (whitespace and floats only) leaves the first
+                // formatted line to the content after it.
+                var firstTok = toks.FindIndex(t => !t.IsBreak && !t.IsFloat);
                 if (firstLinePending && firstTok >= 0)
+                {
                     toks[firstTok] = toks[firstTok] with
                     {
                         Min = Math.Max(0f, toks[firstTok].Min + indent),
                         Max = toks[firstTok].Max + indent
                     };
-                firstLinePending = false;
+                    firstLinePending = false;
+                }
                 var (rMin, rMax) = RunMinMax(toks);
                 min = Math.Max(min, rMin);
                 max = Math.Max(max, rMax);
@@ -248,7 +268,7 @@ internal static class IntrinsicSizer
     // ── Inline flattening ─────────────────────────────────────────────────────
 
     /// <summary>An atomic inline contribution (min == max for unbreakable units) or a forced break.</summary>
-    private readonly record struct InlineTok(bool IsBreak, float Min, float Max);
+    private readonly record struct InlineTok(bool IsBreak, float Min, float Max, bool IsFloat = false);
 
     /// <summary>
     /// Flattens an inline subtree into a token stream: text words/atomic inlines become
