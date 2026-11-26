@@ -1254,6 +1254,11 @@ internal static partial class Drawer
     private static bool IsAtomicInlineBox(LayoutNode n)
         => n.GetDisplay() is DisplayType.InlineBlock or DisplayType.InlineTable or DisplayType.InlineFlex;
 
+    /// <summary>Appendix E: a float (step 4) or an atomic inline box (step 7.2.1.4) paints its
+    /// own content as if it generated a stacking context, without owning one.</summary>
+    private static bool PaintsAsPseudoStackingContext(LayoutNode n)
+        => (n.TagName != "#text" && n.GetFloat() != FloatType.None) || IsAtomicInlineBox(n);
+
     /// <summary>
     /// Paints a node's descendants per CSS 2.1 Appendix E. The node's own background/borders are
     /// already painted by the caller, so the order here is: negative-z stacking contexts → in-flow
@@ -1339,7 +1344,13 @@ internal static partial class Drawer
         // Appendix E step 8: a positioned 'z-index: auto' box paints "as if it generated a new
         // stacking context" — its own in-flow content in the step 3/4/5 order — while its
         // positioned descendants were collected by the enclosing context, so it has no z lists.
-        bool isAutoZRoot = !isScRoot && IsStackingItem(node);
+        // Appendix E steps 4 and 7.2.1.4: a float and an inline-block (inline-table) paint
+        // "as if it created a new stacking context", except that positioned descendants and
+        // descendant contexts still belong to the parent context. So their own in-flow content
+        // splits into steps 3/4/5 too, with no z lists of their own. Painting them in document
+        // order (the old full-paint path) sent their inline boxes through the generic node path,
+        // which never draws an inline box's borders (bidi-010a's floats; §8.5).
+        bool isAutoZRoot = !isScRoot && (IsStackingItem(node) || PaintsAsPseudoStackingContext(node));
         if (!isScRoot && !isAutoZRoot)
         {
             SplitInFlow();

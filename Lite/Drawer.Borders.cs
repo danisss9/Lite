@@ -97,13 +97,13 @@ internal static partial class Drawer
         {
             var g = box.BorderBox;
             DrawBorderSide(canvas, g.Left - leftE.width / 2, g.Top, g.Right + rightE.width / 2, g.Top,
-                            topE.width, topE.color, topE.style);
+                            topE.width, topE.color, topE.style, leading: true, collapsed: true);
             DrawBorderSide(canvas, g.Right, g.Top - topE.width / 2, g.Right, g.Bottom + bottomE.width / 2,
-                            rightE.width, rightE.color, rightE.style);
+                            rightE.width, rightE.color, rightE.style, leading: false, collapsed: true);
             DrawBorderSide(canvas, g.Left - leftE.width / 2, g.Bottom, g.Right + rightE.width / 2, g.Bottom,
-                            bottomE.width, bottomE.color, bottomE.style);
+                            bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: true);
             DrawBorderSide(canvas, g.Left, g.Top - topE.width / 2, g.Left, g.Bottom + bottomE.width / 2,
-                            leftE.width, leftE.color, leftE.style);
+                            leftE.width, leftE.color, leftE.style, leading: true, collapsed: true);
             return;
         }
 
@@ -113,6 +113,9 @@ internal static partial class Drawer
             for (var a = node.Parent; a is not null; a = a.Parent)
                 if (a.GetDisplay() == DisplayType.Table) { tableNode = a; break; }
         var tableBox = tableNode?.Box.BorderBox ?? box.BorderBox;
+        // §17.6.3: the 3D styles take their collapsing-model look on a collapsed table's own border.
+        var collapsedModel = outer is not null
+                             || (node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable && TableEngine.IsBorderCollapse(node));
 
         var topY = outer?.Contains("top") == true ? tableBox.Top : box.BorderBox.Top;
         var bottomY = outer?.Contains("bottom") == true ? tableBox.Bottom : box.BorderBox.Bottom;
@@ -121,22 +124,30 @@ internal static partial class Drawer
 
         DrawBorderSide(canvas, leftX, topY + topE.width / 2,
                         rightX, topY + topE.width / 2,
-                        topE.width, topE.color, topE.style);
+                        topE.width, topE.color, topE.style, leading: true, collapsed: collapsedModel);
         DrawBorderSide(canvas, rightX - rightE.width / 2, topY,
                         rightX - rightE.width / 2, bottomY,
-                        rightE.width, rightE.color, rightE.style);
+                        rightE.width, rightE.color, rightE.style, leading: false, collapsed: collapsedModel);
         DrawBorderSide(canvas, leftX, bottomY - bottomE.width / 2,
                         rightX, bottomY - bottomE.width / 2,
-                        bottomE.width, bottomE.color, bottomE.style);
+                        bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: collapsedModel);
         DrawBorderSide(canvas, leftX + leftE.width / 2, topY,
                         leftX + leftE.width / 2, bottomY,
-                        leftE.width, leftE.color, leftE.style);
+                        leftE.width, leftE.color, leftE.style, leading: true, collapsed: collapsedModel);
     }
 
+    /// <param name="leading">The side is the box's top or left side (the 3D styles shade by side).</param>
+    /// <param name="collapsed">The side is a border of the collapsing model (§17.6.3).</param>
     private static void DrawBorderSide(SKCanvas canvas, float x1, float y1, float x2, float y2,
-                                        float width, SKColor color, BorderStyle style)
+                                        float width, SKColor color, BorderStyle style,
+                                        bool leading = false, bool collapsed = false)
     {
         if (width <= 0 || style == BorderStyle.None || style == BorderStyle.Hidden) return;
+
+        // §17.6.3: in the collapsing border model 'inset' is drawn the same as 'ridge' and
+        // 'outset' the same as 'groove' — there is no separated box to embed or raise.
+        if (collapsed && style is BorderStyle.Inset or BorderStyle.Outset)
+            style = style == BorderStyle.Inset ? BorderStyle.Ridge : BorderStyle.Groove;
 
         if (style == BorderStyle.Double && width >= 3f)
         {
@@ -197,9 +208,13 @@ internal static partial class Drawer
 
         if (style == BorderStyle.Inset || style == BorderStyle.Outset)
         {
-            var isTop = Math.Abs(y1 - y2) < 0.01f && y1 < (y1 + y2) / 2f + 1; // approximate
-            var isLeft = Math.Abs(x1 - x2) < 0.01f && x1 < (x1 + x2) / 2f + 1;
-            bool darken = style == BorderStyle.Inset ? (isTop || isLeft) : !(isTop || isLeft);
+            // §8.5.3: 'inset' makes the box look embedded in the canvas: its top and left sides
+            // are the shaded ones and its bottom and right sides the lit ones; 'outset' is the
+            // opposite. The side used to be inferred from the line's own coordinates, but that
+            // test (y1 < (y1 + y2) / 2 + 1) is true for every side, so all four sides took the
+            // top/left shade and the box read as a flat solid ring
+            // (border-style-inset/outset-001/002).
+            bool darken = style == BorderStyle.Inset ? leading : !leading;
             var c = darken ? DarkenColor(color, 0.6f) : LightenColor(color, 1.4f);
             using var p = new SKPaint { Color = c, StrokeWidth = width, IsAntialias = true };
             canvas.DrawLine(x1, y1, x2, y2, p);
