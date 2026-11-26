@@ -4684,10 +4684,6 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         // 'text-align' declaration does not apply (text-align-applies-to-001's inline #test
         // aligns by its 500px #parent, not by the body). The glyph ink is read inside that
         // container's content box (the container's own border paints in the element's ink).
-        // A walk that crosses a table box keeps the earlier rule — the first ancestor materially
-        // wider than the text, all of the element's ink: Lite sizes a 'display: table' box's
-        // percentage width as content-box, so table geometry is not yet a trustworthy line edge
-        // (text-align-applies-to-008; the table-width reading is a Phase 6 item).
         LayoutNode? container = filler;
         var crossesTable = false;
         while (container is not null && (container.TagName.StartsWith('#') || container.GetDisplay() is not (
@@ -4698,7 +4694,22 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             container = container.Parent;
         }
         List<Component> ink;
-        if (crossesTable || container is null)
+        // A table page states "aligned to the right/left side of the box": the box is the one
+        // that paints a border. Walk from the deepest element carrying the text (the cell or
+        // caption whose line box holds it — both are block containers, §9.2.1) up to the
+        // filler subject; the first bordered box names the side, and the glyph ink is read
+        // inside its content box (its border is not text). The table box's content edge is
+        // where its cells end: a bordered 'width: 100%' table is a content-box width (§10.2,
+        // §17.4), so its border may legitimately pass the body's content edge
+        // (text-align-applies-to-006..015).
+        if (crossesTable && FindFillerDeep(root, top) is { } deep && BorderedBox(deep, filler) is { } bordered)
+        {
+            container = bordered;
+            var box = bordered.Box.ContentBox;
+            ink = ElementInk(bitmap, deep, 1, out _).Where(c => c.Left >= box.Left - 1 && c.Right <= box.Right + 1 &&
+                                                            c.Top >= box.Top - 1 && c.Bottom <= box.Bottom + 1).ToList();
+        }
+        else if (crossesTable || container is null)
         {
             container = filler.Parent;
             while (container is { } parent && parent.Box.BorderBox.Width < filler.Box.BorderBox.Width * 1.5 && parent.Parent is not null)
@@ -4735,6 +4746,20 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: ink ends at {inkRight}, container content edge is {contentRight}", 1, 1,
                 [new(assertion, 1, $"ink right {inkRight}, content right {contentRight}")], 0);
+    }
+
+    /// <summary>The first box from <paramref name="deep"/> up to <paramref name="subject"/>
+    /// (inclusive) that paints a border on both sides, or null — also null when
+    /// <paramref name="deep"/> does not sit inside the subject.</summary>
+    private static LayoutNode? BorderedBox(LayoutNode deep, LayoutNode subject)
+    {
+        LayoutNode? found = null;
+        for (var node = deep; node is not null; node = node.Parent)
+        {
+            if (found is null && !node.TagName.StartsWith('#') && node.Box.Border is { Left: > 0, Right: > 0 }) found = node;
+            if (ReferenceEquals(node, subject)) return found;
+        }
+        return null;
     }
 
     private static readonly Dictionary<string, CursorType> CursorKeywords = new(StringComparer.Ordinal)

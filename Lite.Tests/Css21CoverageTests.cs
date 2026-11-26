@@ -1835,6 +1835,33 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_AlignRightReadsTheBorderedTableBox()
+    {
+        // text-align-applies-to-012/015: the box the sentence names is the bordered cell or
+        // caption that holds the line, not the page. Its content edge is the line edge; its
+        // own border is not text ink.
+        const string right = "Test passes if the \"Filler Text\" below is aligned to the right side of the box.";
+        const string left = "Test passes if the \"Filler Text\" below is aligned to the left side of the box.";
+        const string table = "#t{display:table;width:100%} #r{display:table-row} #c{display:table-cell}";
+        var caption = RenderPage(table + " #cap{display:table-caption;border:solid;text-align:right}",
+            "<p>" + right + "</p><div id=\"t\"><div id=\"cap\">Filler Text Filler Text</div><div id=\"r\"><div id=\"c\"></div></div></div>");
+        var flush = VisualChecks.Evaluate(new VisualCheck("align-right"), new RenderSet(caption.Bitmap, null, null), caption.Root, right, "x");
+        True(flush.Passed, flush.Detail);
+        var unaligned = RenderPage(table + " #cap{display:table-caption;border:solid;text-align:left}",
+            "<p>" + right + "</p><div id=\"t\"><div id=\"cap\">Filler Text Filler Text</div><div id=\"r\"><div id=\"c\"></div></div></div>");
+        True(!VisualChecks.Evaluate(new VisualCheck("align-right"), new RenderSet(unaligned.Bitmap, null, null), unaligned.Root, right, "x").Passed,
+            "left-aligned caption text is not flush with the caption's right edge");
+        var cell = RenderPage(table + " #c{border:solid black}",
+            "<p>" + left + "</p><div id=\"t\"><div id=\"r\"><div id=\"c\">Filler Text Filler Text</div></div></div>");
+        var leftFlush = VisualChecks.Evaluate(new VisualCheck("align-right", Side: "left"), new RenderSet(cell.Bitmap, null, null), cell.Root, left, "x");
+        True(leftFlush.Passed, leftFlush.Detail);
+        var centered = RenderPage(table + " #c{border:solid black;text-align:center}",
+            "<p>" + left + "</p><div id=\"t\"><div id=\"r\"><div id=\"c\">Filler Text Filler Text</div></div></div>");
+        True(!VisualChecks.Evaluate(new VisualCheck("align-right", Side: "left"), new RenderSet(centered.Bitmap, null, null), centered.Root, left, "x").Passed,
+            "centered cell text is not flush with the cell's left edge");
+    }
+
+    [Test]
     public static void SelfTestOracle_ManualPendingIsASupportedVerdictRoute()
     {
         const string path = "css21-official/html4/example.htm";
