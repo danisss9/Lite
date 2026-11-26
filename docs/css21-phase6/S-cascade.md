@@ -72,6 +72,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   `background-root-103` moved; the official copy still needs J's self-test timer pump.
 - `first-letter-punctuation-184` (official): the render paints the U+166D glyph green at 36px but leaves the following `T` and the trailing U+166D black at 16px, so "all the characters below are green" does not hold. §5.12.1's first letter is the punctuation plus the first letter (both glyphs, and the following punctuation); with the suite's `Po` table the group is `□T□`, with .NET 8's `So` it is the `T` alone — either way the current extent (the symbol only) is wrong. From J.
 
+- `dynamic-top-change-005`, `dynamic-top-change-005a` (official + WPT): `#red { top: inherit }` keeps the parent's 'top' as it was at the first layout. `StyleResolver.ResolvePendingCssWideKeywords` stamps the inherited value into the override channel once, and a later script change to the parent's `style.top` (50px) never re-resolves it, so the red box stays 50px short. The block-in-inline part of 005 (the span's own shift) is fixed in lane P's fb7ca708; the static variant 005b passes. (from lane P)
+
 ## Edits outside owned files
 
 - `Lite/Parser.cs`: `ApplyPresentationalHints` now consults

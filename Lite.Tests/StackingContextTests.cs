@@ -184,6 +184,19 @@ public static class StackingContextTests
     private static bool IsReddish(SKColor c) => c.Red > 150 && c.Green < 110 && c.Blue < 110;
 
     [Test]
+    public static void BlockInZIndexedInline_PaintsAtTheInlinesZIndex()
+    {
+        // zindex-affects-block-in-inline: the block broken out of a 'z-index: 2' relative span
+        // (§9.2.1.1) paints with the span's content, above the 'z-index: 1' red box it is moved
+        // over, not in the root's in-flow layer under it.
+        using var bitmap = Paint("<!DOCTYPE html><style>body{margin:0}</style>" +
+            "<div style=\"position:relative;z-index:1;background:red;width:100px;height:100px\"></div>" +
+            "<span style=\"position:relative;z-index:2;top:-100px\"><div style=\"background:green;width:100px;height:100px\"></div></span>",
+            200, 200);
+        True(!ShowsInk(bitmap, IsReddish), "the green block must cover the red z-index:1 box");
+    }
+
+    [Test]
     public static void Outline_PaintsOverTheInlineContentAfterIt()
     {
         // outline-layout-002, Appendix E step 10: an outline paints "over everything above it in

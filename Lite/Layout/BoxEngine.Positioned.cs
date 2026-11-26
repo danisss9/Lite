@@ -26,7 +26,13 @@ internal static partial class BoxEngine
 
             if (pos == PositionType.Absolute || pos == PositionType.Fixed)
             {
-                var cb = pos == PositionType.Fixed ? viewportBox : containingBox;
+                // A box hoisted out of a positioned inline (§9.2.1.1) — e.g. a block made
+                // absolute again after a static toggle split it out — is still contained by
+                // that inline (§10.1), which sits nearer than any box above its block container.
+                var cb = pos == PositionType.Fixed ? viewportBox
+                    : PositionedSplitInline(child) is { } splitCb
+                      && SplitInlineContainingBlock(splitCb, child) is { } splitBox ? splitBox
+                    : containingBox;
                 ResolveAbsoluteBox(child, cb, viewportWidth, viewportHeight);
                 // Recurse using this child as the new containing block
                 LayoutPositioned(child, child.Box, viewportWidth, viewportHeight);
@@ -37,7 +43,13 @@ internal static partial class BoxEngine
                 // positioned box the Box field is not its geometry (ApplyInlineItem leaves inline
                 // wrappers boxless — their painted geometry is their fragments), so §10.1's
                 // inline containing block is computed from those fragments instead.
-                var nextCb = child.IsPositioned() ? ContainingBlockOf(child) : containingBox;
+                // A block hoisted out of a positioned inline (§9.2.1.1) hands its descendants the
+                // inline's §10.1 box, unless it is positioned in its own right
+                // (abspos-in-block-in-inline-in-relpos-inline: 100px, not the 800px page).
+                var nextCb = child.IsPositioned() && !child.PositionFromSplitInline ? ContainingBlockOf(child)
+                    : PositionedSplitInline(child) is { } splitInline
+                      && SplitInlineContainingBlock(splitInline, child) is { } splitBox ? splitBox
+                    : containingBox;
                 LayoutPositioned(child, nextCb, viewportWidth, viewportHeight);
             }
         }
@@ -90,8 +102,21 @@ internal static partial class BoxEngine
             };
         }
         var rect = InlineExtent(node);
-        if (rect.Width <= 0f && rect.Height <= 0f) return node.Box;
         var pad = node.GetPadding(0, 0, node.GetFontSize());
+        if (rect.Width <= 0f && rect.Height <= 0f)
+        {
+            // An inline box whose only content is out of flow (collapsible white space around an
+            // absolutely positioned child) generates no line fragment, yet it is still an inline
+            // box at a point of its line (§9.2.2, §10.1): where its out-of-flow child was laid
+            // down, nothing in flow coming before it. Its containing block is that point
+            // (toogle-abspos-on-relpos-inline-child: 'top: -50px; left: -50px' from the empty
+            // span at the div's content corner, not from the page origin).
+            if (EmptyInlinePoint(node) is not { } at) return node.Box;
+            return new BoxDimensions
+            {
+                ContentBox = new SKRect(at.X - pad.Left, at.Y - pad.Top, at.X + pad.Right, at.Y + pad.Bottom),
+            };
+        }
         return new BoxDimensions
         {
             // ContentBox carries the PADDING-box extent with zero Padding/Border edges so
@@ -100,6 +125,26 @@ internal static partial class BoxEngine
                 rect.Left - pad.Left, rect.Top - pad.Top,
                 rect.Right + pad.Right, rect.Bottom + pad.Bottom),
         };
+    }
+
+    /// <summary>The line position of an inline box that holds nothing in flow: the static position
+    /// recorded for its first out-of-flow child (abs/fixed boxes record the pen where they were
+    /// met), provided only collapsible white space comes before that child. Null otherwise.</summary>
+    private static SKPoint? EmptyInlinePoint(LayoutNode node)
+    {
+        foreach (var c in node.Children)
+        {
+            if (c.TagName == "#text")
+            {
+                if (string.IsNullOrWhiteSpace(c.DisplayText)) continue;
+                return null;
+            }
+            if (c.TagName is "#comment" or "#pi" || c.GetDisplay() == DisplayType.None) continue;
+            if (c.GetPosition() is PositionType.Absolute or PositionType.Fixed)
+                return c.StaticX is { } x && c.StaticY is { } y ? new SKPoint(x, y) : null;
+            return null;
+        }
+        return null;
     }
 
     /// <summary>Bounding box of an inline box's line fragments when the line layout recorded no
@@ -214,7 +259,14 @@ internal static partial class BoxEngine
             else if (!float.IsNaN(right)) availW -= right;
             // Both offsets auto: the box starts at its static position, so only what is left of
             // the containing block from there is available to it (§10.3.7 rule 3).
-            else if (node.StaticX is { } sx) availW -= Math.Max(0f, sx + fixDx - cbRect.Left);
+            // Under 'direction: rtl' StaticX records the hypothetical box's RIGHT edge (the box
+            // grows leftward from it), so what is left lies between the containing block's left
+            // edge and that point (abspos-block-level-001: the rtl green box wrapped to a third of
+            // its text width).
+            else if (node.StaticX is { } sx)
+                availW -= node.GetDirection() == "rtl"
+                    ? Math.Max(0f, cbRect.Right - (sx + fixDx))
+                    : Math.Max(0f, sx + fixDx - cbRect.Left);
             contentW = IntrinsicSizer.ShrinkToFit(node, Math.Max(0f, availW), viewportHeight);
         }
 
@@ -297,6 +349,18 @@ internal static partial class BoxEngine
             selfContentH = Math.Max(0, cbRect.Height - top - bottom - margin.Top - margin.Bottom - border.Top - border.Bottom - padding.Top - padding.Bottom);
         else
             selfContentH = 0f;
+        // §10.7: when the height is definite (a specified 'height', even 0, or 'top' + 'bottom'),
+        // 'min-height' / 'max-height' clamp it BEFORE the children lay out — "the tentative used
+        // height is calculated … if [it] is greater than 'max-height', the rules above are applied
+        // again, but this time using the value of 'max-height' as the computed value for 'height'".
+        // A child's percentage height then resolves against the clamped height
+        // (absolute-non-replaced-max-001: 'height: 4em; max-height: 2em' gives a 50% child 1em,
+        // not 2em; -min-001: 'height: 0; min-height: 1em' gives a 100% child 1em).
+        if (!autoHeight || (!float.IsNaN(top) && !float.IsNaN(bottom)))
+        {
+            selfContentH = Math.Min(selfContentH, node.GetMaxHeight(cbRect.Height, fontSize));
+            selfContentH = Math.Max(selfContentH, node.GetMinHeight(cbRect.Height, fontSize));
+        }
 
         // Lay out children to get content height. The formatting context is the box's OWN display,
         // exactly as LayoutBlock dispatches it: an absolutely positioned table or flex container
@@ -441,6 +505,79 @@ internal static partial class BoxEngine
     /// containing block is 'rtl', 'right' wins and 'left' is ignored."</summary>
     internal static (float Dx, float Dy) RelativeOffset(LayoutNode node)
     {
+        // §9.2.1.1: a block broken out of relatively positioned inlines moves with them — their
+        // offsets add to its own (it has none of its own when it took its position from them).
+        var (sx, sy) = SplitInlineShift(node);
+        if (node.PositionFromSplitInline) return (sx, sy);
+        var (ox, oy) = OwnRelativeOffset(node);
+        return (ox + sx, oy + sy);
+    }
+
+    /// <summary>The summed relative offsets (§9.4.3) of the inline boxes a hoisted block or
+    /// float was broken out of (§9.2.1.1), innermost to outermost; zero for any other box.</summary>
+    private static (float Dx, float Dy) SplitInlineShift(LayoutNode node)
+    {
+        if (node.SplitFrom is not { } inline || node.GetDisplay() == DisplayType.Inline) return (0f, 0f);
+        float dx = 0f, dy = 0f;
+        for (var n = inline; n is not null && !n.TagName.StartsWith('#')
+                             && n.GetDisplay() == DisplayType.Inline; n = n.Parent)
+        {
+            if (n.GetPosition() != PositionType.Relative) continue;
+            var (rx, ry) = OwnRelativeOffset(n);
+            dx += rx;
+            dy += ry;
+        }
+        return (dx, dy);
+    }
+
+    /// <summary>The nearest positioned inline a hoisted box was broken out of (§9.2.1.1) — the
+    /// containing block (§10.1) its absolutely positioned descendants see — or null.</summary>
+    private static LayoutNode? PositionedSplitInline(LayoutNode node)
+    {
+        if (node.SplitFrom is not { } inline || node.GetDisplay() == DisplayType.Inline) return null;
+        for (var n = inline; n is not null && !n.TagName.StartsWith('#')
+                             && n.GetDisplay() == DisplayType.Inline; n = n.Parent)
+            if (n.GetPosition() != PositionType.Static) return n;
+        return null;
+    }
+
+    /// <summary>§10.1 for an inline that was broken around a block (§9.2.1.1): the original inline
+    /// left the tree, so its first and last inline boxes are the first and last line fragments of
+    /// its pieces (the clones whose <see cref="LayoutNode.SplitFrom"/> is it), found in document
+    /// order under the block container that holds <paramref name="from"/>.</summary>
+    private static BoxDimensions? SplitInlineContainingBlock(LayoutNode inline, LayoutNode from)
+    {
+        var container = from.Parent;
+        while (container is not null && container.GetDisplay() == DisplayType.Inline) container = container.Parent;
+        if (container is null) return null;
+        BoxDimensions? first = null, last = null;
+        void Walk(LayoutNode n)
+        {
+            foreach (var c in n.Children)
+            {
+                if (ReferenceEquals(c.SplitFrom, inline) && c.GetDisplay() == DisplayType.Inline
+                    && c.InlineFragmentBoxes is { Count: > 0 } f)
+                {
+                    first ??= f[0];
+                    last = f[^1];
+                }
+                Walk(c);
+            }
+        }
+        Walk(container);
+        if (first is null || last is null) return null;
+        var a = first.Value.PaddingBox;
+        var b = last.Value.PaddingBox;
+        return new BoxDimensions
+        {
+            ContentBox = inline.GetDirection() == "rtl"
+                ? new SKRect(b.Left, a.Top, a.Right, b.Bottom)
+                : new SKRect(a.Left, a.Top, b.Right, b.Bottom),
+        };
+    }
+
+    private static (float Dx, float Dy) OwnRelativeOffset(LayoutNode node)
+    {
         var fontSize = node.GetFontSize();
         // Percentage offsets use the containing block, not the positioned box itself.
         var containingWidth = node.Parent?.Box.ContentBox.Width ?? node.Box.ContentBox.Width;
@@ -449,6 +586,15 @@ internal static partial class BoxEngine
         var l = node.GetOffsetLeft(containingWidth, fontSize);
         var r = node.GetOffsetRight(containingWidth, fontSize);
         var b = node.GetOffsetBottom(containingHeight, fontSize);
+        // §9.3.2 ('top'/'bottom' percentages) with §10.5: when the containing block's height is
+        // not specified explicitly (it depends on its content) and the box is not absolutely
+        // positioned, a percentage computes to 'auto' (top-115: 'top: 50%' under an auto-height
+        // body must not move the red box out from under the green one).
+        if (!ContainingBlockHeightIsDefinite(node))
+        {
+            if (IsPercentValue(node, "top")) t = float.NaN;
+            if (IsPercentValue(node, "bottom")) b = float.NaN;
+        }
         float dx;
         if (!float.IsNaN(l) && !float.IsNaN(r))
             dx = RelativeContainingBlockDirection(node) == "rtl" ? -r : l;
@@ -456,6 +602,24 @@ internal static partial class BoxEngine
             dx = !float.IsNaN(l) ? l : !float.IsNaN(r) ? -r : 0f;
         var dy = !float.IsNaN(t) ? t : !float.IsNaN(b) ? -b : 0f;
         return (dx, dy);
+    }
+
+    /// <summary>Whether a relatively positioned box's containing block (the nearest block
+    /// container ancestor, §10.1 item 2) has a height that does not depend on its content: a
+    /// specified 'height', an absolutely positioned box with both 'top' and 'bottom', or the root
+    /// element's initial containing block.</summary>
+    private static bool ContainingBlockHeightIsDefinite(LayoutNode node)
+    {
+        for (var a = node.Parent; a is not null; a = a.Parent)
+        {
+            if (a.TagName.Length > 0 && a.TagName[0] == '#') continue;
+            if (a.GetDisplay() is DisplayType.Inline) continue;
+            if (!a.IsAutoHeight()) return true;
+            return a.GetPosition() is PositionType.Absolute or PositionType.Fixed
+                   && !float.IsNaN(a.GetOffsetTop(0f, a.GetFontSize()))
+                   && !float.IsNaN(a.GetOffsetBottom(0f, a.GetFontSize()));
+        }
+        return true; // the root: its containing block is the initial containing block
     }
 
     /// <summary>The 'direction' of a relatively positioned box's containing block (§10.1 item

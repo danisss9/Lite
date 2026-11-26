@@ -161,7 +161,7 @@ internal static partial class BoxEngine
             // to place a float, so one left inside a piece would simply be dropped. Hoist it to
             // sibling position (it does not break the surrounding inline content, so the piece is
             // left open to keep leading/trailing text on one line).
-            PropagateRelativePosition(inline, f);
+            PropagateRelativeOffsets(inline, f);
             result.Add(f);
         }
 
@@ -284,11 +284,28 @@ internal static partial class BoxEngine
         foreach (var (k, v) in from) to[k] = v;
     }
 
-    /// <summary>Applies a relatively-positioned inline's translation to a block hoisted out of it
-    /// (§9.2.1.1). Only length/percentage offsets on an otherwise-static block are handled (the
-    /// common corpus case, e.g. an inline <c>left:2em</c> shifting its block child); a block that is
-    /// already positioned keeps its own offsets.</summary>
+    /// <summary>A block hoisted out of a relatively positioned inline (§9.2.1.1: "When such an
+    /// inline box is affected by relative positioning, any resulting translation also affects the
+    /// block-level box contained in the inline box"). A static block takes the inline's
+    /// 'position' and 'z-index', so it paints in the inline's layer (Appendix E: a positioned
+    /// inline's z-index orders its content — zindex-affects-block-in-inline's green block under a
+    /// 'z-index: 2' span paints over the 'z-index: 1' red box). Its shift is not copied: it is
+    /// the sum of every relative inline it was broken out of (<c>RelativeOffset</c> follows
+    /// <see cref="LayoutNode.SplitFrom"/>), which also reaches a block that is relative itself
+    /// (dynamic-top-change-005b: the span's 50px plus the block's own inherited 50px).</summary>
     private static void PropagateRelativePosition(LayoutNode inline, LayoutNode block)
+    {
+        if (inline.GetPosition() != PositionType.Relative) return;
+        if (block.GetPosition() != PositionType.Static) return;
+        block.StyleOverrides["position"] = "relative";
+        var z = RawStyle(inline, "z-index");
+        if (!string.IsNullOrEmpty(z)) block.StyleOverrides["z-index"] = z;
+        block.PositionFromSplitInline = true;
+    }
+
+    /// <summary>Applies a relatively-positioned inline's translation to a float hoisted out of it
+    /// (§9.2.1.1). Only length/percentage offsets on an otherwise-static float are handled.</summary>
+    private static void PropagateRelativeOffsets(LayoutNode inline, LayoutNode block)
     {
         if (inline.GetPosition() != PositionType.Relative) return;
         if (block.GetPosition() != PositionType.Static) return;

@@ -36,6 +36,46 @@ public static class RelativePositioningTests
     }
 
     [Test]
+    public static void PercentageTop_UnderAnAutoHeightContainingBlockComputesToAuto()
+    {
+        // top-115, §9.3.2 with §10.5: a percentage 'top' on a relatively positioned box whose
+        // containing block's height depends on its content computes to 'auto' (no shift); under
+        // a containing block with a specified height it resolves against that height.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}.r{position:relative;top:50%;height:10px}</style>" +
+            "<div><div class=\"r\" id=\"a\"></div></div>" +
+            "<div style=\"height:200px\"><div class=\"r\" id=\"b\"></div></div>");
+        var a = Find(root, "a");
+        var b = Find(root, "b");
+        True(a is not null && b is not null, "nodes missing");
+        var (_, ady) = BoxEngine.RelativeOffset(a!);
+        var (_, bdy) = BoxEngine.RelativeOffset(b!);
+        True(ady == 0f, $"'top: 50%' under an auto-height block must not shift, got {ady}");
+        True(Math.Abs(bdy - 100f) < 0.5f, $"'top: 50%' under a 200px block must shift 100, got {bdy}");
+    }
+
+    [Test]
+    public static void BlockInRelativeInline_AddsTheInlineShiftToItsOwn()
+    {
+        // dynamic-top-change-005b, §9.2.1.1: "When such an inline box is affected by relative
+        // positioning, any resulting translation also affects the block-level box contained in
+        // the inline box." A block that is relative itself moves by its own offset AND the span's
+        // (50 + 50), and a static block takes the span's shift through nested inlines.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#s{position:relative;top:50px}#r{display:block;position:relative;top:50px;height:10px}" +
+            "#o{position:relative;left:30px}#t{position:relative;top:7px}</style>" +
+            "<div><span id=\"s\"><span id=\"r\"></span></span></div>" +
+            "<div><span id=\"o\"><span><span id=\"t\"><div id=\"b\">x</div></span></span></span></div>");
+        var r = Find(root, "r");
+        var b = Find(root, "b");
+        True(r is not null && b is not null, "nodes missing");
+        var (rdx, rdy) = BoxEngine.RelativeOffset(r!);
+        True(rdx == 0f && Math.Abs(rdy - 100f) < 0.5f, $"#r must shift 0,100 (own 50 + span 50), got {rdx},{rdy}");
+        var (bdx, bdy) = BoxEngine.RelativeOffset(b!);
+        True(Math.Abs(bdx - 30f) < 0.5f && Math.Abs(bdy - 7f) < 0.5f,
+            $"#b must shift 30,7 (both relative inlines it was broken out of), got {bdx},{bdy}");
+    }
+
+    [Test]
     public static void OverConstrainedLeftRight_ContainingBlockDirectionPicksWinner()
     {
         // position-relative-010/032/035, relpos-calcs-006: with both offsets set the position

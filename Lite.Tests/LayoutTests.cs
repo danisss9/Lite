@@ -247,8 +247,8 @@ public static class LayoutTests
     public static void BlockInInline_RelativePositionPropagatesToHoistedBlock()
     {
         // CSS 2.1 §9.2.1.1 last sentence: relative positioning of the broken inline also translates
-        // the block-level box hoisted out of it (block-in-inline-relpos-001). The propagation stamps
-        // the inline's position/offsets onto the otherwise-static hoisted block.
+        // the block-level box hoisted out of it (block-in-inline-relpos-001). The otherwise-static
+        // hoisted block takes the inline's position, and its paint shift is the inline's offset.
         var block = Block(new() { ["height"] = "20px" });
         var span = new LayoutNode(null, "SPAN", "", _styleCache.Style);
         span.StyleOverrides["display"] = "inline";
@@ -260,8 +260,24 @@ public static class LayoutTests
 
         True(block.StyleOverrides.GetValueOrDefault("position") == "relative",
             "the hoisted block should inherit the inline's relative positioning");
-        True(block.StyleOverrides.GetValueOrDefault("left") == "20px",
-            $"the hoisted block should take the inline's left offset, got '{block.StyleOverrides.GetValueOrDefault("left")}'");
+        var (dx, dy) = BoxEngine.RelativeOffset(block);
+        True(dx == 20f && dy == 0f, $"the hoisted block should shift by the inline's left offset (20,0), got {dx},{dy}");
+    }
+
+    [Test]
+    public static void NoBreakSpaceOnly_BuildsALineBox()
+    {
+        // §16.6.1 / §9.4.2: U+00A0 is not collapsible white space, so a block holding only
+        // '&nbsp;' (beside a float and an abs box) has a line box. .NET's Trim() strips U+00A0, so
+        // the run read as empty and the block was 0px tall (between-float-and-text).
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>body{margin:0}</style>" +
+            "<div id=\"d\" style=\"line-height:20px\">&nbsp;<div style=\"position:absolute\"></div>" +
+            "<div style=\"float:left;width:10px;height:5px\"></div></div>", isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        LayoutNode? Find(LayoutNode n) { if (n.Id == "d") return n; foreach (var c in n.Children) if (Find(c) is { } f) return f; return null; }
+        var d = Find(page.Root);
+        True(d is not null, "node missing");
+        True(Math.Abs(d!.Box.ContentBox.Height - 20f) < 0.5f, $"the nbsp line must be 20px tall, got {d.Box.ContentBox.Height}");
     }
 
     [Test]

@@ -31,6 +31,23 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void AbsInBlockInRelativeInline_IsContainedByTheInline()
+    {
+        // abspos-in-block-in-inline-in-relpos-inline, §10.1: the block broken out of the relative
+        // span (§9.2.1.1) is not positioned, so the span stays the containing block of the abs
+        // box inside it — the bounding box of its first and last fragments (one 100px
+        // inline-block on each side of the block), not the 800px initial containing block.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}.ib{display:inline-block;width:100px;height:1px}" +
+            "#t{position:absolute;width:100%;height:10px}</style>" +
+            "<div><span style=\"position:relative\"><div class=\"ib\"></div><span><div><div id=\"t\"></div></div></span>" +
+            "<div class=\"ib\"></div></span></div>");
+        var t = Find(root, "DIV", "t");
+        True(t is not null, "node missing");
+        True(Math.Abs(t!.Box.ContentBox.Width - 100f) < 0.5f,
+            $"100% of the relative span's §10.1 box must be 100px, got {t.Box.ContentBox.Width}");
+    }
+
+    [Test]
     public static void AbsPosRoot_ResolvesAgainstInitialContainingBlock()
     {
         // abspos-containing-block-initial-004a: html itself is position:absolute at 100,100
@@ -109,6 +126,96 @@ public static class AbsPosContainingBlockTests
         True(t is not null, "node missing");
         True(Math.Abs(t!.Box.ContentBox.Right - 176f) < 0.5f,
             $"an over-constrained rtl abs box must honour 'right' (right edge 176), got {t.Box.ContentBox.Right}");
+    }
+
+    [Test]
+    public static void AbsPosMinMaxHeight_ClampsTheHeightItsChildrenResolveAgainst()
+    {
+        // absolute-non-replaced-max-001 / -min-001: §10.7 applies 'max-height' / 'min-height' to
+        // the tentative height before the box's content is laid out, so a child's percentage
+        // height resolves against the clamped height (the containing block's "new size").
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#max{position:absolute;width:80px;height:80px;max-width:40px;max-height:40px}" +
+            "#min{position:absolute;left:100px;width:0;height:0;min-width:20px;min-height:20px}" +
+            "#a{width:50%;height:50%}#b{width:100%;height:100%}</style>" +
+            "<div id=\"max\"><div id=\"a\"></div></div><div id=\"min\"><div id=\"b\"></div></div>");
+        var a = Find(root, "DIV", "a");
+        var b = Find(root, "DIV", "b");
+        True(a is not null && b is not null, "nodes missing");
+        True(Math.Abs(a!.Box.ContentBox.Width - 20f) < 0.5f && Math.Abs(a.Box.ContentBox.Height - 20f) < 0.5f,
+            $"50% of a max-clamped 40x40 abs box must be 20x20, got {a.Box.ContentBox.Size}");
+        True(Math.Abs(b!.Box.ContentBox.Width - 20f) < 0.5f && Math.Abs(b.Box.ContentBox.Height - 20f) < 0.5f,
+            $"100% of a min-clamped 20x20 abs box must be 20x20, got {b.Box.ContentBox.Size}");
+    }
+
+    [Test]
+    public static void EmptyRelativeInline_IsContainingBlockAtItsLinePoint()
+    {
+        // toogle-abspos-on-relpos-inline-child: §10.1 — a relative span holding only white space
+        // and an abs child generates no line fragment, but it is still an inline box at the
+        // start of its line (the div's content corner, 58,58), so 'top/left: -50px' lands at
+        // 8,8 — not at -50,-50 from the page origin.
+        var root = Layout("<!DOCTYPE html><style>body{margin:8px}</style>" +
+            "<div style=\"width:50px;height:50px;padding-left:50px;padding-top:50px\">" +
+            " <span style=\"position:relative\"> <div id=\"v\" style=\"position:absolute;top:-50px;left:-50px;" +
+            "width:100px;height:100px\"></div> </span></div>");
+        var v = Find(root, "DIV", "v");
+        True(v is not null, "node missing");
+        True(Math.Abs(v!.Box.ContentBox.Left - 8f) < 0.5f && Math.Abs(v.Box.ContentBox.Top - 8f) < 0.5f,
+            $"abs child of an empty relative span must sit at 8,8, got {v.Box.ContentBox.Location}");
+    }
+
+    [Test]
+    public static void RtlAbsPosWithAutoOffsets_ShrinksToTheSpaceLeftOfItsStaticPosition()
+    {
+        // abspos-block-level-001: §10.3.7 shrink-to-fit with 'left' and 'right' both auto uses the
+        // width the containing block leaves from the static position; under rtl the box grows
+        // leftward from its right-edge static position, so a short text fits on one line.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0;font:16px serif}" +
+            "#c{direction:rtl;width:600px}#a{position:absolute}</style>" +
+            "<div id=\"c\"><div id=\"a\">Block-level abspos before inline content</div></div>");
+        var a = Find(root, "DIV", "a");
+        True(a is not null, "node missing");
+        True(a!.Box.ContentBox.Height < 30f && Math.Abs(a.Box.ContentBox.Right - 600f) < 0.5f,
+            $"the rtl abs box must be one line ending at 600, got {a.Box.ContentBox}");
+    }
+
+    [Test]
+    public static void BlockLevelAbsAfterText_TakesTheNextLineAtTheContentEdge()
+    {
+        // abspos-007 / between-float-and-text, §10.3.7 / §10.6.4: the hypothetical box of an
+        // abs <div> is a block, so after inline content it starts below that line, at the
+        // content edge (in-flow blocks ignore floats, §9.5) — also when the abs box is nested in
+        // an inline. Under rtl a block-level abs box before any content starts at the right edge.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0;font:20px/20px serif}" +
+            "#f{float:left;width:50px;height:100px}.a{position:absolute;width:10px;height:10px}</style>" +
+            "<div><div id=\"f\"></div><span>x<div class=\"a\" id=\"n\"></div></span></div>" +
+            "<div style=\"margin-top:200px\">&nbsp;<div class=\"a\" id=\"b\"></div></div>" +
+            "<div style=\"direction:rtl;width:400px\"><div class=\"a\" id=\"r\"></div><span>abc</span></div>");
+        var n = Find(root, "DIV", "n");
+        var b = Find(root, "DIV", "b");
+        var r = Find(root, "DIV", "r");
+        True(n is not null && b is not null && r is not null, "nodes missing");
+        True(n!.Box.ContentBox.Left == 0f && Math.Abs(n.Box.ContentBox.Top - 20f) < 0.5f,
+            $"nested abs after 'x' must sit at 0,20 (next line, content edge, over the float), got {n.Box.ContentBox.Location}");
+        True(b!.Box.ContentBox.Left == 0f && Math.Abs(b.Box.ContentBox.Top - 240f) < 0.5f,
+            $"abs after the nbsp line (220..240) must sit at 0,240, got {b.Box.ContentBox.Location}");
+        True(Math.Abs(r!.Box.ContentBox.Right - 400f) < 0.5f,
+            $"rtl block-level abs before content must end at the right edge 400, got {r.Box.ContentBox.Right}");
+    }
+
+    [Test]
+    public static void BlockLevelAbsAfterAnInlineStartBorder_TakesTheNextLine()
+    {
+        // static-inside-inline-002, §9.4.2: an inline box's non-zero start border is content of
+        // the line, so an abs <div> right after it (and before any text) starts below the line.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#s{line-height:50px;border-left:20px solid transparent;margin-left:-20px}" +
+            "#a{position:absolute;width:10px;height:10px}</style>" +
+            "<div><span id=\"s\"><div id=\"a\"></div>X</span></div>");
+        var a = Find(root, "DIV", "a");
+        True(a is not null, "node missing");
+        True(Math.Abs(a!.Box.ContentBox.Top - 50f) < 0.5f, $"the abs box must start below the 50px line, got {a.Box.ContentBox.Top}");
     }
 
     [Test]
