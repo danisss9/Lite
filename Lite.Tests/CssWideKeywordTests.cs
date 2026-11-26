@@ -43,6 +43,25 @@ public static class CssWideKeywordTests
     }
 
     [Test]
+    public static void Inherit_BorderWidth_TakesTheParentsComputedValue()
+    {
+        // §6.2.1: 'inherit' takes the parent's COMPUTED value. AngleSharp substitutes the
+        // parent's SPECIFIED '1em' into the child's cascade, which the child's 2em font would
+        // rescale; the override channel carries 'inherit' so StyleResolver resolves it against
+        // the parent's computed 16px (inherit-computed-002).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>#outer{border-width:1em;border-style:solid}" +
+            " #p{font-size:2em;border-width:inherit;border-style:solid}</style>" +
+            "<div id='outer'><p id='p'>x</p></div>", isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        LayoutNode? F(LayoutNode n) => n.Id == "p" ? n : n.Children.Select(F).FirstOrDefault(r => r != null);
+        var p = F(page.Root)!;
+        True(p.StyleOverrides.TryGetValue("border-top-width", out var width),
+            "the border width must resolve on the override channel");
+        Equal("16px", width);
+    }
+
+    [Test]
     public static void Unset_InheritedProperty_BehavesAsInherit()
     {
         var (parent, child) = Pair();

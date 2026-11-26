@@ -1066,12 +1066,18 @@ internal static partial class Parser
             foreach (var property in node.Style)
             {
                 if (property.Name is not { Length: > 0 } name || node.StyleOverrides.ContainsKey(name)) continue;
-                // Margins and padding only: those are the properties whose 'inherit' StyleResolver
-                // re-resolves from the declared channel on every recascade. A stamped 'inherit' on
-                // an offset was resolved once, so a later script change to the parent's 'top' never
-                // reached the child (dynamic-top-change-002/003 kept a stale position).
+                // Margins, padding and border widths: those are the properties whose 'inherit'
+                // StyleResolver re-resolves from the declared channel on every recascade. A
+                // stamped 'inherit' on an offset was resolved once, so a later script change to
+                // the parent's 'top' never reached the child (dynamic-top-change-002/003 kept a
+                // stale position). Border widths join them because AngleSharp substitutes the
+                // parent's SPECIFIED font-relative length ('border-width: 1em' becomes '1em' in
+                // the child's cascade), which the child's own font then rescales
+                // (inherit-computed-002: a 2em-font child read 32px for the parent's 16px).
                 if (!(name.StartsWith("margin-", StringComparison.Ordinal) ||
-                      name.StartsWith("padding-", StringComparison.Ordinal))) continue;
+                      name.StartsWith("padding-", StringComparison.Ordinal) ||
+                      (name.StartsWith("border-", StringComparison.Ordinal) &&
+                       name.EndsWith("-width", StringComparison.Ordinal)))) continue;
                 if (s_fontRelativeLength.IsMatch(property.Value?.Trim() ?? "")) (candidates ??= []).Add(name);
             }
         }
@@ -1084,8 +1090,12 @@ internal static partial class Parser
         try { if (element.HasAttribute("style")) inline = element.GetStyle(); }
         catch { inline = null; }
         bool SaysInherit(ICssStyleDeclaration? style, string prop) =>
-            style is not null && string.Equals(style.GetPropertyValueSafe(prop)?.Trim(), "inherit",
-                StringComparison.OrdinalIgnoreCase);
+            style is not null && (string.Equals(style.GetPropertyValueSafe(prop)?.Trim(), "inherit",
+                StringComparison.OrdinalIgnoreCase) ||
+                (prop.StartsWith("border-", StringComparison.Ordinal) &&
+                 prop.EndsWith("-width", StringComparison.Ordinal) &&
+                 string.Equals(style.GetPropertyValueSafe("border-width")?.Trim(), "inherit",
+                     StringComparison.OrdinalIgnoreCase)));
         if (!candidates.Any(prop => SaysInherit(inline, prop) || _staticMatches.Any(m => SaysInherit(m.Style, prop))))
             return;
 
