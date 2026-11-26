@@ -2052,8 +2052,6 @@ internal static partial class Parser
         var isVisited = isLink && IsSameDocumentLink(element);
         var hasLinkPseudo = selector.Contains(":link", StringComparison.OrdinalIgnoreCase);
         var hasVisitedPseudo = selector.Contains(":visited", StringComparison.OrdinalIgnoreCase);
-        if (hasLinkPseudo && (!isLink || isVisited) && !hasVisitedPseudo) return true;
-        if (hasVisitedPseudo && !isVisited && !hasLinkPseudo) return true;
         bool PartCanMatch(string part)
         {
             if (part.Contains(":link", StringComparison.OrdinalIgnoreCase) && (!isLink || isVisited)) return false;
