@@ -437,6 +437,112 @@ public static class GeneratedContentTests
             $"letter at {letter.Box.ContentBox.Left}, tail at {tail.Box.ContentBox.Left}");
     }
 
+    [Test]
+    public static void FirstLetter_LaysOutItsOwnMarginAndPaddingNotTheBlocks()
+    {
+        // §5.12.2: the margin and padding properties apply to ::first-letter. The letter box
+        // reserved none of them (first-letter-selector-012/013's 15px margin and 24px padding),
+        // and once it does, the block's own 40px side margin must not leak into it.
+        var root = Parse("<p id='m'>Filler</p><p id='p'>Filler</p><p id='n'>Filler</p>",
+            "p { margin-left: 40px; } #m:first-letter { margin: 15px; } #p:first-letter { padding: 24px; } " +
+            "#n:first-letter { color: green; }");
+        LayoutNode P(string id) => FindById(root, id)!;
+        float Gap(string id)
+        {
+            var letter = Find(P(id), "#pseudo-first-letter")!;
+            var tail = letter.Parent!.Children[letter.Parent.Children.IndexOf(letter) + 1];
+            return tail.Box.ContentBox.Left - letter.Box.ContentBox.Right;
+        }
+        float Indent(string id) => Find(P(id), "#pseudo-first-letter")!.Box.ContentBox.Left - P(id).Box.ContentBox.Left;
+        True(Math.Abs(Indent("m") - 15f) < 0.5f && Math.Abs(Gap("m") - 15f) < 0.5f,
+            $"margin: indent {Indent("m")}, gap {Gap("m")}");
+        True(Math.Abs(Indent("p") - 24f) < 0.5f && Math.Abs(Gap("p") - 24f) < 0.5f,
+            $"padding: indent {Indent("p")}, gap {Gap("p")}");
+        True(Math.Abs(Indent("n")) < 0.5f && Math.Abs(Gap("n")) < 0.5f,
+            $"no edges declared: indent {Indent("n")}, gap {Gap("n")}");
+    }
+
+    [Test]
+    public static void FirstLetter_ReachesTheFirstInFlowBlockChild()
+    {
+        // §5.12.1: the first formatted line of `div#test` is its inner div's first line, so
+        // `div#test:first-letter` styles that "A" (first-letter-selector-028). A child with its
+        // own ::first-letter keeps its own split.
+        var root = Parse("<div id='test'> <div>Adivtest</div> </div><div id='own'><p>Bp</p></div>",
+            "#test:first-letter { color: blue; } #own:first-letter, p:first-letter { color: green; }");
+        var letter = Find(FindById(root, "test")!, "#pseudo-first-letter");
+        True(letter is { DisplayText: "A" } && letter.Parent?.TagName == "DIV" && letter.Parent.Parent?.TagName == "DIV",
+            $"letter '{letter?.DisplayText}' under {letter?.Parent?.TagName}");
+        var own = FindById(root, "own")!;
+        var letters = new List<LayoutNode>();
+        void Walk(LayoutNode n) { if (n.TagName == "#pseudo-first-letter") letters.Add(n); foreach (var c in n.Children) Walk(c); }
+        Walk(own);
+        True(letters.Count == 1 && letters[0].DisplayText == "B", $"{letters.Count} letters in #own");
+    }
+
+    private static LayoutNode? FindById(LayoutNode node, string id)
+    {
+        if (node.Attributes.TryGetValue("id", out var value) && value == id) return node;
+        foreach (var child in node.Children)
+            if (FindById(child, id) is { } found) return found;
+        return null;
+    }
+
+    private const string CounterSheet =
+        "#test, .reset { counter-reset: c; } .increment:before { content: counters(c, '.') '-'; } " +
+        ".increment { counter-increment: c; }";
+
+    [Test]
+    public static void InsertedElement_GetsItsGeneratedBoxAndRenumbersTheCounters()
+    {
+        // §12.1/§12.4: an element inserted by script gets the ::before its rules give, and the
+        // counters of every later box follow the new tree (counter-increment-000 rendered
+        // "1-new-2-3-": no box for the new span, the later ones kept their parse-time values).
+        var (page, text) = ScriptedGenerated(CounterSheet,
+            "<div id='test'><span class='increment'></span><span class='increment'></span><span class='increment'></span></div>",
+            "var t=document.getElementById('test'); var s=document.createElement('span'); s.setAttribute('class','increment'); " +
+            "s.appendChild(document.createTextNode('new-')); t.insertBefore(s, t.childNodes.item(1));");
+        True(text() == "1-2-3-4-", $"after the insertion: '{text()}'");
+        // Removal renumbers too (counter-increment-001).
+        page.Engine!.RawEngine.Execute("var t=document.getElementById('test'); t.removeChild(t.childNodes.item(0));");
+        True(text() == "1-2-3-", $"after the removal: '{text()}'");
+    }
+
+    [Test]
+    public static void ClassChange_RebuildsTheGeneratedBoxesAndScopes()
+    {
+        // §12.4.1: a class that adds a counter-reset nests a new scope for its descendants, and a
+        // class that stops matching '.increment:before' drops that box (counter-reset-002,
+        // counter-increment-002). An inline 'counter-increment' counts as well.
+        var (_, text) = ScriptedGenerated(CounterSheet,
+            "<div id='test'><span class='increment'></span><span><span id='one'><span class='increment'></span></span></span>" +
+            "<span id='gone' class='increment'></span><span id='inline' class='use'></span><span class='increment'></span></div>",
+            "document.getElementById('one').setAttribute('class','reset'); " +
+            "document.getElementById('gone').removeAttribute('class'); " +
+            "document.getElementById('inline').setAttribute('style','counter-increment: c');");
+        // 1, then 1.1 under the new reset, then the inline increment makes the last box 3.
+        True(text() == "1-1.1-3-", $"after the class changes: '{text()}'");
+    }
+
+    private static (Page Page, Func<string> Text) ScriptedGenerated(string css, string body, string script)
+    {
+        var page = Parser.ParseChildPage($"<!DOCTYPE html><html><head><style>{css}</style></head><body>{body}</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute(script);
+        string Text()
+        {
+            var text = new System.Text.StringBuilder();
+            void Walk(LayoutNode node)
+            {
+                if (node.TagName == "#pseudo-before") text.Append(node.DisplayText);
+                foreach (var child in node.Children) Walk(child);
+            }
+            Walk(page.Root);
+            return text.ToString();
+        }
+        return (page, Text);
+    }
+
     private static string LettersIn(LayoutNode root)
     {
         var text = "";

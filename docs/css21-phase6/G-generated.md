@@ -110,6 +110,15 @@ Recorded here in addition to the target lane's own notes; each line says what th
 - `Lite/Layout/BoxEngine.Normalize.cs`: an anonymous table wrapper inherits its parent's
   `SharedBorderSuppressed`, so a generated box's suppressed border does not reappear on the wrapper.
   Lane Tb owns the file.
+- `Lite/Parser.cs` (batch 4): `ReProjectChildren` collects the script-created elements and calls
+  `RefreshGeneratedContentAfterMutation` (2 lines). Unowned; counts as "the parser" for rule 4.
+- `Lite/Scripting/Dom/JsElement.cs` (batch 4): `OnAttributeChanged` passes the attribute name to
+  `RefreshGeneratedAttributeContent` (1 line). Unowned.
+- `Lite/Layout/BoxEngine.Inline.cs` (batch 4, `ab2a8249`): `HasOwnInlineEdges` counts
+  `#pseudo-first-letter` as a box with its own margin, padding and border (§5.12.2). Every other
+  `#` box still gets zero edges. Lane T owns the file.
+- `Lite/Drawer.cs` (batch 4, `ab2a8249`): both inline `paintsOwnBackground` gates include
+  `#pseudo-first-letter`, so the letter paints its own background over its padding box.
 - `Lite/Drawer.cs`: an empty childless `#pseudo-*` box with a non-empty used area paints its block
   decorations (the fixed `content:""` square).
 - `Lite.Tests/GeneratedContentTests.cs`: this lane's tests (the batch-2 file).
@@ -197,3 +206,40 @@ UA-defined, but the reftest compares them against each other. Making the two con
 drawing bullet-style counters as figures (or markers as text), which would move the size checks on
 the many passing `list-style-*` cases; parked rather than risked.
 
+
+### Batch 4: script mutations regenerate ::before/::after and counters (§12.1, §12.4)
+
+- **Moved (12):** `counter-increment-000/001/002` and `counter-reset-000/001/002` (official + WPT).
+  After a script mutation, an inserted element (or one whose class/id/style or selector-read attribute
+  changed) re-matches its ::before/::after rules and rebuilds its boxes. When the document's generated
+  content reads counters, the parse's counter walk is replayed in document order, and every counter
+  text is refreshed. Commits `862c08ab` (owned file) and `4847f574` (the hooks in `Parser.cs` and
+  `JsElement.cs`, plus 2 unit tests).
+- **Checks on `4847f574`:** units 862 pass; css21 51 + 1; wpt 86 + 2; G.txt 12/65; G-pass 1826/1826;
+  canary 963/963; G-route 107 manual-pending + 2 unsupported, 0 fail.
+- **Cross-lane on `4847f574`:** S-pass 1196, T-pass 1999, Bd-pass 270, F-pass 3586, P-pass 1258,
+  Tb-pass 1823, V-pass 3788, J-pass 322. Every list passed in full, so 0 losses.
+- **Still failing, not reached:** `before-after-dynamic-restyle-001` (the boxes now regenerate,
+  but the reference still differs, probably the inline border, which is V's), `first-letter-dynamic-*`,
+  `first-letter-quote-002/005`, `first-letter-selector-000`, `content-177`. The remaining cases
+  are other lanes' items, as listed under "Handed out".
+
+### Batch 4: the ::first-letter box's own margin, padding and background (§5.12.1, §5.12.2)
+
+- **Landed:** `c10695e0` (owned file). The letter box borrows the block's style object, so it now
+  goes through `ResetGeneratedBoxGeometry` before its rule's declarations apply. The block's margin,
+  padding, border and background no longer leak into it. `FindFirstTextHost` also descends into a
+  first in-flow block child unless that child has its own ::first-letter (§5.12.1).
+- **Landed:** `ab2a8249` (outside owned files, listed above). Inline layout gives
+  `#pseudo-first-letter` its own edges, and both inline paint paths paint its background. Renders:
+  `first-letter-selector-012`'s letter now has its 15px margin, and `-013`'s letter paints its aqua
+  24px padding box.
+- **Moved: none yet.** `first-letter-selector-011..014` and `-028` (official + WPT) still fail, because
+  the `span` half of `div p:first-letter, span` gets no style, so the reference line never matches.
+  This is lane S's reverted mixed-list fix (`714fac75`). The request is recorded in `S-cascade.md`
+  under "Handed in". `before-after-011` and `content-counters-017` have the same cause.
+- **Checks on the working tree that became `ab2a8249`:** units 863 pass, 0 fail (every `[Test]`
+  method ran, including both new ones); css21 51 + 1; wpt 86 + 2; G.txt 12/65, no change; G-route
+  107 manual-pending + 2 unsupported, 0 fail; canary 963/963; G-pass 1826/1826. `Drawer.cs`
+  changed, so every lane's pass list ran: S 1196, T 1999, Bd 270, F 3586, P 1258, Tb 1823,
+  V 3788, J 322. Every list passed in full, so 0 losses.

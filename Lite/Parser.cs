@@ -3200,6 +3200,7 @@ internal static partial class Parser
         try
         {
             ReProjectInto(layout, context, owner);
+            var unresolved = CollectUnresolvedElements(layout);
             // Programmatically-created projections carry NeedsStyleResolution; reused nodes
             // resolved long ago. ApplyTree applies only where the flag is still set, so this is
             // a no-op walk for the common reuse case.
@@ -3207,6 +3208,8 @@ internal static partial class Parser
             // §5.12.2: the first-letter split is a function of the mutated subtree's text, and
             // re-projection keeps the boxes, so the containing blocks must rebuild it.
             RefreshFirstLetterForAncestors(layout);
+            // §12.1/§12.4: the inserted elements' generated boxes, and every counter after them.
+            RefreshGeneratedContentAfterMutation(owner, unresolved.Where(n => !n.NeedsStyleResolution));
         }
         finally
         {
