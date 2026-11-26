@@ -277,3 +277,17 @@ Border-conflict cluster triage (after `e7887fca`, 6 cases in the queue):
   two grids that must be identical: the collapsed grid and a separated grid — under half-border
   geometry the two grids CANNOT be pixel-identical in the first place, so the page predates the
   half-border clarification). Proposal candidate for J: exclusion or reviewed defect.
+
+### Batch 4 (wave 2, base `e470f447`)
+
+Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
+
+- **The bordered-table width: no engine change, by evidence.** The batch-4 opener asked for a
+  bordered `display: table; width: 100%` to stop overflowing its container. It must overflow:
+  CSS 2.1 §10.2 makes 'width' the content width, §17.4 puts it on the table box, and only the HTML
+  `<table>` element is border-box (UA sheet). Same page, 784px container, `border: solid` (3px):
+  Chromium 156 offsetWidth `display: table` 790, `inline-table` 790, `<table>` 784; Lite `--geom`
+  790 / 790 / 784. The `text-align-applies-to-006/008/009/010/011/014` render (text to x=795,
+  border box to 798) is the conforming one, so a border-box change would make Lite wrong and
+  diverge from browsers. Handed to J (`J-judges.md`, "Handed in"): read the edge of the box the
+  page names (the table's, the caption's or the cell's own content edge), not the body's.

@@ -179,6 +179,18 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   copies. Official `border-width-010` is different: its invalid `border: red solid -1px` shorthand
   must be dropped (§4.2) and that is a real engine bug, handed to S.
 - `margin-bottom-applies-to-012..015` (WPT, on F.txt): they share `margin-bottom-applies-to-009-ref.xht` (two full-width 10px bars 50px apart), but 012 is a 200x200 `inline-block` with a 10px bottom border, so the pair cannot match by construction. The stated condition ("space between the blue and orange lines") holds in our render. Judge reading. (from F)
+- `text-align-applies-to-007/012/013/015` (batch 4) — **no engine border-box change is coming;
+  the render is already right, so act now.** A bordered `display: table` / `inline-table` with
+  `width: 100%` IS a content-box width (CSS 2.1 §10.2 "specifies the content width"; §17.4 puts
+  'width' on the table box; only the HTML `<table>` element is border-box, through the UA sheet).
+  Measured on the same page (784px container, `border: solid` = 3px): Chromium 156 gives the
+  `display: table` and the `inline-table` an offsetWidth of 790, and the `<table>` 784; Lite's
+  `--geom` gives 790 / 790 / 784, identical. So `…-006/008/009/010/011/014` painting their
+  right-aligned text out to x=795 (border box to 798) past the body's 792 content edge is the
+  conforming render. A judge that compares against the BODY's content edge will flip them. Read
+  the edge of the box the page names instead — "aligned to the right/left side of the box" — that
+  is, the table box's own content edge (for -015, the caption's; for -012/013, the cell's).
+  The ink then lines up exactly in all 12 siblings and in -012/013/015. — from Tb
 
 ## Edits outside owned files
 
