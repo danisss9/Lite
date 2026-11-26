@@ -1349,7 +1349,8 @@ internal static class TableEngine
             var pad = IsBorderCollapse(table) ? default : table.GetPadding(percentBase, viewportH, table.GetFontSize());
             explicitTableW = Math.Max(0f, explicitTableW - bord.Left - bord.Right - pad.Left - pad.Right);
         }
-        if (explicitTableW > 0f) return explicitTableW;
+        // §17.5.2.1 / §17.5.2.2: a 'width' below what the columns (and captions) need yields to it.
+        if (explicitTableW > 0f) return Math.Max(explicitTableW, MinimumContentWidth(table, availW, viewportH));
         var (sumMin, sumMax, colCount) = MeasureTableContentWidths(table, availW, viewportH);
         // §17.2.1: a table whose content is only its own text wraps it in an anonymous row and
         // cell — the text sizes the table. It measured 0 columns and shrank to nothing, so an
@@ -1361,10 +1362,63 @@ internal static class TableEngine
             colCount = 1;
         }
         var width = colCount == 0 ? 0f : Math.Max(sumMin, Math.Min(sumMax, availW));
+        // The widest caption's minimum floors the shrink-wrapped grid (see MinimumContentWidth).
+        width = Math.Max(width, CaptionContentFloor(table, availW, viewportH));
         // §10.4 on the shrink-wrapped width: max-width caps it, min-width (which wins) floors it
         // (min-width-applies-to-013: an empty-celled table with min-width 1in is 1in wide).
         var fs = table.GetFontSize();
         return Math.Max(Math.Min(width, table.GetMaxWidth(availW, fs)), table.GetMinWidth(availW, fs));
+    }
+
+    /// <summary>The narrowest CONTENT width the table box can take: §17.5.2.1 (fixed layout)
+    /// "the table width is the greater of the value of the table's 'width' property and the
+    /// sum of the column widths (plus cell spacing or borders)", §17.5.2.2 (automatic layout)
+    /// "the used width is the greater of W and the minimum width required by all the columns
+    /// plus cell spacing or borders". The wrapper's captions sit across the table box (§17.4)
+    /// and browsers widen the table to the widest caption's minimum (CSS Tables 3 §3.9.3
+    /// CAPMIN). A table 'width' below these was taken as-is, so the cells overflowed a box
+    /// too narrow for its own background (separated-border-model-004c's 70px table holds
+    /// 100px of columns and spacing; anonymous-table-box-width-001's 100px caption).</summary>
+    internal static float MinimumContentWidth(LayoutNode table, float availW, float viewportH)
+    {
+        var floor = 0f;
+        var rows = CollectRows(table);
+        if (rows.Count > 0)
+        {
+            if (IsFixedLayout(table))
+            {
+                var placements = BuildGrid(rows, out var colCount, out _, IsRtl(table));
+                if (colCount > 0)
+                {
+                    var spacing = IsBorderCollapse(table) ? 0f : GetBorderSpacing(table).Horizontal;
+                    floor = ComputeFixedColumnWidths(table, placements, colCount, 0f, viewportH).Sum()
+                            + spacing * (colCount + 1);
+                }
+            }
+            else
+            {
+                var (sumMin, _, colCount) = MeasureTableContentWidths(table, availW, viewportH);
+                if (colCount > 0) floor = sumMin;
+            }
+        }
+        return Math.Max(floor, CaptionContentFloor(table, availW, viewportH));
+    }
+
+    /// <summary>The content width the table box needs under its widest caption's minimum. A
+    /// caption spans the table's BORDER box, so the floor excludes the table's own horizontal
+    /// border and (separated model) padding. 0 without a rendered caption.</summary>
+    private static float CaptionContentFloor(LayoutNode table, float availW, float viewportH)
+    {
+        var captionMin = 0f;
+        foreach (var caption in table.Children)
+        {
+            if (!IsCaption(caption) || caption.GetDisplay() == DisplayType.None) continue;
+            captionMin = Math.Max(captionMin, IntrinsicSizer.OuterMinMax(caption, viewportH).Min);
+        }
+        if (captionMin <= 0f) return 0f;
+        var bord = table.GetBorderWidth();
+        var pad = IsBorderCollapse(table) ? default : table.GetPadding(availW, viewportH, table.GetFontSize());
+        return Math.Max(0f, captionMin - bord.Left - bord.Right - pad.Left - pad.Right);
     }
 
     /// <summary>The table's intrinsic content width: the PER-COLUMN max across rows, summed

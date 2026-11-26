@@ -291,7 +291,7 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   border box to 798) is the conforming one, so a border-box change would make Lite wrong and
   diverge from browsers. Handed to J (`J-judges.md`, "Handed in"): read the edge of the box the
   page names (the table's, the caption's or the cell's own content edge), not the body's.
-- **`<C1>` — only the first header/footer group moves to the table's edge (§17.2)**: "If a table
+- **`421434d3` — only the first header/footer group moves to the table's edge (§17.2)**: "If a table
   contains multiple elements with 'display: table-header-group', only the first is rendered as a
   header; the others are treated as if they had 'display: table-row-group'" (the same for footer
   groups). `CollectRows` moved every header group to the top and every footer group to the bottom.
@@ -299,3 +299,11 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   `OnlyTheFirstHeaderAndFooterGroup_MoveToTheEdges`. Checks: units 887/887; css21 gate 51 + 1
   expected-fail; wpt gate 86 + 2; Tb lane list 4/51 pass (47 failing); Tb-pass 1826/1826; canary
   963/963; Tb-route 222 (218 manual-pending + 4 unsupported, no fail).
+- **`<S0>` — a table is never narrower than its columns or its caption (§17.5.2.1/§17.5.2.2,
+  CSS Tables 3 CAPMIN)**: `MeasureTableWidth` returned a specified width as-is and ignored
+  captions. New `TableEngine.MinimumContentWidth` (fixed layout: the fixed column widths + spacing;
+  auto layout: the columns' minimum + spacing; either way at least the widest caption's minimum,
+  less the table's own border/padding) floors the explicit-width path (inline-tables), and the
+  caption floor joins the shrink-to-fit path. **Moved: anonymous-table-box-width-001 (WPT);
+  unicode-bidi-applies-to-015 (official + WPT, lane Bd's list).** Unit
+  `TableWidth_NeverBelowItsCaptionOrColumns`.

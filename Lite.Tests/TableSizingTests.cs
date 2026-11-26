@@ -582,6 +582,24 @@ public static class TableSizingTests
                 $"row {i + 1} (top {tops[i]}) should sit below row {i} (top {tops[i - 1]}): {string.Join(", ", tops)}");
     }
 
+    [Test]
+    public static void TableWidth_NeverBelowItsCaptionOrColumns()
+    {
+        // §17.5.2.2: the used width is the greater of 'width' and what the columns need; the
+        // widest caption's minimum floors it too (CSS Tables 3 CAPMIN;
+        // anonymous-table-box-width-001's 100px caption over an empty cell).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0}" +
+            "caption{width:100px} #it{display:inline-table;width:30px;border-spacing:10px}" +
+            "#it span{display:table-cell;width:40px}</style>" +
+            "<table id='t'><caption></caption><tr><td></td></tr></table>" +
+            "<div><span id='it'><span></span><span></span></span></div>");
+        var t = Find(root, "TABLE", "t")!.Box.ContentBox;
+        True(Math.Abs(t.Width - 100f) < 0.5f, $"the auto table widens to its 100px caption, got {t.Width}");
+        var it = Find(root, "SPAN", "it")!.Box.ContentBox;
+        True(Math.Abs(it.Width - 110f) < 0.5f,
+            $"the 30px inline-table holds 2x40px columns and 3x10px spacing = 110px, got {it.Width}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
