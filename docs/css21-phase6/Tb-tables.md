@@ -291,3 +291,11 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   border box to 798) is the conforming one, so a border-box change would make Lite wrong and
   diverge from browsers. Handed to J (`J-judges.md`, "Handed in"): read the edge of the box the
   page names (the table's, the caption's or the cell's own content edge), not the body's.
+- **`<C1>` — only the first header/footer group moves to the table's edge (§17.2)**: "If a table
+  contains multiple elements with 'display: table-header-group', only the first is rendered as a
+  header; the others are treated as if they had 'display: table-row-group'" (the same for footer
+  groups). `CollectRows` moved every header group to the top and every footer group to the bottom.
+  **Moved: table-header-group-005, table-footer-group-005 (official + WPT each, 4).** Unit
+  `OnlyTheFirstHeaderAndFooterGroup_MoveToTheEdges`. Checks: units 887/887; css21 gate 51 + 1
+  expected-fail; wpt gate 86 + 2; Tb lane list 4/51 pass (47 failing); Tb-pass 1826/1826; canary
+  963/963; Tb-route 222 (218 manual-pending + 4 unsupported, no fail).

@@ -561,6 +561,27 @@ public static class TableSizingTests
             $"the visible slice is the first row's 100px, got 0..{spanner.CollapsedRowClip[0].End}");
     }
 
+    [Test]
+    public static void OnlyTheFirstHeaderAndFooterGroup_MoveToTheEdges()
+    {
+        // §17.2: only the first 'table-header-group' renders as a header and only the first
+        // 'table-footer-group' as a footer; later ones are row groups in source order
+        // (table-header-group-005 / table-footer-group-005: rows read 1..6 top to bottom).
+        static string Group(string display, string label) =>
+            $"<div style='display:{display}'><div style='display:table-row'>" +
+            $"<div id='c{label}' style='display:table-cell'>{label}</div></div></div>";
+        var root = Layout("<!DOCTYPE html><div style='display:table'>" +
+            Group("table-row-group", "2") + Group("table-header-group", "1") +
+            Group("table-footer-group", "7") + Group("table-header-group", "3") +
+            Group("table-row-group", "4") + Group("table-footer-group", "5") +
+            Group("table-row-group", "6") + "</div>");
+        var tops = new[] { "1", "2", "3", "4", "5", "6", "7" }
+            .Select(l => Find(root, "DIV", "c" + l)!.Box.BorderBox.Top).ToArray();
+        for (var i = 1; i < tops.Length; i++)
+            True(tops[i] > tops[i - 1] + 0.5f,
+                $"row {i + 1} (top {tops[i]}) should sit below row {i} (top {tops[i - 1]}): {string.Join(", ", tops)}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

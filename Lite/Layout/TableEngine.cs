@@ -1260,6 +1260,10 @@ internal static class TableEngine
         // uses — regardless of DOM order. The infer-cells reftests author row-group,
         // header-group and footer-group spans in interleaved order and expect the anonymous
         // table to present header rows first.
+        // §17.2: "If a table contains multiple elements with 'display: table-header-group', only
+        // the first is rendered as a header; the others are treated as if they had 'display:
+        // table-row-group'" — and the same for footer groups. Moving every header group to the
+        // top painted table-header-group-005's six rows as 1 3 5 2 4 6.
         var headers = new List<LayoutNode>();
         var body = new List<LayoutNode>();
         var footers = new List<LayoutNode>();
@@ -1267,8 +1271,8 @@ internal static class TableEngine
         {
             switch (GroupKind(child))
             {
-                case RowGroupKind.Header: headers.Add(child); break;
-                case RowGroupKind.Footer: footers.Add(child); break;
+                case RowGroupKind.Header when headers.Count == 0: headers.Add(child); break;
+                case RowGroupKind.Footer when footers.Count == 0: footers.Add(child); break;
                 default: body.Add(child); break;
             }
         }
