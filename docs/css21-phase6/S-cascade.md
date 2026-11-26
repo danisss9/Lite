@@ -121,6 +121,24 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   (the five above); `S-pass.txt` 1,196/1,196 (620 official + 576 WPT); canary 963/963;
   `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
 
+### Batch 4, commit 2 - the raw `background` rescue reads statements as the parser does (§4.2)
+
+- **Spec:** CSS 2.1 §4.2: a malformed statement is read to its end observing matching `()`,
+  `[]`, `{}` and strings; an at-rule without a block ends at a top-level `;`; a stray `}` or
+  `)`/`]` is an ordinary token.
+- **Root cause:** `ScanRawBackgrounds` in `Parser.Cascade.cs` scanned any `{` as a rule block
+  start. In `p ( { border: solid red } p { background: red } ) p { color: red }` it read the
+  inner `p { background: red }` as a rule and the rescue painted every `p` red
+  (matching-brackets-003).
+- **Fix:** `NextStatementBlock` tracks `()`/`[]` depth and quoted strings, skips a stray `}` or
+  `)`/`]`, and resets the statement start after a block-less at-rule's `;`.
+- **Moved (2):** `css21-official/html4/matching-brackets-003.htm` and
+  `css/CSS2/syntax/matching-brackets-003.xht` now PASS.
+- **Checks:** build clean; `CascadeTests` 21/21 including the new
+  `RawBackgroundRescue_ReadsStatementsAsTheParserDoes`; full units 889 passed / 0 failed on this
+  tree; css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 3/27 official + 4/34 WPT; `S-pass.txt`
+  1,196/1,196; canary 963/963; `S-route.txt` 52 MANUALPENDING + 2 UNSUPPORTED, 0 FAIL.
+
 ### Batch 3, commit 1 - presentational hints cascade as author rules of specificity zero (§6.4.4)
 
 - **Spec:** CSS 2.1 §6.4.4: for the cascade, a presentational hint counts as an author rule of
