@@ -130,8 +130,7 @@ Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
 ### 26 November 2026 — commits 4a9dc081, f3e72988, fb7ca708 (batch 4)
 
 Setup: the fresh worktree needed the vendor junctions again, and the build needs
-`-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=C:\Repos\Lite\Lite.QuickJsuntimes\win-x64
-ative\litequickjs.dll`
+`-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=C:\Repos\Lite\Lite.QuickJs\runtimes\win-x64\native\litequickjs.dll`
 (no MinGW here). Base readings at `794aaf56`: units 859/0, lane list 0/65.
 
 - **4a9dc081 — §10.7, an abs box's min/max-height clamps the height its children see.** The clamp ran
