@@ -86,6 +86,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- Batch 4, fb7ca708: `Lite/Layout/BoxEngine.Normalize.cs` (lane Tb): `PropagateRelativePosition` no longer
+  copies the inline's offsets onto a hoisted block; it gives a static block the inline's 'position' and
+  'z-index' and sets the new `LayoutNode.PositionFromSplitInline` (`Lite/Models/LayoutNode.cs`). Floats keep
+  the old offset copy (`PropagateRelativeOffsets`). `Tb-pass.txt` 1823/1823.
+
 ## Remaining after this batch (65 fail, 3 manual-pending)
 
 Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
@@ -121,6 +126,32 @@ Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
   (official + WPT).
 
 ## Progress
+
+### 26 November 2026 — commits 4a9dc081, f3e72988, fb7ca708 (batch 4)
+
+Setup: the fresh worktree needed the vendor junctions again, and the build needs
+`-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=C:\Repos\Lite\Lite.QuickJsuntimes\win-x64
+ative\litequickjs.dll`
+(no MinGW here). Base readings at `794aaf56`: units 859/0, lane list 0/65.
+
+- **4a9dc081 — §10.7, an abs box's min/max-height clamps the height its children see.** The clamp ran
+  after the children's layout, so a percentage child resolved against the unclamped height. Moved:
+  `absolute-non-replaced-max-001`, `-min-001` (WPT).
+- **f3e72988 — §10.1, an inline holding only an abs child is a containing block at its line point.**
+  A relative span with only white space and an abs child records no fragment; the abs box was placed
+  from the page origin. Moved: `toogle-abspos-on-relpos-inline-child` (WPT).
+- **fb7ca708 — §9.2.1.1, a block broken out of a positioned inline moves, stacks and contains with
+  it.** The relative inline chain's offsets now add to the hoisted block's own (`RelativeOffset`),
+  a static block takes the inline's 'z-index', and the block's abs descendants take the inline's §10.1
+  box built from its pieces' first and last fragments. Moved: `dynamic-top-change-005b` official + WPT,
+  `abspos-in-block-in-inline-in-relpos-inline`, `zindex-affects-block-in-inline`.
+- Still failing from this cluster: `dynamic-top-change-005` and `-005a` (official + WPT). `top: inherit`
+  is stamped once by `StyleResolver.ResolvePendingCssWideKeywords` and is not re-resolved when a
+  script changes the parent's 'top'; handed to [S-cascade.md](S-cascade.md).
+- Readings, on fb7ca708 (the first two commits were read on the same combined tree): units 864/0 (each
+  new test fails on the pre-fix engine); css21 51 + 1 expected-fail; wpt 86 + 2 expected-fail; lane list
+  65 → 7 pass, 0 losses; `P-pass.txt` 1258/1258; `canary.txt` 963/963; `P-route.txt` 78/78 still
+  manual-pending (no new fail); `Tb-pass.txt` 1823/1823.
 
 ### 23 November 2026 — commit 288e6d0d (batch 3)
 
