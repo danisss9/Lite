@@ -271,6 +271,34 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void InlineBackground_DoesNotStretchOverAShiftedChildsFont()
+    {
+        // CSS 2.1 §10.6.1 / §10.8.1: a non-replaced inline box's content area is its OWN font's
+        // ascent + descent about its OWN baseline. A child with its own 'vertical-align: top'
+        // sits off that baseline, so it only widens the parent's background, never deepens
+        // it: the 'top' span's background reached 0.2em of the child's 80px font below its own
+        // 64px content area (first-line-pseudo-014; -015 is the 'bottom' mirror).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<p style='margin:0;font:64px/1 Ahem'><span id='top' style='vertical-align:top;background:red'>X" +
+            "<span id='inner' style='font-size:80px;vertical-align:top'>X</span>X</span></p>" +
+            "<p style='margin:0;font:16px/1 Ahem'><span id='bottom' style='vertical-align:bottom;background:red'>X" +
+            "<span style='font-size:80px;vertical-align:bottom'>p</span>X</span></p>" +
+            "</body></html>");
+        var top = FindNode(root, n => n.Id == "top")!;
+        True(top.InlineFragmentBoxes is { Count: 1 }, $"#top paints one fragment, got {top.InlineFragmentBoxes?.Count ?? 0}");
+        var topBox = top.InlineFragmentBoxes![0].ContentBox;
+        True(Math.Abs(topBox.Height - 64f) < 0.5f, $"#top's content area is its own 64px font, got {topBox}");
+        True(Math.Abs(topBox.Width - 208f) < 0.5f, $"#top still covers its shifted child's width (64+80+64), got {topBox}");
+        var bottom = FindNode(root, n => n.Id == "bottom")!;
+        var bottomBox = bottom.InlineFragmentBoxes![0].ContentBox;
+        True(Math.Abs(bottomBox.Height - 16f) < 0.5f, $"#bottom's content area is its own 16px font, got {bottomBox}");
+        var line = bottom.Parent!.Box.ContentBox;
+        True(Math.Abs(bottomBox.Bottom - line.Bottom) < 0.5f,
+            $"#bottom's content area sits at the line box's bottom ({line.Bottom}), got {bottomBox}");
+    }
+
+    [Test]
     public static void InlineBlock_BaselinesOnItsLastLineBox()
     {
         // CSS 2.1 §10.8.1: the baseline of an inline-block is the baseline of its LAST in-flow
