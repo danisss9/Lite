@@ -102,8 +102,10 @@ internal static partial class BoxEngine
         var (bx, bw) = AvailableBand(floats, y, h, contentX, contentW);
         for (var attempt = 0; attempt < 512 && width > bw + 0.5f; attempt++)
         {
-            // No float beside the box: it is wider than the containing block on its own and
-            // overflows it where it stands — moving down cannot make it fit.
+            // No float beside the box inside the containing block: it is wider than the block on
+            // its own and overflows it where it stands — moving down cannot make it fit inside
+            // the band. The caller's border-rectangle check still catches a float that lies
+            // outside the containing block but in the box's way (floats-wrap-bfc-with-margin-008).
             if (bx <= contentX + 0.5f && bw >= contentW - 0.5f) break;
             if (NextFloatBottom(floats, y) is not { } next) break;
             y = next;
@@ -693,17 +695,16 @@ internal static partial class BoxEngine
             wantedW = Math.Max(wantedW, tableMinBorderBox);
         }
 
-        // §10.3.3's width equation is a lower bound for an auto-width BFC: content width =
-        // containing block width − margins − edges, so a NEGATIVE start margin "props up" the
-        // border box to the containing block width − margins. That no longer fits beside any
-        // float, so the box goes below them (floats-wrap-bfc-with-margin-001..010). Only the
-        // START margin does: the end margin is the one §10.3.3 recomputes, so a negative end
-        // margin cannot widen the box. Under 'rtl' that is margin-left, and an auto BFC with
-        // margin-left:-20px stays beside its float (new-fc-beside-float-with-margin-rtl).
+        // §9.5: the BFC's BORDER box must not overlap any float's margin box. Check the box's
+        // actual border rectangle against each float over its laid-out height, moving down one
+        // float bottom at a time: a 51px start margin in a 50px band leaves no room beside a
+        // right float (floats-wrap-bfc-with-margin-004), and a NEGATIVE margin that pulls a
+        // 100px BFC left over a left float is blocked too (-009); the same negative margin
+        // beside a float on the other side stays put (new-fc-beside-float-with-margin-rtl).
+        var marginLeft = child.IsAutoMarginLeft() ? 0f : child.GetMarginLeft(total: contentW, size: childFontSize);
+        var marginRight = child.IsAutoMarginRight() ? 0f : child.GetMarginRight(total: contentW, size: childFontSize);
         if (!replaced.HasValue && child.IsAutoWidth())
         {
-            var marginLeft = child.IsAutoMarginLeft() ? 0f : child.GetMarginLeft(total: contentW, size: childFontSize);
-            var marginRight = child.IsAutoMarginRight() ? 0f : child.GetMarginRight(total: contentW, size: childFontSize);
             var rtl = child.Parent?.GetDirection() == "rtl";
             var start = rtl ? marginRight : marginLeft;
             var end = rtl ? marginLeft : marginRight;
@@ -728,11 +729,50 @@ internal static partial class BoxEngine
             probeH = specContentH + vertBp;
         }
         var (fitY, fitX, fitW) = FitBandBelow(floats, borderTop, probeH, wantedW, contentX, contentW);
+        // ... then confirm the resolved border rectangle is clear of every float (§9.5). The
+        // band width only knows the containing block; a border box wider than it (or shifted by
+        // margins) can still reach a float that sits outside the containing block.
+        var h = Math.Max(probeH, 1f);
+        var rtlBox = (child.Parent ?? child).GetDirection() == "rtl";
+        var autoBand = wantedW <= 0f;
+        float usedLeft = marginLeft, usedRight = marginRight;
+        for (var attempt = 0; attempt < 512; attempt++)
+        {
+            // An auto-width BFC fills the band between the floats. A NEGATIVE margin on a side
+            // that a float bounds is absorbed by the float's intrusion: the border edge stays at
+            // the band edge instead of being pulled over the float, which §9.5 forbids. An auto
+            // BFC with margin-left:-20px in an rtl block beside a 50px left float keeps its
+            // 50px border box beside it (new-fc-beside-float-with-margin-rtl) instead of
+            // overlapping by 20px and being pushed below.
+            usedLeft = autoBand && marginLeft < 0f && fitX > contentX + 0.5f ? 0f : marginLeft;
+            usedRight = autoBand && marginRight < 0f && fitX + fitW < contentX + contentW - 0.5f ? 0f : marginRight;
+            var borderW = autoBand ? Math.Max(0f, fitW - usedLeft - usedRight) : wantedW;
+            // §10.3.3 anchors the box at the band's right edge when the containing block is rtl,
+            // so the start margin there is the RIGHT one and shifts the border box left.
+            var leftAbs = rtlBox ? fitX + fitW - usedRight - borderW : fitX + usedLeft;
+            var overlaps = false;
+            foreach (var f in floats)
+            {
+                if (f.Bottom <= fitY + 0.5f || f.Top >= fitY + h - 0.5f) continue;
+                // §9.5 note: a float with zero outer width or height does not shorten lines and
+                // cannot be overlapped — it blocks nothing (zero-width-floats).
+                if (f.Right - f.Left <= 0.5f || f.Bottom - f.Top <= 0.5f) continue;
+                if (leftAbs < f.Right - 0.5f && leftAbs + borderW > f.Left + 0.5f) { overlaps = true; break; }
+            }
+            if (!overlaps) break;
+            if (NextFloatBottom(floats, fitY) is not { } next) break;
+            fitY = next;
+            (fitX, fitW) = AvailableBand(floats, fitY, h, contentX, contentW);
+        }
         if (fitY > borderTop + 0.5f)
         {
             borderTop = fitY;
             RetireFloats(floats, borderTop);
         }
+        // Lay the box out in a band widened by each absorbed margin, so §10.3.3 applied to the
+        // box's own (negative) margins lands its border edges on the band edges checked above.
+        if (usedLeft != marginLeft) { fitX += usedLeft - marginLeft; fitW -= usedLeft - marginLeft; }
+        if (usedRight != marginRight) fitW -= usedRight - marginRight;
         return (borderTop, fitX, fitW, wantedW, probeH);
     }
 }

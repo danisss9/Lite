@@ -334,6 +334,43 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void BfcBesideFloat_StartMarginMustLeaveRoomForTheBorderBox()
+    {
+        // CSS 2.1 §9.5: a box establishing a new block formatting context must not overlap any
+        // float's margin box. In a 100px container a 50x40 right float leaves a 50px band, and a
+        // 51px margin-left leaves no room for the BFC's border box — so it goes below the float
+        // and the container grows to contain it (WPT floats-wrap-bfc-with-margin-004).
+        var floater = Block(new() { ["float"] = "right", ["width"] = "50px", ["height"] = "40px" });
+        var bfc = Block(new() { ["display"] = "flow-root", ["height"] = "60px", ["margin-left"] = "51px" });
+        var container = Block(new() { ["width"] = "100px" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.BorderBox.Top - 40f) < 0.5f,
+            $"the BFC should sit below the float (40), got {bfc.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - 51f) < 0.5f,
+            $"the BFC keeps its 51px start margin, got {bfc.Box.BorderBox.Left}");
+        True(Math.Abs(container.Box.ContentBox.Height - 100f) < 0.5f,
+            $"the container must contain the drop (100), got {container.Box.ContentBox.Height}");
+    }
+
+    [Test]
+    public static void BfcBesideFloat_NegativeMarginTowardTheFloatIsAbsorbed()
+    {
+        // CSS 2.1 §9.5: an auto-width BFC fills the band beside a float, and its border box must
+        // not overlap the float. In an rtl 100px block with a 50px left float, margin-left:-20px
+        // points into the float: the float's intrusion absorbs it, so the BFC stays beside the
+        // float at 50..100 rather than overlapping it or dropping below
+        // (WPT new-fc-beside-float-with-margin-rtl).
+        var floater = Block(new() { ["float"] = "left", ["width"] = "50px", ["height"] = "100px" });
+        var bfc = Block(new() { ["overflow"] = "hidden", ["height"] = "100px", ["margin-left"] = "-20px" });
+        var container = Block(new() { ["width"] = "100px", ["direction"] = "rtl" }, floater, bfc);
+        LayoutTree(container);
+        True(Math.Abs(bfc.Box.BorderBox.Top - container.Box.ContentBox.Top) < 0.5f,
+            $"the BFC stays beside the float, got top {bfc.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Left - 50f) < 0.5f && Math.Abs(bfc.Box.BorderBox.Right - 100f) < 0.5f,
+            $"the BFC border box is the 50..100 band, got {bfc.Box.BorderBox.Left}..{bfc.Box.BorderBox.Right}");
+    }
+
+    [Test]
     public static void OutOfFlowBlockInInlineRun_StaticPositionIsTheNextFlowPoint()
     {
         // CSS 2.1 §10.6.4 with §9.7: a positioned <div> has a block-level hypothetical box, so its
