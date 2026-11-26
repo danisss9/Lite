@@ -910,6 +910,8 @@ The phases, in order:
         `line-height: normal`.
       - T: rtl `justify` and overflowing lines start-aligned, the leading-space fit at a line
         start, a line of only no-break spaces, and a float's share of an inline run's max-content.
+    - **Obligations:** still **43** implemented. 12.4 and 17.5 move from failing to untested:
+      only manual-pending or unsupported cases remain.
     - **Not started:** wave 2 (S, Tb, V, J) has worktrees and lists but no commits.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
