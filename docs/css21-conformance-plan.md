@@ -912,7 +912,66 @@ The phases, in order:
         start, a line of only no-break spaces, and a float's share of an inline run's max-content.
     - **Obligations:** still **43** implemented. 12.4 and 17.5 move from failing to untested:
       only manual-pending or unsupported cases remain.
-    - **Not started:** wave 2 (S, Tb, V, J) has worktrees and lists but no commits.
+  - **Batch 4, wave 2 (26 November): lanes S, Tb, V and J, 0 losses.**
+    - **Setup.** Lists regenerated from the `e470f447` baseline (583 failing). The queues were
+      S 61, Tb 51, V 34 and J 24. Lanes S, Tb and V stopped on the 5-hour limit and resumed.
+    - **Result.** 37 lane commits (S 17, Tb 12, V 4, J 4) merged in the order S → Tb → V → J,
+      with no conflicts.
+      - A full upstream baseline at `868f38f7` against `e470f447`: official 8,249 → **8,277**,
+        WPT 7,891 → **7,931**, and failing 583 → **514**. That is 69 new passes and **0 losses**.
+      - One WPT testharness case, `margin-collapse-through-for-various-height-values.tentative`,
+        reported harness status 2 (timeout) under shard load at 11.7 s, with all 72 subtests
+        passing. Run on its own it passes 4 times out of 4. It takes 7.0–7.5 s on the merge head
+        and 7.6–7.8 s on `e470f447`, so this is not a regression.
+      - Units 907/907; curated gates 51/1 and 86/2.
+      - New passes by lane list: Tb 21, S 15, J 10, G 9, Bd 6, F 4, T 2, and 2 from the old judges
+        list.
+      - Three cases moved from fail to manual-pending: `first-line-selector-016` (both suites)
+        and `ident-020`.
+    - **What landed:**
+      - S re-landed `714fac75`, which lifts only the pseudo-element parts of a selector list.
+        `first-line-pseudo-014/015` now pass. S also landed:
+        - statement and declaration-block recovery at the block's own level, and the raw
+          `background` rescue read the way the parser reads it;
+        - a BOM that conflicts with a non-Unicode `@charset` ignores the sheet;
+        - attribute-selector siblings re-cascade when a class changes;
+        - `:visited` for the document's own link;
+        - class and id identifiers that start with two hyphens;
+        - `border-width: inherit`.
+      - Tb:
+        - only the first header/footer group moves to the table edge;
+        - a table is never narrower than its columns or caption, and a block-level table's width
+          yields to its columns;
+        - rtl collapsed-border ties go to the right-hand cell;
+        - `visibility: collapse` rows give up their space;
+        - anonymous table boxes inherit overrides, and a misparented caption joins the anonymous
+          table;
+        - a zero `border-width` override is honoured;
+        - shrink-to-fit ignores a collapsed table's padding;
+        - a baseline-shifted cell grows the last row only on overflow.
+
+        Tb also found that a bordered `display: table` with `width: 100%` is content-box by
+        spec, which matches Chromium (790/790/784), so no engine change was made.
+      - V: inset and outset borders shade by side and collapse to ridge and groove. Floats and
+        inline-blocks paint in Appendix E step order.
+
+        V left an uncommitted change in `Parser.GeneratedContent.cs` (a generated box's own
+        borders) on its worktree. It was never committed or verified, so it is not merged.
+      - J:
+        - the border ring reads short dotted sides on their outer edge;
+        - the `direction-unicode-bidi-028` needle keeps the inline div inside the override;
+        - align-right reads the bordered table box that the sentence names, closing the
+          batch-3 `text-align-applies-to-007/012/013/015` item.
+    - **Obligations:** 43 → **48** implemented (5.7, 5.8, 5.11, 7.2, 7.2.1). 17.3 and 17.5.2.2
+      move from failing to untested: only manual-pending or unsupported cases remain.
+    - **Waiting on rulings** (J's notes):
+      - the stale `direction-unicode-bidi-007/008` needles (an honest fix costs 4 passes unless
+        it lands with Bd's X10 change);
+      - `first-letter-punctuation-184`, proposed defective under Unicode 12;
+      - inline-svg: assign a lane, or rule it a later feature;
+      - `first-child-selector-003` and `colors-007`;
+      - the `character-encoding`/`at-charset` twin conflicts;
+      - the earlier `s-11-1-1b-002/003/004` and `font-matching-rule-009`.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
