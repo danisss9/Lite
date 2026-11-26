@@ -108,6 +108,10 @@ internal static partial class BoxEngine
         // a centered table can divide the remaining space between its two margins.
         if (!hasExplicitW && node.GetDisplay() == DisplayType.Table)
             clampedW = TableEngine.MeasureTableWidth(node, clampedW, viewportWidth, viewportHeight);
+        // §17.5.2.1 / §17.5.2.2: a table 'width' narrower than its columns (plus spacing) or its
+        // captions need is overridden by that minimum (separated-border-model-004c/d).
+        else if (hasExplicitW && node.GetDisplay() == DisplayType.Table)
+            clampedW = Math.Max(clampedW, TableEngine.MinimumContentWidth(node, availableWidth, viewportHeight));
         // A clamped box has a known width, so auto margins centre it like an explicit one does.
         var widthIsKnown = hasUsedW || clampedW != contentW;
         contentW = clampedW;

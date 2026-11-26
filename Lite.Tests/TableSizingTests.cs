@@ -600,6 +600,20 @@ public static class TableSizingTests
             $"the 30px inline-table holds 2x40px columns and 3x10px spacing = 110px, got {it.Width}");
     }
 
+    [Test]
+    public static void FixedTableWidth_GrowsToItsColumnsPlusSpacing()
+    {
+        // §17.5.2.1: "the table width is the greater of the value of the table's 'width'
+        // property and the sum of the column widths (plus cell spacing or borders)"
+        // (separated-border-model-004c: 70px set, 20+20 columns + 3x20 spacing = 100px).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            "#t{display:table;table-layout:fixed;width:70px;border-spacing:20px}" +
+            "#t>div{display:table-row} #t>div>div{display:table-cell;width:20px}</style>" +
+            "<div id='t'><div><div></div><div></div></div></div>");
+        var t = Find(root, "DIV", "t")!.Box.ContentBox;
+        True(Math.Abs(t.Width - 100f) < 0.5f, $"the fixed table grows to 100px, got {t.Width}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

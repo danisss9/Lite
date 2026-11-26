@@ -299,7 +299,7 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   `OnlyTheFirstHeaderAndFooterGroup_MoveToTheEdges`. Checks: units 887/887; css21 gate 51 + 1
   expected-fail; wpt gate 86 + 2; Tb lane list 4/51 pass (47 failing); Tb-pass 1826/1826; canary
   963/963; Tb-route 222 (218 manual-pending + 4 unsupported, no fail).
-- **`<S0>` — a table is never narrower than its columns or its caption (§17.5.2.1/§17.5.2.2,
+- **`85b1eb79` — a table is never narrower than its columns or its caption (§17.5.2.1/§17.5.2.2,
   CSS Tables 3 CAPMIN)**: `MeasureTableWidth` returned a specified width as-is and ignored
   captions. New `TableEngine.MinimumContentWidth` (fixed layout: the fixed column widths + spacing;
   auto layout: the columns' minimum + spacing; either way at least the widest caption's minimum,
@@ -307,3 +307,8 @@ Queue `Tb.txt`: 51 failing (17 official, 34 WPT).
   caption floor joins the shrink-to-fit path. **Moved: anonymous-table-box-width-001 (WPT);
   unicode-bidi-applies-to-015 (official + WPT, lane Bd's list).** Unit
   `TableWidth_NeverBelowItsCaptionOrColumns`.
+- **`<S1>` — a block-level table's specified width yields to its columns (§17.5.2.1/§17.5.2.2)**:
+  one `else if` in `BoxEngine.Block.cs` (lane F's file, listed under "Edits outside owned files")
+  floors an explicit-width `display: table` box at `TableEngine.MinimumContentWidth`.
+  **Moved: separated-border-model-004c/004d (WPT), table-columns-example-003 (official + WPT).**
+  Unit `FixedTableWidth_GrowsToItsColumnsPlusSpacing`.
