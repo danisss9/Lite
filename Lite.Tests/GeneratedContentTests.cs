@@ -344,6 +344,30 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void OutsideMarker_SitsLeftOfTheBorderBox()
+    {
+        // §12.5.1 'outside': the marker box is outside the principal block box. Placed against the
+        // content edge, an empty item's disc landed on its own 1in black left border and could
+        // not be seen (border-left-width-applies-to-010).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0} div{border-left:96px solid blue;display:list-item;" +
+            "height:96px;margin-left:50px;color:black}</style><div></div>", isSrcdoc: true, "http://test/", 300, 200);
+        BoxEngine.Layout(page.Root, 300, 200);
+        var item = Find(page.Root, "DIV")!;
+        var borderLeft = (int)item.Box.BorderBox.Left;
+        Equal(50, borderLeft);
+        using var bitmap = Drawer.DrawToBitmap(300, 200, page.Root, new Viewport { ViewportHeight = 200 });
+        var ink = 0;
+        for (var y = 0; y < 96; y++)
+            for (var x = 0; x < borderLeft; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Red < 128 && c.Green < 128 && c.Blue < 128) ink++;
+            }
+        True(ink > 0, "the disc must paint left of the item's border box");
+    }
+
+    [Test]
     public static void ListStyleShorthand_UrlAndNone_SetsTheImageAndNoType()
     {
         // §12.5.1: "A value of 'none' within the 'list-style' property sets whichever of

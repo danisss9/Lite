@@ -121,7 +121,7 @@ internal static partial class Drawer
             float imgW = listImage.Width, imgH = listImage.Height;
             var dest = listStylePos == ListStylePosition.Inside
                 ? new SKRect(box.ContentBox.Left, box.ContentBox.Top, box.ContentBox.Left + imgW, box.ContentBox.Top + imgH)
-                : new SKRect(box.ContentBox.Left - imgW - 4f, box.ContentBox.Top, box.ContentBox.Left - 4f, box.ContentBox.Top + imgH);
+                : new SKRect(box.BorderBox.Left - imgW - 4f, box.ContentBox.Top, box.BorderBox.Left - 4f, box.ContentBox.Top + imgH);
             using var imgPaint = new SKPaint { IsAntialias = true };
             canvas.DrawBitmap(listImage, dest, imgPaint);
             if (listStylePos == ListStylePosition.Inside) insideMarkerWidth = imgW + 4f;
@@ -171,8 +171,12 @@ internal static partial class Drawer
             }
             else
             {
-                // Outside: marker is drawn to the left of content box
-                var markerX = box.ContentBox.Left - 6f;
+                // §12.5.1 'outside': "The marker box is outside the principal block box." It is
+                // placed against the box's left BORDER edge, as browsers place it — measured from
+                // the content edge, a 1in left border (or wide padding) covered it, and an empty
+                // item with 'border-left: 1in solid' showed no marker at all
+                // (border-left-width-applies-to-010).
+                var markerX = box.BorderBox.Left - 6f;
                 var markerY = box.ContentBox.Top;
 
                 if (!string.IsNullOrEmpty(markerText))
