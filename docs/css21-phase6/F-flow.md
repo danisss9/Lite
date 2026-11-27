@@ -209,6 +209,55 @@ manual-pending + 8 unsupported. Builds and checks here run with `-f net8.0` on `
   F-route 185 + 8, no new fail (`margin-collapse-164` still manual-pending); `F-pass.txt`
   1660/1660 + 1941/1941; canary 493/493 + 470/470.
 
+### Commit 1485a925 — a float and later siblings in an escaped collapsing chain sit on the chain's origin
+
+- **Moved (1):** WPT `adjoining-float-nested-forced-clearance-002`. `margin-collapse-162` (official +
+  WPT) also gets its geometry right, but the catalog holds it manual-pending, so it stays on the route
+  list with no new fail.
+- **What changed:** §9.5.1 rule 4 positions a float between two collapsing margins as if an empty
+  anonymous block took part, and §8.3.1 makes the whole set adjoining. When a first-child chain had
+  already escaped through the parent's top edge, the direct-child float path still placed the float at
+  `runY + the FULL pending chain`, and a block joining the chain descended by the chain's growth, so the
+  float and a later 50px-margin sibling landed a chain-escape below the parent's top edge. `mc162`'s
+  green float covered 54 of its 64px control box. The float paths now place at the chain's anchored
+  bottom (`pending` minus the escaped share) and record that same offset for the fold's ride; a block
+  joining the escaped chain sits at `runY`.
+- **Checks:** units 911/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt 86 + 2;
+  lane list 0/62 + 5/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary
+  493/493 + 470/470.
+
+### Commit c79cfac2 — a zero-width float absorbs an auto BFC's negative start margin
+
+- **Moved (1):** WPT `floats/zero-width-floats-positioning.tentative`.
+- **What changed:** §10.3.3 props an auto-width BFC's border box up to the containing-block width minus
+  its inline margins, and §9.5 says a zero-width float cannot be overlapped and shortens no band. In a
+  125px block with a 0x50 left float, a 25x50 right float and a BFC with `margin-left: -50px`, the
+  propped 175px border box no longer fit over the BFC's 100px height and dropped below both floats
+  (red). The negative start margin is now absorbed at the zero-width float's edge when the propped box
+  would be pushed below a real float, so the BFC keeps the 100px band at the container origin.
+  `zero-width-floats` (both margins negative, propping fits) stays green.
+- **Checks:** units 912/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt 86 + 2;
+  lane list 0/62 + 6/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary
+  493/493 + 470/470.
+
+### Commit 8efc3b0b — a BFC that cannot fit beside an adjoining float separates its top margin
+
+- **Moved (2):** WPT `floats/new-fc-separates-from-float-2`, `-3`.
+- **What changed:** §9.5 requires a BFC's border box to avoid every float and §9.5.2 separates a margin
+  like clearance when the box is placed below a float. A BFC whose top margin was still in the open
+  chain a float sits in (§9.5.1 rule 4) was placed at its margin-inflated hypothetical position, so
+  `-2`'s 12345px margin pushed its green BFC far below the 200x150 float and `-3`'s inner 100px margin
+  carried two wrappers to 100px instead of clearing the 50x30 float. Placement now probes the band at
+  the chain bottom; when the margin would put the border box past that fit position the margin is
+  severed and the box rides the float's bottom. A negative margin that leaves the box overlapping is
+  left to `FitBfcBesideFloats` at its hypothetical position, and one that lifts it above the float is
+  untouched (`floats-wrap-bfc-with-margin-010`). A borderless wrapper whose first in-flow block
+  descendant is such a BFC does not pass that descendant's margin up when the BFC cannot fit. Probe
+  calls use a copy of the float list because `FitBfcBesideFloats` retires floats it passes.
+- **Checks:** units 914/0 (2 new tests, both fail on the pre-fix engine); gates css21 51 + 1, wpt 86 + 2;
+  lane list 0/62 + 8/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary
+  493/493 + 470/470.
+
 ### Handed out (batch 5)
 
 - P: `block-in-inline-relpos-002` (official + WPT). The relpos float inside a relpos inline drops the
@@ -220,11 +269,13 @@ manual-pending + 8 unsupported. Builds and checks here run with `-f net8.0` on `
 
 ### Still fails, honestly (batch 5)
 
-- **Owned, open:** `margin-collapse-162` (the float in the chain must ride the chain bottom),
-  `new-fc-separates-from-float-2/3` and `adjoining-float-nested-forced-clearance-002` (a BFC that cannot
-  fit beside a float separates like clearance), `zero-width-floats-positioning`, and
-  `floats-line-wrap-shifted-001` (§9.5.1 rule 6: the float after a wrapped `<nobr>` line; the break
-  re-entry is in T's `BoxEngine.Inline.cs`, and the case also sizes with `ch`).
+- **Owned, open:** `floats-line-wrap-shifted-001` (§9.5.1 rule 6: the float after a wrapped `<nobr>`
+  line; the break re-entry is in T's `BoxEngine.Inline.cs`, and the case also sizes with `ch`).
+  `margin-collapse-162` is geometrically right now but the catalog keeps it manual-pending, so it
+  cannot flip on the lane list (route list, no new fail).
+- **Closed in this batch (batch 5):** `no-clearance-due-to-large-margin` (+`-after-left-right`),
+  `adjoining-float-nested-forced-clearance-002`, `zero-width-floats-positioning`,
+  `new-fc-separates-from-float-2/3`.
 - **Diagnosed, outside the lane (no lane owns the file):** `blocks-026` (official + WPT). The geometry
   is right (the `display: block` input is 592x500 with its 100px border); the input's author
   `background: green` does not paint over the native control face in `Drawer.cs`, so a white 392x300
@@ -243,11 +294,17 @@ manual-pending + 8 unsupported. Builds and checks here run with `-f net8.0` on `
 
 ## Batch 5 stop
 
-Two engine commits on `css21/b5-f`, both in owned files (`BoxEngine.Block.cs`, plus the shared unit
-file): lane list **3 new passes** (0/62 + 4/115, from 0/62 + 1/115). Losses: 0 on every list.
-Cross-lane rule: the branch changes only F's `BoxEngine.Block.cs`, `Lite.Tests/LayoutTests.cs` and docs
-(the P and J hand-in lines), with no cascade, parser or `Drawer.cs` change, so `F-pass.txt` is the only
-owning-lane list.
+Five engine commits on `css21/b5-f`, all in owned files (`BoxEngine.Block.cs`, `BoxEngine.Floats.cs`,
+plus the shared unit file): lane list **7 new passes** (0/62 + 8/115, from 0/62 + 1/115). Losses: 0 on
+every list. Cross-lane rule: the branch changes only F's block/float partials, `Lite.Tests/LayoutTests.cs`
+and docs (the P and J hand-in lines), with no cascade, parser or `Drawer.cs` change, so `F-pass.txt` is
+the only owning-lane list.
+
+Each commit was read with units, both curated gates, the lane list, `F-route.txt`, `F-pass.txt` and
+`canary.txt`; `floats-wrap-bfc-with-margin-010` caught the third engine change's negative-margin edge
+mid-batch and stayed green in the final state. The unit suite stalled once in the unrelated
+`ProfileReadiness_KeepsOtherStandardsOutOfEs2020Blockers` JSON path under machine load; the same run
+completed 914/0 on retry.
 
 ## Batch 4 progress
 
