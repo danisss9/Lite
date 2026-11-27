@@ -66,7 +66,7 @@ MERGED = {
 # in"). Matched against the file name without its extension; they go to lane J, never to an
 # engine lane.
 JUDGE_NAMES = re.compile(r"^(?:"
-    r"table-visual-layout-00[78]|border-spacing-(?:003|083|084|095)|border-spacing-applies-to-01[45]|"
+    r"table-visual-layout-00[78]|border-spacing-003|border-spacing-applies-to-014|"
     r"text-align-bidi-00[234]|direction-unicode-bidi-02[678]|"
     r"list-style-type-001|list-style-type-017|list-style(?:-type)?-applies-to-00[56]|"
     r"list-style-position-02[02]|content-008|content-142|quotes-applies-to-00[56]|content-counters-003|"
@@ -76,12 +76,27 @@ JUDGE_NAMES = re.compile(r"^(?:"
     r"border-01[678]|border-(?:left|right)-01[67]|border-(?:top|bottom)-017|"
     r"border-(?:top|right|bottom|left)-width-(?:092|047)|border-(?:top|bottom)-width-014|"
     r"border-(?:top|bottom|left|right)(?:-color|-style|-width)?-applies-to-010|"
-    r"outline-style-applies-to-008|clipping-017|c5525-fltmult-000|c5518-brdr-t-001|c5520-brdr-b-001"
+    r"outline-style-applies-to-008|clipping-017|c5525-fltmult-000|c5518-brdr-t-001|c5520-brdr-b-001|"
+    # batch 4 hand-ins: V's background audit, S's and Tb's judge readings, V's computed-value ruling
+    r"background-0(?:13|23|28|46|49|67|72|79|84)|background-root-10[123]|"
+    r"pseudo-007|character-representation-001|at-charset-034|"
+    r"collapsing-table-borders-0(?:08|10)|column-horizontal-alignment-00[35]|"
+    r"border-width-01[12]|outline-width-096"
     r")$")
 
-# Single-case reroutes across engine lanes (from the batch-2 hand-ins).
+# Single-case reroutes across lanes. Checked before JUDGE_NAMES, so a case a judge lane
+# found to be a real engine bug leaves J here.
 CASE_LANES = {
     "computed-float-position-absolute": "S",   # getComputedStyle().float: CSSOM, not float layout
+    # batch 4: renders checked by eye, the judges read them right (J-judges.md)
+    "border-left-width-applies-to-010": "G",   # empty list-item paints no marker (12.5.1)
+    "border-spacing-083": "Tb", "border-spacing-084": "Tb", "border-spacing-095": "Tb",
+    "border-spacing-applies-to-015": "Tb",
+    # batch 4: V's audit of its list (V-visual.md)
+    "background-position-applies-to-001a": "Tb", "background-position-applies-to-002a": "Tb",
+    "outline-applies-to-016": "Tb", "outline-applies-to-017": "Tb",
+    "border-001": "T", "border-003": "T",       # Ahem word-spacing reference wrap
+    "border-width-010": "S",                    # negative border shorthand
 }
 
 # First match wins. Patterns run against the file-name stem (lower-cased, extension and
@@ -158,10 +173,10 @@ def area_of(path: str) -> str:
 
 def lane_of(path: str) -> str:
     name = re.sub(r"\.(htm|html|xht|xhtml|xml|svg)$", "", path.rsplit("/", 1)[-1].lower())
-    if JUDGE_NAMES.match(name):
-        return "J"
     if name in CASE_LANES:
         return CASE_LANES[name]
+    if JUDGE_NAMES.match(name):
+        return "J"
     return MERGED[area_of(path)]
 
 

@@ -7,6 +7,10 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+- **Folded for batch 5.** None of the 34 failing cases on V's batch-4 list had an engine fix this lane could make. The splitter now routes them to J (22), Tb (4), T (4) and S (1). V's unfinished generated-box border change is on `css21/b4-v-wip` (`a035540d`), handed to lane G. `V-pass.txt` and `V-route.txt` stay as cross-lane lists.
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-v`, worktree `C:\Repos\Lite\.claude\worktrees\b4-v`. Queue: `V.txt` (34 failing). Route list: `V-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

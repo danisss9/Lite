@@ -7,6 +7,19 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb` (reused). Queue: `Tb.txt` (33 failing). Route list: `Tb-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **New from lane J** (renders checked by eye, the judges read them right):
+  - `border-spacing-083/084`: the table's `7.5ex` resolves at 75px (ex = 0.5em), while the marker div's `7.5ex` in the same `font: 20px Ahem` is 120px (Ahem's ex is 0.8em);
+  - `border-spacing-095` (WPT): the `colspan="3"` cell with `width: 100px` paints 140px of content;
+  - `border-spacing-applies-to-015`: the second `display: table-caption` paints nothing.
+- **New from lane V:**
+  - `background-position-applies-to-001a/002a` (WPT): §17.5.1 makes a row group's background area the union of its cells, but the tbody box still includes the outer border-spacing;
+  - `outline-applies-to-016/017`: they need the replaced `table-column(-group)` box.
+- Then: `css/CSS2/tables` (17).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb`. Queue: `Tb.txt` (57 failing). Route list: `Tb-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

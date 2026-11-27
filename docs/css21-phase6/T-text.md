@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t` (reused). Queue: `T.txt` (87 failing). Route list: `T-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **New from lane V's audit:** `border-001/003` (official + WPT): the Ahem `word-spacing` reference wrap.
+- Then: `css1` (13), `css/CSS2/text` (9), `linebox` (7), `fonts` (6).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t`. Queue: `T.txt` (96 failing). Route list: `T-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-bd`, worktree `C:\Repos\Lite\.claude\worktrees\b4-bd` (reused). Queue: `Bd.txt` (36 failing). Route list: `Bd-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **First: X10 level runs, landed together with lane J's needle fix.** J found that the `direction-unicode-bidi-007/008` needles were derived without UAX #9 X10. Without it, the quote neutrals take the paragraph direction across the embedding boundary. The engine paints that stale order, so all four copies pass on renders that differ from their reference images. J's patch was lost with its session. Redo it from J-judges.md ("Not committed: stale needles"): give each level run its own sos/eos for W7 and N1/N2 in the derivation (`scripts/gen_css21_pass_conditions.py`). Land it in ONE commit with the engine's X10 change (`unicode-bidi-002`, +2). That way the four 007/008 entries change and still pass. The script is J's file, so run J's pass list as well and add a line to J-judges.md.
+- Then: the bidi cases of `css/CSS2/text` (8), `bidi-text` (6), the rtl `tables` cases (4), `text-align-bidi` (3).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-bd`, worktree `C:\Repos\Lite\.claude\worktrees\b4-bd`. Queue: `Bd.txt` (62 failing). Route list: `Bd-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

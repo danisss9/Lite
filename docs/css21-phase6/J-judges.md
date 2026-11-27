@@ -7,6 +7,18 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue: `J.txt` (43 failing). Route list: `J-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Land the batch-4 judge hand-ins.** They are now on `J.txt`, under the fail-closed rule, with a unit test for every new check kind:
+  - lane V's background audit: the `ImageTiled` period cap for `background-013/023`, the `grid-topright` row period for `-028`, the `{"to":"bottom"}` + `variant: left` route for `-046/049/067/072/079/084`, and a timer pump for `background-root-101/102/103`;
+  - lane S's `pseudo-007`, `character-representation-001` and `at-charset-034`;
+  - lane Tb's `collapsing-table-borders-008/010` (the `cell-border` check ignores `Edge: top`) and `column-horizontal-alignment-003/005`.
+- `border-width-011/012` and `outline-width-096` (official) encode the 2011 computed-value rule, which conflicts with their passing WPT twins: write the exclusion proposal.
+- **Do not touch** the `direction-unicode-bidi-007/008` needles: lane Bd lands them with its X10 change.
+- The engine cases that were on J's list moved to G (`border-left-width-applies-to-010`) and Tb (`border-spacing-083/084/095`, `-applies-to-015`).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j`. Queue: `J.txt` (26 failing). Route list: `J-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

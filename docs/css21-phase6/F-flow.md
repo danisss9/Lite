@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f` (reused). Queue: `F.txt` (177 failing). Route list: `F-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- `margin-collapse-through-for-various-height-values.tentative` (WPT) is on `F.txt` only because it hit the 10 s testharness timeout under baseline load. It takes 7.5 s alone, and the batch-4 base times out the same way under load. Making it faster is welcome but not required.
+- Then: `normal-flow` (38 WPT), `margin-padding-clear` (26), `floats-clear` (18), `floats` (14), `margin-collapse-clear` (10).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f`. Queue: `F.txt` (192 failing). Route list: `F-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

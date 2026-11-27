@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-s`, worktree `C:\Repos\Lite\.claude\worktrees\b4-s` (reused). Queue: `S.txt` (41 failing). Route list: `S-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **New from lane V:** `border-width-010`, the negative `border: red solid -1px` shorthand.
+- Then: `cascade` (10), `syntax` (7), `selectors` (4), `css21-errata` (3).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-s`, worktree `C:\Repos\Lite\.claude\worktrees\b4-s`. Queue: `S.txt` (61 failing). Route list: `S-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

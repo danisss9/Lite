@@ -7,6 +7,14 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 5 opens with (27 November)
+
+Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-g`, worktree `C:\Repos\Lite\.claude\worktrees\b4-g` (reused). Queue: `G.txt` (46 failing). Route list: `G-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Lane V's unfinished change:** commit `a035540d` on `css21/b4-v-wip` (not merged): a generated box keeps its own declared borders instead of having them suppressed (`before/after-inheritable-002`). It edits your `Parser.GeneratedContent.cs` and was never run against the pass lists. Take it with `git cherry-pick -n a035540d`, then finish it, verify it and commit it as your own, or drop it with a note.
+- **New from lane J:** `border-left-width-applies-to-010` (official + WPT). The empty `display: list-item` div paints its square but no marker. §12.5.1 puts no line-box condition on the marker box.
+- Then: `generated-content` (13), the `selectors` pseudo-element cases (7), `lists` (5).
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-g`, worktree `C:\Repos\Lite\.claude\worktrees\b4-g`. Queue: `G.txt` (65 failing). Route list: `G-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.

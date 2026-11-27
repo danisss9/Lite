@@ -8,6 +8,24 @@ list and a set of files it owns. The integrator session merges lane branches int
 Base commit for wave 1: the partial-class split on `css21/phase6-engine-queue`. That split moved
 `BoxEngine`, `Drawer` and `Parser` into per-area partial files.
 
+## Batch 5 (from 27 November)
+
+Batch 5 keeps the failing-only scope. Its base is `main` after `01be3d90` (514 failing). Branches are
+`css21/b5-<lane>`. The batch-4 worktrees `C:\Repos\Lite\.claude\worktrees\b4-<lane>` are reused, so their
+builds and vendored WPT checkouts carry over.
+
+- **Lane V folds.** None of the 34 cases on its batch-4 list had an engine fix the lane could make. The
+  splitter sends them to J (judge misreads and rulings), Tb, T and S. `V-pass.txt` and `V-route.txt`
+  stay as cross-lane lists.
+- **Routing.** `CASE_LANES` now runs before `JUDGE_NAMES`, so a case that J found to be a real engine bug
+  leaves J. The batch-4 judge hand-ins are added to `JUDGE_NAMES`.
+- **Waves:**
+  - wave 1: F, T, P and G;
+  - wave 2: S, Tb, Bd and J.
+- **Merge order:** S → T → Bd → F → P → Tb → G → J.
+- **Bd and J.** Lane Bd lands the X10 engine change together with the `direction-unicode-bidi-007/008`
+  needle fix, in one commit. J leaves those needles alone.
+
 ## Batch 4 (from 25 November)
 
 Batch 4 keeps batch 3's nine lanes and its scope: only the **failing** cases. Its base commit is
