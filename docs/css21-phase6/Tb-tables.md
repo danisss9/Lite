@@ -126,6 +126,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `border-spacing-083/084` (official + WPT): NOT a judge misread (the 6.M note is superseded — corrected with the fonts provisioned). `border-spacing: 7.5ex` resolves with CssUnits' unscoped 0.5em fallback (75px) while the marker div's `width: 7.5ex` resolves from Ahem's own x-height (0.8em → 120px), so the render is a 120px bar beside a 76px gap. `TableEngine` must resolve `border-spacing` under `CssUnits.ForFont(table)` (§4.3.2: ex is the font's x-height; the suite's Ahem reports 0.8). From J.
 - `border-spacing-095.html` (WPT): a `colspan=3` cell with 20px gutters paints 140px wide instead of the expected 100px, so the green block is not the reference's 100px square. From J.
 - `border-spacing-applies-to-015` (official + WPT): the second `display: table-caption` box (orange) paints nothing; only the blue caption renders. From J.
+- `abspos-containing-block-initial-004c/d, 005b/d` (official + WPT): fixed on lane P in ed1e16f9 (batch 5) — the anonymous row/cell borders were already gone at the batch-5 base; the last cause was the §17.5.3 row stretch taking a generic `display: table` box's 'height' as border-box. `TableEngine.cs` now subtracts border and padding only for the HTML `TABLE` element (or `box-sizing: border-box`). No action needed; noted so the merge is expected. (from lane P)
 
 ## Edits outside owned files
 
