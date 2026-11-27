@@ -2702,6 +2702,52 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void BfcSeparatesLargeTopMarginFromAnAdjoiningFloat()
+    {
+        // CSS 2.1 §9.5.2 with §9.5.1 rule 4: a BFC that cannot fit beside the float its top
+        // margin would collapse into separates that margin like clearance, so it is placed at the
+        // float's bottom instead of dragging the float down (new-fc-separates-from-float-2: the
+        // 12345px margin in a 200px box beside a 200x150 float).
+        var floater = Block(new() { ["float"] = "left", ["width"] = "200px", ["height"] = "150px" });
+        var inner = Block(new(), floater);
+        var bfc = Block(new()
+        {
+            ["overflow"] = "hidden", ["width"] = "200px", ["height"] = "100px", ["margin-top"] = "12345px"
+        });
+        var wrapper = Block(new() { ["margin-top"] = "-50px" }, inner, bfc);
+        var container = Block(new() { ["overflow"] = "hidden", ["width"] = "200px", ["height"] = "200px" }, wrapper);
+        LayoutTree(container);
+        var top = container.Box.ContentBox.Top;
+        True(Math.Abs(floater.Box.BorderBox.Top - (top - 50f)) < 0.5f,
+            $"the float keeps its -50px chain position, got {floater.Box.BorderBox.Top - top}");
+        True(Math.Abs(bfc.Box.BorderBox.Top - (top + 100f)) < 0.5f,
+            $"the BFC sits on the float's bottom ({top + 100f}), got {bfc.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void WrapperDoesNotPassUpAFirstBfcMarginThatCannotFitBesideAFloat()
+    {
+        // §9.5.2 with §8.3.1: the inner BFC's 100px top margin collapses through its two
+        // borderless wrappers, but the BFC cannot fit beside the 50px right float. The margin is
+        // separated (like clearance), so the wrappers stay at the container top and the BFC is
+        // placed at the float's bottom (new-fc-separates-from-float-3).
+        var right = Block(new() { ["float"] = "right", ["width"] = "50px", ["height"] = "30px" });
+        var bfc = Block(new()
+        {
+            ["overflow"] = "hidden", ["width"] = "100px", ["height"] = "70px", ["margin-top"] = "100px"
+        });
+        var innerWrapper = Block(new(), bfc);
+        var wrapper = Block(new(), right, innerWrapper);
+        var container = Block(new() { ["overflow"] = "hidden", ["width"] = "100px" }, wrapper);
+        LayoutTree(container);
+        var top = container.Box.ContentBox.Top;
+        True(Math.Abs(wrapper.Box.BorderBox.Top - top) < 0.5f,
+            $"the wrapper stays at the container top {top}, got {wrapper.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Top - (top + 30f)) < 0.5f,
+            $"the BFC sits on the float's bottom ({top + 30f}), got {bfc.Box.BorderBox.Top}");
+    }
+
+    [Test]
     public static void InlinePseudoBeforeBlock_KeepsLineBoxHeightAndFollowingMargin()
     {
         // content-043: body:before generates a line of text, then <p> follows. The line box

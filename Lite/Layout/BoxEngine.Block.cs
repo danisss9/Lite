@@ -664,6 +664,44 @@ internal static partial class BoxEngine
             probe is { } p ? p with { Prefix = p.Prefix + ownTop } : null);
     }
 
+    /// <summary>The first in-flow block descendant on <paramref name="node"/>'s top margin chain
+    /// (§8.3.1): the first block child that continues the chain, followed while each box has no
+    /// top border/padding and does not establish a BFC. Returns that box when it establishes a
+    /// block formatting context, else null. Used to decide whether a wrapper's first BFC can
+    /// actually fit beside the floats the chain runs into (new-fc-separates-from-float-3).</summary>
+    private static LayoutNode? FirstInFlowBfcOnTopChain(LayoutNode node, float cbWidth)
+    {
+        var current = node;
+        for (var depth = 0; depth < 64; depth++)
+        {
+            if (current.GetDisplay() is not (DisplayType.Block or DisplayType.ListItem)) return null;
+            if (EstablishesBlockFormattingContext(current)) return current;
+            var fontSize = current.GetFontSize();
+            var padding = current.GetPadding(cbWidth, 0, fontSize);
+            var border = current.GetBorderWidth();
+            if (padding.Top != 0f || border.Top != 0f) return null;
+            LayoutNode? next = null;
+            foreach (var child in current.Children)
+            {
+                if (child.GetDisplay() == DisplayType.None) continue;
+                if (child.GetPosition() is PositionType.Absolute or PositionType.Fixed) continue;
+                if (child.TagName == "#text")
+                {
+                    if (string.IsNullOrWhiteSpace(child.DisplayText)) continue;
+                    return null;
+                }
+                if (child.GetFloat() != FloatType.None) continue;
+                if (child.GetDisplay() is not (DisplayType.Block or DisplayType.ListItem or
+                                              DisplayType.Flex or DisplayType.Table)) return null;
+                next = child;
+                break;
+            }
+            if (next is null) return null;
+            current = next;
+        }
+        return null;
+    }
+
     /// <summary>What the chain walker needs to find a cleared descendant's §9.5.2 hypothetical
     /// position: the floats of the formatting context, the flow position the chain hangs from,
     /// the collapsed margins already above the walked box (<see cref="Prefix"/>), and the first
@@ -1357,6 +1395,36 @@ internal static partial class BoxEngine
                 // (margin-collapse-033/034/035 red-walled).
                 if (firstChildCollapse && clear == ClearType.None && SelfCollapses(child, contentW))
                     childEffectiveTopChain += SelfCollapserBottomJoin(child, contentW);
+                // §9.5: a plain wrapper whose first in-flow block descendant establishes a BFC
+                // that cannot fit beside the floats in the open chain must not pass that
+                // descendant's margin up as its own top margin — the margin is separated like
+                // clearance (§9.5.2), so the wrapper stays on the chain bottom and the BFC's own
+                // level clears it below the float (new-fc-separates-from-float-3: the inner
+                // overflow:hidden box's 100px margin must not carry the wrapper to 100px).
+                if (!firstChildCollapse && clear == ClearType.None && !hasCommittedContent &&
+                    childEffectiveTopChain.Value > childMarginTop + 0.01f)
+                {
+                    var bfc = FirstInFlowBfcOnTopChain(child, contentW);
+                    if (bfc is not null && !ReferenceEquals(bfc, child) && !bfc.IsAutoWidth())
+                    {
+                        var escaped = chainSpentAbove ? chainEscapedAbove : 0f;
+                        var chainBottom = runY + (pending + MarginChain.Of(childMarginTop)).Value - escaped;
+                        var placedBottom = runY + (pending + childEffectiveTopChain).Value - escaped;
+                        // The float may already be placed in this formatting context, or still sit
+                        // unplaced inside the wrapper's own subtree (the float holder is then the
+                        // wrapper itself): both decide the same width question.
+                        var cannotFit = BfcCannotFitBesideFloats(child, bfc, contentW);
+                        if (!cannotFit && floats.Count > 0)
+                        {
+                            var (fitTop, _, _, _, _) = FitBfcBesideFloats(
+                                bfc, new List<ActiveFloat>(floats), chainBottom, contentX, contentW,
+                                parentContentHeight, viewportHeight, bfc.GetFontSize());
+                            cannotFit = fitTop > chainBottom + 0.5f;
+                        }
+                        if (cannotFit && placedBottom > chainBottom + 0.5f)
+                            childEffectiveTopChain = MarginChain.Of(childMarginTop);
+                    }
+                }
                 var childEffectiveTop = childEffectiveTopChain.Value;
                 // A cleared box's effective top margin never escapes its parent (the chain stops
                 // at it, see GetEffectiveTopMargin), so it applies as the gap below even when the
@@ -1456,6 +1524,39 @@ internal static partial class BoxEngine
                 var (effX, effW) = (contentX, contentW);
                 var avoidsFloats = floats.Count > 0 && AvoidsFloatsInBfc(child);
                 var (bfcWantedW, bfcProbeH) = (0f, 1f);
+                // §9.5.2 with §9.5.1 rule 4: a BFC whose top margin is still in the open chain a
+                // float sits in, and that cannot fit beside that float at the CHAIN position, must
+                // separate its margin from the float the way clearance does — otherwise the
+                // margin would drag the float down. The box is placed at the band's fit position
+                // (the float's bottom), not at its margin-inflated hypothetical position, and the
+                // margins above are severed (new-fc-separates-from-float-2: a 12345px margin in a
+                // 200px BFC beside a 200x150 float must not push the green BFC below the float;
+                // -3: a 100px margin on a 100px BFC under a 50x30 float).
+                if (avoidsFloats && clear == ClearType.None && !hasCommittedContent &&
+                    EstablishesBlockFormattingContext(child))
+                {
+                    var chainBottom = runY + pending.Value - (chainSpentAbove ? chainEscapedAbove : 0f);
+                    // Only a margin that pushes the border box PAST the band's fit position is
+                    // separated. A negative margin that leaves the box overlapping the float is
+                    // already cleared by FitBfcBesideFloats from its hypothetical position, and
+                    // one that lifts it entirely above the float overlaps nothing
+                    // (floats-wrap-bfc-with-margin-010).
+                    // Probe on a COPY: FitBfcBesideFloats retires floats it moves past, and a probe
+                    // must not change the real formatting context.
+                    var (fitTop, _, _, _, _) = FitBfcBesideFloats(
+                        child, new List<ActiveFloat>(floats), chainBottom, contentX, contentW,
+                        parentContentHeight, viewportHeight, childFontSize);
+                    if (borderTop > fitTop + 0.5f && fitTop > chainBottom + 0.5f)
+                    {
+                        borderTop = fitTop;
+                        pending = MarginChain.Empty;
+                        clearanceSevered = true;
+                        chainSeveredByClearance = true;
+                        chainSpentAbove = false;
+                        chainEscapedAbove = 0f;
+                        runY = borderTop - childEffectiveTop;
+                    }
+                }
                 if (avoidsFloats)
                     (borderTop, effX, effW, bfcWantedW, bfcProbeH) = FitBfcBesideFloats(
                         child, floats, borderTop, contentX, contentW, parentContentHeight, viewportHeight, childFontSize);
