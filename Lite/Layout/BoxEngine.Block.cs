@@ -648,7 +648,8 @@ internal static partial class BoxEngine
     /// width); descendant percentages reuse it as an approximation since the true per-level
     /// containing-block width isn't known before layout.</para>
     /// </summary>
-    private static MarginChain GetEffectiveTopMarginChain(LayoutNode node, float cbWidth)
+    private static MarginChain GetEffectiveTopMarginChain(LayoutNode node, float cbWidth,
+                                                          ClearanceProbe? probe = null)
     {
         var fontSize = node.GetFontSize();
         var ownTop = MarginChain.Of(node.GetMarginTop(total: cbWidth, size: fontSize));
@@ -659,8 +660,47 @@ internal static partial class BoxEngine
         var border = node.GetBorderWidth();
         if (padding.Top != 0f || border.Top != 0f) return ownTop;
 
-        return ownTop + FirstInFlowSiblingChain(node, cbWidth);
+        return ownTop + FirstInFlowSiblingChain(node, cbWidth,
+            probe is { } p ? p with { Prefix = p.Prefix + ownTop } : null);
     }
+
+    /// <summary>What the chain walker needs to find a cleared descendant's §9.5.2 hypothetical
+    /// position: the floats of the formatting context, the flow position the chain hangs from,
+    /// the collapsed margins already above the walked box (<see cref="Prefix"/>), and the first
+    /// float placed inside the current chain (<see cref="ChainFloatStart"/>). A
+    /// <see cref="Blind"/> probe cannot see the position (a float not yet placed sits in the
+    /// walked chain, or the chain moves with an ancestor's own clearance), so every cleared
+    /// box keeps the severing reading.</summary>
+    private readonly record struct ClearanceProbe(
+        List<ActiveFloat> Floats, float BaseY, MarginChain Prefix, int ChainFloatStart, bool Blind = false)
+    {
+        public static ClearanceProbe BlindProbe => new(new List<ActiveFloat>(), 0f, MarginChain.Empty, 0, true);
+
+        /// <summary>Whether a box with <paramref name="clear"/> whose border edge would sit at
+        /// <paramref name="hypotheticalTop"/> needs no clearance: no float it names, or the
+        /// position is already at or past their bottom outer edge. A float placed inside the
+        /// current chain keeps the severing reading (§9.5.1 rule 4, handled at layout).</summary>
+        public bool AdmitsWithoutClearance(ClearType clear, float hypotheticalTop)
+        {
+            if (Blind) return false;
+            for (var fi = ChainFloatStart; fi < Floats.Count; fi++)
+                if (Names(clear, Floats[fi].Side)) return false;
+            return ClearanceBottom(clear, Floats) is not { } bottom || hypotheticalTop >= bottom - 0.01f;
+        }
+
+        private static bool Names(ClearType clear, FloatType side) =>
+            clear == ClearType.Both || (clear == ClearType.Left && side == FloatType.Left) ||
+            (clear == ClearType.Right && side == FloatType.Right);
+    }
+
+    /// <summary>Cleared boxes whose top margin joined their ancestors' collapsed chain in the
+    /// current layout, because §9.5.2 introduced no clearance for them. The box's own layout
+    /// level reads this to place it on the escaped chain rather than below its own margin.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LayoutNode, object>
+        _clearanceFreeJoin = new();
+
+    private static bool JoinedChainWithoutClearance(LayoutNode node) =>
+        _clearanceFreeJoin.TryGetValue(node, out _);
 
     /// <summary>The collapsed top-margin chain this element's first in-flow content opens: the
     /// first in-flow child's chain — continued through consecutive SELF-COLLAPSING siblings
@@ -668,7 +708,8 @@ internal static partial class BoxEngine
     /// margins adjoining, so the chain flows THROUGH it into the next sibling's top margin —
     /// the empty div between a body and its first paragraph must not eat the paragraph's
     /// margin-top: clear-applies-to-001's reference shape).</summary>
-    private static MarginChain FirstInFlowSiblingChain(LayoutNode node, float cbWidth)
+    private static MarginChain FirstInFlowSiblingChain(LayoutNode node, float cbWidth,
+                                                       ClearanceProbe? probe = null)
     {
         // §8.3: a percentage margin resolves against the containing block's WIDTH — for the
         // children below this box, its own content width, not the width this box received.
@@ -689,7 +730,14 @@ internal static partial class BoxEngine
                 if (string.IsNullOrWhiteSpace(child.DisplayText)) continue;
                 return MarginChain.Empty;
             }
-            if (child.GetFloat() != FloatType.None) continue; // floats don't collapse margins
+            if (child.GetFloat() != FloatType.None)
+            {
+                // Floats don't collapse margins, but one met in the walk is placed only when this
+                // box lays out, inside the chain: §9.5.1 rule 4 then governs a later cleared box,
+                // so the probe can no longer judge its position.
+                if (probe is { } fp) probe = fp with { Blind = true };
+                continue;
+            }
             var isBlock = d is DisplayType.Block or DisplayType.ListItem or DisplayType.Flex or DisplayType.Table;
             if (!isBlock) return MarginChain.Empty; // inline-level first child contains the margin
             // A child with 'clear' set never joins the chain (§8.3.1: the top margin collapses
@@ -697,11 +745,34 @@ internal static partial class BoxEngine
             // margins above the child, so its top margin stays inside this block. When clearance
             // ends up not being introduced the child still applies its own effective top margin
             // as the gap below (see LayoutChildrenImpl), so the rendered geometry is unchanged.
-            if (child.GetClear() != ClearType.None) return MarginChain.Empty;
+            //
+            // §9.5.2 decides clearance from the box's HYPOTHETICAL position, the one it would
+            // have with 'clear: none' — its margin collapsed into this chain. When the walk knows
+            // where the chain hangs (a probe from the level that anchors it) and that position
+            // is already past every float the box names, no clearance is introduced and the
+            // margin collapses as usual, through the ancestors' top edges
+            // (no-clearance-due-to-large-margin: the 150px margin takes the red parent down
+            // with it). The decision is recorded so the box's own level places it on the
+            // escaped chain; levels without a probe follow the recorded decision.
+            var clear = child.GetClear();
+            if (clear != ClearType.None)
+            {
+                if (probe is { } p)
+                {
+                    var candidate = GetEffectiveTopMarginChain(child, childCb, p);
+                    if (!p.AdmitsWithoutClearance(clear, p.BaseY + (p.Prefix + candidate).Value))
+                    {
+                        _clearanceFreeJoin.Remove(child);
+                        return MarginChain.Empty;
+                    }
+                    _clearanceFreeJoin.AddOrUpdate(child, child);
+                }
+                else if (!JoinedChainWithoutClearance(child)) return MarginChain.Empty;
+            }
             // First in-flow block child: its effective top margin chain collapses with this
             // block's. The (maxPositive, minNegative) pair form survives negatives across three
             // and more levels, which the old scalar nesting lost (margin-collapse-162).
-            var childChain = GetEffectiveTopMarginChain(child, childCb);
+            var childChain = GetEffectiveTopMarginChain(child, childCb, probe);
             // A SELF-COLLAPSING child (no in-flow content, no border/padding, not a BFC) lets the
             // chain flow through it: its own bottom margin is adjoining with the NEXT in-flow
             // sibling's top margin, which joins the same chain instead of starting below it.
@@ -758,7 +829,9 @@ internal static partial class BoxEngine
                 // top margin from the chain the way clearance does (§9.5.2) — it must not join
                 // the chain and drag the floats down with it (new-fc-separates-from-float).
                 if (BfcCannotFitBesideFloats(current, sibling, cbWidth)) return chain;
-                var joined = chain + GetEffectiveTopMarginChain(sibling, cbWidth);
+                // A sibling reached through a self-collapser's bottom margin is not walked from
+                // an anchoring level, so its cleared descendants keep the severing reading.
+                var joined = chain + GetEffectiveTopMarginChain(sibling, cbWidth, ClearanceProbe.BlindProbe);
                 // §8.3.1: adjoining is transitive. When the sibling self-collapses too, its own
                 // bottom margin adjoins the NEXT in-flow sibling's top margin, so the chain runs
                 // on through every consecutive self-collapsing sibling (margin-collapse-min-
@@ -1242,7 +1315,6 @@ internal static partial class BoxEngine
                 // Kept as a (maxPositive, minNegative) chain: a first-child chain whose members
                 // cancel (-1em with 1em) still has to carry its -1em into the running chain
                 // (margin-collapse-129: the container of empty blocks stays 0 tall).
-                var childEffectiveTopChain = GetEffectiveTopMarginChain(child, contentW);
 
                 // First in-flow child: its top margin collapses with the parent's (the child is
                 // placed at the parent's content-box top) when the parent has no border/padding top
@@ -1253,6 +1325,20 @@ internal static partial class BoxEngine
                 // not let the paragraph's UA top margin collapse through it and vanish.
                 var firstChildCollapse = !firstBlockSeen && !hasCommittedContent &&
                     parentBorderPaddingTop == 0f && !parentEstablishesBfc;
+                // A cleared first child whose margin the anchoring level let collapse through
+                // this box's top (no clearance at its hypothetical position, §9.5.2) is placed as
+                // an uncleared first child: the escaped chain already put this content edge there.
+                if (clear != ClearType.None && firstChildCollapse && JoinedChainWithoutClearance(child))
+                    clear = ClearType.None;
+                // The level that anchors the chain (the child's margin does not escape upward)
+                // knows the flow position the chain hangs from, so cleared descendants in the
+                // child's first-child chain are tested against §9.5.2's hypothetical position.
+                // A cleared child moves the chain itself, so its descendants keep the old reading.
+                ClearanceProbe? probe = firstChildCollapse ? null
+                    : clear != ClearType.None ? ClearanceProbe.BlindProbe
+                    : new ClearanceProbe(floats, runY - (chainSpentAbove ? chainEscapedAbove : 0f), pending,
+                        Math.Max(chainFloatStart, entryFloatCount));
+                var childEffectiveTopChain = GetEffectiveTopMarginChain(child, contentW, probe);
                 // A SELF-COLLAPSING FIRST child's chain stays open through it: the escaped part
                 // of the chain (spent with the parent's own top margin) includes the join to the
                 // NEXT in-flow sibling's top margin — the empty div between a body and its first

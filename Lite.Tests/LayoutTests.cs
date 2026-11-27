@@ -482,6 +482,54 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Clearance_NotNeededAtHypotheticalPositionLetsMarginCollapseThroughParent()
+    {
+        // CSS 2.1 §9.5.2: clearance is decided from the HYPOTHETICAL position, where the cleared
+        // box's margin collapses through its ancestors' top edges. A 150px top margin already
+        // takes the box past the 100px float, so no clearance is introduced and the margin
+        // collapses through the borderless parent: the parent's border box starts with the
+        // child's, 150px below the padded container's content edge, instead of holding the margin
+        // inside itself (WPT no-clearance-due-to-large-margin).
+        var floater = Float(new() { ["width"] = "100px", ["height"] = "100px" });
+        var text = new LayoutNode(null, "#text", "x", _styleCache.Style);
+        var cleared = Block(new() { ["clear"] = "left", ["margin-top"] = "150px" }, text);
+        var parent = Block(new() { }, cleared);
+        var container = Block(new() { ["padding-top"] = "1px" }, parent);
+        LayoutTree(Block(new() { ["width"] = "300px" }, floater, container));
+        True(Math.Abs(parent.Box.BorderBox.Top - (container.Box.ContentBox.Top + 150f)) < 0.5f,
+            $"the parent rides down with the escaped 150px margin ({container.Box.ContentBox.Top + 150f}), got {parent.Box.BorderBox.Top}");
+        True(Math.Abs(cleared.Box.BorderBox.Top - parent.Box.BorderBox.Top) < 0.5f,
+            $"the cleared child sits at its parent's top, got {cleared.Box.BorderBox.Top} vs {parent.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void Clearance_NestedClearedBoxesPastBothFloatsCollapseThrough()
+    {
+        // §9.5.2 with §8.3.1: clear:left and clear:right boxes nested in a borderless block, the
+        // innermost empty block carrying margin-top 185px. After a 15px block with a 20px bottom
+        // margin the chain's hypothetical position is 15 + 185 = 200, past both floats (50 and
+        // 100), so neither box gets clearance and the empty chain stays at that position with no
+        // height of its own (WPT no-clearance-due-to-large-margin-after-left-right).
+        var left = Float(new() { ["width"] = "50px", ["height"] = "50px" });
+        var right = Float(new() { ["width"] = "50px", ["height"] = "100px" });
+        right.StyleOverrides["float"] = "right";
+        var innermost = Block(new() { ["margin-top"] = "185px" });
+        var clearRight = Block(new() { ["clear"] = "right" }, innermost);
+        var clearLeft = Block(new() { ["clear"] = "left" }, clearRight);
+        var holder = Block(new() { }, clearLeft);
+        var lead = Block(new() { ["height"] = "15px", ["margin-bottom"] = "20px" });
+        var box = Block(new() { ["width"] = "100px", ["height"] = "100px" }, lead, holder);
+        LayoutTree(Block(new() { ["width"] = "300px" }, left, right, box));
+        var top = box.Box.ContentBox.Top;
+        foreach (var (name, node) in new[] { ("holder", holder), ("clear:left", clearLeft), ("clear:right", clearRight) })
+        {
+            True(node.Box.BorderBox.Height < 0.5f, $"{name} stays empty, got height {node.Box.BorderBox.Height}");
+            True(node.Box.BorderBox.Top >= top + 100f - 0.5f,
+                $"{name} sits past both floats, got {node.Box.BorderBox.Top - top} below the box top");
+        }
+    }
+
+    [Test]
     public static void Clearance_ChainHeldByAncestorBorderKeepsTheHypotheticalPosition()
     {
         // CSS 2.1 §9.5.2's first reading (clearance is the greater of the float-bottom and the
