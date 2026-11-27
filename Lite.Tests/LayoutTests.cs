@@ -2680,6 +2680,28 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void ZeroWidthFloat_AbsorbsNegativeStartMarginOfAutoWidthBfc()
+    {
+        // CSS 2.1 §10.3.5 with §9.5: a zero-width float cannot be overlapped and shortens no
+        // band, so an auto-width BFC's negative start margin is absorbed at its edge instead of
+        // propping its border box to the containing-block width and dropping it below the
+        // floats. zero-width-floats-positioning: -50px in a 125px block beside a 0x50 left float
+        // and a 25x50 right float keeps a 100x100 green square at the container's origin.
+        var left = Block(new() { ["float"] = "left", ["width"] = "0px", ["height"] = "50px" });
+        var right = Block(new() { ["float"] = "right", ["clear"] = "left", ["width"] = "25px", ["height"] = "50px" });
+        var bfc = Block(new() { ["overflow"] = "hidden", ["margin-left"] = "-50px", ["height"] = "100px" });
+        var container = Block(new() { ["width"] = "125px" }, left, right, bfc);
+        LayoutTree(container);
+        var origin = container.Box.ContentBox;
+        True(Math.Abs(bfc.Box.BorderBox.Left - origin.Left) < 0.5f,
+            $"the BFC's start edge stays on the band edge {origin.Left}, got {bfc.Box.BorderBox.Left}");
+        True(Math.Abs(bfc.Box.BorderBox.Width - 100f) < 0.5f,
+            $"the BFC fills the 100px band beside the 25px right float, got {bfc.Box.BorderBox.Width}");
+        True(Math.Abs(bfc.Box.BorderBox.Top - origin.Top) < 0.5f,
+            $"the BFC stays at the container top {origin.Top}, got {bfc.Box.BorderBox.Top}");
+    }
+
+    [Test]
     public static void InlinePseudoBeforeBlock_KeepsLineBoxHeightAndFollowingMargin()
     {
         // content-043: body:before generates a line of text, then <p> follows. The line box
