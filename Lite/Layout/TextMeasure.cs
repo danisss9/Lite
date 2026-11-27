@@ -532,6 +532,21 @@ internal static class TextMeasure
     // -------------------------------------------------------------------------
 
     /// <summary>Collapse whitespace and word-wrap at maxWidth (normal / nowrap).</summary>
+    /// <summary>
+    /// The advance a wrapped line takes on the page: CSS 2.1 §16.4 'letter-spacing' and
+    /// 'word-spacing' widen the run the painter draws, so line breaking must fit the spaced width.
+    /// Fitting the bare glyph advances let a run with 'word-spacing: 3em' hold three Ahem
+    /// glyphs where two fill the box (border-001-ref). Unspaced text keeps the plain run measure.
+    /// </summary>
+    internal static float MeasureLaidOut(string text, SKFont font, LayoutNode? node)
+    {
+        if (node is null) return MeasureRun(text, font, node);
+        var (ls, ws) = SpacingOf(node);
+        return ls == 0f && ws == 0f
+            ? MeasureRun(text, font, node)
+            : MeasureWithSpacing(text, font, ls, ws, node: node);
+    }
+
     private static List<TextLine> WrapCollapsed(string text, float maxWidth, SKFont font, float lineHeight,
         IReadOnlyList<float>? lineWidths = null, LayoutNode? node = null)
     {
@@ -540,9 +555,9 @@ internal static class TextMeasure
 
         // Fast path: text already fits — return it verbatim so that leading/trailing
         // spaces (significant in inline runs like " and ") are preserved.
-        if (MeasureRun(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
+        if (MeasureLaidOut(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
         {
-            lines.Add(new TextLine(text, MeasureRun(text, font, node), lineHeight, ascent));
+            lines.Add(new TextLine(text, MeasureLaidOut(text, font, node), lineHeight, ascent));
             return lines;
         }
 
@@ -556,10 +571,10 @@ internal static class TextMeasure
         foreach (var word in words)
         {
             var candidate = sb.Length == 0 ? word : sb + " " + word;
-            if (MeasureRun(candidate, font, node) > limit && sb.Length > 0)
+            if (MeasureLaidOut(candidate, font, node) > limit && sb.Length > 0)
             {
                 var lineText = sb.ToString();
-                lines.Add(new TextLine(lineText, MeasureRun(lineText, font, node), lineHeight, ascent));
+                lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), lineHeight, ascent));
                 limit = LineWidthAt(lineWidths, lines.Count, maxWidth);
                 sb.Clear();
                 sb.Append(word);
@@ -574,7 +589,7 @@ internal static class TextMeasure
         if (sb.Length > 0)
         {
             var lineText = sb.ToString();
-            lines.Add(new TextLine(lineText, MeasureRun(lineText, font, node), lineHeight, ascent));
+            lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), lineHeight, ascent));
         }
 
         return lines;
@@ -593,7 +608,7 @@ internal static class TextMeasure
         var rawLines = text.Split('\n');
         foreach (var raw in rawLines)
         {
-            var rawW = MeasureRun(raw, font, node);
+            var rawW = MeasureLaidOut(raw, font, node);
             if (!wrap || rawW <= maxWidth)
             {
                 lines.Add(new TextLine(raw, rawW, lineHeight, ascent));
@@ -612,17 +627,17 @@ internal static class TextMeasure
                     var spaceEnd = wordEnd;
                     while (spaceEnd < raw.Length && raw[spaceEnd] == ' ') spaceEnd++;
                     var word = raw[i..wordEnd];
-                    if (line.Length > 0 && word.Length > 0 && MeasureRun(line + word, font, node) > maxWidth)
+                    if (line.Length > 0 && word.Length > 0 && MeasureLaidOut(line + word, font, node) > maxWidth)
                     {
                         var seg = line.ToString();
-                        lines.Add(new TextLine(seg, MeasureRun(seg.TrimEnd(' '), font, node), lineHeight, ascent));
+                        lines.Add(new TextLine(seg, MeasureLaidOut(seg.TrimEnd(' '), font, node), lineHeight, ascent));
                         line.Clear();
                     }
                     line.Append(raw, i, spaceEnd - i);
                     i = spaceEnd;
                 }
                 var last = line.ToString();
-                lines.Add(new TextLine(last, MeasureRun(last.TrimEnd(' '), font, node), lineHeight, ascent));
+                lines.Add(new TextLine(last, MeasureLaidOut(last.TrimEnd(' '), font, node), lineHeight, ascent));
             }
         }
 

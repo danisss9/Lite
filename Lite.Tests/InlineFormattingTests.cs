@@ -438,6 +438,22 @@ public static class InlineFormattingTests
             $"the float drops below the first line, got top {f.Box.BorderBox.Top}");
     }
     [Test]
+    public static void WordSpacing_WidensTheFitOfAWrappedBlockText()
+    {
+        // CSS 2.1 §16.4: 'word-spacing' widens every space the painter draws, so line breaking
+        // fits the spaced width. Each space here is 1em + 3em, so '1 2' fills the 6em box exactly
+        // and the eight glyphs take four lines. Fitted on the bare advances '1 2 3' (5em) fitted
+        // and the box held three lines (border-001-ref's stray stripe at 10em).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id=d style='font:25px/1 Ahem;width:6em;word-spacing:3em'>1 2 3 4 5 6 7 8</div>" +
+            "</body></html>");
+        var d = FindNode(root, n => n.Id == "d")!;
+        True(Math.Abs(d.Box.BorderBox.Height - 100f) < 0.5f,
+            $"four 25px lines of two glyphs each, got height {d.Box.BorderBox.Height}");
+    }
+
+    [Test]
     public static void WordSpacing_CountsInTheShrinkToFitWidth()
     {
         // CSS 2.1 §16.4 / §10.3.9: the shrink-to-fit width of an inline-block takes its text's
