@@ -1612,10 +1612,15 @@ internal static partial class Drawer
         var bgColor = node.GetBackgroundColor();
         using var paint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
         using var font = TextMeasure.CreateFont(node);
-        // Anonymous boxes (:before/:after pseudos, synthesized text) resolve their styles from
-        // the element that produced them — painting "their" borders would paint the HOST's
-        // border as an inner ring (content-white-space-001's bordered div around a :before).
-        var paintsOwnBorders = !node.TagName.StartsWith('#');
+        // Anonymous boxes (synthesized text, markers) resolve their styles from the element
+        // that produced them — painting "their" borders would paint the HOST's border as an
+        // inner ring (content-white-space-001's bordered div around a :before).
+        var isElement = !node.TagName.StartsWith('#');
+        // §12.1: a ::before/::after box is not anonymous — the parser resets its borrowed
+        // geometry to the initial values and then applies its own declarations, so its borders,
+        // background and outline are its own ('div:before { border-style: solid }' paints a
+        // medium border in the box's colour, before/after-inheritable-002).
+        var paintsOwnBorders = isElement || Layout.BoxEngine.IsBeforeAfterBox(node);
         // §9.2.1.1 / §6.2.1: an anonymous #text box takes the INITIAL value for every
         // non-inherited property — its background is transparent, not the host's. The host's
         // colour painted here covered each fragment's content area, wiping the block's
@@ -1648,7 +1653,7 @@ internal static partial class Drawer
                 DrawBorders(canvas, wrapperBox, node);
         // An inline element is a hit target over its own fragments (its cursor, §18.1, and
         // the innermost element for pointer events); anonymous boxes belong to their host.
-        var hitTarget = paintsOwnBorders && !node.GetPointerEventsNone();
+        var hitTarget = isElement && !node.GetPointerEventsNone();
         if (hitTarget)
             foreach (var wrapperBox in node.InlineFragmentBoxes ?? [])
                 _hitRegions.Add(CursorRegion(wrapperBox.BorderBox, node, nodeKey: node.NodeKey));

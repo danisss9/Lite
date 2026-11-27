@@ -1137,7 +1137,18 @@ internal static partial class Parser
     private static void ResetGeneratedBoxGeometry(LayoutNode pseudoNode)
     {
         pseudoNode.ResetNonInheritedStyles();
-        pseudoNode.SharedBorderSuppressed = true;
+        // §8.5 / §12.1: the generated box borrows its host's style object, but its borders are its
+        // own declarations or the initial values ('none', 'medium', the box's own 'color'),
+        // never the host's. Suppressing them outright (the old SharedBorderSuppressed flag)
+        // also dropped the box's OWN declared border: 'div:before { border-style: solid }'
+        // painted no border (before/after-inheritable-002). The resets are unmarked overrides,
+        // which the border-width reader honours.
+        foreach (var side in new[] { "top", "right", "bottom", "left" })
+        {
+            pseudoNode.StyleOverrides[$"border-{side}-style"] = "none";
+            pseudoNode.StyleOverrides[$"border-{side}-width"] = "medium";
+            pseudoNode.StyleOverrides[$"border-{side}-color"] = "currentColor";
+        }
         pseudoNode.StyleOverrides["margin"] = "0";
         pseudoNode.StyleOverrides["padding"] = "0";
         // The readers prefer the side longhands, so the shorthand alone leaves the host's

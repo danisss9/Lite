@@ -157,6 +157,38 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void GeneratedBox_HasItsOwnDeclaredBorders_NotTheHosts()
+    {
+        // CSS 2.1 §8.5 / §12.1: a generated box's borders are its own declarations or the initial
+        // values ('none', 'medium', its own 'color'), never its host's. Every generated box used
+        // to have its borders suppressed outright, so 'div:before { border-style: solid }'
+        // painted none (before/after-inheritable-002).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0;font-size:20px} #a{border:15px solid blue;color:green}" +
+            " #a:before{border-color:orange;border-style:solid;content:'PASS'}" +
+            " #b{border:6px solid blue} #b:before{content:'x'}</style>" +
+            "<div id=\"a\"></div><div id=\"b\">host</div>", isSrcdoc: true, "http://test/", 300, 200);
+        LayoutNode? ById(LayoutNode n, string id) => n.Id == id ? n : n.Children.Select(c => ById(c, id)).FirstOrDefault(f => f is not null);
+        var declared = Find(ById(page.Root, "a")!, "#pseudo-before")!;
+        var w = declared.GetBorderWidth();
+        True(w.Top == 3f && w.Right == 3f && w.Bottom == 3f && w.Left == 3f,
+            $"a declared 'border-style: solid' takes the initial 'medium' width, got {w.Top},{w.Right},{w.Bottom},{w.Left}");
+        True(declared.GetBorderTopColor() == new SkiaSharp.SKColor(255, 165, 0), declared.GetBorderTopColor().ToString());
+        var undeclared = Find(ById(page.Root, "b")!, "#pseudo-before")!;
+        var u = undeclared.GetBorderWidth();
+        True(u.Top == 0f && u.Right == 0f && u.Bottom == 0f && u.Left == 0f,
+            $"a generated box must not take its host's border, got {u.Top},{u.Right},{u.Bottom},{u.Left}");
+
+        BoxEngine.Layout(page.Root, 300, 200);
+        using var bitmap = Drawer.DrawToBitmap(300, 200, page.Root, new Viewport { ViewportHeight = 200 });
+        var orange = 0;
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 300; x++)
+                if (bitmap.GetPixel(x, y) == new SkiaSharp.SKColor(255, 165, 0)) orange++;
+        True(orange > 0, "the ::before box's orange border must paint");
+    }
+
+    [Test]
     public static void Attr_FindsAnHtmlAttributeCaseInsensitively()
     {
         // content-attr-case-001: HTML attribute names are ASCII case-insensitive, so
