@@ -437,4 +437,20 @@ public static class InlineFormattingTests
         True(f.Box.BorderBox.Top >= c.Box.ContentBox.Top + 19.5f,
             $"the float drops below the first line, got top {f.Box.BorderBox.Top}");
     }
+    [Test]
+    public static void WordSpacing_CountsInTheShrinkToFitWidth()
+    {
+        // CSS 2.1 §16.4 / §10.3.9: the shrink-to-fit width of an inline-block takes its text's
+        // max-content as laid out, word-spacing included: 'XXXXX XXXXXX' with a 10em
+        // word-spacing is 5 + 11 + 6 = 22em wide and stays on one line. Measured without it the
+        // box was 12em and the spaced line wrapped inside it (word-spacing-applies-to-005).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:16px/1 Ahem'>" +
+            "<span id=s style='display:inline-block;word-spacing:10em'>XXXXX XXXXXX</span>" +
+            "</body></html>");
+        var s = FindNode(root, n => n.Id == "s")!;
+        True(Math.Abs(s.Box.BorderBox.Width - 352f) < 0.5f && Math.Abs(s.Box.BorderBox.Height - 16f) < 0.5f,
+            $"one 22em (352px) line, got {s.Box.BorderBox.Width}x{s.Box.BorderBox.Height}");
+    }
+
 }
