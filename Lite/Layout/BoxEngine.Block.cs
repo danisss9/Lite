@@ -955,6 +955,52 @@ internal static partial class BoxEngine
         return true;
     }
 
+    /// <summary>Whether a laid-out zero-height block still holds in-flow content, which keeps its
+    /// top and bottom margins apart (§8.3.1: a self-collapsing box has "no in-flow children").
+    /// Content is a line box that §9.4.2 does not discount (text, preserved white space, an
+    /// atomic inline, a forced break, or an inline with non-zero horizontal margin, padding or
+    /// border), a block-level child that is not itself empty (a non-zero border box, a BFC
+    /// root, or one holding content), or any other in-flow box. Floats and absolutely
+    /// positioned boxes are out of flow and do not count.</summary>
+    private static bool HoldsInFlowContent(LayoutNode node)
+    {
+        if (!string.IsNullOrEmpty(node.DisplayText)) return true;
+        foreach (var child in node.Children)
+        {
+            if (child.TagName is "#comment" or "#pi") continue;
+            if (child.TagName == "#text")
+            {
+                if (!IsCollapsibleWhitespaceText(child)) return true;
+                continue;
+            }
+            var display = child.GetDisplay();
+            if (display == DisplayType.None) continue;
+            if (child.GetPosition() is PositionType.Absolute or PositionType.Fixed) continue;
+            if (child.GetFloat() != FloatType.None) continue;
+            if (display is DisplayType.Block or DisplayType.ListItem)
+            {
+                if (EstablishesBlockFormattingContext(child)) return true;
+                if (child.Box.BorderBox.Height > 0.01f || HoldsInFlowContent(child)) return true;
+                continue;
+            }
+            if (display != DisplayType.Inline || child.TagName == "BR" || IsReplacedImage(child) ||
+                !IsEmptyNonReplacedInline(child) && string.IsNullOrEmpty(child.DisplayText) &&
+                child.Children.Count == 0)
+                return true;
+            if (HasOwnInlineEdges(child))
+            {
+                var fontSize = child.GetFontSize();
+                var padding = child.GetPadding(0, 0, fontSize);
+                var border = child.GetBorderWidth();
+                if (padding.Left != 0f || padding.Right != 0f || border.Left != 0f || border.Right != 0f ||
+                    child.GetMarginLeft(0, fontSize) != 0f || child.GetMarginRight(0, fontSize) != 0f)
+                    return true;
+            }
+            if (HoldsInFlowContent(child)) return true;
+        }
+        return false;
+    }
+
     /// <summary>
     /// The effective top margin of <paramref name="node"/>: its own top margin collapsed with the
     /// first in-flow child chain that collapses through (CSS 2.1 §8.3.1). Stops at a border/
@@ -1356,7 +1402,13 @@ internal static partial class BoxEngine
                 // zero border-box height already implies height is auto-or-0 with no min-height), and
                 // not a BFC → its top and bottom margins are adjoining, fold together into the running
                 // margin, and the box contributes no height (so neighbouring margins collapse through).
-                if (borderBoxH <= 0.01f && !EstablishesBlockFormattingContext(child))
+                // A zero border-box height is not enough: §8.3.1 also asks for "no in-flow
+                // children", and §9.4.2 keeps a line box with text as in-flow content — the
+                // 'height: 0' list item that still paints its "PASS" line must commit, so the next
+                // list's margin opens a gap below it rather than collapsing through it
+                // (height-applies-to-010a).
+                if (borderBoxH <= 0.01f && !EstablishesBlockFormattingContext(child) &&
+                    !HoldsInFlowContent(child))
                 {
                     var own = childEffectiveTopChain + childBottomMargin;
                     pending = firstChildCollapse && !clearanceSevered ? own : pending + own;

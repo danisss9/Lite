@@ -369,6 +369,26 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void ZeroHeightBlockWithLineBox_DoesNotLetMarginsCollapseThrough()
+    {
+        // CSS 2.1 §8.3.1: a box's top and bottom margins adjoin only when it has "no in-flow
+        // children"; §9.4.2 keeps a line box with text as content. A 'height: 0' block holding
+        // text is not self-collapsing, so the 16px margin above it and the 48px margin below it
+        // stay apart: the next block sits 48px under its (zero-height) border box, not at the
+        // collapsed 48px chain measured from the first block (WPT height-applies-to-010a).
+        var first = Block(new() { ["height"] = "20px", ["margin-bottom"] = "16px" });
+        var text = new LayoutNode(null, "#text", "PASS", _styleCache.Style);
+        var zero = Block(new() { ["height"] = "0" }, text);
+        var next = Block(new() { ["height"] = "10px", ["margin-top"] = "48px" });
+        var container = Block(new() { ["width"] = "200px" }, first, zero, next);
+        LayoutTree(container);
+        True(Math.Abs(zero.Box.BorderBox.Top - (first.Box.BorderBox.Bottom + 16f)) < 0.5f,
+            $"the zero-height block sits 16px below the first, got {zero.Box.BorderBox.Top - first.Box.BorderBox.Bottom}");
+        True(Math.Abs(next.Box.BorderBox.Top - (zero.Box.BorderBox.Bottom + 48f)) < 0.5f,
+            $"the next block sits 48px below the zero-height block, got {next.Box.BorderBox.Top - zero.Box.BorderBox.Bottom}");
+    }
+
+    [Test]
     public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
     {
         // CSS 2.1 §10.3.3 with §9.5 (CSSWG issue 9174): 'margin: auto' on a 40px BFC beside a 20px
