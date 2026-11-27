@@ -469,4 +469,19 @@ public static class InlineFormattingTests
             $"one 22em (352px) line, got {s.Box.BorderBox.Width}x{s.Box.BorderBox.Height}");
     }
 
+    [Test]
+    public static void FirstLineFont_BreaksAndSizesTheFirstLine()
+    {
+        // CSS 2.1 §5.12.1: ::first-line may set the font and 'line-height' of the block's first
+        // formatted line. That line is broken in the 40px font ('XX XX' fills the 200px box) and
+        // is 40px tall; the rest wraps in the block's 20px font. Ignoring the font, all three
+        // words fit one 20px line (first-line-selector-007/008).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>#d::first-line { font: 40px/1 Ahem }</style></head>" +
+            "<body style='margin:0'><div id=d style='font:20px/1 Ahem;width:200px'>XX XX XX</div></body></html>");
+        var d = FindNode(root, n => n.Id == "d")!;
+        True(Math.Abs(d.Box.BorderBox.Height - 60f) < 0.5f,
+            $"a 40px first line holding 'XX XX' and a 20px second line, got height {d.Box.BorderBox.Height}");
+    }
+
 }

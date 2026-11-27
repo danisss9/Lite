@@ -336,20 +336,31 @@ internal static class TextMeasure
         float maxWidth, SKFont font, WhiteSpace whiteSpace, float lineHeight, IReadOnlyList<float>? lineWidths = null,
         LayoutNode? node = null)
     {
-        if (firstLine == TextTransform.None)
+        // §5.12.1: the block's ::first-line may also set the first line's font, line height,
+        // spacing and decorations. That line is then broken, measured and sized in ITS font;
+        // the rest of the text wraps in the block's own from the word after it.
+        var headNode = node is null ? null : BoxEngine.FirstLineTextNode(node);
+        if (firstLine == TextTransform.None && headNode is null)
             return WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
-        var transformed = StyleExtensions.ApplyTextTransform(text, firstLine, lang);
+        using var headFont = headNode is null ? null : CreateFont(headNode);
+        var lineFont = headFont ?? font;
+        var lineNode = headNode ?? node;
+        var headLineHeight = headNode is null ? lineHeight : headNode.GetLineHeight(headNode.GetFontSize());
+        var transformed = firstLine == TextTransform.None ? text : StyleExtensions.ApplyTextTransform(text, firstLine, lang);
         if (whiteSpace is WhiteSpace.Pre or WhiteSpace.PreWrap or WhiteSpace.PreLine || transformed.Length != text.Length)
         {
             var plain = WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
             if (plain.Count > 0)
             {
-                var head = StyleExtensions.ApplyTextTransform(plain[0].Text, firstLine, lang);
-                plain[0] = plain[0] with { Text = head, Width = MeasureRun(head, font, node) };
+                var head = firstLine == TextTransform.None ? plain[0].Text : StyleExtensions.ApplyTextTransform(plain[0].Text, firstLine, lang);
+                plain[0] = headNode is null
+                    ? plain[0] with { Text = head, Width = MeasureLaidOut(head, font, node) }
+                    : new TextLine(head, MeasureLaidOut(head, lineFont, lineNode), headLineHeight,
+                        ComputeAscent(lineFont, headLineHeight));
             }
             return plain;
         }
-        var firstPass = WrapText(transformed, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
+        var firstPass = WrapText(transformed, maxWidth, lineFont, whiteSpace, headLineHeight, lineWidths, lineNode);
         if (firstPass.Count <= 1) return firstPass;
         // The first line holds the transformed text's first k words; the rest is the plain
         // text after the same k words.
@@ -357,7 +368,7 @@ internal static class TextMeasure
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (k <= 0 || k >= words.Length) return firstPass;
         var rest = string.Join(' ', words.Skip(k));
-        var tail = WrapText(rest, maxWidth, font, whiteSpace, lineHeight, lineWidths?.Skip(1).ToList());
+        var tail = WrapText(rest, maxWidth, font, whiteSpace, lineHeight, lineWidths?.Skip(1).ToList(), node);
         return [firstPass[0], .. tail];
     }
 

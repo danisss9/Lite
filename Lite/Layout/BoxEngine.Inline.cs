@@ -107,6 +107,44 @@ internal static partial class BoxEngine
             }
             : TextTransform.None;
 
+    /// <summary>The ::first-line declarations that change how the first line's text is set: its
+    /// font, line height, spacing and decorations (CSS 2.1 §5.12.1 lists them all).</summary>
+    private static readonly string[] s_firstLineTextProperties =
+    [
+        "font", "font-size", "font-family", "font-weight", "font-style", "font-variant", "line-height",
+        "letter-spacing", "word-spacing", "text-decoration", "text-decoration-line",
+    ];
+
+    /// <summary>
+    /// CSS 2.1 §5.12.1: a block's ::first-line can set the font, 'line-height', the spacing and
+    /// the decorations of its first formatted line. Returns a synthetic node carrying those
+    /// declarations over the block's own, whose parent is the block (the pseudo-element inherits
+    /// from it), so the font, metric and spacing helpers resolve the first line's values the same
+    /// way they resolve an element's. Null when the block's own ::first-line sets none of them,
+    /// or for text whose first line is not the block's own wrap: an inline or a float's content
+    /// (the painter drops ::first-line there too).
+    /// </summary>
+    internal static LayoutNode? FirstLineTextNode(LayoutNode node)
+    {
+        if (node.FirstLineStyles is not { } styles || node.TagName.StartsWith('#') ||
+            node.GetDisplay() is DisplayType.Inline)
+            return null;
+        if (!s_firstLineTextProperties.Any(styles.ContainsKey)) return null;
+        for (var n = node; n is not null && n.TagName != "HTML"; n = n.Parent)
+            if (n.GetFloat() != FloatType.None) return null;
+
+        var proxy = new LayoutNode(null, "#first-line", node.DisplayText, node.Style) { Parent = node };
+        // The block's own declarations hold for the first line too, except the ones a child
+        // resolves against its parent: font-size, font-weight and line-height must be
+        // INHERITED (as computed values) through the parent link, not re-resolved here.
+        foreach (var (p, v) in node.StyleOverrides)
+            if (p is not ("font-size" or "font-weight" or "line-height"))
+                proxy.StyleOverrides[p] = v;
+        foreach (var (p, v) in styles)
+            if (p != "content") proxy.StyleOverrides[p] = v;
+        return proxy;
+    }
+
     /// <summary>The height a percentage 'height' on an inline replaced box resolves against
     /// (§10.5): the specified height of its containing block — the nearest block ancestor. When
     /// that height depends on content ('auto', or a percentage of an auto height) the percentage
