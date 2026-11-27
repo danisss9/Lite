@@ -172,6 +172,83 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expected-fail, wpt 86 + 2; lane list 7/77 + 15/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
+## Batch 5 progress
+
+Base `09f649f8`: lane list 0/62 official + 1/115 WPT (the 1 is the load-timeout case
+`margin-collapse-through-for-various-height-values.tentative`, which passes run alone); route list 185
+manual-pending + 8 unsupported. Builds and checks here run with `-f net8.0` on `Lite.Tests` and
+`Lite.Conformance` (about 20 s) instead of the whole solution.
+
+### Commit bef7cb1c — a zero-height block that holds a line box does not self-collapse
+
+- **Moved (1):** WPT `visudet/height-applies-to-010a`.
+- **What changed:** §8.3.1 makes a box's top and bottom margins adjoin only with "no in-flow children",
+  and §9.4.2 keeps a line box with text as content. The layout fold treated every block whose border
+  box came out 0px tall as self-collapsing, so a `height: 0` list item that still paints its "PASS"
+  line let the next list's 48px top margin collapse through it with the 16px above (that list landed
+  16px high, on top of the second one). The fold now also needs `HoldsInFlowContent` to be false:
+  non-collapsible text, an atomic inline, a `<br>`, an inline with non-zero horizontal
+  margin/padding/border, or a block child that is a BFC, has height, or itself holds content.
+- **Checks:** units 908/0 (1 new test); gates css21 51 + 1 expected-fail, wpt 86 + 2; lane list
+  0/62 + 2/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary 493/493 + 470/470.
+
+### Commit d47b03cc — clearance decided at the hypothetical position lets the margin collapse through parents
+
+- **Moved (2):** WPT `no-clearance-due-to-large-margin`, `no-clearance-due-to-large-margin-after-left-right`
+  (the batch-3/4 "chain walker severs a cleared first child's margin" item).
+- **What changed:** §9.5.2 tests clearance at the hypothetical position, where the box's margin has
+  collapsed through every ancestor top edge §8.3.1 allows. The level that anchors a chain now hands the
+  walk a `ClearanceProbe` (floats, the flow position the chain hangs from, the margins already
+  collapsed above). A cleared descendant whose hypothetical border edge is at or past every float it
+  names joins the chain, and the decision is recorded (`JoinedChainWithoutClearance`) so its own level
+  places it as an uncleared first child on the escaped chain. The probe goes blind — the old severing
+  reading — when a float sits in the walked chain (§9.5.1 rule 4 is then decided at layout, which keeps
+  `margin-collapse-164` and the four negative-clearance cases where they were), when the anchoring child
+  is itself cleared, and for siblings reached through a self-collapser's bottom margin.
+- **Checks:** units 910/0 (2 new tests); gates css21 51 + 1, wpt 86 + 2; lane list 0/62 + 4/115;
+  F-route 185 + 8, no new fail (`margin-collapse-164` still manual-pending); `F-pass.txt`
+  1660/1660 + 1941/1941; canary 493/493 + 470/470.
+
+### Handed out (batch 5)
+
+- P: `block-in-inline-relpos-002` (official + WPT). The relpos float inside a relpos inline drops the
+  inline's offset: `PropagateRelativeOffsets` (`BoxEngine.Normalize.cs`) returns early for a non-static
+  hoisted box. Also `margin-collapse-clear-001/007` (official + WPT), the same 45px abs-pos marker-bar
+  difference as `-002` against the shared reference.
+- J: `floats-wrap-bfc-with-margin-006/007.tentative`. The tentative cases contradict the non-tentative
+  `-001` (margins of -17px or less wrap on either side); proposed to hold them.
+
+### Still fails, honestly (batch 5)
+
+- **Owned, open:** `margin-collapse-162` (the float in the chain must ride the chain bottom),
+  `new-fc-separates-from-float-2/3` and `adjoining-float-nested-forced-clearance-002` (a BFC that cannot
+  fit beside a float separates like clearance), `zero-width-floats-positioning`, and
+  `floats-line-wrap-shifted-001` (§9.5.1 rule 6: the float after a wrapped `<nobr>` line; the break
+  re-entry is in T's `BoxEngine.Inline.cs`, and the case also sizes with `ch`).
+- **Diagnosed, outside the lane (no lane owns the file):** `blocks-026` (official + WPT). The geometry
+  is right (the `display: block` input is 592x500 with its 100px border); the input's author
+  `background: green` does not paint over the native control face in `Drawer.cs`, so a white 392x300
+  hole shows. For the integrator.
+- **Not diagnosed:** `intrinsic-size-with-anonymous-block` (a `<canvas>` with `height: 100%` beside an
+  anonymous block; canvas is not a replaced image to `IntrinsicSizer`, which lane T owns).
+- **Bounced back by the splitter and already diagnosed in other lanes' notes:** the T-held
+  `blocks-018/019`, `c42-ibx-*`, `c5505-imrgn`, `c5506-padn-t`, `margin-collapse-020/021`,
+  `margin-right-114`, `block-in-inline-align-last-001`; the P-held `display-none-002`,
+  `box-offsets-*-001`, `float-root`, `margin-collapse-clear-002/003/008/009`; the Tb-held table
+  applicability cases (`float-applies-to-005/006/015`, `clear-applies-to-015`, `floats-wrap-bfc-006`,
+  `*-applies-to-007/008/010/014/015`, `margin-collapse-134`, `blocks-025`); the J-held judge readings
+  (`margin-collapse-145..148`, `margin-collapse-clear-000/004/006/010`, `margin-bottom-applies-to-012..015`,
+  `padding-*-applies-to-008/010`, `hit-test-floats-003/005`); S's `blocks-001` and the `*-em-inherit`
+  pair; the SVG/replaced family and the multicol cases.
+
+## Batch 5 stop
+
+Two engine commits on `css21/b5-f`, both in owned files (`BoxEngine.Block.cs`, plus the shared unit
+file): lane list **3 new passes** (0/62 + 4/115, from 0/62 + 1/115). Losses: 0 on every list.
+Cross-lane rule: the branch changes only F's `BoxEngine.Block.cs`, `Lite.Tests/LayoutTests.cs` and docs
+(the P and J hand-in lines), with no cascade, parser or `Drawer.cs` change, so `F-pass.txt` is the only
+owning-lane list.
+
 ## Batch 4 progress
 
 Base `6c764fd3`: lane list 0/65 official + 0/127 WPT; route list 185 manual-pending + 8 unsupported.

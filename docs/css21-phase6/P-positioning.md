@@ -90,6 +90,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   outlines last in the stacking context; this needs the deferred outline pass in the Drawer
   stacking walk. (No engine border bug: the outline is present and correctly sized.)
 - `margin-collapse-clear-002/003/008/009` (WPT, on F.txt): every box matches the table reference (`--geom`: the bars and boxes share y 34.875 in both documents), but the absolutely positioned marker bars (`position:absolute; top:0/50/100` in a `position:relative` container with a thin border) paint one pixel row LOWER than the reference's in-flow bars; the in-flow boxes paint identically. Abs-pos paint snapping at a fractional y, not flow. (from F)
+- `margin-collapse-clear-001/007` (official html4 + WPT, on F.txt): the same 45-pixel difference as `-002` against the shared `margin-collapse-clear-002-ref` (the abs-pos marker bars in the thin-bordered `position: relative` container); the boxes match. (from F, batch 5)
+- `block-in-inline-relpos-002` (official html4 + WPT, on F.txt): §9.2.1.1 with §9.4.3 — the relative offset of an inline (`left: 2em`) also moves the block-level boxes it contains, floats included. The `float: right` box that carries its OWN `position: relative; right: 4em` gets only its own offset: it paints at x -9..31 (outside the silver box) where the reference has it at 31..71. `PropagateRelativeOffsets` (`BoxEngine.Normalize.cs`) returns early for a hoisted float whose position is not static, so the inline's offset is dropped; the two offsets have to add (the left float, static, does get the inline's offset and matches). (from F, batch 5)
 
 ## Edits outside owned files
 
