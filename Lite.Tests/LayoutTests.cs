@@ -2649,6 +2649,37 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void MarginCollapse_FloatAndLaterSiblingInAnEscapedChainSitOnTheParentTop()
+    {
+        // CSS 2.1 §9.5.1 rule 4: a float between two collapsing margins is positioned as if an
+        // empty anonymous block took part in the flow; §8.3.1 makes the whole set adjoining. The
+        // first-child chain (2px, -4px, 14px = 10px) escapes through the borderless body's top
+        // edge and the float follows it; the later .c4's 50px margin joins the SAME chain, so the
+        // parent's top edge moves down to the collapsed 46px and both the float and .c4 sit on it.
+        // The float must not land a chain-escape above it (margin-collapse-162's control box).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "html { margin: 0; padding: 0; } body { margin: 0 10px; padding: 0; }" +
+            ".a { position: absolute; top: 46px; left: 10px; width: 20em; height: 4em; }" +
+            ".b { float: left; width: 20em; height: 4em; }" +
+            ".c1 { margin: 2px; } .c2 { margin: -4px 20px; } .c3 { margin: 0 0 14px; } .c4 { margin: 50px; }" +
+            "</style></head><body>\n  <div class=\"c1\">\n   <div class=\"c2\">\n    <div class=\"c3\"></div>\n   </div>\n  </div>\n" +
+            "  <div class=\"a\">FAIL</div>\n  <div class=\"b\">This block should be green.</div>\n  <div class=\"c4\"></div>\n\n\n</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var body = FindNode(page.Root, n => n.TagName == "BODY")!;
+        var control = FindNode(page.Root, n => n.Attributes.TryGetValue("class", out var v) && v == "a")!;
+        var floater = FindNode(page.Root, n => n.Attributes.TryGetValue("class", out var v) && v == "b")!;
+        var later = FindNode(page.Root, n => n.Attributes.TryGetValue("class", out var v) && v == "c4")!;
+        True(Math.Abs(body.Box.BorderBox.Top - 46f) < 0.5f,
+            $"the collapsed chain must put the body's top edge at 46, got {body.Box.BorderBox.Top}");
+        True(Math.Abs(floater.Box.BorderBox.Top - control.Box.BorderBox.Top) < 0.5f,
+            $"the float must cover the control box at {control.Box.BorderBox.Top}, got {floater.Box.BorderBox.Top}");
+        True(Math.Abs(later.Box.BorderBox.Top - body.Box.BorderBox.Top) < 0.5f,
+            $"the later 50px-margin sibling joins the escaped chain at the body's top {body.Box.BorderBox.Top}, got {later.Box.BorderBox.Top}");
+    }
+
+    [Test]
     public static void InlinePseudoBeforeBlock_KeepsLineBoxHeightAndFollowingMargin()
     {
         // content-043: body:before generates a line of text, then <p> follows. The line box

@@ -1292,9 +1292,17 @@ internal static partial class BoxEngine
             // Handle floated elements — taken out of normal flow but affect available width
             if (floatSide != FloatType.None)
             {
-                var af = LayoutFloat(child, floatSide, floats, contentX, runY + pending.Value, contentW,
+                // §9.5.1 rule 4 with §8.3.1: a float met between collapsing margins is placed as
+                // if an empty anonymous block took part, so it sits at the running chain's bottom.
+                // When the chain's first part already escaped above this box (firstChildCollapse),
+                // that bottom is `pending` MINUS the escaped share — the same flow point the
+                // whitespace-only run below uses. Adding the full pending margin put the float a
+                // chain-escape too low, and the ride in the fold could not recover it
+                // (margin-collapse-162's .b must land on the body's top, not 10px above it).
+                var floatOffset = pending.Value - (chainSpentAbove ? chainEscapedAbove : 0f);
+                var af = LayoutFloat(child, floatSide, floats, contentX, runY + floatOffset, contentW,
                                      viewportWidth, viewportHeight, parentContentHeight,
-                                     openLineY, openLineUsedW, pending.Value);
+                                     openLineY, openLineUsedW, floatOffset);
                 floats.Add(af);
                 i++;
                 continue;
@@ -1361,7 +1369,17 @@ internal static partial class BoxEngine
                 // above it: its border edge is the chain bottom (runY + chain − escape), so the
                 // escape part is subtracted from the fresh gap (margin-collapse-019: the 40px
                 // chain collapsed with the parent's top margin must not open a second gap below).
-                var borderTop = runY + gap - (chainSpentAbove ? chainEscapedAbove : 0f);
+                // A block whose top margin joins a chain that already escaped above this box's
+                // top edge sits at the chain's anchored origin (runY): every further margin that
+                // joins the chain (§8.3.1 adjoining is transitive, and §9.5.1 rule 4 lets it run
+                // across a float) grows the chain ABOVE that origin and moves this box's top edge
+                // with it, so the box's own border edge must not descend by the growth
+                // (margin-collapse-162: .c4's 50px margin must keep it on the body's top edge, not
+                // 36px below; margin-collapse-019's 2em sibling alike). A cleared box severs the
+                // chain (§9.5.2) and keeps the hypothetical gap.
+                var borderTop = clear == ClearType.None && chainSpentAbove && chainEscapedAbove > 0.01f
+                    ? runY
+                    : runY + gap - (chainSpentAbove ? chainEscapedAbove : 0f);
                 // §9.5.2 clearance for block-level boxes: the hypothetical border edge is where
                 // this box would sit with clear:none (runY + gap). If that is not past the
                 // relevant floats, clearance is introduced: the border edge goes to the float
@@ -1652,9 +1670,13 @@ internal static partial class BoxEngine
                     }
                     foreach (var f in run.Where(n => n.TagName != "#text" && n.GetFloat() != FloatType.None))
                     {
+                        // The float is placed at flowPointY (a chain-escaped share already
+                        // subtracted), so its chain offset is the same share, not the raw pending
+                        // margin: the fold's ride compares against that offset (margin-collapse-162).
+                        var floatOffset = pending.Value - (chainSpentAbove ? chainEscapedAbove : 0f);
                         var af = LayoutFloat(f, f.GetFloat(), floats, contentX, flowPointY, contentW,
                                              viewportWidth, viewportHeight, parentContentHeight,
-                                             float.NaN, 0, pending.Value);
+                                             float.NaN, 0, floatOffset);
                         floats.Add(af);
                     }
                     continue;
