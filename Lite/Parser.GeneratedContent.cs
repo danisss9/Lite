@@ -192,7 +192,8 @@ internal static partial class Parser
     /// 'content' uses counter()/counters() takes its new text.</item>
     /// </list>
     /// </summary>
-    internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled)
+    internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled,
+        bool replayWalk = false)
     {
         if (owner?.ParserContext is not { } context || context.PseudoElementRules.Count == 0) return;
         if (owner.Document?.DocumentElement is not { } root) return;
@@ -208,7 +209,7 @@ internal static partial class Parser
                 if (node.DomNode is IElement element && IsConnected(element) && RematchPseudoStyles(element, node))
                     dirty.Add(node);
 
-            if (UsesCounterContent())
+            if (replayWalk || UsesCounterContent())
             {
                 _counters.Clear();
                 Current.CounterScopes.Clear();
@@ -239,6 +240,33 @@ internal static partial class Parser
             Current.QuoteDepth = savedQuoteDepth;
             Current = previous;
         }
+    }
+
+    /// <summary>
+    /// §6.4: the cascade takes every style sheet of the document, whenever it arrived. A
+    /// &lt;style&gt; element whose content changed after the parse (a script filling an empty one
+    /// — first-letter-dynamic-001's <c>*:after { border: 3px solid green }</c>) brings rules the
+    /// parse never lifted out as ::before/::after rules, so the generated boxes kept their
+    /// parse-time styles. The sheets' pseudo-element rules are lifted again (rules lifted
+    /// before are kept, in document order), every element re-matches its ::before/::after
+    /// rules, and the ones that changed are rebuilt. The whole counter and quote walk is
+    /// replayed, so a rebuilt box reads the quote depth and counters of its place in the
+    /// document rather than none (a close-quote rebuilt at depth 0 emits nothing).
+    /// </summary>
+    internal static void RefreshPseudoElementRulesAfterSheetChange(DocumentState owner)
+    {
+        if (owner.ParserContext is not { } context || owner.Document is not { } document ||
+            document.DocumentElement is null)
+            return;
+        var previous = Current;
+        Current = context;
+        try { NeutralizePseudoElementRules(document); }
+        finally { Current = previous; }
+        var elements = new List<LayoutNode>();
+        foreach (var element in document.DocumentElement.DescendantsAndSelf<IElement>())
+            if (owner.FindBound(element) is { } node && ReferenceEquals(node.DomNode, element))
+                elements.Add(node);
+        RefreshGeneratedContentAfterMutation(owner, elements, replayWalk: true);
     }
 
     /// <summary>The script-created elements of a re-projected subtree whose cascade has not run

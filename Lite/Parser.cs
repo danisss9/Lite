@@ -392,9 +392,11 @@ internal static partial class Parser
             if (!Current.LivePseudoNeutralized)
             {
                 CollectFontFaces(document);
-                NeutralizePseudoElementRules(document);
                 Current.LivePseudoNeutralized = true;
             }
+            // Every projection lifts the pseudo-element rules of the sheets present now; rules
+            // an earlier pass lifted are kept (NeutralizePseudoElementRules).
+            NeutralizePseudoElementRules(document);
             CollectCssRules(document);
             var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
             engine.RebindLiveRoot(root);
@@ -587,6 +589,10 @@ internal static partial class Parser
         internal readonly Dictionary<string, (string Value, int Count)> RawBackgrounds = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, (string Value, int Count)> RawListStyles = new(StringComparer.Ordinal);
         internal readonly List<(string Selector, ICssStyleDeclaration Style)> PseudoElementRules = [];
+        /// <summary>The style rules already lifted into <see cref="PseudoElementRules"/>, with the
+        /// selector they had before it was rewritten: a later lift pass re-reads them from here
+        /// instead of from their (now neutralized) selector text.</summary>
+        internal readonly Dictionary<ICssStyleRule, string> LiftedPseudoElementRules = [];
         /// <summary>The injected UA style sheet element and the host-provided user style sheet
         /// elements: they decide each collected rule's cascade origin (CSS 2.1 §6.4.1).</summary>
         internal IElement? UaStyleElement;
@@ -649,8 +655,9 @@ internal static partial class Parser
         /// <summary>True once InjectOriginSheetsDom has run on this document (avoids duplicate
         /// UA sheet injection if RefreshLiveProjection ran mid-parse before ParseOpenedDocument).</summary>
         internal bool LiveOriginSheetsInjected;
-        /// <summary>True once NeutralizePseudoElementRules has run on this document (avoids
-        /// running it twice when RefreshLiveProjection ran mid-parse before ParseOpenedDocument).</summary>
+        /// <summary>True once a mid-parse projection has collected the document's @font-face
+        /// rules (and lifted its pseudo-element rules, which every later pass repeats for the
+        /// sheets added since).</summary>
         internal bool LivePseudoNeutralized;
     }
 
@@ -976,11 +983,11 @@ internal static partial class Parser
         // Lift ::before/::after/::first-letter/::first-line rules out of the sheets BEFORE any
         // element style is computed — AngleSharp would otherwise match them against the element
         // itself. They are re-applied per element inside Traverse.
-        if (!Current.LivePseudoNeutralized)
-        {
-            NeutralizePseudoElementRules(document);
-            Current.LivePseudoNeutralized = true;
-        }
+        // A mid-parse projection (a script that read layout) already lifted the sheets that
+        // existed then; the pass runs again so a sheet added after it — by the parser or by
+        // script — has its pseudo-element rules lifted too. Rules already lifted are kept.
+        NeutralizePseudoElementRules(document);
+        Current.LivePseudoNeutralized = true;
 
         // Collect all CSS rules for dynamic class-based style re-evaluation — and, before the
         // traversal, so it can ask which elements declare their own 'font-size'.
@@ -3166,6 +3173,8 @@ internal static partial class Parser
 
     internal static void ReProjectChildren(IElement context, DocumentState owner)
     {
+        // A <style> element's content changed: its sheet's pseudo-element rules (§6.4, §12.1).
+        if (TagOf(context) == "STYLE") RefreshPseudoElementRulesAfterSheetChange(owner);
         var layout = owner.FindBound(context);
         if (layout is null) return; // never rendered — nothing to re-project
 

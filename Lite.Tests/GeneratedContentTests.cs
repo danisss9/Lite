@@ -278,6 +278,40 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void PseudoElementRules_OfAStyleElementParsedAfterAMidParseLayoutRead_Apply()
+    {
+        // §6.4: every sheet of the document cascades, whenever it arrived. A script that reads
+        // layout mid-parse projects the partial document and lifts the ::before/::after rules of
+        // the sheets present then; the final parse skipped the lift, so a <style> later in the
+        // markup kept its pseudo-element rules in the CSSOM, where they matched nothing.
+        var root = Parse("<p><span>Foo</span></p><script>document.body.offsetWidth;</script>" +
+                         "<style>span:after { color: green; content: 'new'; }</style>",
+            "span:after { content: 'old'; }");
+        var after = Find(root, "#pseudo-after");
+        True(after is not null, "span:after must still generate its box");
+        Equal("new", after!.DisplayText);
+        True(after.GetColor() == new SkiaSharp.SKColor(0, 128, 0), after.GetColor().ToString());
+    }
+
+    [Test]
+    public static void StyleSheetFilledByScriptAfterTheParse_RestylesTheGeneratedBoxes()
+    {
+        // §6.4/§12.1: a <style> filled after the parse (an XHTML document runs its scripts after
+        // the tree is built — first-letter-dynamic-001's `*:after { border: 3px solid green }`)
+        // re-matches every element's ::before/::after. The rebuilt ::after reads the quote depth
+        // of its place in the document: rebuilt at depth 0, its close-quote emitted nothing.
+        var (page, _) = ScriptedGenerated("span:before { content: open-quote; } span:after { content: close-quote; }" +
+            " span { quotes: '<' '>'; }", "<p><span>Foo</span></p>",
+            "var s = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(s);" +
+            "s.textContent = '*:after { color: green; }';");
+        var after = Find(page.Root, "#pseudo-after");
+        True(after is not null, "span:after must keep its box");
+        Equal(">", after!.DisplayText);
+        True(after.GetColor() == new SkiaSharp.SKColor(0, 128, 0), $"the new sheet's ::after rule must apply, got {after.GetColor()}");
+        Equal("<", Find(page.Root, "#pseudo-before")!.DisplayText);
+    }
+
+    [Test]
     public static void ListStyleShorthand_UrlAndNone_SetsTheImageAndNoType()
     {
         // §12.5.1: "A value of 'none' within the 'list-style' property sets whichever of
