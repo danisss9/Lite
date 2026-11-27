@@ -32,6 +32,10 @@ internal static partial class Drawer
     /// box does not drag the image (background-027's cat moved with the box's scroll).</summary>
     private static float _bgFixedScrollX;
     private static float _bgFixedScrollY;
+    /// <summary>The canvas matrix of the viewport itself (device scale only, no scroll offset):
+    /// a position:fixed box is laid out in viewport coordinates (§9.6.1), so it paints under
+    /// this matrix wherever its stacking context reaches it (<see cref="PaintFixedItem"/>).</summary>
+    private static SKMatrix _fixedBaseMatrix = SKMatrix.Identity;
     /// <summary>The BODY whose background propagated to the canvas (§14.2) — it paints no
     /// background of its own this frame. Null when the root painted its own background.</summary>
     private static LayoutNode? _propagatedBackgroundNode;
@@ -131,7 +135,9 @@ internal static partial class Drawer
         // Device scale applies to every paint below — content, dropdown overlay, fixed nodes
         // and the scrollbar all rasterize at the scaled resolution (CSS coordinates unchanged).
         canvas.Scale(scale, scale);
+        _fixedBaseMatrix = canvas.TotalMatrix;
         _hitRegions = [];
+        _paintedFixed.Clear();
         // §18.1 with §14.2: the canvas beyond the root box belongs to the root element, so it
         // shows the root's cursor. Bottom-most and cursor-only (clicks there hit nothing, as
         // before), bounded to this frame's own canvas.
@@ -174,7 +180,7 @@ internal static partial class Drawer
 
         canvas.Restore();
 
-        // Paint position:fixed nodes after restoring scroll so they stay on screen
+        // The fixed boxes the root context did not reach paint after the tree, at the viewport.
         PaintFixedNodes(canvas, root, width);
         AddWrappedAnchorRegions(root);
 
@@ -320,10 +326,14 @@ internal static partial class Drawer
     // Paint tree
     // -------------------------------------------------------------------------
 
+    /// <summary>Paints the position:fixed boxes the document root's stacking context did not
+    /// paint itself (<see cref="PaintFixedItem"/>): the root when it is fixed
+    /// (abspos-containing-block-initial-004b), and a fixed box inside another stacking context
+    /// or inside another fixed box. Those paint after the whole tree, at the viewport: a nested
+    /// context may sit under an overflow clip the fixed box escapes (§11.1.1, clipping-006),
+    /// and a canvas clip cannot be lifted mid-paint.</summary>
     private static void PaintFixedNodes(SKCanvas canvas, LayoutNode root, int viewportWidth)
     {
-        // The ROOT can itself be position:fixed (abspos-containing-block-initial-004b): the normal
-        // tree pass skipped it, so it must be painted here too.
         if (root.GetPosition() == PositionType.Fixed)
         {
             PaintNodeInner(canvas, root, viewportWidth);
@@ -337,42 +347,44 @@ internal static partial class Drawer
         {
             var node = stack.Pop();
             if (!visited.Add(node)) continue;
-            if (node.GetPosition() == PositionType.Fixed)
-            {
-                // PaintNodeInner, not PaintNode: PaintNode skips every fixed box so the normal
-                // tree pass leaves them for this one. Routing back through it made this pass a
-                // no-op, so a position:fixed box was laid out correctly and then never painted.
-                // §11.1.2: the 'clip: rect()' of an absolutely or fixed positioned ancestor
-                // applies to the box's descendants too, so this separate paint replays the clip
-                // of every such ancestor between the root and the box — the same replay
-                // PaintThroughClippers makes for stacking items (clipping-010: a fixed child of
-                // a clipped fixed parent painted outside the clip once it was painted at all).
-                // An ancestor's overflow clip does NOT come along (§11.1.1: the clip covers no
-                // descendant whose containing block is the viewport — clipping-007).
-                List<SKRect>? clips = null;
-                for (var a = node.Parent; a is not null; a = a.Parent)
-                    if (a.GetPosition() is PositionType.Absolute or PositionType.Fixed
-                        && a.GetClipRect() is { } cr)
-                        (clips ??= []).Add(cr);
-                if (clips is null)
-                    PaintNodeInner(canvas, node, viewportWidth);
-                else
-                {
-                    canvas.Save();
-                    foreach (var cr in clips) canvas.ClipRect(cr);
-                    PaintNodeInner(canvas, node, viewportWidth);
-                    canvas.Restore();
-                }
-            }
+            if (node.GetPosition() == PositionType.Fixed && !_paintedFixed.Contains(node))
+                PaintFixedItem(canvas, node, viewportWidth);
             // §10.1: a fixed box is NOT the containing block of its own position:fixed
             // descendants (only a transform/filter/perspective would be) — they anchor to the
-            // viewport like this one, so the walk must keep descending through the subtree for
-            // them (clipping-006: a fixed child of a fixed overflow box was laid out and then
-            // painted by nobody). PaintChildrenSorted's stacking walk skips fixed children
-            // (CollectStackingItems), so the subtree paint above did not already draw them.
+            // viewport like this one, so the walk keeps descending (clipping-006: a fixed child
+            // of a fixed overflow box was laid out and then painted by nobody).
             for (int i = node.Children.Count - 1; i >= 0; i--)
                 stack.Push(node.Children[i]);
         }
+    }
+
+    /// <summary>The fixed boxes painted so far this frame (<see cref="PaintFixedItem"/>).</summary>
+    private static readonly HashSet<LayoutNode> _paintedFixed = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Paints a position:fixed box as a stacking item. The document root's stacking
+    /// context paints the fixed boxes it holds in its own Appendix E order (step 8 tree order
+    /// for 'z-index: auto', or the box's z-index layer; <see cref="CollectStackingItems"/>). A
+    /// post-pass after the whole tree let a fixed box cover every later positioned box
+    /// (left/right-offset-position-fixed-001: the red fixed square over the green absolute one
+    /// that follows it in the same context).
+    /// <para>The box is laid out in viewport coordinates (§9.6.1; its static position already
+    /// carries the relative shifts of its ancestors), so it paints under the viewport's own
+    /// matrix: no page or box scroll offset, no ancestor relative offset. §11.1.1: no
+    /// ancestor's overflow clip applies, since its containing block is the viewport
+    /// (clipping-007). §11.1.2: the 'clip: rect()' of an absolutely or fixed positioned
+    /// ancestor does (clipping-010: a fixed child of a clipped fixed parent).</para></summary>
+    private static void PaintFixedItem(SKCanvas canvas, LayoutNode item, int viewportWidth)
+    {
+        _paintedFixed.Add(item);
+        canvas.Save();
+        canvas.SetMatrix(_fixedBaseMatrix);
+        for (var a = item.Parent; a is not null; a = a.Parent)
+            if (a.GetPosition() is PositionType.Absolute or PositionType.Fixed
+                && a.GetClipRect() is { } cr)
+                canvas.ClipRect(cr);
+        // PaintNodeInner, not PaintNode: PaintNode skips fixed boxes so no in-flow pass paints one.
+        PaintNodeInner(canvas, item, viewportWidth);
+        canvas.Restore();
     }
 
     private static void PaintNode(SKCanvas canvas, LayoutNode node, int viewportWidth)
@@ -1181,8 +1193,9 @@ internal static partial class Drawer
     /// An element establishes a stacking context (painted atomically, ordered by z-index within
     /// its parent context) when it is a relatively or absolutely positioned box with an integer
     /// 'z-index' (CSS 2.1 §9.9.1: "'auto' … The box does not establish a new local stacking
-    /// context"), a sticky box, or has opacity &lt; 1 or a transform. position:fixed is excluded —
-    /// those are painted by PaintFixedNodes.
+    /// context"), a sticky box, or has opacity &lt; 1 or a transform. position:fixed is excluded
+    /// here — <see cref="CollectStackingItems"/> and <see cref="PaintFixedNodes"/> place it, and
+    /// <see cref="PaintFixedItem"/> paints it.
     /// <para>A positioned box with 'z-index: auto' is a stacking ITEM without being a context
     /// (<see cref="IsStackingItem"/>): Appendix E step 8 paints it "as if it generated a new
     /// stacking context, but any positioned descendants and descendants which actually create a
@@ -1231,19 +1244,26 @@ internal static partial class Drawer
     /// <summary>Collects the stacking items of <paramref name="node"/>'s stacking context in
     /// document order (Appendix E). The walk descends through in-flow boxes and through
     /// positioned 'z-index: auto' boxes — whose positioned descendants belong to this context,
-    /// not to theirs — but stops at (and includes) each real stacking context. position:fixed is
-    /// skipped (PaintFixedNodes owns it).</summary>
-    private static void CollectStackingItems(LayoutNode node, List<LayoutNode> items)
+    /// not to theirs — but stops at (and includes) each real stacking context.
+    /// <para>A position:fixed box is a positioned item too (Appendix E step 8 for 'z-index:
+    /// auto', steps 2/9 by its z-index). The document root's context (<paramref
+    /// name="documentContext"/>) takes it atomically, as a context root of its own; any other
+    /// context skips it and <see cref="PaintFixedNodes"/> paints it.</para></summary>
+    private static void CollectStackingItems(LayoutNode node, List<LayoutNode> items, bool documentContext = false)
     {
         foreach (var child in node.Children)
         {
             if (child.GetDisplay() == DisplayType.None) continue;
-            if (OwnPosition(child) == PositionType.Fixed) continue;
+            if (OwnPosition(child) == PositionType.Fixed)
+            {
+                if (documentContext) items.Add(child);
+                continue;
+            }
             if (EstablishesStackingContext(child)) items.Add(child); // atomic — don't descend
             else
             {
                 if (IsStackingItem(child)) items.Add(child);         // z-index:auto, step 8
-                CollectStackingItems(child, items);
+                CollectStackingItems(child, items, documentContext);
             }
         }
     }
@@ -1276,18 +1296,17 @@ internal static partial class Drawer
         IEnumerable<LayoutNode> ordered = isFlex ? node.Children.OrderBy(c => c.GetOrder()) : node.Children;
 
         // The root element (no parent), any stacking-context-establishing box, and any
-        // position:fixed box are roots: PaintFixedNodes is the only thing that paints a fixed
-        // box's subtree, so its positioned descendants have no enclosing context to be
-        // collected by — the context walk stops at fixed boxes (EstablishesStackingContext
-        // excludes them so they never join an ancestor's z lists) and PaintNodeInner's child
-        // pass skips stacking items (containing-block-010's abspos square under a fixed div
-        // was laid out but orphaned, painted by nobody).
+        // position:fixed box are roots: a fixed box paints atomically (PaintFixedItem), so its
+        // positioned descendants have no enclosing context to be collected by — the context
+        // walk stops at fixed boxes and PaintNodeInner's child pass skips stacking items
+        // (containing-block-010's abspos square under a fixed div was laid out but orphaned,
+        // painted by nobody).
         bool isScRoot = node.Parent is null || EstablishesStackingContext(node)
                         || OwnPosition(node) == PositionType.Fixed;
 
         void SplitInFlowNode(LayoutNode child)
         {
-            if (OwnPosition(child) == PositionType.Fixed) return;              // PaintFixedNodes
+            if (OwnPosition(child) == PositionType.Fixed) return;              // PaintFixedItem
             if (IsStackingItem(child)) return;                                 // handled by SC root
             if (_stepFloats == null)
             {
@@ -1318,7 +1337,7 @@ internal static partial class Drawer
 
         void DescendForBlocks(LayoutNode child)
         {
-            if (OwnPosition(child) == PositionType.Fixed) return;              // PaintFixedNodes
+            if (OwnPosition(child) == PositionType.Fixed) return;              // PaintFixedItem
             if (IsStackingItem(child)) return;                                 // handled by SC root
             if (child.TagName != "#text" && child.GetFloat() != FloatType.None)
             {
@@ -1358,11 +1377,11 @@ internal static partial class Drawer
         }
 
         var items = new List<LayoutNode>();
-        if (isScRoot) CollectStackingItems(node, items);
+        if (isScRoot) CollectStackingItems(node, items, documentContext: node.Parent is null);
         // OrderBy is stable, so equal z-indices keep document order.
         var negativeZ = items.Where(c => c.GetZIndex() < 0).OrderBy(c => c.GetZIndex()).ToList();
         var nonNegativeZ = items.Where(c => c.GetZIndex() >= 0).OrderBy(c => c.GetZIndex()).ToList();
-        foreach (var c in negativeZ) PaintThroughClippers(canvas, node, c, viewportWidth);      // step 2
+        foreach (var c in negativeZ) PaintStackingItem(canvas, node, c, viewportWidth);         // step 2
 
         var savedFloats = _stepFloats;
         var savedInlines = _stepInlines;
@@ -1381,7 +1400,13 @@ internal static partial class Drawer
         foreach (var f in step4Floats) PaintDeferred(canvas, f, () => PaintNode(canvas, f.Node, viewportWidth));                    // step 4
         foreach (var i in step5Items) PaintDeferred(canvas, i, () => PaintInlineContent(canvas, i.Node, viewportWidth));  // step 5
 
-        foreach (var c in nonNegativeZ) PaintThroughClippers(canvas, node, c, viewportWidth);   // steps 6/7
+        foreach (var c in nonNegativeZ) PaintStackingItem(canvas, node, c, viewportWidth);      // steps 6/7
+    }
+
+    private static void PaintStackingItem(SKCanvas canvas, LayoutNode root, LayoutNode item, int viewportWidth)
+    {
+        if (OwnPosition(item) == PositionType.Fixed) PaintFixedItem(canvas, item, viewportWidth);
+        else PaintThroughClippers(canvas, root, item, viewportWidth);
     }
 
 
@@ -1508,7 +1533,7 @@ internal static partial class Drawer
     /// <summary>A box that paints an outline phase of its own (Appendix E step 10): the document
     /// root, any stacking context, and a positioned box with 'z-index: auto' (step 8, painted "as
     /// if it generated a new stacking context"). position:fixed included: it is a stacking context
-    /// that <see cref="PaintFixedNodes"/> paints through PaintNodeInner.</summary>
+    /// that <see cref="PaintFixedItem"/> paints through PaintNodeInner.</summary>
     private static bool OwnsOutlinePhase(LayoutNode node) =>
         node.Parent is null || OwnPosition(node) == PositionType.Fixed || IsStackingItem(node);
 
@@ -1517,7 +1542,7 @@ internal static partial class Drawer
     /// outline under the red text of the inline after it (outline-layout-002), and an in-flow
     /// block's outline under the float, the inline content and the positioned boxes that follow
     /// it (z-index-020). While a context paints, the outline is queued with the canvas state it
-    /// was due under; outside one it paints now (<see cref="PaintFixedNodes"/> reaches the fixed
+    /// was due under; outside one it paints now (<see cref="PaintFixedItem"/> reaches the fixed
     /// boxes through PaintNodeInner, which opens their phase itself).</summary>
     private static void PaintOutline(SKCanvas canvas, BoxDimensions box, LayoutNode node)
     {
