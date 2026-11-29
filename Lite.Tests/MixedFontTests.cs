@@ -76,6 +76,33 @@ public static class MixedFontTests
             $"inline item width {span.Box.ContentBox.Width} vs measured {width}");
     }
 
+    [Test]
+    public static void MixedFontRun_PrimarySegmentsKeepTheGridFittedAhemEdges()
+    {
+        // A run that falls back for one character draws each segment with its own font, the
+        // primary face's included. Those segments must rasterize like the primary font: Ahem
+        // is drawn with aliased (grid-fitted) edges, or the boxes beside an en quad Ahem lacks
+        // antialias their fractional 0.8em top row (white-space-processing-054).
+        var ahem = Ahem();
+        if (ahem is null)
+        {
+            True(true, "vendored Ahem not present");
+            return;
+        }
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body><div id=\"d\" style=\"font: 16px/1 Ahem\">XX&#x2000;XX</div></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600).Root;
+        var d = Find(page, "d")!;
+        using var font = TextMeasure.CreateFont(d);
+        True(font.Edging == SKFontEdging.Alias, "the primary Ahem font is aliased");
+        foreach (var (seg, face) in TextMeasure.MixedRuns("XX XX", font, d))
+        {
+            if (!face.FamilyName.Equals(ahem, StringComparison.OrdinalIgnoreCase)) continue;
+            using var segment = TextMeasure.SegmentFont(face, font.Size, TextMeasure.ComputedFontWeight(d));
+            True(segment.Edging == SKFontEdging.Alias, $"the Ahem segment '{seg}' is drawn aliased too");
+        }
+    }
+
     private static LayoutNode? Find(LayoutNode node, string id)
     {
         if (node.Attributes.GetValueOrDefault("id") == id) return node;
