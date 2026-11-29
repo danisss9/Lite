@@ -484,4 +484,26 @@ public static class InlineFormattingTests
             $"a 40px first line holding 'XX XX' and a 20px second line, got height {d.Box.BorderBox.Height}");
     }
 
+    [Test]
+    public static void WhitespaceOnlySpan_KeepsTheFirstCollapsibleSpace()
+    {
+        // CSS 2.1 §16.6.1: '<span> </span>' holds a collapsible space; of consecutive collapsible
+        // spaces across inline boxes the FIRST survives and the rest are removed. The green
+        // span's space must be the one laid out (20px, inside the green box), the red span's
+        // collapses, and the second X follows at 40px (white-space-normal-007).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'><div style='font:20px/1 Ahem'>" +
+            "X<span id=g style='background:lime'> </span><span id=r style='background:red'> </span><span id=x>X</span>" +
+            "</div></body></html>");
+        var g = FindNode(root, n => n.Id == "g")!;
+        var r = FindNode(root, n => n.Id == "r")!;
+        var x = FindNode(root, n => n.Id == "x")!;
+        True(Math.Abs(g.Box.BorderBox.Width - 20f) < 0.5f, $"the green span holds the space, got width {g.Box.BorderBox.Width}");
+        // The space is the span's own content, so the fragment its background paints spans it.
+        var fragment = g.InlineFragmentBoxes?.Count == 1 ? g.InlineFragmentBoxes[0].PaddingBox.Width : -1f;
+        True(Math.Abs(fragment - 20f) < 0.5f, $"the green span's painted fragment covers the space, got {fragment}");
+        True(r.Box.BorderBox.Width < 0.5f, $"the red span's space collapses, got width {r.Box.BorderBox.Width}");
+        True(Math.Abs(x.Box.BorderBox.Left - 40f) < 0.5f, $"the second X follows one space, got x {x.Box.BorderBox.Left}");
+    }
+
 }

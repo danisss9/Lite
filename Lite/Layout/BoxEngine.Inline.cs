@@ -1159,8 +1159,14 @@ internal static partial class BoxEngine
         // already moves the text off its parent's baseline.
         var shifted = item.Kind == InlineItemKind.Text && !item.Node.TagName.StartsWith('#') &&
                       item.Node.GetVerticalAlign() != VerticalAlignType.Baseline;
-        // A strut is its own element's (empty) content: it folds onto that element first.
-        for (var node = item.Kind == InlineItemKind.Strut ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
+        // A strut is its own element's (empty) content: it folds onto that element first. So is
+        // the collapsible space of an element whose source text was only white space (its
+        // DisplayText is empty, see HoldsOnlyCollapsibleSpace): the space is inside that box and
+        // paints with its background.
+        var ownContent = item.Kind == InlineItemKind.Strut ||
+                         item.Kind == InlineItemKind.Text && !item.Node.TagName.StartsWith('#') &&
+                         string.IsNullOrEmpty(item.Node.DisplayText);
+        for (var node = ownContent ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
         {
             // Anonymous boxes (a :before/:after pseudo's inline box, synthesized text) resolve
             // their styles from the element that produced them — folding the host's border onto
@@ -1784,6 +1790,31 @@ internal static partial class BoxEngine
     private static bool IsCollapsibleWhitespaceText(LayoutNode node) =>
         node.TagName == "#text" && (node.DisplayText ?? "").IsCssWhiteSpaceOnly() &&
         node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap);
+
+    /// <summary>Whether an element with no rendered children had source text made only of
+    /// white space that 'white-space' collapses (§16.6.1): the parser trimmed it to nothing,
+    /// but it is still one collapsible space in the inline formatting context.</summary>
+    private static bool HoldsOnlyCollapsibleSpace(LayoutNode node)
+    {
+        var ws = node.GetWhiteSpace();
+        if (node.TextOverride is not null || node.DomNode is not AngleSharp.Dom.IElement element ||
+            ws is WhiteSpace.Pre or WhiteSpace.PreWrap)
+            return false;
+        var sawSpace = false;
+        foreach (var child in element.ChildNodes)
+        {
+            if (child is AngleSharp.Dom.IComment) continue;
+            if (child is not AngleSharp.Dom.IText text) return false;
+            foreach (var ch in text.Data)
+            {
+                if (ch is not (' ' or '\t' or '\n' or '\r' or '\f')) return false;
+                // Under pre-line a newline is a forced break, not a collapsible space.
+                if (ch == '\n' && ws == WhiteSpace.PreLine) return false;
+                sawSpace = true;
+            }
+        }
+        return sawSpace;
+    }
 
     /// <summary>An element that is an empty, non-replaced inline box (no children, no text):
     /// replaced and form elements keep their own paths.</summary>
@@ -2699,6 +2730,19 @@ internal static partial class BoxEngine
                 // Its whitespace still collapses with its neighbours like any other (§16.6.1).
                 if (node.Children.Count > 0)
                     CollectInlineItems(node.Children, items, maxWidth, viewportWidth, viewportHeight, containingBlockHeight);
+                else if (HoldsOnlyCollapsibleSpace(node))
+                {
+                    // §16.6.1: '<span> </span>' holds one collapsible space. The parser trims a
+                    // leaf's text as if it stood at a line edge, which left this box empty; its
+                    // space is removed only at a line edge or after another collapsible space,
+                    // and when it comes FIRST it is the one that survives — inside this box,
+                    // with its background (white-space-normal-007: the lime space of a green
+                    // span, not the red outer span's later one).
+                    var (spaceLs, spaceWs) = TextMeasure.SpacingOf(node);
+                    var (sw, sh, sa) = TextMeasure.MeasureSingleLine(" ", strutFont, strutLh, spaceLs, spaceWs, node);
+                    items.Add(new InlineItem(InlineItemKind.Text, node, " ", sw, sh,
+                               default, default, default, sw, sh, sa));
+                }
                 if (trailing != 0f) items.Add(EdgeItem(node, trailing, trailing: true));
             }
             else if (node.Children.Count > 0)
