@@ -2,6 +2,9 @@ using Lite;
 using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
 using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
@@ -365,6 +368,51 @@ public static class GeneratedContentTests
                 if (c.Red < 128 && c.Green < 128 && c.Blue < 128) ink++;
             }
         True(ink > 0, "the disc must paint left of the item's border box");
+    }
+
+    [Test]
+    public static void XhtmlScriptStyleAttribute_ReachesTheElementAndItsInheritingPseudo()
+    {
+        // §6.4.3: a script's setAttribute('style', …) is an inline declaration. A generic element
+        // of a document parsed as XML has no live inline style, so the XHTML body of
+        // before-after-dynamic-restyle-001 kept no border, and its `body:before { border:
+        // inherit }` box (§6.2.1) copied nothing. No class changes here, so the ::before must be
+        // rebuilt by the style change itself.
+        WithXhtmlPage(
+            "<style>body:before { content: 'Before'; border: inherit; }</style>",
+            "<body onload=\"document.body.setAttribute('style', 'border: 2px solid green;')\"></body>",
+            page =>
+            {
+                var bw = Find(page.Root, "BODY")!.GetBorderWidth();
+                True(bw.Top == 2f && bw.Left == 2f, $"the script's inline border must reach the body, got {bw.Top},{bw.Left}");
+                var before = Find(page.Root, "#pseudo-before");
+                True(before is not null, "body:before must keep its box");
+                var pw = before!.GetBorderWidth();
+                True(pw.Top == 2f && pw.Left == 2f, $"'border: inherit' must copy the new inline border, got {pw.Top},{pw.Left}");
+            });
+    }
+
+    /// <summary>Serves an XHTML document as application/xhtml+xml and hands the laid-out page
+    /// to <paramref name="check"/>.</summary>
+    private static void WithXhtmlPage(string head, string body, Action<Page> check)
+    {
+        var app = TestWebServer.CreateBuilder().Build();
+        app.Run(async ctx =>
+        {
+            ctx.Response.ContentType = "application/xhtml+xml; charset=utf-8";
+            await ctx.Response.WriteAsync(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+                $"<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title>{head}</head>{body}</html>");
+        });
+        app.Start();
+        try
+        {
+            using var session = new Lite.Network.BrowserSession();
+            var page = Parser.TraversePage(new Lite.Network.NavigationRequest(app.Urls.Single() + "/doc.xht"), 400, 300, session);
+            True(Parser.IsXmlDocument, "the document mode must be XML");
+            check(page);
+        }
+        finally { app.StopAsync().Wait(); }
     }
 
     [Test]

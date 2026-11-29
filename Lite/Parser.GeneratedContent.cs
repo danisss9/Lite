@@ -146,8 +146,12 @@ internal static partial class Parser
         // §5.8/§12.1: a class/id or selector-read attribute change can change which ::before /
         // ::after rules match, and a 'style' change can change the element's counter
         // properties (counter-increment-002's `style="counter-increment: c"`).
+        // A 'style' change can also change what an 'inherit' in the ::before/::after rules
+        // copies from the element (§6.2.1): the boxes take the value when they are built
+        // (before-after-dynamic-restyle-001's `body:before { border: inherit }`).
         if (attributeName is not null && AttributeCanChangeGeneratedContent(node, attributeName))
-            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node]);
+            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node],
+                rebuildInheriting: attributeName.Equals("style", StringComparison.OrdinalIgnoreCase));
         var previous = Current;
         if (node.DocumentState?.ParserContext is { } context) Current = context;
         try
@@ -193,7 +197,7 @@ internal static partial class Parser
     /// </list>
     /// </summary>
     internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled,
-        bool replayWalk = false)
+        bool replayWalk = false, bool rebuildInheriting = false)
     {
         if (owner?.ParserContext is not { } context || context.PseudoElementRules.Count == 0) return;
         if (owner.Document?.DocumentElement is not { } root) return;
@@ -206,7 +210,8 @@ internal static partial class Parser
         {
             var dirty = new HashSet<LayoutNode>();
             foreach (var node in restyled)
-                if (node.DomNode is IElement element && IsConnected(element) && RematchPseudoStyles(element, node))
+                if (node.DomNode is IElement element && IsConnected(element) &&
+                    (RematchPseudoStyles(element, node) | (rebuildInheriting && InheritsIntoGeneratedBox(node))))
                     dirty.Add(node);
 
             if (replayWalk || UsesCounterContent())
@@ -316,6 +321,12 @@ internal static partial class Parser
         }
         return false;
     }
+
+    /// <summary>Whether the element's ::before/::after declarations copy a value from it
+    /// ('inherit', §6.2.1), so a change to the element's own style changes the boxes.</summary>
+    private static bool InheritsIntoGeneratedBox(LayoutNode node) =>
+        new[] { node.BeforeStyles, node.AfterStyles }.Any(styles => styles is not null &&
+            styles.Any(kv => kv.Key != "content" && kv.Value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Re-matches the element's ::before/::after rules (§12.1) and reports whether
     /// either set of styles changed. The ::first-letter/::first-line styles of an element that
