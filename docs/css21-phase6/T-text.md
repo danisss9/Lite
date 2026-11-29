@@ -118,6 +118,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   `WrapText`/`WrapTextWithFirstLine` call passes its node, so every wrap measures per-character
   fallback faces exactly as the painter draws them (§15.3).
 
+- `Lite/Layout/TableEngine.cs` (batch 5, commit 1358130f, lane Tb): `MeasureIntrinsic`'s cell
+  text widths go through `IntrinsicSizer.Advance`, so §16.4 letter-/word-spacing counts in the
+  column widths. Without it the wrap-fit commit lost word-spacing-applies-to-006..011/-014
+  (official + WPT). Tb-pass 1847/1847.
+
 - `Lite/Layout/BoxEngine.Positioned.cs` (batch 4, commit d1296faf, lane P): an abs-pos box
   with a specified `width: 0` no longer shrinks to fit (§10.3.7: only `auto` does). Without it
   the float max-content commit lost inlines-013 (official + WPT). P-pass 1258/1258.
@@ -251,3 +256,58 @@ checkout, and the build needs `-p:LiteQuickJsPrebuilt=true
   1258/1258, F-pass 3586/3586, Bd-pass 270/270. 0 losses. Before d1296faf, T-pass read 1997/1999
   (inlines-013 ×2), which is why that commit sits before the sizer change.
 
+### 2026-11-29 — Batch 5: spaced line breaking, ::first-line fonts, whitespace-only spans
+Six commits on `css21/b5-t` over `09f649f8`. Lane list 0/87 -> 14/87; 0 losses on every list.
+
+- **`baf3fc3f` §16.4 / §10.3.9** (`IntrinsicSizer.cs`): the intrinsic text widths count
+  letter- and word-spacing (`IntrinsicSizer.Advance`: `MeasureWithSpacing` for spaced text, the
+  plain advance otherwise). Keeps word-spacing-applies-to-005 (official + WPT) once the wrap
+  fit below counts spacing.
+- **`1358130f` §17.5.2 / §16.4** (`TableEngine.cs`, lane Tb's file): the cell text widths use
+  the same measure. Keeps word-spacing-applies-to-006..011 and -014 (official + WPT).
+- **`cd5d0e18` §16.4** (`TextMeasure.cs`): `WrapCollapsed` fits lines on the spaced width
+  (`TextMeasure.MeasureLaidOut`). **Moved:** border-001, border-003 (official + WPT; the
+  reference's Ahem `word-spacing: 3em` lines held three glyphs), word-spacing-justify-001
+  (official + WPT). Before the two commits above it lost the 16 word-spacing-applies-to cases
+  on T-pass (inline-block and table-cell shrink-to-fit measured unspaced), so they land first.
+- **`f3108956` §5.12.1** (`BoxEngine.Inline.cs` `FirstLineTextNode`, `TextMeasure.cs`
+  `WrapTextWithFirstLine`, `Drawer.Text.cs`): a block's own ::first-line font, line-height,
+  spacing and decorations break, size and paint its first line. A synthetic `#first-line` node
+  carries the declarations over the block's own (parented to the block so font-size, weight and
+  line-height inherit). Inline and float content keep the old path. **Moved:**
+  first-line-selector-007, first-line-selector-008 (official + WPT).
+- **`4c8d001c` §15.3** (`TextMeasure.cs`): `SegmentFont` applies the same Ahem grid-fit
+  (aliased edging) as `CreateFont`; a run that falls back for one character drew its Ahem
+  segments antialiased on the fractional top row. **Moved:** white-space-processing-054
+  (official + WPT).
+- **`db408de4` §16.6.1** (`BoxEngine.Inline.cs`): an empty inline element whose source text is
+  only collapsible white space (`<span> </span>`, which the parser trims to nothing) emits one
+  collapsible space item after its strut, folded onto its own box; the line loop collapses it
+  with its neighbours, so the first one survives in its own background. **Moved:**
+  white-space-normal-007 (official + WPT).
+- **Handed to other lanes:**
+  - Tb: white-space-normal-004 (official + WPT): `TableEngine.MeasureIntrinsic` drops each
+    leaf text's boundary spaces; the cell is 320px against `IntrinsicSizer`'s 380.
+  - J: inlines-011/012 (official + WPT): `cats-on-bar` needs an 8px green bar; the only green
+    is the 3-4px strut descent under an opaque image.
+  - S: letter-spacing-102 (official + WPT): a script-set `letter-spacing` on an ancestor is not
+    inherited by the descendant's own computed style (`GetSpacing` reads only the node's own
+    overrides).
+- **Still failing (73), honestly:**
+  - Not reached this batch: white-space-mixed-001/002 (official + WPT), letter-spacing-080
+    (official + WPT; its reference places the second box at 1em + 96px against the test's
+    7em, needs a look), the linebox WPT set (line-height-123, line-height-oof-descendants-001,
+    vertical-align-122, line-height-203/206), first-line-floats-002, first-line-pseudo-012/013,
+    first-line-selector-001 (judge colour read), text-indent-applies-to-003, text-indent-percent-001.
+  - The css1 metric-snap families (c548, c5502..c5510; 26 cases) and font-size-116: unchanged,
+    batch-3 diagnosis stands (needs the paint-side snap re-aligned first).
+  - Already routed by earlier batches but still on the list: font-family-invalid-characters-002..004
+    and font-147 (S), vertical-align-applies-to-007 and vertical-align-baseline-003 (Tb),
+    vertical-align-sub/super-001 (J), text-align-white-space-007 (J). font-matching-rule-009
+    waits on the serif-default ruling.
+- **Checks (tip `db408de4`):** units 912/912; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2;
+  lane list 14 pass / 73 fail of 87 (base 0/87); T-pass 2010/2010; canary 963/963; T-route 205
+  (187 manual-pending, 18 unsupported, 0 fail); Bd-pass 296/296; Tb-pass 1847/1847; G-pass 1847/1847; F-pass 3601/3601; P-pass 1272/1272; S-pass 1213/1213; V-pass 3782/3782; J-pass 340/340 (every lane's list, since db408de4 changes inline white-space collapsing everywhere).
+  Per commit: `cd5d0e18` (with the two before it) ran the full chain plus Tb-pass 1847/1847;
+  `f3108956` ran it plus Bd-pass 296/296; `4c8d001c` and `db408de4` ran units, the targeted
+  white-space/font list (976 cases, no loss) and then the full chain above on the tip.
