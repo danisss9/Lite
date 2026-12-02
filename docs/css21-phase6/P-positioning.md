@@ -13,6 +13,10 @@ Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-p`
 
 - Then: `positioning` (13), `box-display` (6), `abspos` (4) and `abspos-containing-block-initial` (4).
 
+Status at open: 41 of the 51 are already diagnosed and handed to other lanes or to J (see "Remaining"
+below); they stay on P.txt because the splitter routes by stem. The P-owned causes left were the
+fixed-box paint order, the `display: table` root height, and `absolute-non-replaced-width-028`.
+
 ## Batch 4 opens with (25 November)
 
 Base `6c764fd3`, branch `css21/b4-p`, worktree `C:\Repos\Lite\.claude\worktrees\b4-p`. Queue: `P.txt` (65 failing). Route list: `P-route.txt` (run it, no new fail). Your batch-3 progress and hand-ins below still stand; read "Handed in" first.
@@ -95,6 +99,10 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- Batch 5, ed1e16f9: `Lite/Layout/TableEngine.cs` (lane Tb): the §17.5.3 row stretch subtracts the
+  table's border and padding from 'height' only for an HTML `TABLE` (or `box-sizing: border-box`); a
+  generic `display: table` box is content-box sized, the same tag rule as the width paths. `Tb-pass.txt`
+  1847/1847.
 - Batch 4, fb7ca708: `Lite/Layout/BoxEngine.Normalize.cs` (lane Tb): `PropagateRelativePosition` no longer
   copies the inline's offsets onto a hoisted block; it gives a static block the inline's 'position' and
   'z-index' and sets the new `LayoutNode.PositionFromSplitInline` (`Lite/Models/LayoutNode.cs`). Floats keep
@@ -140,6 +148,50 @@ Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
   (official + WPT).
 
 ## Progress
+
+### 27 November 2026 — commits ed1e16f9, 836968f3 (batch 5)
+
+Base `09f649f8`: lane list 0/51 (20 official, 31 WPT).
+
+- **ed1e16f9 — §10.6 / §17.5.3, a `display: table` box's 'height' is its content height** (lane Tb's
+  `TableEngine.cs`). The row stretch took every table's 'height' as a border-box size, so the
+  bordered `display: table` root of `abspos-containing-block-initial-004c/d, 005b/d` was 80px tall
+  inside its 10px border (the reference's box is 100px). The anonymous row/cell borders that the
+  batch-3 hand-in to Tb named were already gone at this base; this height was the last cause. Moved
+  (8): `abspos-containing-block-initial-004c`, `-004d`, `-005b`, `-005d`, official + WPT.
+- **836968f3 — Appendix E step 8, a position:fixed box paints in tree order in the root stacking
+  context** (`Drawer.cs`). Fixed boxes painted in a post-pass after the whole tree, so the red fixed
+  square of `left/right-offset-position-fixed-001` covered the green absolute square that follows it.
+  The root context now collects a fixed box as an atomic stacking item (its z-index layer, or step 8
+  tree order for 'z-index: auto') and `PaintFixedItem` paints it under the viewport's own matrix (no
+  scroll or relative offset; abs/fixed ancestors' 'clip' still applies). A fixed box under any other
+  stacking context, or inside another fixed box, keeps the post-pass: a nested context may sit under
+  an overflow clip the fixed box escapes (§11.1.1, clipping-006), and a Skia clip cannot be lifted
+  mid-paint. Moved (2): `left-offset-position-fixed-001`, `right-offset-position-fixed-001` (WPT).
+- Readings on 836968f3 (ed1e16f9 was read on its own first, with the same results for its lists):
+  units 909/0 committed (each new test fails on the pre-fix engine); css21 51 + 1 expected-fail; wpt
+  86 + 2 expected-fail; lane list 0 → 10 pass of 51, 0 losses; `P-pass.txt` 1272/1272; `canary.txt`
+  963/963; `P-route.txt` 78/78 still manual-pending (no new fail). `Drawer.cs` is shared paint and
+  `TableEngine.cs` is Tb's, so every lane's pass list ran on 836968f3: Tb 1847, F 3601, T 2010, G 1847,
+  Bd 296, S 1213, V 3782, J 340, all passing.
+
+Still failing (41), with causes; none has a P-owned engine fix left that I could make:
+- `absolute-non-replaced-width-028` (WPT): the image's `height: 100%` against the definite height is
+  ignored by the intrinsic width measure (`IntrinsicSizer`, lane T); the float and inline-block siblings
+  have the same wrong geometry and pass only because they keep no scroll state. Handed to
+  [T-text.md](T-text.md). Once T's measure is right, P lays the abs children out against the
+  scrollport height.
+- `overflow-propagation-001b/c` (WPT): `b.style = "…"` needs WebIDL `[PutForwards=cssText]`
+  (`Lite/Scripting`, no lane, needs the HTML5 gate). Still for the integrator.
+- Unchanged and already handed (batch 3/4 diagnoses stand): `containing-block-017/018` (T, Bd),
+  `root-box-002` (Tb, G), `z-index-020` (F + T), `dynamic-top-change-005/005a` (S),
+  `abspos-float-with-inline-container` and `abspos-inline-007` (T), `abspos-024/027` (Bd/S, the `dir`
+  attribute), `position-relative-035`, `z-index-abspos-009`, `absolute-non-replaced-height-013`,
+  `abspos-001`, `abspos-*-width-margin-000`, `viewport-002/003` (J),
+  `absolute-replaced-width-030/031/032` and `root-canvas-001` (unsupported: inline SVG, embedded
+  documents).
+- The fixed-box post-pass still covers later boxes for a fixed box under a NESTED stacking context
+  (e.g. a fixed child of a `z-index: 1` relative box): no listed case needs it yet.
 
 ### 26 November 2026 — commits 31095d2a, 3b779656, 28021fee, fd5aaded, 611ef4ee (batch 4)
 

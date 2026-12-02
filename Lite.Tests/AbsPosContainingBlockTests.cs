@@ -95,6 +95,30 @@ public static class AbsPosContainingBlockTests
     }
 
     [Test]
+    public static void DisplayTableHeight_IsTheContentHeightUnlessTheBoxIsATableElement()
+    {
+        // abspos-containing-block-initial-004c/d, 005b/d: §10.6 — 'height' is the content height
+        // for a content-box 'display: table' box, so its rows fill 100px inside the 10px border,
+        // in flow and absolutely positioned. Only an HTML TABLE is border-box sized (the same tag
+        // rule as its width): its 100px height spans the border, leaving 80px of rows.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            ".t{width:100px;height:100px;border:10px solid black}" +
+            "#a,#b{display:table}#b{position:absolute;top:200px}#c{position:absolute;top:400px;border-spacing:0}" +
+            "</style><div id=\"a\" class=\"t\"><div>x</div></div><div id=\"b\" class=\"t\"><div>x</div></div>" +
+            "<table id=\"c\" class=\"t\"><tr><td>x</td></tr></table>");
+        var a = Find(root, "DIV", "a");
+        var b = Find(root, "DIV", "b");
+        var c = Find(root, "TABLE", "c");
+        True(a is not null && b is not null && c is not null, "nodes missing");
+        True(Math.Abs(a!.Children[0].Box.ContentBox.Height - 100f) < 0.5f,
+            $"an in-flow display:table box's row must fill its 100px content height, got {a.Children[0].Box.ContentBox.Height}");
+        True(Math.Abs(b!.Box.ContentBox.Height - 100f) < 0.5f,
+            $"an abs display:table box with height:100px must be 100px tall inside its border, got {b.Box.ContentBox.Height}");
+        True(Math.Abs(c!.Box.BorderBox.Height - 100f) < 0.5f,
+            $"an HTML TABLE's height:100px must span its border box, got border box {c.Box.BorderBox.Height}");
+    }
+
+    [Test]
     public static void AbsPosRtl_StaticPositionHangsFromTheFlowRightEdge()
     {
         // absolute-non-replaced-width-002/012: left/right auto under rtl take the static

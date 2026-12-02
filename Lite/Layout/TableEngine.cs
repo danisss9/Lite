@@ -197,7 +197,7 @@ internal static class TableEngine
         // §17.5.3: a specified table height is a minimum; the extra goes to the rows in
         // proportion to their heights (evenly when they are all empty). Ignoring it collapsed a
         // 206px table to its content (background-043-ref's bottom-aligned stripe sat at the top).
-        // Like browsers, the height covers the table's border box — the CAPTION is not part of
+        // Like browsers, an HTML TABLE's height covers its border box — the CAPTION is not part of
         // the table box (§17.4 it lives in the wrapper), so it does not consume the height
         // (fixed-table-layout-002a's 100px table under a caption kept 100px of rows).
         // Percentages need a definite containing block and are left alone.
@@ -210,8 +210,16 @@ internal static class TableEngine
             var tablePadding = collapse
                 ? default
                 : table.GetPadding(contentW, viewportH, table.GetFontSize());
-            var target = table.GetHeight(0f, 0f, viewportH) - tableBorder.Top - tableBorder.Bottom
-                         - tablePadding.Top - tablePadding.Bottom;
+            // §10.6 / §17.5.3: 'height' is the content height unless the box is border-box
+            // sized. Only the TABLE element is (the UA sheet's box-sizing, the same tag rule
+            // the width paths apply); a generic 'display: table' box stays content-box, so its
+            // rows fill the full 'height' inside the border (abspos-containing-block-initial-004c:
+            // a bordered 'display: table' root with 'height: 100px' was 80px tall inside).
+            var borderBoxHeight = table.TagName == "TABLE"
+                || table.Style.GetPropertyValueSafe("box-sizing") == "border-box";
+            var target = table.GetHeight(0f, 0f, viewportH);
+            if (borderBoxHeight)
+                target -= tableBorder.Top + tableBorder.Bottom + tablePadding.Top + tablePadding.Bottom;
             var used = rowHeights.Sum() + verticalSpacing * (rowCount + 1);
             if (target > used + 0.01f)
             {

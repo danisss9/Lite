@@ -167,6 +167,36 @@ public static class StackingContextTests
         }
     }
 
+    [Test]
+    public static void FixedBox_PaintsInTreeOrderAmongTheRootContextsPositionedBoxes()
+    {
+        // left/right-offset-position-fixed-001: Appendix E step 8 paints the root context's
+        // positioned 'z-index: auto' boxes in tree order, fixed ones included, so the green
+        // absolute square that follows the red fixed one covers it. A fixed box still paints at
+        // its viewport anchor while the page is scrolled, and a 'z-index: -1' fixed box paints
+        // in step 2, under the in-flow block background of step 3.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            ".sq{width:100px;height:100px}" +
+            "#red{position:fixed;left:0;top:0;background:red}" +
+            "#green{position:absolute;left:0;top:300px;background:green}" +
+            "#tall{height:2000px;padding-top:100px}" +
+            "#under{position:fixed;left:200px;top:0;z-index:-1;background:red}" +
+            "#cover{margin-left:200px;width:100px;height:2000px;background:blue}</style>" +
+            "<div id=\"red\" class=\"sq\"></div><div id=\"under\" class=\"sq\"></div>" +
+            "<div id=\"green\" class=\"sq\"></div><div id=\"tall\"><div id=\"cover\"></div></div>");
+        var viewport = new Viewport { ViewportHeight = 300 };
+        viewport.ContentHeight = 2200;
+        viewport.ScrollTo(300);
+        var bitmap = Drawer.DrawToBitmap(400, 300, root, viewport);
+        using (bitmap)
+        {
+            True(bitmap.GetPixel(50, 50) == SKColors.Green,
+                $"the later absolute green square must cover the fixed red one at its viewport anchor, got {bitmap.GetPixel(50, 50)}");
+            True(bitmap.GetPixel(250, 50) == SKColors.Blue,
+                $"a z-index:-1 fixed box must paint under the in-flow blue block, got {bitmap.GetPixel(250, 50)}");
+        }
+    }
+
     private static SKBitmap Paint(string html, int width, int height)
     {
         var root = Layout(html);
