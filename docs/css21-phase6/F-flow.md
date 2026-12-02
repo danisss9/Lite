@@ -74,6 +74,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   width under-measures the float run, so each new float "wraps". The table boxes' own widths
   measure correctly (26.68/40.02); the wrap decision is the float-placement width code. — from Tb
 - `line-height-oof-descendants-001` (WPT): under `p { font-size: 20px; line-height: 0 }` each paragraph's one line box is 0px tall but holds text, so it EXISTS (§9.4.2) and the paragraph's top and bottom margins do not adjoin: they must not collapse through it (§8.3.1). Both renders collapse them: the test stacks all four paragraphs at y=20 and the reference (plain `<p>Some paragraph</p>` x3 + one more) puts the last three at y=40. The collapse-through test in `BoxEngine.Block.cs` needs to treat a block with a text-bearing line box as non-empty even when its content height is 0. From lane T (batch 5).
+- `c5525-fltwidth-003` (official + WPT): `p { float: left; width: 50% }` with `<p style="float: right">` inside `.b`, followed by an inline green image. Expected: the paragraph floats right (x 400-792) and the image sits at the top left. Lite lays the paragraph out at x 8-400 and the image at x 400, so the paragraph is placed as a LEFT float. Tb did not find a table cause or check whether the inline style loses in the cascade (S) or the float side is placed wrong (F). — from Tb (batch 5)
 
 ## Edits outside owned files
 
