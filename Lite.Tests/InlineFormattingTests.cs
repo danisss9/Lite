@@ -506,4 +506,28 @@ public static class InlineFormattingTests
         True(Math.Abs(x.Box.BorderBox.Left - 40f) < 0.5f, $"the second X follows one space, got x {x.Box.BorderBox.Left}");
     }
 
+    [Test]
+    public static void FirstLine_ReachesAFloatNestedInAnInlineButNotOneInTheBlock()
+    {
+        // CSS 2.1 §5.12.1: a float placed directly in the block is not on its first formatted
+        // line, so ::first-line does not style it (first-line-floats-001); a float inside an
+        // inline that IS on the first line inherits through that inline (first-line-floats-002).
+        static SkiaSharp.SKColor InkOf(string css, string body)
+        {
+            FontRegistry.RegisterFile(
+                Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+            var page = Parser.ParseChildPage(
+                $"<!DOCTYPE html><html><head><style>body {{ margin: 0; font: 20px/1 Ahem }} {css}</style></head>" +
+                $"<body>{body}</body></html>", isSrcdoc: true, "http://test/", 800, 600);
+            using var bitmap = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+            return bitmap.GetPixel(10, 10);
+        }
+        var nested = InkOf("div { color: red } div::first-line { color: lime }",
+            "<div><span><span style='float: left'>X</span></span></div>");
+        True(nested == SkiaSharp.SKColors.Lime, $"the nested float takes the first-line colour, got {nested}");
+        var direct = InkOf("div { color: lime } div::first-line { color: red }",
+            "<div><span style='float: left'>X</span></div>");
+        True(direct == SkiaSharp.SKColors.Lime, $"a float directly in the block keeps the block's colour, got {direct}");
+    }
+
 }

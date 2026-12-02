@@ -279,12 +279,18 @@ internal static partial class Drawer
     private static float LineBandWidth(List<(float X, float Width)>? bands, int index, float fallback)
         => bands is { Count: > 0 } ? bands[Math.Min(index, bands.Count - 1)].Width : fallback;
 
-    /// <summary>True when the node or any ancestor is a floated box (CSS 2.1 §5.12.1 excludes
-    /// float content from :first-line styling).</summary>
+    /// <summary>True when the node or an ancestor is a float placed directly in a block
+    /// container (CSS 2.1 §5.12.1: such a float is not part of the block's first formatted
+    /// line, so ::first-line does not style it, first-line-floats-001/003/004). A float nested
+    /// in an INLINE element inherits through that inline, which is itself on the first line and
+    /// takes the ::first-line styles: `div > span > span[float]` paints in the first-line
+    /// colour (first-line-floats-002).</summary>
     private static bool DescendsFromFloat(LayoutNode node)
     {
         for (var n = node; n is not null && n.TagName != "HTML"; n = n.Parent)
-            if (n.GetFloat() != FloatType.None) return true;
+            if (n.GetFloat() != FloatType.None &&
+                !(n.Parent is { } host && !host.TagName.StartsWith('#') && host.GetDisplay() == DisplayType.Inline))
+                return true;
         return false;
     }
 
