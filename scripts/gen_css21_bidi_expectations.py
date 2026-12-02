@@ -55,44 +55,52 @@ def resolve_levels_and_types(text: str, base_ltr: bool, spans: list[tuple[int, i
 
 
 def reorder(text: str, types: list[str], levels: list[int], base_ltr: bool) -> str:
-    """W7, N1/N2, I1/I2, L2 — the subset that decides these one-line cases."""
+    """X10 level runs (sos/eos from the higher adjacent level), W7, N1/N2, I1/I2, L2."""
     n = len(text)
-    sos = 'L' if base_ltr else 'R'
-    eos = sos
+    para = 0 if base_ltr else 1
 
-    # W7: EN with a preceding strong L (sos included) becomes L. (W2's EN→AN after AL does
-    # not fire here: the only EN digits follow a strong L within their run.)
-    last_strong = sos
-    for i in range(n):
-        if types[i] == 'EN':
-            if last_strong == 'L':
-                types[i] = 'L'
-        elif types[i] in ('L', 'R', 'AL'):
-            last_strong = 'L' if types[i] == 'L' else 'R'
-
-    # N1/N2 for neutrals (ON, WS, and the leftover CS/BN treated as ON here).
     def is_neutral(t):
         return t in ('WS', 'ON', 'CS', 'ET', 'ES', 'BN', 'PDF', 'RLE', 'LRE', 'RLO', 'LRO')
 
-    i = 0
-    while i < n:
-        if not is_neutral(types[i]):
-            i += 1
-            continue
-        j = i
-        while j < n and is_neutral(types[j]):
-            j += 1
-        left = types[i - 1] if i > 0 else sos
-        right = types[j] if j < n else eos
-        l_effective = 'R' if left == 'AL' else left
-        r_effective = 'R' if right == 'AL' else right
-        for k in range(i, j):
-            if l_effective == r_effective:
-                types[k] = l_effective
-            else:
-                # N2: take the embedding direction (odd level = R).
-                types[k] = 'R' if levels[k] % 2 == 1 else 'L'
-        i = j
+    def dir_of(level):
+        return 'R' if level % 2 else 'L'
+
+    a = 0
+    while a < n:
+        b = a
+        while b < n and levels[b] == levels[a]:
+            b += 1
+        before = levels[a - 1] if a > 0 else para
+        after = levels[b] if b < n else para
+        sos = dir_of(max(levels[a], before))
+        eos = dir_of(max(levels[a], after))
+        last_strong = sos
+        for i in range(a, b):
+            if types[i] == 'EN':
+                if last_strong == 'L':
+                    types[i] = 'L'
+            elif types[i] in ('L', 'R', 'AL'):
+                last_strong = 'L' if types[i] == 'L' else 'R'
+        i = a
+        while i < b:
+            if not is_neutral(types[i]):
+                i += 1
+                continue
+            j = i
+            while j < b and is_neutral(types[j]):
+                j += 1
+            left = types[i - 1] if i > a else sos
+            right = types[j] if j < b else eos
+            # N1: AL/AN count as R; an EN that W7 left in place reads as R too (no W7'd
+            # digits survive in these cases, so this never fires on L context).
+            def strong(t):
+                return 'L' if t == 'L' else 'R'
+            le, re_ = strong(left), strong(right)
+            for k in range(i, j):
+                # N2: unresolved neutrals take the embedding direction.
+                types[k] = le if le == re_ else dir_of(levels[k])
+            i = j
+        a = b
 
     # I1/I2: implicit levels.
     for k in range(n):

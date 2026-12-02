@@ -146,44 +146,57 @@ internal static class Bidi
             }
         }
 
-        // W7: EN with a last strong L resolves L (W2's EN→AN after AL does not fire on the
-        // suite's content — the derivation's documented scope).
-        var lastStrong = baseLtr ? BidiClass.L : BidiClass.R;
-        for (var i = 0; i < n; i++)
-        {
-            if (types[i] == BidiClass.EN)
-            {
-                if (lastStrong == BidiClass.L) types[i] = BidiClass.L;
-            }
-            else if (types[i] is BidiClass.L or BidiClass.R or BidiClass.AL)
-                lastStrong = types[i] == BidiClass.L ? BidiClass.L : BidiClass.R;
-        }
-
-        // N1/N2: a neutral run (WS/ON and the leftover separators/BN treated as ON) takes the
-        // surrounding direction when both sides agree (AL counts as R, EN/AN as R for N1),
-        // otherwise the embedding direction.
+        // X10: the W and N rules apply to each level run on its own (no isolates here, so a
+        // level run is an isolating run sequence). Its sos/eos is the direction of the higher
+        // of its own level and the adjacent run's (the paragraph level at either text end), so
+        // a neutral at an embedding boundary resolves against that boundary, never against a
+        // strong type across it.
         bool IsNeutral(BidiClass t) =>
             t is BidiClass.WS or BidiClass.ON or BidiClass.CS or BidiClass.ET
                 or BidiClass.ES or BidiClass.BN or BidiClass.PDF
                 or BidiClass.RLE or BidiClass.LRE or BidiClass.RLO or BidiClass.LRO
                 or BidiClass.NSM;
-        var sos = baseLtr ? BidiClass.L : BidiClass.R;
-        var eos = sos;
-        var i2 = 0;
-        while (i2 < n)
+        static BidiClass DirOf(int level) => level % 2 == 1 ? BidiClass.R : BidiClass.L;
+        // N1: AL, AN and EN count as R; only L counts as L.
+        static BidiClass StrongFor(BidiClass t) => t == BidiClass.L ? BidiClass.L : BidiClass.R;
+        for (var a = 0; a < n;)
         {
-            if (!IsNeutral(types[i2])) { i2++; continue; }
-            var j = i2;
-            while (j < n && IsNeutral(types[j])) j++;
-            var left = i2 > 0 ? types[i2 - 1] : sos;
-            var right = j < n ? types[j] : eos;
-            var leftEffective = left == BidiClass.AL ? BidiClass.R : left;
-            var rightEffective = right == BidiClass.AL ? BidiClass.R : right;
-            for (var k = i2; k < j; k++)
-                types[k] = leftEffective == rightEffective
-                    ? leftEffective
-                    : levels[k] % 2 == 1 ? BidiClass.R : BidiClass.L;
-            i2 = j;
+            var b = a;
+            while (b < n && levels[b] == levels[a]) b++;
+            var before = a > 0 ? levels[a - 1] : baseLevel;
+            var after = b < n ? levels[b] : baseLevel;
+            var sos = DirOf(Math.Max(levels[a], before));
+            var eos = DirOf(Math.Max(levels[a], after));
+
+            // W7: EN with a last strong L (sos included) resolves L (W2's EN→AN after AL
+            // does not fire on the suite's content — the derivation's documented scope).
+            var lastStrong = sos;
+            for (var i = a; i < b; i++)
+            {
+                if (types[i] == BidiClass.EN)
+                {
+                    if (lastStrong == BidiClass.L) types[i] = BidiClass.L;
+                }
+                else if (types[i] is BidiClass.L or BidiClass.R or BidiClass.AL)
+                    lastStrong = types[i] == BidiClass.L ? BidiClass.L : BidiClass.R;
+            }
+
+            // N1/N2: a neutral run (WS/ON and the leftover separators/BN treated as ON) takes
+            // the surrounding direction when both sides agree, otherwise the embedding
+            // direction.
+            var i2 = a;
+            while (i2 < b)
+            {
+                if (!IsNeutral(types[i2])) { i2++; continue; }
+                var j = i2;
+                while (j < b && IsNeutral(types[j])) j++;
+                var left = StrongFor(i2 > a ? types[i2 - 1] : sos);
+                var right = StrongFor(j < b ? types[j] : eos);
+                for (var k = i2; k < j; k++)
+                    types[k] = left == right ? left : DirOf(levels[k]);
+                i2 = j;
+            }
+            a = b;
         }
 
         // I1/I2: implicit levels — even: R/AL +1, AN/EN +2; odd: L/AN/EN +1.

@@ -84,6 +84,36 @@ public static class BidiUbaTests
     }
 
     [Test]
+    public static void Reorder_X10_NeutralAtEmbeddingBoundaryTakesTheHigherLevelsDirection()
+    {
+        // unicode-bidi-002's shape: an rtl embed (level 3) inside an rtl paragraph (level 1).
+        // UAX #9 X10 resolves each level run on its own: the space before the embed sits
+        // between 'K' (L) and the run's eos, which is R (the higher of levels 1 and 3), so N2
+        // gives it the embedding direction R rather than the L of the 'D' across the boundary.
+        // The line reads in alphabetic order; without X10 it stays logical.
+        const string text = "IJ K DEF GH AB C";
+        var start = text.IndexOf('D');
+        var (_, visual) = Bidi.Reorder(text, baseLtr: false, [new Bidi.Span(start, 6, Rtl: true, Override: false)]);
+        Equal("AB C DEF GH IJ K", Normalize(visual));
+    }
+
+    [Test]
+    public static void Reorder_X10_QuoteAtLtrEmbedBoundaryKeepsTheParagraphDirection()
+    {
+        // direction-unicode-bidi-007's shape (support/direction-unicode-bidi-016.png): an ltr
+        // embed (level 2) in an rtl paragraph (level 1). The quotes outside the embed belong
+        // to level-1 runs whose sos/eos are L (the embed's even level), so the opening quote
+        // between "activity " (L) and the embed resolves L and the closing quote between the
+        // embed and '!' takes the embedding direction R: the latin words stay to the left of
+        // the opening quote, which is how the reference image draws it.
+        const string text = "i18n activity \"نشاط التدويل، W3C\"!";
+        var start = text.IndexOf('ن');
+        var end = text.IndexOf('C') + 1;
+        var (_, visual) = Bidi.Reorder(text, baseLtr: false, [new Bidi.Span(start, end - start, Rtl: false, Override: false)]);
+        Equal("!\"i18n activity \"ليودتلا طاشن، W3C", Normalize(visual));
+    }
+
+    [Test]
     public static void BlockLeaf_TextReordersForPainting()
     {
         // A text-only block's own content is one bidi paragraph: the block-leaf paint path
