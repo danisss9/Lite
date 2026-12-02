@@ -547,4 +547,17 @@ public static class InlineFormattingTests
             $"one 80x44 line, got {w.Box.ContentBox.Width}x{w.Box.ContentBox.Height}");
     }
 
+    [Test]
+    public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
+    {
+        // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,
+        // here past a whitespace-only span) is removed, so it cannot push the next word off a
+        // line it fits: 'XXXX <span> </span> XXXX' is exactly 9em. It was fitted with its
+        // leading space and wrapped (white-space-normal-004's last line).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} div{font-family:Ahem;font-size:20px;" +
+            "line-height:1;width:180px}</style><div id='d'>XXXX <span> </span> XXXX</div>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Height - 20f) < 0.5f, $"one 20px line, got {d.Height}px");
+    }
+
 }
