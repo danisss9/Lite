@@ -146,8 +146,12 @@ internal static partial class Parser
         // §5.8/§12.1: a class/id or selector-read attribute change can change which ::before /
         // ::after rules match, and a 'style' change can change the element's counter
         // properties (counter-increment-002's `style="counter-increment: c"`).
+        // A 'style' change can also change what an 'inherit' in the ::before/::after rules
+        // copies from the element (§6.2.1): the boxes take the value when they are built
+        // (before-after-dynamic-restyle-001's `body:before { border: inherit }`).
         if (attributeName is not null && AttributeCanChangeGeneratedContent(node, attributeName))
-            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node]);
+            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node],
+                rebuildInheriting: attributeName.Equals("style", StringComparison.OrdinalIgnoreCase));
         var previous = Current;
         if (node.DocumentState?.ParserContext is { } context) Current = context;
         try
@@ -192,7 +196,8 @@ internal static partial class Parser
     /// 'content' uses counter()/counters() takes its new text.</item>
     /// </list>
     /// </summary>
-    internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled)
+    internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled,
+        bool replayWalk = false, bool rebuildInheriting = false)
     {
         if (owner?.ParserContext is not { } context || context.PseudoElementRules.Count == 0) return;
         if (owner.Document?.DocumentElement is not { } root) return;
@@ -205,10 +210,11 @@ internal static partial class Parser
         {
             var dirty = new HashSet<LayoutNode>();
             foreach (var node in restyled)
-                if (node.DomNode is IElement element && IsConnected(element) && RematchPseudoStyles(element, node))
+                if (node.DomNode is IElement element && IsConnected(element) &&
+                    (RematchPseudoStyles(element, node) | (rebuildInheriting && InheritsIntoGeneratedBox(node))))
                     dirty.Add(node);
 
-            if (UsesCounterContent())
+            if (replayWalk || UsesCounterContent())
             {
                 _counters.Clear();
                 Current.CounterScopes.Clear();
@@ -239,6 +245,33 @@ internal static partial class Parser
             Current.QuoteDepth = savedQuoteDepth;
             Current = previous;
         }
+    }
+
+    /// <summary>
+    /// §6.4: the cascade takes every style sheet of the document, whenever it arrived. A
+    /// &lt;style&gt; element whose content changed after the parse (a script filling an empty one
+    /// — first-letter-dynamic-001's <c>*:after { border: 3px solid green }</c>) brings rules the
+    /// parse never lifted out as ::before/::after rules, so the generated boxes kept their
+    /// parse-time styles. The sheets' pseudo-element rules are lifted again (rules lifted
+    /// before are kept, in document order), every element re-matches its ::before/::after
+    /// rules, and the ones that changed are rebuilt. The whole counter and quote walk is
+    /// replayed, so a rebuilt box reads the quote depth and counters of its place in the
+    /// document rather than none (a close-quote rebuilt at depth 0 emits nothing).
+    /// </summary>
+    internal static void RefreshPseudoElementRulesAfterSheetChange(DocumentState owner)
+    {
+        if (owner.ParserContext is not { } context || owner.Document is not { } document ||
+            document.DocumentElement is null)
+            return;
+        var previous = Current;
+        Current = context;
+        try { NeutralizePseudoElementRules(document); }
+        finally { Current = previous; }
+        var elements = new List<LayoutNode>();
+        foreach (var element in document.DocumentElement.DescendantsAndSelf<IElement>())
+            if (owner.FindBound(element) is { } node && ReferenceEquals(node.DomNode, element))
+                elements.Add(node);
+        RefreshGeneratedContentAfterMutation(owner, elements, replayWalk: true);
     }
 
     /// <summary>The script-created elements of a re-projected subtree whose cascade has not run
@@ -288,6 +321,12 @@ internal static partial class Parser
         }
         return false;
     }
+
+    /// <summary>Whether the element's ::before/::after declarations copy a value from it
+    /// ('inherit', §6.2.1), so a change to the element's own style changes the boxes.</summary>
+    private static bool InheritsIntoGeneratedBox(LayoutNode node) =>
+        new[] { node.BeforeStyles, node.AfterStyles }.Any(styles => styles is not null &&
+            styles.Any(kv => kv.Key != "content" && kv.Value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Re-matches the element's ::before/::after rules (§12.1) and reports whether
     /// either set of styles changed. The ::first-letter/::first-line styles of an element that
@@ -1109,7 +1148,18 @@ internal static partial class Parser
     private static void ResetGeneratedBoxGeometry(LayoutNode pseudoNode)
     {
         pseudoNode.ResetNonInheritedStyles();
-        pseudoNode.SharedBorderSuppressed = true;
+        // §8.5 / §12.1: the generated box borrows its host's style object, but its borders are its
+        // own declarations or the initial values ('none', 'medium', the box's own 'color'),
+        // never the host's. Suppressing them outright (the old SharedBorderSuppressed flag)
+        // also dropped the box's OWN declared border: 'div:before { border-style: solid }'
+        // painted no border (before/after-inheritable-002). The resets are unmarked overrides,
+        // which the border-width reader honours.
+        foreach (var side in new[] { "top", "right", "bottom", "left" })
+        {
+            pseudoNode.StyleOverrides[$"border-{side}-style"] = "none";
+            pseudoNode.StyleOverrides[$"border-{side}-width"] = "medium";
+            pseudoNode.StyleOverrides[$"border-{side}-color"] = "currentColor";
+        }
         pseudoNode.StyleOverrides["margin"] = "0";
         pseudoNode.StyleOverrides["padding"] = "0";
         // The readers prefer the side longhands, so the shorthand alone leaves the host's

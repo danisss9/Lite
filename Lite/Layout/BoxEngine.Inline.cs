@@ -1168,11 +1168,13 @@ internal static partial class BoxEngine
                          string.IsNullOrEmpty(item.Node.DisplayText);
         for (var node = ownContent ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
         {
-            // Anonymous boxes (a :before/:after pseudo's inline box, synthesized text) resolve
+            // Anonymous boxes (synthesized text) resolve
             // their styles from the element that produced them — folding the host's border onto
             // their fragment painted the host's box INSIDE its own border (the :before of a
             // bordered div grew an inner ring). They are transparent to the fold.
-            if (node.TagName.StartsWith('#') || node.GetDisplay() != DisplayType.Inline) break;
+            // A ::before/::after box is not anonymous: its geometry is its own (§12.1), so it
+            // folds like an element wrapper (a mixed content list's text and url() runs).
+            if ((node.TagName.StartsWith('#') && !IsBeforeAfterBox(node)) || node.GetDisplay() != DisplayType.Inline) break;
             // §10.6.1: a non-replaced inline box's content area is its OWN font's ascent and
             // descent about the baseline — not the line-height box its text was laid out in.
             // Folding the text's line-height rect made the background, border and outline of
@@ -1825,12 +1827,18 @@ internal static partial class BoxEngine
             or "SCRIPT" or "STYLE" or "TEMPLATE") &&
         !IsReplacedImage(node);
 
-    /// <summary>Whether the node's margin, padding and border are its own. Element boxes, and the
-    /// ::first-letter box (§5.12.2: its margin and padding properties apply), whose borrowed
-    /// geometry the parser resets to the initial values. Other '#' boxes are anonymous and
-    /// read their element's values.</summary>
+    /// <summary>Whether the node's margin, padding and border are its own. Element boxes, the
+    /// ::first-letter box (§5.12.2: its margin and padding properties apply) and the
+    /// ::before/::after boxes (§12.1: non-inherited properties take their initial values unless
+    /// the pseudo-element declares them), whose borrowed geometry the parser resets to the
+    /// initial values. Other '#' boxes are anonymous and read their element's values.</summary>
     internal static bool HasOwnInlineEdges(LayoutNode node) =>
-        !node.TagName.StartsWith('#') || node.TagName == "#pseudo-first-letter";
+        !node.TagName.StartsWith('#') || node.TagName == "#pseudo-first-letter" || IsBeforeAfterBox(node);
+
+    /// <summary>A ::before/::after generated box (§12.1): a real inline box with its own (reset,
+    /// then declared) margin, padding, border and background, unlike the anonymous '#' boxes.</summary>
+    internal static bool IsBeforeAfterBox(LayoutNode node) =>
+        node.TagName is "#pseudo-before" or "#pseudo-after";
 
     private static InlineItem EdgeItem(LayoutNode node, float width, bool trailing = false) =>
         new(InlineItemKind.InlineEdge, node, null, width, 0, default, default, default, width, 0, 0, trailing);

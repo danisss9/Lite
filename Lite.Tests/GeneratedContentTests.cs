@@ -2,6 +2,9 @@ using Lite;
 using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
 using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
@@ -157,6 +160,38 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void GeneratedBox_HasItsOwnDeclaredBorders_NotTheHosts()
+    {
+        // CSS 2.1 §8.5 / §12.1: a generated box's borders are its own declarations or the initial
+        // values ('none', 'medium', its own 'color'), never its host's. Every generated box used
+        // to have its borders suppressed outright, so 'div:before { border-style: solid }'
+        // painted none (before/after-inheritable-002).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0;font-size:20px} #a{border:15px solid blue;color:green}" +
+            " #a:before{border-color:orange;border-style:solid;content:'PASS'}" +
+            " #b{border:6px solid blue} #b:before{content:'x'}</style>" +
+            "<div id=\"a\"></div><div id=\"b\">host</div>", isSrcdoc: true, "http://test/", 300, 200);
+        LayoutNode? ById(LayoutNode n, string id) => n.Id == id ? n : n.Children.Select(c => ById(c, id)).FirstOrDefault(f => f is not null);
+        var declared = Find(ById(page.Root, "a")!, "#pseudo-before")!;
+        var w = declared.GetBorderWidth();
+        True(w.Top == 3f && w.Right == 3f && w.Bottom == 3f && w.Left == 3f,
+            $"a declared 'border-style: solid' takes the initial 'medium' width, got {w.Top},{w.Right},{w.Bottom},{w.Left}");
+        True(declared.GetBorderTopColor() == new SkiaSharp.SKColor(255, 165, 0), declared.GetBorderTopColor().ToString());
+        var undeclared = Find(ById(page.Root, "b")!, "#pseudo-before")!;
+        var u = undeclared.GetBorderWidth();
+        True(u.Top == 0f && u.Right == 0f && u.Bottom == 0f && u.Left == 0f,
+            $"a generated box must not take its host's border, got {u.Top},{u.Right},{u.Bottom},{u.Left}");
+
+        BoxEngine.Layout(page.Root, 300, 200);
+        using var bitmap = Drawer.DrawToBitmap(300, 200, page.Root, new Viewport { ViewportHeight = 200 });
+        var orange = 0;
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 300; x++)
+                if (bitmap.GetPixel(x, y) == new SkiaSharp.SKColor(255, 165, 0)) orange++;
+        True(orange > 0, "the ::before box's orange border must paint");
+    }
+
+    [Test]
     public static void Attr_FindsAnHtmlAttributeCaseInsensitively()
     {
         // content-attr-case-001: HTML attribute names are ASCII case-insensitive, so
@@ -275,6 +310,128 @@ public static class GeneratedContentTests
                             "document.getElementsByTagName('div')[0].firstChild.data = '';</script>",
             "div { color: black; } div:first-letter { color: green; }");
         Equal("T", LettersIn(cleared));
+    }
+
+    [Test]
+    public static void PseudoElementRules_OfAStyleElementParsedAfterAMidParseLayoutRead_Apply()
+    {
+        // §6.4: every sheet of the document cascades, whenever it arrived. A script that reads
+        // layout mid-parse projects the partial document and lifts the ::before/::after rules of
+        // the sheets present then; the final parse skipped the lift, so a <style> later in the
+        // markup kept its pseudo-element rules in the CSSOM, where they matched nothing.
+        var root = Parse("<p><span>Foo</span></p><script>document.body.offsetWidth;</script>" +
+                         "<style>span:after { color: green; content: 'new'; }</style>",
+            "span:after { content: 'old'; }");
+        var after = Find(root, "#pseudo-after");
+        True(after is not null, "span:after must still generate its box");
+        Equal("new", after!.DisplayText);
+        True(after.GetColor() == new SkiaSharp.SKColor(0, 128, 0), after.GetColor().ToString());
+    }
+
+    [Test]
+    public static void StyleSheetFilledByScriptAfterTheParse_RestylesTheGeneratedBoxes()
+    {
+        // §6.4/§12.1: a <style> filled after the parse (an XHTML document runs its scripts after
+        // the tree is built — first-letter-dynamic-001's `*:after { border: 3px solid green }`)
+        // re-matches every element's ::before/::after. The rebuilt ::after reads the quote depth
+        // of its place in the document: rebuilt at depth 0, its close-quote emitted nothing.
+        var (page, _) = ScriptedGenerated("span:before { content: open-quote; } span:after { content: close-quote; }" +
+            " span { quotes: '<' '>'; }", "<p><span>Foo</span></p>",
+            "var s = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(s);" +
+            "s.textContent = '*:after { color: green; }';");
+        var after = Find(page.Root, "#pseudo-after");
+        True(after is not null, "span:after must keep its box");
+        Equal(">", after!.DisplayText);
+        True(after.GetColor() == new SkiaSharp.SKColor(0, 128, 0), $"the new sheet's ::after rule must apply, got {after.GetColor()}");
+        Equal("<", Find(page.Root, "#pseudo-before")!.DisplayText);
+    }
+
+    [Test]
+    public static void OutsideMarker_SitsLeftOfTheBorderBox()
+    {
+        // §12.5.1 'outside': the marker box is outside the principal block box. Placed against the
+        // content edge, an empty item's disc landed on its own 1in black left border and could
+        // not be seen (border-left-width-applies-to-010).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0} div{border-left:96px solid blue;display:list-item;" +
+            "height:96px;margin-left:50px;color:black}</style><div></div>", isSrcdoc: true, "http://test/", 300, 200);
+        BoxEngine.Layout(page.Root, 300, 200);
+        var item = Find(page.Root, "DIV")!;
+        var borderLeft = (int)item.Box.BorderBox.Left;
+        Equal(50, borderLeft);
+        using var bitmap = Drawer.DrawToBitmap(300, 200, page.Root, new Viewport { ViewportHeight = 200 });
+        var ink = 0;
+        for (var y = 0; y < 96; y++)
+            for (var x = 0; x < borderLeft; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Red < 128 && c.Green < 128 && c.Blue < 128) ink++;
+            }
+        True(ink > 0, "the disc must paint left of the item's border box");
+    }
+
+    [Test]
+    public static void XhtmlScriptStyleAttribute_ReachesTheElementAndItsInheritingPseudo()
+    {
+        // §6.4.3: a script's setAttribute('style', …) is an inline declaration. A generic element
+        // of a document parsed as XML has no live inline style, so the XHTML body of
+        // before-after-dynamic-restyle-001 kept no border, and its `body:before { border:
+        // inherit }` box (§6.2.1) copied nothing. No class changes here, so the ::before must be
+        // rebuilt by the style change itself.
+        WithXhtmlPage(
+            "<style>body:before { content: 'Before'; border: inherit; }</style>",
+            "<body onload=\"document.body.setAttribute('style', 'border: 2px solid green;')\"></body>",
+            page =>
+            {
+                var bw = Find(page.Root, "BODY")!.GetBorderWidth();
+                True(bw.Top == 2f && bw.Left == 2f, $"the script's inline border must reach the body, got {bw.Top},{bw.Left}");
+                var before = Find(page.Root, "#pseudo-before");
+                True(before is not null, "body:before must keep its box");
+                var pw = before!.GetBorderWidth();
+                True(pw.Top == 2f && pw.Left == 2f, $"'border: inherit' must copy the new inline border, got {pw.Top},{pw.Left}");
+            });
+    }
+
+    [Test]
+    public static void XhtmlStyleCdata_KeepsCharacterReferencesLiteral()
+    {
+        // XML 1.0 §2.7: CDATA content is character data, not markup — `&#x46;` inside
+        // <![CDATA[ ]]> is those six characters. The XML parser has already resolved the sheet,
+        // so decoding it again rendered content-177's ::before as "TEST FAIL". Outside CDATA
+        // the XML parser resolves the reference itself, once.
+        WithXhtmlPage(
+            "<style><![CDATA[ #a:before { content: '&#x46;'; } ]]></style>" +
+            "<style>#b:before { content: '&#x46;&amp;#x41;'; }</style>",
+            "<body><p id=\"a\"></p><p id=\"b\"></p></body>",
+            page =>
+            {
+                LayoutNode? ById(LayoutNode n, string id) => n.Id == id ? n : n.Children.Select(c => ById(c, id)).FirstOrDefault(f => f is not null);
+                Equal("&#x46;", Find(ById(page.Root, "a")!, "#pseudo-before")!.DisplayText);
+                Equal("F&#x41;", Find(ById(page.Root, "b")!, "#pseudo-before")!.DisplayText);
+            });
+    }
+
+    /// <summary>Serves an XHTML document as application/xhtml+xml and hands the laid-out page
+    /// to <paramref name="check"/>.</summary>
+    private static void WithXhtmlPage(string head, string body, Action<Page> check)
+    {
+        var app = TestWebServer.CreateBuilder().Build();
+        app.Run(async ctx =>
+        {
+            ctx.Response.ContentType = "application/xhtml+xml; charset=utf-8";
+            await ctx.Response.WriteAsync(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+                $"<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title>{head}</head>{body}</html>");
+        });
+        app.Start();
+        try
+        {
+            using var session = new Lite.Network.BrowserSession();
+            var page = Parser.TraversePage(new Lite.Network.NavigationRequest(app.Urls.Single() + "/doc.xht"), 400, 300, session);
+            True(Parser.IsXmlDocument, "the document mode must be XML");
+            check(page);
+        }
+        finally { app.StopAsync().Wait(); }
     }
 
     [Test]

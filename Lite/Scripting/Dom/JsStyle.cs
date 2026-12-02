@@ -115,6 +115,28 @@ public class JsStyle
         }
     }
 
+    /// <summary>A script changed the element's <c>style</c> attribute where nothing keeps the
+    /// element's inline style live (a generic element of a document parsed as XML): the old
+    /// attribute's declarations leave the inline channel and the new ones enter it, exactly as
+    /// <c>element.style</c> writes them (§6.4.3: inline declarations are author declarations
+    /// that outrank every normal rule). Returns the properties the change removed, so the
+    /// caller can let the cascade fill them again.</summary>
+    internal List<string> ApplyStyleAttribute(string? oldText, string? newText)
+    {
+        var (oldProps, _) = Parser.ParseDeclarations(oldText ?? "");
+        var (newProps, _) = Parser.ParseDeclarations(newText ?? "");
+        var removed = new List<string>();
+        foreach (var property in oldProps.Keys)
+        {
+            if (newProps.ContainsKey(property)) continue;
+            removed.Add(property);
+            removed.AddRange(Expand(property, oldProps[property]).Select(e => e.Property));
+            Set(property, "");
+        }
+        foreach (var (property, value) in newProps) Set(property, value);
+        return removed;
+    }
+
     /// <summary>Generic setter — mirrors the JS <c>element.style.setProperty()</c> method.</summary>
     public void setProperty(string property, string value, string? priority = null) => Set(property, value);
 

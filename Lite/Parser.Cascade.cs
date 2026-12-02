@@ -2879,6 +2879,13 @@ internal static partial class Parser
     /// by then it is indistinguishable from an authored declaration. The rules are recorded first
     /// and re-applied per element as ::before/::after/::first-letter/::first-line styles.
     /// The selector is rewritten (rather than the rule deleted) to keep every other index stable.
+    /// <para>The pass can run more than once on a document: a script that reads layout mid-parse
+    /// projects the partial document, and a sheet that appears after that (a later
+    /// <c>&lt;style&gt;</c>, or one a script creates and fills) must be lifted at the final
+    /// parse too — §6.4 cascades every sheet of the document, whenever it arrived
+    /// (first-letter-dynamic-001's script-filled <c>*:after { border }</c> sheet). The list is
+    /// rebuilt in document order; a rule lifted by an earlier pass is re-read from its recorded
+    /// original selector, since its own selector text is already rewritten.</para>
     /// </summary>
     private static void NeutralizePseudoElementRules(AngleSharp.Dom.IDocument document)
     {
@@ -2894,10 +2901,16 @@ internal static partial class Parser
         {
             if (rule is ICssMediaRule mediaRule) { NeutralizePseudoElementRules(mediaRule.Rules); continue; }
             if (rule is not ICssStyleRule styleRule) continue;
+            if (Current.LiftedPseudoElementRules.TryGetValue(styleRule, out var lifted))
+            {
+                _pseudoElementRules.Add((lifted, styleRule.Style));
+                continue;
+            }
             var selector = styleRule.SelectorText;
             if (string.IsNullOrEmpty(selector) || !IsPseudoElementSelector(selector)) continue;
 
             _pseudoElementRules.Add((selector, styleRule.Style));
+            Current.LiftedPseudoElementRules[styleRule] = selector;
             // Only the PSEUDO-ELEMENT parts of a selector list are lifted out. A list that
             // mixes them with normal parts (`div p:first-letter, span { … }`) used to be
             // neutralized whole, so the normal part never reached the cascade and the span

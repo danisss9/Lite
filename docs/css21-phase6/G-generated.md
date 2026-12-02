@@ -132,6 +132,25 @@ Recorded here in addition to the target lane's own notes; each line says what th
 - `Lite/Drawer.cs`: an empty childless `#pseudo-*` box with a non-empty used area paints its block
   decorations (the fixed `content:""` square).
 - `Lite.Tests/GeneratedContentTests.cs`: this lane's tests (the batch-2 file).
+- `Lite/Parser.Cascade.cs` (batch 5, `77972748`): `NeutralizePseudoElementRules` can run again on a
+  document. A rule lifted before is re-read from its recorded original selector
+  (`ParseState.LiftedPseudoElementRules`), and the list is rebuilt in document order. Lane S owns the file.
+- `Lite/Parser.cs` (batch 5, `77972748`): the final parse and every mid-parse projection run that lift
+  (the `LivePseudoNeutralized` gate now covers only `@font-face`). `ReProjectChildren` calls
+  `RefreshPseudoElementRulesAfterSheetChange` for a `<style>` element. Unowned; counts as "the parser".
+- `Lite/Layout/BoxEngine.Inline.cs` (batch 5, `ecaea5f7`): `HasOwnInlineEdges` also counts
+  `#pseudo-before`/`#pseudo-after` (new `IsBeforeAfterBox`), and the wrapper fold no longer stops at
+  them. Lane T owns the file.
+- `Lite/Drawer.cs` (batch 5, `ecaea5f7`): `PaintInlineBoxOwnContent` paints a ::before/::after box's
+  own borders, background image and outline; hit regions stay with elements. Shared paint.
+- `Lite/Scripting/Dom/JsElement.cs` and `JsStyle.cs` (batch 5, `87552486`): in an XML document,
+  `OnAttributeChanged` routes a script `style` change on a non-HTML DOM element through the inline
+  channel (`JsStyle.ApplyStyleAttribute`). Unowned.
+- `Lite/Parser.cs` (batch 5, `733756a3`): the `<style>` entity decode and CDATA strip run only for
+  documents parsed as HTML. Unowned; counts as "the parser".
+- `Lite/Layout/BoxEngine.Normalize.cs` is unchanged, but its `SharedBorderSuppressed` copy onto
+  anonymous table wrappers is now inert for generated boxes, which no longer set the flag. The
+  wrappers zero their own border widths, so nothing reappears (every lane's pass list held).
 
 ## Progress
 
@@ -253,3 +272,86 @@ the many passing `list-style-*` cases; parked rather than risked.
   107 manual-pending + 2 unsupported, 0 fail; canary 963/963; G-pass 1826/1826. `Drawer.cs`
   changed, so every lane's pass list ran: S 1196, T 1999, Bd 270, F 3586, P 1258, Tb 1823,
   V 3788, J 322. Every list passed in full, so 0 losses.
+
+### Batch 5: a sheet that arrives after the parse lifts its pseudo-element rules (§6.4, §12.1)
+
+- **Landed:** `77972748`. The pseudo-element lift ran only once per document. A script that read
+  layout mid-parse set `LivePseudoNeutralized`, so the final parse skipped the lift. A later
+  `<style>` then kept its `:before/:after` rules in the CSSOM, where they matched nothing. A `<style>`
+  filled by script after the parse was never lifted at all (an XHTML document runs its scripts after
+  the tree is built). The lift now re-runs, and a `<style>` content change re-matches every element's
+  ::before/::after and replays the counter and quote walk.
+- **Why now:** without it the border commit below lost WPT `first-letter-dynamic-001`. That case
+  passed only because neither its script-filled `*:after { border: 3px solid green }` sheet nor its
+  reference's static copy painted a border.
+- **Moved: none.** 2 new units; both fail without the fix.
+- **Checks:** units 909, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 0/46; G-route 107 manual-pending + 2 unsupported, 0 fail. 0 losses.
+
+### Batch 5: a ::before/::after box has and paints its own borders (§8.5, §12.1)
+
+- **Landed:** `ecaea5f7`. This finishes lane V's unverified `a035540d` (cherry-picked with `-n`). The
+  generated box's borders reset to their initial values instead of being suppressed outright, so its
+  own declarations apply. Line layout gives it its own margin, padding and border, and the inline
+  painter draws its borders, background image and outline.
+- **Moved (7):** `before-inheritable-002` and `after-inheritable-002` (official + WPT),
+  `before-after-011` (official + WPT), official `before-after-dynamic-restyle-001`.
+- **Checks:** units 910, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 7/46; G-route 107 + 2, 0 fail. 0 losses.
+
+### Batch 5: an outside list marker sits left of the item's border box (§12.5.1)
+
+- **Landed:** `71383010` (`PaintListItem`). The outside marker (and an outside `list-style-image`) was
+  measured from the content edge. An empty item with a 1in left border painted its disc onto its
+  own black border.
+- **Moved (2):** `border-left-width-applies-to-010` (official + WPT).
+- **Checks:** units 911, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 9/46; G-route 107 + 2, 0 fail. 0 losses.
+- F's `padding-left-applies-to-010` (official + WPT) now has its marker left of the blue line, but
+  still fails on the vertical layout (handed to F, below).
+
+### Batch 5: a script-set style attribute reaches an XHTML element and its inheriting pseudo (§6.4.3, §6.2.1)
+
+- **Landed:** `87552486`. A generic element of a document parsed as XML has no live inline style, so
+  `setAttribute('style', …)` never reached the box. In an XML document a script `style` change on a
+  non-HTML DOM element now goes through the inline channel (`JsStyle.ApplyStyleAttribute`, the way
+  `element.style` writes). A `style` change also rebuilds a ::before/::after whose declarations use
+  `inherit`.
+- **Moved (1):** WPT `before-after-dynamic-restyle-001`; its HTML copy already passed.
+- **Checks:** units 912, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 10/46; G-route 107 + 2, 0 fail. 0 losses.
+
+### Batch 5: an XML document's style sheets are not entity-decoded a second time (XML 1.0 §2.7)
+
+- **Landed:** `733756a3` (`Parser.cs`). The `<style>` clean-up decoded HTML entities for every document,
+  meant for XHTML-authored tests parsed as HTML. A document parsed as XML has already had its entities
+  and CDATA resolved, and CDATA content is literal, so `content: 'TEST &#x46;…'` inside
+  `<![CDATA[ ]]>` rendered "TEST FAIL". The decode now runs only for HTML documents.
+- **Moved: none.** WPT `content-177` now draws exactly the characters of the green control over it.
+  It still fails because the red test text's antialiased glyph edges show through the green ones
+  (3,438 px of edge-only difference). Lane P's batch-4 diagnosis (the host's `position`) was stale:
+  generated boxes already reset `position` to `static`.
+- **Checks:** units 913, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 10/46; G-route 107 + 2, 0 fail. 0 losses. A session restart cut the list
+  run off at 9,830 cases; the remaining 6,535 ran on the same build.
+
+### Batch 5 reading
+
+Lane list 0/46 → **10 of 46** (official 5/16, WPT 5/30), 0 losses, five fix commits. Each was checked
+on its own tree against every lane's pass list (`Drawer.cs`, the parser, the cascade file and the
+scripting style channel changed).
+
+Still failing (36), and why:
+- **Another lane's layout, as already handed out:** `before-after-display-types-001`,
+  `before-after-table-parts-001`, `content-172`, `content-173` (Tb); `c542-letter-sp-001`,
+  `content-174`, `content-height-005` (T); `list-style-*-applies-to-017` (F); `list-style-position-024`
+  (Bd).
+- **Lane S or J (selector, XML or ruling):** `content-type-000/001`, `first-letter-selector-000`,
+  `content-counters-018`, `content-inherit-002`. `content-159` (WPT) hinges on `div:lang(en)`
+  matching a plain `lang` attribute in an XHTML document, which is selector matching (S).
+- **Handed to J this batch:** `first-letter-selector-014` (official + WPT). The render is right; the
+  judge's line count is not (see `J-judges.md`).
+- **Antialiasing only:** `content-177` (WPT), as above. Red text under identical green text cannot
+  match a page with the green text alone at the edge pixels; a fuzz allowance is J's call.
+- **This lane, not reached:** `first-letter-dynamic-002/003a/003b`, `first-letter-quote-002/005`,
+  and `content-counter-004` (parked in batch 3: bullet glyph vs drawn marker).

@@ -1582,6 +1582,17 @@ public class JsElement
             else element.RemoveAttribute(name);
         }
         if (IsPresentationalHintAttribute(name)) Parser.RefreshPresentationalHints(node);
+        // §6.4.3: an HTML element's inline style follows its 'style' attribute live, but a
+        // generic element of a document parsed as XML has no such hookup, so a script's
+        // setAttribute('style', …) never reached the box (before-after-dynamic-restyle-001's
+        // XHTML body kept no border). Its declarations go through the inline channel instead.
+        if (name == "style" && node.DomNode is IElement styled && styled is not AngleSharp.Html.Dom.IHtmlElement &&
+            node.OwningDocument?.ParserContext?.IsXmlDocument == true)
+        {
+            node.Attributes.TryGetValue("style", out var styleText);
+            var removed = new JsStyle(node).ApplyStyleAttribute(oldValue, styleText);
+            StyleResolver.Apply(node, removed);
+        }
         // CSS 2.1 §5.8.1: attribute selectors are matched against the CURRENT attribute
         // values, so a changed attribute that a selector reads must re-run the cascade — not
         // only class/id/data-* (html[lang="en-after"] > body must restyle the body when the

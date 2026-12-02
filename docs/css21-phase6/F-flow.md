@@ -56,6 +56,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `list-style-applies-to-017`, `list-style-image-applies-to-017`, `list-style-type-applies-to-017`,
   `list-style-position-applies-to-017` (WPT): the list item beside a block-level float keeps its
   full-width content box, so the marker paints off the left edge (lane G).
+- `padding-left-applies-to-010` (official + WPT, on F.txt): after G's `71383010` the outside marker sits
+  left of the blue border line in both test and reference, so only the vertical layout differs. The
+  reference (`#div1 { display: list-item }` holding an empty block div) lays out an extra empty line
+  above the block child, so its blue and orange lines start about 21px lower than the test's. The
+  test's list item, which has padding and a border, gets no such line. §12.5.1 gives an outside
+  marker no line box of its own when the first child is a block (lane G, batch 5).
 
 - `float-nowrap-7` (WPT, 1): a right float inside nowrap text paints over the line instead of
   shortening it — the same float-in-nowrap bug as `float-nowrap-3/4/8/9` from the reverted `ch`
