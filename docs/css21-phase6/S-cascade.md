@@ -110,8 +110,66 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   attribute change is added for `class`/`id` too, so `[class=foo] + div` re-cascades after a
   `className` change (§5.7/§5.8). Shared with the HTML5 track; **the HTML5 gate was not rerun**
   (lane rules).
+- `Lite/Scripting/Dom/JsStyle.cs` (batch 5, `3e77ef9c`): `Set` calls
+  `StyleResolver.PropagateScriptedInherited` (one line). Shared with the HTML5 track; **the HTML5
+  gate was not rerun**.
+- `Lite/Parser.cs` (batch 5, `ead2225f`): the `CANVAS` block in `Traverse` sets the intrinsic size
+  instead of forcing `display: block` and inline width/height. **The HTML5 gate was not rerun.**
+- `Lite/Layout/BoxEngine.Block.cs` (lane F, batch 5, `ead2225f`): `IsReplacedImage` counts
+  `CANVAS` (one line). Hand-in line added to F-flow.md.
 
 ## Progress
+
+### Batch 5 (wave 2), commits 1-2 - a script-set style reaches the element's inheritors (§6.2.1)
+
+- **Spec:** CSS 2.1 §6.2.1: a descendant that does not specify an inherited property takes its
+  parent's COMPUTED value, and 'inherit' takes it for any property.
+- **Root cause:** `element.style.X = …` (`JsStyle.Set`) wrote only the element's override channel.
+  Its descendants read their own AngleSharp declarations, which inherited the parse-time value;
+  `StyleResolver.InheritOverrideChannelIntoSubtree` runs at parse time only.
+- **Fix:** `StyleResolver.PropagateScriptedInherited` (owned, `0b633ac7`), called from
+  `JsStyle.Set` (one line, unowned, `3e77ef9c`). An inherited property walks down through every
+  descendant that does not specify it (own inline style, presentational hint, style attribute,
+  AngleSharp declaration, or an engine rule that wrote through the override channel; a declared
+  `inherit` inherits) and stamps the parent's computed value (`7em` goes down as `112px`), marked
+  cascade-applied so a re-resolution retracts it. A non-inherited property reaches only the
+  descendants that declare `inherit` for it.
+- **Moved (7, all hand-ins):** `letter-spacing-102` (official + WPT, T), `dynamic-top-change-005`
+  and `-005a` (official + WPT, P), `css/CSS2/tables/table-anonymous-text-indent.xht` (Tb). Lines
+  added to P's and Tb's "Handed in".
+- **Units:** 931 passed / 0 failed, including `DynamicStyleTests.
+  ScriptedInheritedProperty_ReachesDescendantsThatDoNotDeclareIt` and
+  `ScriptedProperty_ReachesAChildThatDeclaresInherit` (both fail without the hook).
+- **Checks (at `3e77ef9c`):** css21 gate 51/0/1 xfail; wpt gate 86/0/2 xfail; lane S 0/17 + 0/23
+  (unchanged); `S-pass.txt` 628/628 + 586/586; canary 491/491 + 472/472; `S-route.txt` 53
+  MANUALPENDING, 0 FAIL.
+
+### Batch 5 (wave 2), commit 3 - a negative border width invalidates its declaration (§8.5.1, §4.2)
+
+- **Spec:** CSS 2.1 §8.5.1 ("Border widths cannot be negative") and §4.2 (an illegal declaration is
+  ignored whole).
+- **Fix (fork patch 016, `eb04bca4`):** `UnitParser.ParseLineWidth` rejects a negative length, so
+  `border: red solid -1px` is dropped and the earlier green 8px border stands. Recorded in
+  `Lite.AngleSharp.Css/README.md`.
+- **Moved (2):** `css21-official/html4/border-width-010.htm`, `css/CSS2/borders/border-width-010.xht`.
+- **Units:** `CssErrorRecoveryTests.NegativeBorderWidth_InvalidatesTheDeclaration` (fails against
+  the pristine source).
+
+### Batch 5 (wave 2), commit 4 - `<canvas>` is an inline replaced element sized by CSS (§10.3.2, §10.6.2)
+
+- **Spec:** HTML §4.12.5 (the width/height attributes, default 300x150, are the bitmap size and the
+  intrinsic dimensions); CSS 2.1 §10.3.2/§10.6.2 (a replaced element's CSS width/height win).
+- **Root cause:** `Parser.Traverse` forced every canvas to `display: block` and wrote its attribute
+  size into the inline-style channel, so `.wrapper > canvas { width: 4em; height: 2em }` never
+  applied and the canvas broke its line.
+- **Fix (`ead2225f`, unowned files):** the attributes set `IntrinsicWidth/Height`, and
+  `BoxEngine.IsReplacedImage` counts `CANVAS` (one line in F's `BoxEngine.Block.cs`), so every
+  layout path treats a canvas like an image.
+- **Moved:** `css/CSS2/normal-flow/canvas-paint-order.html` (F's list) now PASS.
+  `vertical-align-122` (WPT, T's list) still fails, now for a line-layout reason: an inline-block
+  whose replaced child is surrounded by whitespace takes a baseline one line lower (an `<img>`
+  does the same). Handed back to T with the probe.
+- **Units:** `CanvasContextTests.CanvasElement_IsAnInlineReplacedBoxSizedByCss`.
 
 ### Batch 4, commit 1 - malformed statements and declaration blocks recover at their own block (§4.2)
 
@@ -527,3 +585,40 @@ passes `first-line-pseudo-014/015` (lane T) as required.
   `S-pass` 1,196/1,196 (620 + 576), `J-pass` 324/324 (207 + 117).
 
 
+## Batch 5 wrap-up (wave 2, lane S stops here)
+
+Four engine commits on `aee34c3c`: `0b633ac7` + `3e77ef9c` (§6.2.1 scripted inheritance),
+`eb04bca4` (§8.5.1 fork patch 016), `ead2225f` (canvas as an inline replaced element).
+Lane list (`css21-full --filter @S.txt`): **0/17 + 0/23 → 1/17 + 1/23** (`border-width-010` on both
+suites). Hand-ins moved: 7 of 8 pass (`letter-spacing-102` x2, `dynamic-top-change-005/005a` x2,
+`table-anonymous-text-indent`), plus F's `canvas-paint-order`. Losses: **0**.
+
+- **Still fail (38) and why:**
+  - **Waiting on a ruling (left alone, per the brief):** `s-11-1-1b-002/003/004`,
+    `first-child-selector-003`, `colors-007`, and the encoding twin conflicts `at-charset-001`,
+    `character-encoding-018/028/041` (WPT; their official twins on S-pass pin the opposite reading
+    of the same bytes - no engine change satisfies both).
+  - **Missing vendor/evidence (6.X/J):** `c64-uri-000` (official + WPT), `cascade-001/004/006/010/011`
+    (official, user sheet), `html-precedence-004/005` (WPT, user sheet quoted in the test text).
+  - **Judges (J):** `colors-006` (counts its intended red swatch), `dom-hover-001` (reviewed manual;
+    the heuristic sees the intended red).
+  - **Other areas, diagnoses from batch 4 stand:** `default-attribute-selector-007/008` (UA control
+    chrome), `html-attribute-021/022` (iframe canvas background), `numbers-units-018` (root em/ex),
+    `c25-pseudo-elmnt-000`, `escaped-newline-001`, `escapes-001` (fonts/first-line, T/G),
+    `inherit-static-offset-003` (P).
+  - **`cascade-import-dynamic-control` (WPT):** re-read this batch. Removing a `<style>` and
+    appending another runs `Parser.ReProjectChildren` (pseudo-element rules only); nothing rebuilds
+    the rule view or re-cascades the document, so `p` keeps its parse-time red. The fix is the parked
+    document recascade on a sheet insertion/removal (`OnStyleSheetToggled` + `JsEngine.RecascadeAll`,
+    whose `StyleResolver.Apply` refreshes each element's AngleSharp style), with a cost guard for real
+    pages that inject `<style>` often. First item for the next S batch.
+- **Handed out:** T gets the rest of `vertical-align-122` (an inline-block whose replaced child is
+  surrounded by whitespace bases one line low; an `<img>` does it too). Lines added to P, Tb and F
+  for the cases this batch moved on their lists.
+- **Final checks (on `ead2225f`):** build clean; units 933 passed / 0 failed; css21 gate 51/0/1
+  xfail; wpt gate 86/0/2 xfail; `S-pass` 628/628 + 586/586; canary 491/491 + 472/472; every lane's
+  pass list, no losses: `T-pass` 982 + 1,047, `F-pass` 1,660 + 1,948, `P-pass` 586 + 696, `Tb-pass`
+  863 + 984, `G-pass` 918 + 939, `Bd-pass` 144 + 155, `J-pass` 212 + 128, `V-pass` 2,303 + 1,479.
+  Route lists, no FAIL: `S-route` 53 MANUALPENDING; `T-route` 187 MANUALPENDING + 18 UNSUPPORTED;
+  `F-route` 187 MANUALPENDING + 8 UNSUPPORTED. The HTML5 gate was not run (lane rules); `JsStyle.cs`
+  and the `Parser.cs` canvas block are shared with that track.

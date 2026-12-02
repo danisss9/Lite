@@ -75,6 +75,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   measure correctly (26.68/40.02); the wrap decision is the float-placement width code. — from Tb
 - `line-height-oof-descendants-001` (WPT): under `p { font-size: 20px; line-height: 0 }` each paragraph's one line box is 0px tall but holds text, so it EXISTS (§9.4.2) and the paragraph's top and bottom margins do not adjoin: they must not collapse through it (§8.3.1). Both renders collapse them: the test stacks all four paragraphs at y=20 and the reference (plain `<p>Some paragraph</p>` x3 + one more) puts the last three at y=40. The collapse-through test in `BoxEngine.Block.cs` needs to treat a block with a text-bearing line box as non-empty even when its content height is 0. From lane T (batch 5).
 
+- `css/CSS2/normal-flow/canvas-paint-order.html` (WPT): passes after lane S batch 5 (`ead2225f`) - `<canvas>` is an inline replaced element sized by CSS (it was forced to `display: block` with the attribute size in the inline-style channel). That commit also adds `CANVAS` to `IsReplacedImage` in your `BoxEngine.Block.cs` (one line). `clear-on-replaced-element` and `intrinsic-size-with-anonymous-block` (your list) still fail with the canvas change. From lane S (batch 5).
+
 ## Edits outside owned files
 
 - **Lite/Layout/IntrinsicSizer.cs** (commit 5db69e6a, one return expression in `OuterMinMax`):
