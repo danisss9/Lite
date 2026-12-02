@@ -102,16 +102,13 @@ internal static class TableEngine
         var captionX = contentX - captionBorder.Left - captionPad.Left;
         var captionY = contentY - captionBorder.Top - captionPad.Top;
         var captionW = contentW + captionBorder.Left + captionBorder.Right + captionPad.Left + captionPad.Right;
-        var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
-        bool captionBottom = false;
+        // Every caption box takes part (CSS Tables 3 §3.4, consistent with §17.4's wrapper): the
+        // top captions stack above the table box in document order, the bottom ones below it.
+        var captions = Captions(table);
         float captionTopH = 0f;
         float captionBottomH = 0f;
-        if (caption is not null)
-        {
-            captionBottom = CaptionSide(caption) == "bottom";
-            if (!captionBottom)
-                captionTopH = LayoutCaptionBlock(caption, captionX, captionY, captionW, viewportW, viewportH);
-        }
+        foreach (var top in captions.Where(c => CaptionSide(c) != "bottom"))
+            captionTopH += LayoutCaptionBlock(top, captionX, captionY + captionTopH, captionW, viewportW, viewportH);
 
 
         var cursorY = contentY + captionTopH + verticalSpacing;
@@ -451,8 +448,9 @@ internal static class TableEngine
             };
         }
 
-        if (caption is not null && captionBottom)
-            captionBottomH = LayoutCaptionBlock(caption, captionX, ry + captionBorder.Bottom + captionPad.Bottom, captionW, viewportW, viewportH);
+        foreach (var bottom in captions.Where(c => CaptionSide(c) == "bottom"))
+            captionBottomH += LayoutCaptionBlock(bottom, captionX,
+                ry + captionBorder.Bottom + captionPad.Bottom + captionBottomH, captionW, viewportW, viewportH);
         ry += captionBottomH;
 
         // §17.5.1, separated borders model: the background of a row, row group, column or column
@@ -585,9 +583,18 @@ internal static class TableEngine
     private static float LayoutCaptionsOnly(LayoutNode table, float contentX, float contentY, float contentW,
         float viewportW, float viewportH)
     {
-        var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
-        return caption is null ? 0f : LayoutCaptionBlock(caption, contentX, contentY, contentW, viewportW, viewportH);
+        // A table with no rows is just its captions, stacked in document order (§17.4; CSS
+        // Tables 3 §3.4) — only the first was laid out, so border-spacing-applies-to-015's
+        // second (orange) caption painted nothing.
+        var height = 0f;
+        foreach (var caption in Captions(table))
+            height += LayoutCaptionBlock(caption, contentX, contentY + height, contentW, viewportW, viewportH);
+        return height;
     }
+
+    /// <summary>The table's rendered caption boxes in document order.</summary>
+    private static List<LayoutNode> Captions(LayoutNode table) =>
+        table.Children.Where(c => IsCaption(c) && c.GetDisplay() != DisplayType.None).ToList();
 
     /// <summary>The table's caption: the HTML CAPTION element or any 'display: table-caption' box
     /// that is still part of the table's structure (§9.7 blockifies an abs/fixed/floated

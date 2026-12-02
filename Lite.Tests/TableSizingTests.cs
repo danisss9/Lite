@@ -766,6 +766,27 @@ public static class TableSizingTests
         True(Math.Abs(cell.Width - 100f) < 0.5f, $"the spanning cell is 100px wide, got {cell.Width}");
     }
 
+    [Test]
+    public static void Table_LaysOutEveryCaption()
+    {
+        // §17.4 / CSS Tables 3 §3.4: every caption box takes part in the table wrapper, stacked in
+        // document order. Only the first was laid out, so a second 'display: table-caption'
+        // painted nothing (border-spacing-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .c{display:table-caption;width:100px;" +
+            "height:100px;border:10px solid blue}</style>" +
+            "<div style='display:table'><div class='c' id='a'></div><div class='c' id='b'></div></div>" +
+            "<table id='t' style='border-spacing:0'><caption id='x' style='height:30px'></caption>" +
+            "<caption id='y' style='height:40px'></caption><tr><td id='r' style='padding:0'>X</td></tr></table>");
+        var a = Find(root, "DIV", "a")!.Box.BorderBox;
+        var b = Find(root, "DIV", "b")!.Box.BorderBox;
+        True(b.Height > 0f && Math.Abs(b.Top - a.Bottom) < 0.5f, $"the second caption stacks under the first: {a} then {b}");
+        var x = Find(root, "CAPTION", "x")!.Box.BorderBox;
+        var y = Find(root, "CAPTION", "y")!.Box.BorderBox;
+        var cell = Find(root, "TD", "r")!.Box.BorderBox;
+        True(Math.Abs(y.Top - x.Bottom) < 0.5f && Math.Abs(y.Height - 40f) < 0.5f, $"the captions stack: {x} then {y}");
+        True(Math.Abs(cell.Top - y.Bottom) < 0.5f, $"the rows start under both captions: {y} then {cell}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
