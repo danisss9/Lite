@@ -114,6 +114,28 @@ public static class BidiUbaTests
     }
 
     [Test]
+    public static void ReorderLines_WrappedParagraphReordersEachLineOnItsOwn()
+    {
+        // UAX #9 §3.4: the levels resolve over the whole paragraph, L1/L2 run per line.
+        // text-align-bidi-009's shape: an rtl Hebrew paragraph wrapped in two lines — each
+        // line reads right to left on its own; the first logical word starts the first line
+        // at its RIGHT end. Painting the lines in logical order put it at the left.
+        const string a = "אבב", b = "אבבאב", c = "גדה";
+        var lines = Bidi.ReorderLines($"{a} {b}  {c}", baseLtr: false, [$"{a} {b}", c]);
+        Equal(new string($"{a} {b}".Reverse().ToArray()), lines[0]);
+        Equal(new string(c.Reverse().ToArray()), lines[1]);
+
+        // The neutral before a break reads its context ACROSS the break: in 'abc. def' (rtl)
+        // the '.' sits between two L words, so it is L and stays at the end of 'abc.'. A
+        // line resolved as a paragraph of its own would end in eos (R) and move it left.
+        var latin = Bidi.ReorderLines(" abc. def", baseLtr: false, ["abc.", "def"]);
+        Equal("abc.", latin[0]);
+        Equal("def", latin[1]);
+        // The paragraph's final '.' takes the rtl embedding direction (N2) and goes left.
+        Equal(".def", Bidi.ReorderLines("abc def.", baseLtr: false, ["abc", "def."])[1]);
+    }
+
+    [Test]
     public static void BlockLeaf_TextReordersForPainting()
     {
         // A text-only block's own content is one bidi paragraph: the block-leaf paint path

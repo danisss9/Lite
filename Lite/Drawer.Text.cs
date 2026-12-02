@@ -344,6 +344,14 @@ internal static partial class Drawer
         // exactly as layout measured it (BoxEngine's own-text wrap).
         var lines = TextMeasure.WrapTextWithFirstLine(text, firstLineTransform, node.GetLanguage(), maxWidth, font, whiteSpace,
                                           node.GetLineHeight(node.GetFontSize()), bands?.Select(b => b.Width).ToList(), node);
+        // §9.10 / UAX #9 §3.4: a wrapped bidi paragraph reorders LINE BY LINE — the break
+        // positions come from the logical order, then each line box's content takes L1/L2 on
+        // its own. Every line was painted in logical order (text-align-bidi-009/010).
+        if (!lineAligned && lines.Count > 1 && node.BidiReordersByLine(text, maxWidth, font))
+        {
+            var visualLines = Layout.Bidi.ReorderLines(text, node.GetDirection() != "rtl", lines.Select(l => l.Text).ToList());
+            lines = lines.Select((l, k) => l with { Text = visualLines[k] }).ToList();
+        }
 
         // text-overflow: ellipsis — when overflow is clipped and only one line, truncate with "…"
         // Check node itself OR its parent block (text-overflow is non-inherited; inline children

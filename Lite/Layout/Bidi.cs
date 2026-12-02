@@ -248,6 +248,94 @@ internal static class Bidi
         return (levels, visual.ToString());
     }
 
+    /// <summary>The visual order of each line of a WRAPPED paragraph (UAX #9 §3.4 "Reordering
+    /// Resolved Levels"): the levels resolve once over the whole paragraph (X1-I2 —
+    /// a neutral at a line edge still reads its context across the break), then each line
+    /// on its own takes L1 (trailing whitespace back to the paragraph level), L4 (mirrored
+    /// glyphs at odd levels) and L2 (reverse every run at each level from the highest down to
+    /// the lowest odd level). <paramref name="lines"/> are the paragraph's wrapped lines in
+    /// logical order — the paragraph's characters with each whitespace run at a break
+    /// dropped or collapsed to one space. A line that cannot be located in the paragraph (a
+    /// ::first-line transform, a hyphenation) resolves as a paragraph of its own.</summary>
+    public static List<string> ReorderLines(string paragraph, bool baseLtr, IReadOnlyList<string> lines)
+    {
+        var (levels, _) = Reorder(paragraph, baseLtr, []);
+        var baseLevel = baseLtr ? 0 : 1;
+        var result = new List<string>(lines.Count);
+        var pos = 0;
+        foreach (var line in lines)
+        {
+            var map = LocateLine(paragraph, line, ref pos);
+            if (map is null)
+            {
+                result.Add(Reorder(line, baseLtr, []).Visual);
+                continue;
+            }
+            var lineLevels = new int[line.Length];
+            for (var j = 0; j < line.Length; j++) lineLevels[j] = levels[map[j]];
+            // L1: whitespace (and the X9-removed controls next to it) at the end of the line
+            // returns to the paragraph level.
+            for (var j = line.Length - 1; j >= 0; j--)
+            {
+                var cls = BidiClassTable.ClassOf(line[j]);
+                if (cls is not (BidiClass.WS or BidiClass.BN) && !IsRemovedByX9(line[j])) break;
+                lineLevels[j] = baseLevel;
+            }
+            var chars = line.ToCharArray();
+            for (var j = 0; j < chars.Length; j++)
+                if (lineLevels[j] % 2 == 1) chars[j] = MirrorChar(chars[j]);
+            var highest = lineLevels.Length > 0 ? lineLevels.Max() : 0;
+            var lowestOdd = int.MaxValue;
+            foreach (var lv in lineLevels) if (lv % 2 == 1 && lv < lowestOdd) lowestOdd = lv;
+            // No odd level on the line: nothing reverses (an all-even line reads logical).
+            for (var level = highest; lowestOdd != int.MaxValue && level >= lowestOdd; level--)
+            {
+                var k = 0;
+                while (k < chars.Length)
+                {
+                    if (lineLevels[k] < level) { k++; continue; }
+                    var m = k;
+                    while (m < chars.Length && lineLevels[m] >= level) m++;
+                    Array.Reverse(chars, k, m - k);
+                    k = m;
+                }
+            }
+            var visual = new System.Text.StringBuilder(chars.Length);
+            foreach (var c in chars)
+                if (!IsRemovedByX9(c)) visual.Append(c);
+            result.Add(visual.ToString());
+        }
+        return result;
+    }
+
+    /// <summary>The paragraph index of each character of <paramref name="line"/>, found from
+    /// <paramref name="pos"/> on: whitespace runs in the paragraph before the line are skipped
+    /// and one inside it matches a single space. Null when the line is not there verbatim.</summary>
+    private static int[]? LocateLine(string paragraph, string line, ref int pos)
+    {
+        var i = pos;
+        while (i < paragraph.Length && char.IsWhiteSpace(paragraph[i]) && (line.Length == 0 || !char.IsWhiteSpace(line[0]))) i++;
+        var map = new int[line.Length];
+        for (var j = 0; j < line.Length; j++)
+        {
+            if (i >= paragraph.Length) return null;
+            if (line[j] == ' ' && char.IsWhiteSpace(paragraph[i]))
+            {
+                map[j] = i;
+                i++;
+                // A collapsed run: the line's single space stands for the paragraph's run,
+                // unless the line keeps more spaces of its own.
+                if (j + 1 < line.Length && line[j + 1] != ' ')
+                    while (i < paragraph.Length && char.IsWhiteSpace(paragraph[i])) i++;
+                continue;
+            }
+            if (paragraph[i] != line[j]) return null;
+            map[j] = i++;
+        }
+        pos = i;
+        return map;
+    }
+
     /// <summary>One frame of the X1-X7 embedding stack: the level it establishes, the
     /// override type it forces (null for an embed), and the CSS span that owns it (null for
     /// an explicit control, which PDF closes).</summary>
