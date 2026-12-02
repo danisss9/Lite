@@ -1814,12 +1814,27 @@ internal static class TableEngine
     /// inline boxes); a BR ends the run.</summary>
     private static (float Min, float Max) MeasureIntrinsic(LayoutNode node, float viewportH)
     {
+        var m = MeasureInlineIntrinsic(node, viewportH);
+        return (m.Min, m.Max);
+    }
+
+    /// <summary>A box's intrinsic widths plus whether its inline content begins or ends with
+    /// collapsible white space. §16.6.1 collapses a space at an inline box's edge with its
+    /// neighbours' but does not remove it inside a line, so the parent's run counts it once as a
+    /// boundary space: re-joining a leaf's words dropped the spaces of <c>&lt;span&gt; X
+    /// &lt;/span&gt;É</c> and white-space-normal-004's last line measured 3em short, wrapping
+    /// its final word onto a red line.</summary>
+    private readonly record struct InlineIntrinsic(float Min, float Max, bool LeadingSpace, bool TrailingSpace);
+
+    private static InlineIntrinsic MeasureInlineIntrinsic(LayoutNode node, float viewportH)
+    {
         if (FormLayout.IntrinsicWidth(node) is { } controlWidth)
         {
             var width = node.IsAutoWidth() ? controlWidth : node.GetWidth(0);
-            return (width, width);
+            return new InlineIntrinsic(width, width, false, false);
         }
         float min = 0f, max = 0f;
+        bool? leadingSpace = null;
         // A whitespace-only text leaf arms the run's boundary flag instead of measuring: the
         // space between two rendered atoms counts exactly once (by the atom that follows, when
         // it has a rendered predecessor). Measuring each whitespace leaf at its raw or even
@@ -1840,6 +1855,11 @@ internal static class TableEngine
             }
             else
             {
+                if (!preserves && raw.Length > 0)
+                {
+                    leadingSpace = Array.IndexOf(CssWhiteSpace, raw[0]) >= 0;
+                    pendingBoundarySpace = Array.IndexOf(CssWhiteSpace, raw[^1]) >= 0;
+                }
                 // Under pre / pre-wrap the newlines are the only forced breaks (§16.6): the
                 // intrinsic max-content is the widest HARD line. Measuring the whole raw text
                 // as one unbroken string measured every line's total (white-space-pre-001's
@@ -1895,9 +1915,12 @@ internal static class TableEngine
             // Plain recursion measured only the cells' text and dropped the inner boxes, so the
             // shrink-wrap clamp starved the nested table: its cell then wrapped text the table
             // was sized from (table-height-algorithm-031's nested "Filler Text" cell).
+            var measured = d is DisplayType.Table or DisplayType.InlineTable
+                ? default
+                : MeasureInlineIntrinsic(ch, viewportH);
             var (cMin, cMax) = d is DisplayType.Table or DisplayType.InlineTable
                 ? IntrinsicSizer.ContentMinMax(ch, viewportH)
-                : MeasureIntrinsic(ch, viewportH);
+                : (measured.Min, measured.Max);
             // Anonymous nodes (#text, generated content, anonymous table parts) resolve their
             // style from the element they came from, so they have no box edges of their own —
             // exactly as InlineBoxEdges lays them out. Reading the host's border/padding here
@@ -1920,12 +1943,27 @@ internal static class TableEngine
                 or DisplayType.InlineTable or DisplayType.InlineFlex;
             if (inline)
             {
+                // A box of nothing but collapsible white space only arms the boundary; one
+                // with content brings its own edge spaces into the run's single boundary space.
+                var plainInline = ch.TagName == "#text" || d is DisplayType.Inline;
+                // An empty one (its white space already dropped) is transparent to it.
+                if (plainInline && cMax <= 0f && cMin <= 0f && boxExtra <= 0f && !BoxEngine.IsReplacedImage(ch))
+                {
+                    if (measured.LeadingSpace || measured.TrailingSpace)
+                    {
+                        leadingSpace ??= !runHasContent;
+                        pendingBoundarySpace = true;
+                    }
+                    continue;
+                }
+                if (plainInline && measured.LeadingSpace) pendingBoundarySpace = true;
+                leadingSpace ??= pendingBoundarySpace;
                 if (pendingBoundarySpace && runHasContent)
                 {
                     using var spaceFont = TextMeasure.CreateFont(ch);
                     runMax += IntrinsicSizer.Advance(" ", spaceFont, ch);
                 }
-                pendingBoundarySpace = false;
+                pendingBoundarySpace = plainInline && measured.TrailingSpace;
                 runMin = Math.Max(runMin, cMin + boxExtra);
                 runMax += cMax + boxExtra;
                 runHasContent = true;
@@ -1937,6 +1975,6 @@ internal static class TableEngine
             max = Math.Max(max, cMax + boxExtra);
         }
         FlushInlineRun();
-        return (min, max);
+        return new InlineIntrinsic(min, max, leadingSpace ?? pendingBoundarySpace, pendingBoundarySpace);
     }
 }

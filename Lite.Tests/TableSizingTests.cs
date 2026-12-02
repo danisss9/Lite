@@ -828,6 +828,18 @@ public static class TableSizingTests
         True(cell.GetDisplay() == DisplayType.TableCell, $"the cell image stays a cell, got {cell.GetDisplay()}");
     }
 
+    [Test]
+    public static void CellMaxContent_KeepsTheSpacesAtInlineEdges()
+    {
+        // §16.6.1: the spaces at the edges of '<span> X </span>' collapse with their neighbours'
+        // but stay in the line, so the cell's max-content is "X X X" (5em), not "XXX". Re-joining
+        // each leaf's words dropped them and the cell wrapped (white-space-normal-004).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} td{padding:0;font-family:Ahem;font-size:20px;line-height:1}</style>" +
+            "<table style='border-spacing:0'><tr><td id='c'><span>X</span><span> X </span>X <span> </span> X</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box.ContentBox;
+        True(Math.Abs(c.Width - 140f) < 0.5f, $"the cell is 'X X X X' = 140px wide, got {c.Width}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
