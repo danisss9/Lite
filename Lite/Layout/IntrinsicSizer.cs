@@ -1,5 +1,6 @@
 using Lite.Extensions;
 using Lite.Models;
+using SkiaSharp;
 
 namespace Lite.Layout;
 
@@ -365,11 +366,11 @@ internal static class IntrinsicSizer
                     var lineText = ws is WhiteSpace.Pre or WhiteSpace.PreWrap
                         ? seg
                         : string.Join(' ', seg.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries));
-                    var segMax = font.MeasureText(lineText);
+                    var segMax = Advance(lineText, font, node);
                     var segMin = noWrap ? segMax : 0f;
                     if (!noWrap)
                         foreach (var w in seg.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries))
-                            segMin = Math.Max(segMin, font.MeasureText(w));
+                            segMin = Math.Max(segMin, Advance(w, font, node));
                     if (segMax > 0f || segMin > 0f)
                     {
                         atLineStart = false;
@@ -468,7 +469,23 @@ internal static class IntrinsicSizer
     private static float SpaceWidth(LayoutNode node)
     {
         using var font = TextMeasure.CreateFont(node);
-        return font.MeasureText(" ");
+        return Advance(" ", font, node);
+    }
+
+    /// <summary>
+    /// The advance <paramref name="text"/> takes when laid out: CSS 2.1 §16.4 'letter-spacing'
+    /// and 'word-spacing' widen it, and line breaking fits the spaced width
+    /// (<see cref="TextMeasure.MeasureLaidOut"/>), so the intrinsic widths must count them too.
+    /// Without them a shrink-to-fit box holding 'XXXXX XXXXXX' under 'word-spacing: 10em' came
+    /// out 10em narrower than its own line, which then wrapped (word-spacing-applies-to-005).
+    /// Unspaced text keeps the primary face's plain advance.
+    /// </summary>
+    internal static float Advance(string text, SKFont font, LayoutNode node)
+    {
+        var (ls, ws) = TextMeasure.SpacingOf(node);
+        return ls == 0f && ws == 0f
+            ? font.MeasureText(text)
+            : TextMeasure.MeasureWithSpacing(text, font, ls, ws, node: node);
     }
 
     /// <summary>
@@ -503,9 +520,9 @@ internal static class IntrinsicSizer
         var text = node.RenderedText().TrimStart();
         if (text.Length == 0) return 0f;
         using var font = TextMeasure.CreateFont(node);
-        if (node.GetWhiteSpace() is WhiteSpace.NoWrap or WhiteSpace.Pre) return font.MeasureText(text);
+        if (node.GetWhiteSpace() is WhiteSpace.NoWrap or WhiteSpace.Pre) return Advance(text, font, node);
         var end = text.IndexOfAny(CssWhiteSpace);
-        return font.MeasureText(end < 0 ? text : text[..end]);
+        return Advance(end < 0 ? text : text[..end], font, node);
     }
 
     /// <summary>The min/max-content widths of a node's own text (its DisplayText).</summary>
@@ -535,7 +552,7 @@ internal static class IntrinsicSizer
             var line = ws is WhiteSpace.Pre or WhiteSpace.PreWrap
                 ? raw
                 : string.Join(' ', raw.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries));
-            var lineW = font.MeasureText(line);
+            var lineW = Advance(line, font, node);
             if (li == 0 && firstLineIndent != 0f) lineW = Math.Max(0f, lineW + firstLineIndent);
             max = Math.Max(max, lineW);
         }
@@ -543,7 +560,7 @@ internal static class IntrinsicSizer
         // content (§16.6.1) — shrink-to-fit widths that exclude it under-measure the run and force
         // spurious wraps inside abs-pos/float boxes. Do not widen zero-width characters (U+200B).
         if (max <= 0f && firstLineIndent == 0f && text.IsCssWhiteSpaceOnly())
-            max = font.MeasureText(" ");
+            max = Advance(" ", font, node);
 
         if (noWrap) return (max, max);
 
@@ -551,7 +568,7 @@ internal static class IntrinsicSizer
         var isFirstWord = true;
         foreach (var word in text.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries))
         {
-            var w = font.MeasureText(word);
+            var w = Advance(word, font, node);
             if (isFirstWord && firstLineIndent != 0f) w = Math.Max(0f, w + firstLineIndent);
             isFirstWord = false;
             min = Math.Max(min, w);

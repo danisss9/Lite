@@ -1811,20 +1811,20 @@ internal static class TableEngine
                 {
                     foreach (var line in raw.Split('\n'))
                     {
-                        var w = font.MeasureText(line);
+                        var w = IntrinsicSizer.Advance(line, font, node);
                         max = Math.Max(max, w);
                         if (ws == WhiteSpace.PreWrap)
                             foreach (var word in line.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries))
-                                min = Math.Max(min, font.MeasureText(word));
+                                min = Math.Max(min, IntrinsicSizer.Advance(word, font, node));
                     }
                     if (ws == WhiteSpace.Pre) min = max; // pre never wraps: min = max
                 }
                 else
                 {
                     var text = string.Join(' ', raw.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries));
-                    max = font.MeasureText(text);
+                    max = IntrinsicSizer.Advance(text, font, node);
                     foreach (var word in text.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries))
-                        min = Math.Max(min, font.MeasureText(word));
+                        min = Math.Max(min, IntrinsicSizer.Advance(word, font, node));
                 }
             }
         }
@@ -1886,7 +1886,7 @@ internal static class TableEngine
                 if (pendingBoundarySpace && runHasContent)
                 {
                     using var spaceFont = TextMeasure.CreateFont(ch);
-                    runMax += spaceFont.MeasureText(" ");
+                    runMax += IntrinsicSizer.Advance(" ", spaceFont, ch);
                 }
                 pendingBoundarySpace = false;
                 runMin = Math.Max(runMin, cMin + boxExtra);

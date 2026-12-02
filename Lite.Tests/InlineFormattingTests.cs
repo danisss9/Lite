@@ -437,4 +437,114 @@ public static class InlineFormattingTests
         True(f.Box.BorderBox.Top >= c.Box.ContentBox.Top + 19.5f,
             $"the float drops below the first line, got top {f.Box.BorderBox.Top}");
     }
+    [Test]
+    public static void WordSpacing_WidensTheFitOfAWrappedBlockText()
+    {
+        // CSS 2.1 §16.4: 'word-spacing' widens every space the painter draws, so line breaking
+        // fits the spaced width. Each space here is 1em + 3em, so '1 2' fills the 6em box exactly
+        // and the eight glyphs take four lines. Fitted on the bare advances '1 2 3' (5em) fitted
+        // and the box held three lines (border-001-ref's stray stripe at 10em).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id=d style='font:25px/1 Ahem;width:6em;word-spacing:3em'>1 2 3 4 5 6 7 8</div>" +
+            "</body></html>");
+        var d = FindNode(root, n => n.Id == "d")!;
+        True(Math.Abs(d.Box.BorderBox.Height - 100f) < 0.5f,
+            $"four 25px lines of two glyphs each, got height {d.Box.BorderBox.Height}");
+    }
+
+    [Test]
+    public static void WordSpacing_CountsInTheShrinkToFitWidth()
+    {
+        // CSS 2.1 §16.4 / §10.3.9: the shrink-to-fit width of an inline-block takes its text's
+        // max-content as laid out, word-spacing included: 'XXXXX XXXXXX' with a 10em
+        // word-spacing is 5 + 11 + 6 = 22em wide and stays on one line. Measured without it the
+        // box was 12em and the spaced line wrapped inside it (word-spacing-applies-to-005).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font:16px/1 Ahem'>" +
+            "<span id=s style='display:inline-block;word-spacing:10em'>XXXXX XXXXXX</span>" +
+            "</body></html>");
+        var s = FindNode(root, n => n.Id == "s")!;
+        True(Math.Abs(s.Box.BorderBox.Width - 352f) < 0.5f && Math.Abs(s.Box.BorderBox.Height - 16f) < 0.5f,
+            $"one 22em (352px) line, got {s.Box.BorderBox.Width}x{s.Box.BorderBox.Height}");
+    }
+
+    [Test]
+    public static void FirstLineFont_BreaksAndSizesTheFirstLine()
+    {
+        // CSS 2.1 §5.12.1: ::first-line may set the font and 'line-height' of the block's first
+        // formatted line. That line is broken in the 40px font ('XX XX' fills the 200px box) and
+        // is 40px tall; the rest wraps in the block's 20px font. Ignoring the font, all three
+        // words fit one 20px line (first-line-selector-007/008).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>#d::first-line { font: 40px/1 Ahem }</style></head>" +
+            "<body style='margin:0'><div id=d style='font:20px/1 Ahem;width:200px'>XX XX XX</div></body></html>");
+        var d = FindNode(root, n => n.Id == "d")!;
+        True(Math.Abs(d.Box.BorderBox.Height - 60f) < 0.5f,
+            $"a 40px first line holding 'XX XX' and a 20px second line, got height {d.Box.BorderBox.Height}");
+    }
+
+    [Test]
+    public static void WhitespaceOnlySpan_KeepsTheFirstCollapsibleSpace()
+    {
+        // CSS 2.1 §16.6.1: '<span> </span>' holds a collapsible space; of consecutive collapsible
+        // spaces across inline boxes the FIRST survives and the rest are removed. The green
+        // span's space must be the one laid out (20px, inside the green box), the red span's
+        // collapses, and the second X follows at 40px (white-space-normal-007).
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0'><div style='font:20px/1 Ahem'>" +
+            "X<span id=g style='background:lime'> </span><span id=r style='background:red'> </span><span id=x>X</span>" +
+            "</div></body></html>");
+        var g = FindNode(root, n => n.Id == "g")!;
+        var r = FindNode(root, n => n.Id == "r")!;
+        var x = FindNode(root, n => n.Id == "x")!;
+        True(Math.Abs(g.Box.BorderBox.Width - 20f) < 0.5f, $"the green span holds the space, got width {g.Box.BorderBox.Width}");
+        // The space is the span's own content, so the fragment its background paints spans it.
+        var fragment = g.InlineFragmentBoxes?.Count == 1 ? g.InlineFragmentBoxes[0].PaddingBox.Width : -1f;
+        True(Math.Abs(fragment - 20f) < 0.5f, $"the green span's painted fragment covers the space, got {fragment}");
+        True(r.Box.BorderBox.Width < 0.5f, $"the red span's space collapses, got width {r.Box.BorderBox.Width}");
+        True(Math.Abs(x.Box.BorderBox.Left - 40f) < 0.5f, $"the second X follows one space, got x {x.Box.BorderBox.Left}");
+    }
+
+    [Test]
+    public static void FirstLine_ReachesAFloatNestedInAnInlineButNotOneInTheBlock()
+    {
+        // CSS 2.1 §5.12.1: a float placed directly in the block is not on its first formatted
+        // line, so ::first-line does not style it (first-line-floats-001); a float inside an
+        // inline that IS on the first line inherits through that inline (first-line-floats-002).
+        static SkiaSharp.SKColor InkOf(string css, string body)
+        {
+            FontRegistry.RegisterFile(
+                Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+            var page = Parser.ParseChildPage(
+                $"<!DOCTYPE html><html><head><style>body {{ margin: 0; font: 20px/1 Ahem }} {css}</style></head>" +
+                $"<body>{body}</body></html>", isSrcdoc: true, "http://test/", 800, 600);
+            using var bitmap = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+            return bitmap.GetPixel(10, 10);
+        }
+        var nested = InkOf("div { color: red } div::first-line { color: lime }",
+            "<div><span><span style='float: left'>X</span></span></div>");
+        True(nested == SkiaSharp.SKColors.Lime, $"the nested float takes the first-line colour, got {nested}");
+        var direct = InkOf("div { color: lime } div::first-line { color: red }",
+            "<div><span style='float: left'>X</span></div>");
+        True(direct == SkiaSharp.SKColors.Lime, $"a float directly in the block keeps the block's colour, got {direct}");
+    }
+
+    [Test]
+    public static void InlineBlock_PreMeasuresItsContentAtItsUsedWidth()
+    {
+        // CSS 2.1 §10.3.9 / §10.6.6: an auto-height inline-block is as tall as its content laid
+        // out at its used (shrink-to-fit) width. 'X', a 2em inline-block and 'X' are 80px on one
+        // 44px line (40px box on the baseline plus the strut's 4px descent). Pre-measured at the
+        // content width less the 1em borders again, they wrapped to three lines, 84px
+        // (vertical-align-122).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .w { display: inline-block; border: 1em solid } .w > div { display: inline-block; width: 2em; height: 2em }" +
+            "</style></head><body><div><div class=w id=w>X<div></div><span>X</span></div></div></body></html>");
+        var w = FindNode(root, n => n.Id == "w")!;
+        True(Math.Abs(w.Box.ContentBox.Width - 80f) < 0.5f && Math.Abs(w.Box.ContentBox.Height - 44f) < 0.5f,
+            $"one 80x44 line, got {w.Box.ContentBox.Width}x{w.Box.ContentBox.Height}");
+    }
+
 }

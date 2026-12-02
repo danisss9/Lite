@@ -220,6 +220,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   The ink then lines up exactly in all 12 siblings and in -012/013/015. — from Tb
 
 - `collapsing-table-borders-008/010` (official + WPT): the `cell-border` check (`VisualChecks.CellBorder`) reads the whole border ring of every middle-column cell (cells 1, 4, 7) and wants it blue, but only the column's TOP edge is blue by design (`#col { border-top: 10px solid blue }` on a 3x3 collapsed table) — `check.Edge == "top"` is only used in the description, never in the check. On the engine side the column's top border joins the conflict at the table's top edge (`ResolveCollapsedBorders`: `top = Dominant(top, Bd(columnBorders, "top"))`) and its 10px beats the cells' 1px black. The fix is to read only cell 1's top edge when `Edge` is `top`. (from Tb; diagnosed from the code, render not inspected)
+- `inlines-011`, `inlines-012` (official + WPT): the `cats-on-bar` check (`VisualChecks.CatsOnBar`) needs a green component at least 8px tall, but the only green the test can show is the strut's descent under the image: `support/cat.png` is an opaque RGB 98x99 image in a 98px-wide paragraph with `font-size: 20px; line-height: 1`, so the bar below the cat is the default font's descent less its half-leading, about 3-4px in any engine. The check can never pass as written; it should accept a thin bar (or read the band directly below the image). From lane T (batch 5).
 
 ## Edits outside owned files
 

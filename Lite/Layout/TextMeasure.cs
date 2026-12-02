@@ -53,15 +53,22 @@ internal static class TextMeasure
         // is drawn emboldened, as every browser does. Without it the bold and normal Ahem boxes
         // of font-weight-002 painted identically.
         if (NeedsSyntheticBold(weight, typeface)) font.Embolden = true;
-        // Ahem is the CSS test font: every glyph is a box on the em square, and browsers
-        // grid-fit those edges to whole pixels. It carries no hinting instructions and the
-        // platform rasterizer does not autohint it, so at most sizes its 0.8em ascent lands on
-        // a fractional row and antialiases (font-family-applies-to-008's 16px square read
-        // rows 50.2-66.2 against the reference's 50-65). Aliased edging fills exactly the
-        // pixels whose centres the box covers — what grid-fitting produces.
-        if (typeface.FamilyName.Equals("Ahem", StringComparison.OrdinalIgnoreCase))
-            font.Edging = SKFontEdging.Alias;
+        GridFitBoxFace(font);
         return font;
+    }
+
+    /// <summary>
+    /// Ahem is the CSS test font: every glyph is a box on the em square, and browsers
+    /// grid-fit those edges to whole pixels. It carries no hinting instructions and the
+    /// platform rasterizer does not autohint it, so at most sizes its 0.8em ascent lands on
+    /// a fractional row and antialiases (font-family-applies-to-008's 16px square read
+    /// rows 50.2-66.2 against the reference's 50-65). Aliased edging fills exactly the
+    /// pixels whose centres the box covers — what grid-fitting produces.
+    /// </summary>
+    private static void GridFitBoxFace(SKFont font)
+    {
+        if (font.Typeface.FamilyName.Equals("Ahem", StringComparison.OrdinalIgnoreCase))
+            font.Edging = SKFontEdging.Alias;
     }
 
     /// <summary>CSS 2.1 §15.6 'normal' and 'bold'.</summary>
@@ -322,6 +329,11 @@ internal static class TextMeasure
     {
         var segment = new SKFont(face, size);
         if (NeedsSyntheticBold(weight, face)) segment.Embolden = true;
+        // A run that falls back for some characters draws EVERY segment with its own font, the
+        // primary face's included: those segments must rasterize as the primary font does, or
+        // the Ahem boxes beside an en quad Ahem lacks antialias on their fractional top row
+        // (white-space-processing-054).
+        GridFitBoxFace(segment);
         return segment;
     }
 
@@ -336,20 +348,31 @@ internal static class TextMeasure
         float maxWidth, SKFont font, WhiteSpace whiteSpace, float lineHeight, IReadOnlyList<float>? lineWidths = null,
         LayoutNode? node = null)
     {
-        if (firstLine == TextTransform.None)
+        // §5.12.1: the block's ::first-line may also set the first line's font, line height,
+        // spacing and decorations. That line is then broken, measured and sized in ITS font;
+        // the rest of the text wraps in the block's own from the word after it.
+        var headNode = node is null ? null : BoxEngine.FirstLineTextNode(node);
+        if (firstLine == TextTransform.None && headNode is null)
             return WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
-        var transformed = StyleExtensions.ApplyTextTransform(text, firstLine, lang);
+        using var headFont = headNode is null ? null : CreateFont(headNode);
+        var lineFont = headFont ?? font;
+        var lineNode = headNode ?? node;
+        var headLineHeight = headNode is null ? lineHeight : headNode.GetLineHeight(headNode.GetFontSize());
+        var transformed = firstLine == TextTransform.None ? text : StyleExtensions.ApplyTextTransform(text, firstLine, lang);
         if (whiteSpace is WhiteSpace.Pre or WhiteSpace.PreWrap or WhiteSpace.PreLine || transformed.Length != text.Length)
         {
             var plain = WrapText(text, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
             if (plain.Count > 0)
             {
-                var head = StyleExtensions.ApplyTextTransform(plain[0].Text, firstLine, lang);
-                plain[0] = plain[0] with { Text = head, Width = MeasureRun(head, font, node) };
+                var head = firstLine == TextTransform.None ? plain[0].Text : StyleExtensions.ApplyTextTransform(plain[0].Text, firstLine, lang);
+                plain[0] = headNode is null
+                    ? plain[0] with { Text = head, Width = MeasureLaidOut(head, font, node) }
+                    : new TextLine(head, MeasureLaidOut(head, lineFont, lineNode), headLineHeight,
+                        ComputeAscent(lineFont, headLineHeight));
             }
             return plain;
         }
-        var firstPass = WrapText(transformed, maxWidth, font, whiteSpace, lineHeight, lineWidths, node);
+        var firstPass = WrapText(transformed, maxWidth, lineFont, whiteSpace, headLineHeight, lineWidths, lineNode);
         if (firstPass.Count <= 1) return firstPass;
         // The first line holds the transformed text's first k words; the rest is the plain
         // text after the same k words.
@@ -357,7 +380,7 @@ internal static class TextMeasure
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (k <= 0 || k >= words.Length) return firstPass;
         var rest = string.Join(' ', words.Skip(k));
-        var tail = WrapText(rest, maxWidth, font, whiteSpace, lineHeight, lineWidths?.Skip(1).ToList());
+        var tail = WrapText(rest, maxWidth, font, whiteSpace, lineHeight, lineWidths?.Skip(1).ToList(), node);
         return [firstPass[0], .. tail];
     }
 
@@ -532,6 +555,21 @@ internal static class TextMeasure
     // -------------------------------------------------------------------------
 
     /// <summary>Collapse whitespace and word-wrap at maxWidth (normal / nowrap).</summary>
+    /// <summary>
+    /// The advance a wrapped line takes on the page: CSS 2.1 §16.4 'letter-spacing' and
+    /// 'word-spacing' widen the run the painter draws, so line breaking must fit the spaced width.
+    /// Fitting the bare glyph advances let a run with 'word-spacing: 3em' hold three Ahem
+    /// glyphs where two fill the box (border-001-ref). Unspaced text keeps the plain run measure.
+    /// </summary>
+    internal static float MeasureLaidOut(string text, SKFont font, LayoutNode? node)
+    {
+        if (node is null) return MeasureRun(text, font, node);
+        var (ls, ws) = SpacingOf(node);
+        return ls == 0f && ws == 0f
+            ? MeasureRun(text, font, node)
+            : MeasureWithSpacing(text, font, ls, ws, node: node);
+    }
+
     private static List<TextLine> WrapCollapsed(string text, float maxWidth, SKFont font, float lineHeight,
         IReadOnlyList<float>? lineWidths = null, LayoutNode? node = null)
     {
@@ -540,9 +578,9 @@ internal static class TextMeasure
 
         // Fast path: text already fits — return it verbatim so that leading/trailing
         // spaces (significant in inline runs like " and ") are preserved.
-        if (MeasureRun(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
+        if (MeasureLaidOut(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
         {
-            lines.Add(new TextLine(text, MeasureRun(text, font, node), lineHeight, ascent));
+            lines.Add(new TextLine(text, MeasureLaidOut(text, font, node), lineHeight, ascent));
             return lines;
         }
 
@@ -556,10 +594,10 @@ internal static class TextMeasure
         foreach (var word in words)
         {
             var candidate = sb.Length == 0 ? word : sb + " " + word;
-            if (MeasureRun(candidate, font, node) > limit && sb.Length > 0)
+            if (MeasureLaidOut(candidate, font, node) > limit && sb.Length > 0)
             {
                 var lineText = sb.ToString();
-                lines.Add(new TextLine(lineText, MeasureRun(lineText, font, node), lineHeight, ascent));
+                lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), lineHeight, ascent));
                 limit = LineWidthAt(lineWidths, lines.Count, maxWidth);
                 sb.Clear();
                 sb.Append(word);
@@ -574,7 +612,7 @@ internal static class TextMeasure
         if (sb.Length > 0)
         {
             var lineText = sb.ToString();
-            lines.Add(new TextLine(lineText, MeasureRun(lineText, font, node), lineHeight, ascent));
+            lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), lineHeight, ascent));
         }
 
         return lines;
@@ -593,7 +631,7 @@ internal static class TextMeasure
         var rawLines = text.Split('\n');
         foreach (var raw in rawLines)
         {
-            var rawW = MeasureRun(raw, font, node);
+            var rawW = MeasureLaidOut(raw, font, node);
             if (!wrap || rawW <= maxWidth)
             {
                 lines.Add(new TextLine(raw, rawW, lineHeight, ascent));
@@ -612,17 +650,17 @@ internal static class TextMeasure
                     var spaceEnd = wordEnd;
                     while (spaceEnd < raw.Length && raw[spaceEnd] == ' ') spaceEnd++;
                     var word = raw[i..wordEnd];
-                    if (line.Length > 0 && word.Length > 0 && MeasureRun(line + word, font, node) > maxWidth)
+                    if (line.Length > 0 && word.Length > 0 && MeasureLaidOut(line + word, font, node) > maxWidth)
                     {
                         var seg = line.ToString();
-                        lines.Add(new TextLine(seg, MeasureRun(seg.TrimEnd(' '), font, node), lineHeight, ascent));
+                        lines.Add(new TextLine(seg, MeasureLaidOut(seg.TrimEnd(' '), font, node), lineHeight, ascent));
                         line.Clear();
                     }
                     line.Append(raw, i, spaceEnd - i);
                     i = spaceEnd;
                 }
                 var last = line.ToString();
-                lines.Add(new TextLine(last, MeasureRun(last.TrimEnd(' '), font, node), lineHeight, ascent));
+                lines.Add(new TextLine(last, MeasureLaidOut(last.TrimEnd(' '), font, node), lineHeight, ascent));
             }
         }
 

@@ -279,12 +279,18 @@ internal static partial class Drawer
     private static float LineBandWidth(List<(float X, float Width)>? bands, int index, float fallback)
         => bands is { Count: > 0 } ? bands[Math.Min(index, bands.Count - 1)].Width : fallback;
 
-    /// <summary>True when the node or any ancestor is a floated box (CSS 2.1 §5.12.1 excludes
-    /// float content from :first-line styling).</summary>
+    /// <summary>True when the node or an ancestor is a float placed directly in a block
+    /// container (CSS 2.1 §5.12.1: such a float is not part of the block's first formatted
+    /// line, so ::first-line does not style it, first-line-floats-001/003/004). A float nested
+    /// in an INLINE element inherits through that inline, which is itself on the first line and
+    /// takes the ::first-line styles: `div > span > span[float]` paints in the first-line
+    /// colour (first-line-floats-002).</summary>
     private static bool DescendsFromFloat(LayoutNode node)
     {
         for (var n = node; n is not null && n.TagName != "HTML"; n = n.Parent)
-            if (n.GetFloat() != FloatType.None) return true;
+            if (n.GetFloat() != FloatType.None &&
+                !(n.Parent is { } host && !host.TagName.StartsWith('#') && host.GetDisplay() == DisplayType.Inline))
+                return true;
         return false;
     }
 
@@ -314,6 +320,13 @@ internal static partial class Drawer
         var firstLineStyles = BoxEngine.FirstLineStylesOf(node, out var firstLineAllLines);
         if (firstLineStyles is not null && DescendsFromFloat(node)) firstLineStyles = null;
         var firstLineTransform = firstLineStyles is null ? TextTransform.None : BoxEngine.FirstLineTransform(node);
+        // §5.12.1: a ::first-line that sets the font, spacing or decorations paints the first
+        // line with them — the same node layout broke and sized that line with
+        // (TextMeasure.WrapTextWithFirstLine).
+        var firstLineNode = firstLineStyles is null ? null : BoxEngine.FirstLineTextNode(node);
+        using var firstLineFont = firstLineNode is null ? null : TextMeasure.CreateFont(firstLineNode);
+        var (firstLineLetterSpacing, firstLineWordSpacing) =
+            firstLineNode is null ? (0f, 0f) : TextMeasure.SpacingOf(firstLineNode);
 
         // Text-transform (§16.5) is already applied: every caller passes RenderedText or a
         // slice of it. Transforming again re-capitalized a word continued from an earlier
@@ -350,15 +363,21 @@ internal static partial class Drawer
         foreach (var line in lines)
         {
             lineIndex++;
+            // The first line of a block whose ::first-line sets the font is set in that font.
+            var headLine = isFirstLine && firstLineFont is not null;
+            var lineNode = headLine ? firstLineNode! : node;
+            var lineLetterSpacing = headLine ? firstLineLetterSpacing : letterSpacing;
+            var lineBaseWordSpacing = headLine ? firstLineWordSpacing : wordSpacing;
             // Measure actual draw width accounting for letter-spacing
             var lineWidth = line.Width;
-            if (letterSpacing != 0f || wordSpacing != 0f)
-                lineWidth = MeasureWithSpacing(line.Text, font, letterSpacing, wordSpacing, node: node);
+            if (lineLetterSpacing != 0f || lineBaseWordSpacing != 0f)
+                lineWidth = MeasureWithSpacing(line.Text, headLine ? firstLineFont! : font, lineLetterSpacing,
+                    lineBaseWordSpacing, node: lineNode);
 
             // text-align: justify — widen the inter-word gaps so every line except the last fills
             // the available width (CSS 2.1 §16.2). Last lines and single-word lines stay unmodified,
             // and so does pre/pre-wrap text: §16.2 forbids any justification from altering it.
-            var lineWordSpacing = wordSpacing;
+            var lineWordSpacing = lineBaseWordSpacing;
             var justified = false;
             if (textAlign == TextAlign.Justify && whiteSpace is not (WhiteSpace.Pre or WhiteSpace.PreWrap)
                 && lineIndex != lastLineIndex && lineWidth < LineBandWidth(bands, lineIndex, maxWidth))
@@ -366,7 +385,7 @@ internal static partial class Drawer
                 var gaps = line.Text.Count(c => c == ' ');
                 if (gaps > 0)
                 {
-                    lineWordSpacing = wordSpacing + (LineBandWidth(bands, lineIndex, maxWidth) - lineWidth) / gaps;
+                    lineWordSpacing = lineBaseWordSpacing + (LineBandWidth(bands, lineIndex, maxWidth) - lineWidth) / gaps;
                     justified = true;
                 }
             }
@@ -417,7 +436,16 @@ internal static partial class Drawer
             SKPaint? tempPaint = null;
             SKFont? tempFont = null;
 
-            if ((isFirstLine || firstLineAllLines) && firstLineStyles != null)
+            if (headLine)
+            {
+                lineFont = firstLineFont!;
+                if (firstLineStyles!.TryGetValue("color", out var headColor))
+                {
+                    tempPaint = new SKPaint { Color = Rendering.SvgRenderer.ParseColor(headColor), IsAntialias = true };
+                    linePaint = tempPaint;
+                }
+            }
+            else if ((isFirstLine || firstLineAllLines) && firstLineStyles != null)
             {
                 tempPaint = new SKPaint { Color = paint.Color, IsAntialias = true };
                 if (firstLineStyles.TryGetValue("color", out var flColor))
@@ -445,10 +473,10 @@ internal static partial class Drawer
             }
 
             // §15.6 'font-variant: small-caps': lowercase letters synthesize to small capitals.
-            var smallCaps = IsSmallCaps(node);
+            var smallCaps = IsSmallCaps(lineNode);
             // §15.5 italic synthesis: the face resolved upright while the node requested
             // italic — skew the glyph runs (the oblique every browser falls back to).
-            var synthItalic = SynthesizesItalic(node, lineFont);
+            var synthItalic = SynthesizesItalic(lineNode, lineFont);
             if (synthItalic)
             {
                 canvas.Save();
@@ -483,18 +511,18 @@ internal static partial class Drawer
                     MaskFilter = sigma > 0 ? SKMaskFilter.CreateBlur(SKBlurStyle.Normal, sigma) : null,
                 };
                 if (smallCaps)
-                    DrawTextSmallCaps(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, letterSpacing, lineWordSpacing);
+                    DrawTextSmallCaps(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, lineLetterSpacing, lineWordSpacing);
                 else
-                    DrawTextWithSpacing(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, letterSpacing, lineWordSpacing, runTabOriginX + ts.OffsetX, node);
+                    DrawTextWithSpacing(canvas, line.Text, runX + ts.OffsetX, runY + ts.OffsetY, lineFont, sp, lineLetterSpacing, lineWordSpacing, runTabOriginX + ts.OffsetX, lineNode);
             }
 
             // ::first-letter is not handled here: the Parser splits it into a real inline box
             // (#pseudo-first-letter) so it takes part in layout, and it paints as ordinary inline
             // content through this same routine.
             if (smallCaps)
-                DrawTextSmallCaps(canvas, line.Text, runX, runY, lineFont, linePaint, letterSpacing, lineWordSpacing);
+                DrawTextSmallCaps(canvas, line.Text, runX, runY, lineFont, linePaint, lineLetterSpacing, lineWordSpacing);
             else
-                DrawTextWithSpacing(canvas, line.Text, runX, runY, lineFont, linePaint, letterSpacing, lineWordSpacing, runTabOriginX, node);
+                DrawTextWithSpacing(canvas, line.Text, runX, runY, lineFont, linePaint, lineLetterSpacing, lineWordSpacing, runTabOriginX, lineNode);
             if (synthItalic) canvas.Restore();
             // §18.1 'auto': the UA picks the cursor by context — a text cursor over text. The
             // fragment's region only informs the cursor lookup (clicks and hover skip it).
@@ -502,7 +530,7 @@ internal static partial class Drawer
                 _hitRegions.Add(new HitRegion(new SKRect(drawX, lineY, drawX + drawnWidth, lineY + line.Height),
                     CursorType.Text, NodeKey: node.NodeKey) { CursorOnly = true });
 
-            if (underline)
+            if (headLine ? firstLineNode!.IsUnderline() : underline)
             {
                 var metrics = lineFont.Metrics;
                 var uY = baseline + (metrics.UnderlinePosition ?? lineFont.Size * 0.1f);
@@ -511,7 +539,7 @@ internal static partial class Drawer
                 canvas.DrawLine(drawX, uY, drawX + drawnWidth, uY, lp);
             }
 
-            if (overline)
+            if (headLine ? firstLineNode!.IsOverline() : overline)
             {
                 // §16.3.1 'overline': a line above the text, at the top of the font's ascent.
                 var oY = baseline + lineFont.Metrics.Ascent;
@@ -520,7 +548,7 @@ internal static partial class Drawer
                 canvas.DrawLine(drawX, oY, drawX + drawnWidth, oY, lp);
             }
 
-            if (lineThrough)
+            if (headLine ? firstLineNode!.IsLineThrough() : lineThrough)
             {
                 var strikY = baseline - lineFont.Size * 0.3f;
                 var uThick = Math.Max(lineFont.Metrics.UnderlineThickness ?? 1f, 1f);

@@ -107,6 +107,44 @@ internal static partial class BoxEngine
             }
             : TextTransform.None;
 
+    /// <summary>The ::first-line declarations that change how the first line's text is set: its
+    /// font, line height, spacing and decorations (CSS 2.1 §5.12.1 lists them all).</summary>
+    private static readonly string[] s_firstLineTextProperties =
+    [
+        "font", "font-size", "font-family", "font-weight", "font-style", "font-variant", "line-height",
+        "letter-spacing", "word-spacing", "text-decoration", "text-decoration-line",
+    ];
+
+    /// <summary>
+    /// CSS 2.1 §5.12.1: a block's ::first-line can set the font, 'line-height', the spacing and
+    /// the decorations of its first formatted line. Returns a synthetic node carrying those
+    /// declarations over the block's own, whose parent is the block (the pseudo-element inherits
+    /// from it), so the font, metric and spacing helpers resolve the first line's values the same
+    /// way they resolve an element's. Null when the block's own ::first-line sets none of them,
+    /// or for text whose first line is not the block's own wrap: an inline or a float's content
+    /// (the painter drops ::first-line there too).
+    /// </summary>
+    internal static LayoutNode? FirstLineTextNode(LayoutNode node)
+    {
+        if (node.FirstLineStyles is not { } styles || node.TagName.StartsWith('#') ||
+            node.GetDisplay() is DisplayType.Inline)
+            return null;
+        if (!s_firstLineTextProperties.Any(styles.ContainsKey)) return null;
+        for (var n = node; n is not null && n.TagName != "HTML"; n = n.Parent)
+            if (n.GetFloat() != FloatType.None) return null;
+
+        var proxy = new LayoutNode(null, "#first-line", node.DisplayText, node.Style) { Parent = node };
+        // The block's own declarations hold for the first line too, except the ones a child
+        // resolves against its parent: font-size, font-weight and line-height must be
+        // INHERITED (as computed values) through the parent link, not re-resolved here.
+        foreach (var (p, v) in node.StyleOverrides)
+            if (p is not ("font-size" or "font-weight" or "line-height"))
+                proxy.StyleOverrides[p] = v;
+        foreach (var (p, v) in styles)
+            if (p != "content") proxy.StyleOverrides[p] = v;
+        return proxy;
+    }
+
     /// <summary>The height a percentage 'height' on an inline replaced box resolves against
     /// (§10.5): the specified height of its containing block — the nearest block ancestor. When
     /// that height depends on content ('auto', or a percentage of an auto height) the percentage
@@ -1121,8 +1159,14 @@ internal static partial class BoxEngine
         // already moves the text off its parent's baseline.
         var shifted = item.Kind == InlineItemKind.Text && !item.Node.TagName.StartsWith('#') &&
                       item.Node.GetVerticalAlign() != VerticalAlignType.Baseline;
-        // A strut is its own element's (empty) content: it folds onto that element first.
-        for (var node = item.Kind == InlineItemKind.Strut ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
+        // A strut is its own element's (empty) content: it folds onto that element first. So is
+        // the collapsible space of an element whose source text was only white space (its
+        // DisplayText is empty, see HoldsOnlyCollapsibleSpace): the space is inside that box and
+        // paints with its background.
+        var ownContent = item.Kind == InlineItemKind.Strut ||
+                         item.Kind == InlineItemKind.Text && !item.Node.TagName.StartsWith('#') &&
+                         string.IsNullOrEmpty(item.Node.DisplayText);
+        for (var node = ownContent ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
         {
             // Anonymous boxes (a :before/:after pseudo's inline box, synthesized text) resolve
             // their styles from the element that produced them — folding the host's border onto
@@ -1746,6 +1790,31 @@ internal static partial class BoxEngine
     private static bool IsCollapsibleWhitespaceText(LayoutNode node) =>
         node.TagName == "#text" && (node.DisplayText ?? "").IsCssWhiteSpaceOnly() &&
         node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap);
+
+    /// <summary>Whether an element with no rendered children had source text made only of
+    /// white space that 'white-space' collapses (§16.6.1): the parser trimmed it to nothing,
+    /// but it is still one collapsible space in the inline formatting context.</summary>
+    private static bool HoldsOnlyCollapsibleSpace(LayoutNode node)
+    {
+        var ws = node.GetWhiteSpace();
+        if (node.TextOverride is not null || node.DomNode is not AngleSharp.Dom.IElement element ||
+            ws is WhiteSpace.Pre or WhiteSpace.PreWrap)
+            return false;
+        var sawSpace = false;
+        foreach (var child in element.ChildNodes)
+        {
+            if (child is AngleSharp.Dom.IComment) continue;
+            if (child is not AngleSharp.Dom.IText text) return false;
+            foreach (var ch in text.Data)
+            {
+                if (ch is not (' ' or '\t' or '\n' or '\r' or '\f')) return false;
+                // Under pre-line a newline is a forced break, not a collapsible space.
+                if (ch == '\n' && ws == WhiteSpace.PreLine) return false;
+                sawSpace = true;
+            }
+        }
+        return sawSpace;
+    }
 
     /// <summary>An element that is an empty, non-replaced inline box (no children, no text):
     /// replaced and form elements keep their own paths.</summary>
@@ -2473,7 +2542,14 @@ internal static partial class BoxEngine
                 if (!isFormControl && !hasExplicitH &&
                     (node.Children.Count > 0 || !string.IsNullOrEmpty(node.DisplayText)))
                 {
-                    var marginBoxH = MeasureBlockHeight(node, Math.Max(w, 0f), viewportWidth, viewportHeight);
+                    // LayoutBlock fills the width it is given less the box's own margins, borders
+                    // and padding (§10.3.3), so it takes the MARGIN-box width: handing it the used
+                    // content width took a 1em border off a second time, and the 80px content
+                    // of 'X<div 2em></div><span>X</span>' wrapped at 40px into three lines
+                    // (84px where one 44px line belongs, vertical-align-122).
+                    var marginBoxW = margin.Left + border.Left + padding.Left + Math.Max(w, 0f)
+                                     + padding.Right + border.Right + margin.Right;
+                    var marginBoxH = MeasureBlockHeight(node, marginBoxW, viewportWidth, viewportHeight);
                     h = Math.Max(0f, marginBoxH - margin.Top - margin.Bottom
                                      - border.Top - border.Bottom - padding.Top - padding.Bottom);
                 }
@@ -2661,6 +2737,19 @@ internal static partial class BoxEngine
                 // Its whitespace still collapses with its neighbours like any other (§16.6.1).
                 if (node.Children.Count > 0)
                     CollectInlineItems(node.Children, items, maxWidth, viewportWidth, viewportHeight, containingBlockHeight);
+                else if (HoldsOnlyCollapsibleSpace(node))
+                {
+                    // §16.6.1: '<span> </span>' holds one collapsible space. The parser trims a
+                    // leaf's text as if it stood at a line edge, which left this box empty; its
+                    // space is removed only at a line edge or after another collapsible space,
+                    // and when it comes FIRST it is the one that survives — inside this box,
+                    // with its background (white-space-normal-007: the lime space of a green
+                    // span, not the red outer span's later one).
+                    var (spaceLs, spaceWs) = TextMeasure.SpacingOf(node);
+                    var (sw, sh, sa) = TextMeasure.MeasureSingleLine(" ", strutFont, strutLh, spaceLs, spaceWs, node);
+                    items.Add(new InlineItem(InlineItemKind.Text, node, " ", sw, sh,
+                               default, default, default, sw, sh, sa));
+                }
                 if (trailing != 0f) items.Add(EdgeItem(node, trailing, trailing: true));
             }
             else if (node.Children.Count > 0)
