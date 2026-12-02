@@ -392,6 +392,25 @@ public static class GeneratedContentTests
             });
     }
 
+    [Test]
+    public static void XhtmlStyleCdata_KeepsCharacterReferencesLiteral()
+    {
+        // XML 1.0 §2.7: CDATA content is character data, not markup — `&#x46;` inside
+        // <![CDATA[ ]]> is those six characters. The XML parser has already resolved the sheet,
+        // so decoding it again rendered content-177's ::before as "TEST FAIL". Outside CDATA
+        // the XML parser resolves the reference itself, once.
+        WithXhtmlPage(
+            "<style><![CDATA[ #a:before { content: '&#x46;'; } ]]></style>" +
+            "<style>#b:before { content: '&#x46;&amp;#x41;'; }</style>",
+            "<body><p id=\"a\"></p><p id=\"b\"></p></body>",
+            page =>
+            {
+                LayoutNode? ById(LayoutNode n, string id) => n.Id == id ? n : n.Children.Select(c => ById(c, id)).FirstOrDefault(f => f is not null);
+                Equal("&#x46;", Find(ById(page.Root, "a")!, "#pseudo-before")!.DisplayText);
+                Equal("F&#x41;", Find(ById(page.Root, "b")!, "#pseudo-before")!.DisplayText);
+            });
+    }
+
     /// <summary>Serves an XHTML document as application/xhtml+xml and hands the laid-out page
     /// to <paramref name="check"/>.</summary>
     private static void WithXhtmlPage(string head, string body, Action<Page> check)

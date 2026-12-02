@@ -936,7 +936,11 @@ internal static partial class Parser
         foreach (var styleEl in document.QuerySelectorAll("style"))
         {
             var text = styleEl.TextContent;
-            var cleaned = System.Net.WebUtility.HtmlDecode(text)
+            // A document parsed as XML already had its entities and CDATA sections resolved by
+            // the XML parser, and CDATA content is literal text: decoding it again turned
+            // content-177's `content: 'TEST &#x46;&#x41;&#x49;&#x4c;'` (inside <![CDATA[ ]]>)
+            // into "TEST FAIL" instead of the characters the author wrote (XML 1.0 §2.7).
+            var cleaned = Current.IsXmlDocument ? text : System.Net.WebUtility.HtmlDecode(text)
                 .Replace("<![CDATA[", string.Empty, StringComparison.Ordinal)
                 .Replace("]]>", string.Empty, StringComparison.Ordinal);
             cleaned = NormalizeSignedZero(cleaned);
