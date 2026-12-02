@@ -36,6 +36,9 @@ internal static class TableEngine
         if (string.IsNullOrWhiteSpace(raw)) return (uaDefault, uaDefault);
         var tokens = raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var fontSize = table.GetFontSize();
+        // §4.3.2: 'ex' is the x-height of the element's own font (Ahem's is 0.8em), not the
+        // unscoped 0.5em approximation.
+        using var fontScope = CssUnits.ForFont(table);
         bool Length(string token, out float px)
         {
             px = 0;

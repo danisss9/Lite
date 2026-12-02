@@ -18,6 +18,12 @@ public static class TableSizingTests
         return page.Root;
     }
 
+    /// <summary>Registers the vendored Ahem face before any test here resolves a family list
+    /// (the resolution is cached per process), so the Ahem metrics do not depend on another
+    /// test class having registered it first.</summary>
+    static TableSizingTests() => FontRegistry.RegisterFile(Path.Combine(AppContext.BaseDirectory,
+        "..", "..", "..", "..", "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+
     private static LayoutNode? Find(LayoutNode node, string tag, string? id = null)
     {
         if (node.TagName == tag && (id is null || node.Id == id)) return node;
@@ -727,6 +733,23 @@ public static class TableSizingTests
             "<table id='t'><tr><td id='p'>X</td><td>X</td></tr></table>");
         var t = Find(root, "TABLE", "t")!.Box.BorderBox;
         True(Math.Abs(t.Height - 30f) < 0.5f, $"the row is 10 + 20 = 30px tall, got {t.Height}");
+    }
+
+    [Test]
+    public static void BorderSpacingEx_UsesTheTablesOwnFontXHeight()
+    {
+        // §4.3.2: 'ex' is the x-height of the element's font. 'border-spacing: 7.5ex' resolved
+        // with the unscoped 0.5em fallback (75px under 20px Ahem) while a sibling's 'width:
+        // 7.5ex' in the same font used Ahem's own 0.8em x-height (border-spacing-083/084).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} div,table{font:20px Ahem}" +
+            "td{padding:0}</style><div id='d' style='width:7.5ex;height:1px'></div>" +
+            "<table id='t' style='border-spacing:7.5ex'><tr><td id='c'>X</td></tr></table>");
+        var marker = Find(root, "DIV", "d")!.Box.ContentBox.Width;
+        var table = Find(root, "TABLE", "t")!.Box.BorderBox;
+        var cell = Find(root, "TD", "c")!.Box.BorderBox;
+        True(Math.Abs(marker - 75f) > 1f, $"the premise: Ahem's ex is not 0.5em, got a {marker}px marker");
+        True(Math.Abs(cell.Left - table.Left - marker) < 0.5f,
+            $"the spacing is the marker's {marker}px, got {cell.Left - table.Left}");
     }
 
     private static void True(bool condition, string message)
