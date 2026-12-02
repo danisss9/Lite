@@ -188,6 +188,50 @@ public static class DynamicStyleTests
         }
     }
 
+    [Test]
+    public static void ScriptedInheritedProperty_ReachesDescendantsThatDoNotDeclareIt()
+    {
+        // CSS 2.1 §6.2.1: a descendant inherits its parent's COMPUTED value, so a script's
+        // `alter.style.letterSpacing = '7em'` reaches the text of the inner span as 112px
+        // (7 x 16px, computed on #alter). The value sat in #alter's override channel only and
+        // the span kept its parse-time 'normal' (letter-spacing-102). A descendant that
+        // declares the property keeps its own value, and so does everything below it.
+        var root = Layout("<!DOCTYPE html><html><head><style>#own{letter-spacing:3px;color:blue}</style></head>" +
+            "<body onload=\"var a=document.getElementById('alter');a.style.letterSpacing='7em';a.style.color='green'\">" +
+            "<span id='alter'><span id='inner'>ab</span><span id='own'><b id='deep'>cd</b></span></span></body></html>");
+        var inner = FindTagOrId(root, "inner");
+        var own = FindTagOrId(root, "own");
+        var deep = FindTagOrId(root, "deep");
+        True(inner is not null && MathF.Abs(inner.GetLetterSpacing(16f) - 112f) < 0.01f,
+            $"the inner span inherits the computed 112px, got {inner?.GetLetterSpacing(16f)}");
+        foreach (var text in inner!.Children.Where(c => c.TagName == "#text"))
+            True(MathF.Abs(text.GetLetterSpacing(16f) - 112f) < 0.01f, $"its text inherits it too, got {text.GetLetterSpacing(16f)}");
+        True(inner.GetColor() == new SkiaSharp.SKColor(0, 128, 0), $"color inherits as well, got {inner.GetColor()}");
+        True(own is not null && MathF.Abs(own.GetLetterSpacing(16f) - 3f) < 0.01f,
+            $"a span declaring its own letter-spacing keeps 3px, got {own?.GetLetterSpacing(16f)}");
+        True(deep is not null && MathF.Abs(deep.GetLetterSpacing(16f) - 3f) < 0.01f && deep.GetColor() == new SkiaSharp.SKColor(0, 0, 255),
+            $"and its descendants inherit 3px/blue from it, got {deep?.GetLetterSpacing(16f)} {deep?.GetColor()}");
+    }
+
+    [Test]
+    public static void ScriptedProperty_ReachesAChildThatDeclaresInherit()
+    {
+        // CSS 2.1 §6.2.1: 'inherit' takes the parent's computed value, also for a property
+        // that is not inherited by default. `#red { top: inherit }` kept the 'top' its parent
+        // had at the first layout after `parent.style.top = '50px'` (dynamic-top-change-005).
+        // A sibling that declares its own 'top' is untouched.
+        var root = Layout("<!DOCTYPE html><html><head><style>span{position:relative}" +
+            "#red{top:inherit;display:block} #fixed{top:7px;display:block}</style></head>" +
+            "<body onload=\"document.body.offsetWidth;document.getElementById('parent').style.top='50px'\">" +
+            "<span id='parent'><span id='red'></span><span id='fixed'></span></span></body></html>");
+        var red = FindTagOrId(root, "red");
+        var fixedTop = FindTagOrId(root, "fixed");
+        True(red is not null && MathF.Abs(red.GetOffsetTop() - 50f) < 0.01f,
+            $"the 'inherit' child takes the parent's new 50px, got {red?.GetOffsetTop()}");
+        True(fixedTop is not null && MathF.Abs(fixedTop.GetOffsetTop() - 7f) < 0.01f,
+            $"a child declaring its own 'top' keeps 7px, got {fixedTop?.GetOffsetTop()}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
