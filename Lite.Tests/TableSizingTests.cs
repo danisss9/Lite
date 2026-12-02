@@ -752,6 +752,20 @@ public static class TableSizingTests
             $"the spacing is the marker's {marker}px, got {cell.Left - table.Left}");
     }
 
+    [Test]
+    public static void SpanningCell_CoversTheGuttersBetweenItsColumns()
+    {
+        // §17.5.2.2 with §17.6.1: a colspan=3 cell covers its three columns AND the two
+        // border-spacing gutters between them, so its 'width: 100px' leaves 60px for the
+        // columns. Dividing the whole 100px over the columns painted the cell 140px wide
+        // (border-spacing-095).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} td{padding:0}</style>" +
+            "<table style='border-spacing:20px'><tr><td id='c' colspan='3' style='width:100px'>" +
+            "<div style='height:100px'></div></td></tr></table>");
+        var cell = Find(root, "TD", "c")!.Box.BorderBox;
+        True(Math.Abs(cell.Width - 100f) < 0.5f, $"the spanning cell is 100px wide, got {cell.Width}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

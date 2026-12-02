@@ -1493,12 +1493,12 @@ internal static class TableEngine
             // zero-width columns (table-height-algorithm-012's rowspan=2 colspan=2 cell laid
             // its text out at width 0 and painted nothing).
             var spanShare = Math.Max(1, Math.Min(p.ColSpan, colCount - p.Col));
-            colMin[p.Col] = Math.Max(colMin[p.Col], cMin / spanShare);
-            colMax[p.Col] = Math.Max(colMax[p.Col], cMax / spanShare);
-            for (var k = 1; k < spanShare; k++)
+            var shareMin = SpanShare(cMin, spanShare, spacing);
+            var shareMax = SpanShare(cMax, spanShare, spacing);
+            for (var k = 0; k < spanShare; k++)
             {
-                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], cMin / spanShare);
-                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], cMax / spanShare);
+                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], shareMin);
+                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], shareMax);
             }
         }
         var elementWidths = ColumnElementWidths(table, colCount, availW);
@@ -1677,6 +1677,7 @@ internal static class TableEngine
         float viewportW, float viewportH)
     {
         var widths = new float[colCount];
+        var spacing = IsBorderCollapse(table) ? 0f : GetBorderSpacing(table).Horizontal;
 
         // Gather explicit widths from cells with colspan=1 (these columns are fixed).
         // §17.5.2.2 step 1: the column's minimum is the LARGEST minimum cell width among its
@@ -1717,10 +1718,12 @@ internal static class TableEngine
             // zero-width columns (table-height-algorithm-012's rowspan=2 colspan=2 cell laid
             // its text out at width 0 and painted nothing).
             var spanShare = Math.Max(1, Math.Min(p.ColSpan, colCount - p.Col));
+            var shareMin = SpanShare(cMin, spanShare, spacing);
+            var shareMax = SpanShare(cMax, spanShare, spacing);
             for (var k = 0; k < spanShare; k++)
             {
-                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], cMin / spanShare);
-                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], cMax / spanShare);
+                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], shareMin);
+                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], shareMax);
                 hasContent[p.Col + k] = true;
             }
         }
@@ -1767,6 +1770,14 @@ internal static class TableEngine
 
         return widths;
     }
+
+    /// <summary>§17.5.2.2 (with §17.6.1): a cell spanning <paramref name="span"/> columns covers
+    /// those columns AND the border-spacing gutters between them, so each column's share of the
+    /// cell's width is what is left after the span-1 inner gutters, divided evenly. Dividing the
+    /// whole width left a colspan=3 cell with 'width: 100px' and 20px spacing 140px wide
+    /// (border-spacing-095).</summary>
+    private static float SpanShare(float cellWidth, int span, float spacing) =>
+        span <= 1 ? cellWidth : Math.Max(0f, cellWidth - spacing * (span - 1)) / span;
 
     /// <summary>Measures a table cell's intrinsic min (longest unbreakable unit) and max
     /// (preferred, no-wrap) content widths, including the cell's own padding+border.</summary>
