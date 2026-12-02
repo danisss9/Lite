@@ -143,6 +143,11 @@ Recorded here in addition to the target lane's own notes; each line says what th
   them. Lane T owns the file.
 - `Lite/Drawer.cs` (batch 5, `ecaea5f7`): `PaintInlineBoxOwnContent` paints a ::before/::after box's
   own borders, background image and outline; hit regions stay with elements. Shared paint.
+- `Lite/Scripting/Dom/JsElement.cs` and `JsStyle.cs` (batch 5, `87552486`): in an XML document,
+  `OnAttributeChanged` routes a script `style` change on a non-HTML DOM element through the inline
+  channel (`JsStyle.ApplyStyleAttribute`). Unowned.
+- `Lite/Parser.cs` (batch 5, `733756a3`): the `<style>` entity decode and CDATA strip run only for
+  documents parsed as HTML. Unowned; counts as "the parser".
 - `Lite/Layout/BoxEngine.Normalize.cs` is unchanged, but its `SharedBorderSuppressed` copy onto
   anonymous table wrappers is now inert for generated boxes, which no longer set the flag. The
   wrappers zero their own border widths, so nothing reappears (every lane's pass list held).
@@ -305,24 +310,48 @@ the many passing `list-style-*` cases; parked rather than risked.
 - F's `padding-left-applies-to-010` (official + WPT) now has its marker left of the blue line, but
   still fails on the vertical layout (handed to F, below).
 
+### Batch 5: a script-set style attribute reaches an XHTML element and its inheriting pseudo (§6.4.3, §6.2.1)
+
+- **Landed:** `87552486`. A generic element of a document parsed as XML has no live inline style, so
+  `setAttribute('style', …)` never reached the box. In an XML document a script `style` change on a
+  non-HTML DOM element now goes through the inline channel (`JsStyle.ApplyStyleAttribute`, the way
+  `element.style` writes). A `style` change also rebuilds a ::before/::after whose declarations use
+  `inherit`.
+- **Moved (1):** WPT `before-after-dynamic-restyle-001`; its HTML copy already passed.
+- **Checks:** units 912, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 10/46; G-route 107 + 2, 0 fail. 0 losses.
+
+### Batch 5: an XML document's style sheets are not entity-decoded a second time (XML 1.0 §2.7)
+
+- **Landed:** `733756a3` (`Parser.cs`). The `<style>` clean-up decoded HTML entities for every document,
+  meant for XHTML-authored tests parsed as HTML. A document parsed as XML has already had its entities
+  and CDATA resolved, and CDATA content is literal, so `content: 'TEST &#x46;…'` inside
+  `<![CDATA[ ]]>` rendered "TEST FAIL". The decode now runs only for HTML documents.
+- **Moved: none.** WPT `content-177` now draws exactly the characters of the green control over it.
+  It still fails because the red test text's antialiased glyph edges show through the green ones
+  (3,438 px of edge-only difference). Lane P's batch-4 diagnosis (the host's `position`) was stale:
+  generated boxes already reset `position` to `static`.
+- **Checks:** units 913, 0 fail; css21 51 + 1; wpt 86 + 2; every lane's pass list and the canary,
+  16,208/16,208; G.txt 10/46; G-route 107 + 2, 0 fail. 0 losses. A session restart cut the list
+  run off at 9,830 cases; the remaining 6,535 ran on the same build.
+
 ### Batch 5 reading
 
-Lane list 0/46 → **9 of 46** (official 5/16, WPT 4/30), 0 losses, three commits. Each was checked on
-its own tree against every lane's pass list (`Drawer.cs`, the parser and the cascade file changed).
+Lane list 0/46 → **10 of 46** (official 5/16, WPT 5/30), 0 losses, five fix commits. Each was checked
+on its own tree against every lane's pass list (`Drawer.cs`, the parser, the cascade file and the
+scripting style channel changed).
 
-Still failing (37), and why:
+Still failing (36), and why:
 - **Another lane's layout, as already handed out:** `before-after-display-types-001`,
   `before-after-table-parts-001`, `content-172`, `content-173` (Tb); `c542-letter-sp-001`,
   `content-174`, `content-height-005` (T); `list-style-*-applies-to-017` (F); `list-style-position-024`
   (Bd).
-- **Lane S or J (selector, XML or ruling):** `content-type-000/001`, `content-159`,
-  `first-letter-selector-000`, `content-counters-018`, `content-inherit-002`.
-- **This lane, not reached:**
-  - `first-letter-selector-014` (official + WPT): 4 ink lines where the check compares 2.
-  - `first-letter-dynamic-002/003a/003b` and `first-letter-quote-002/005`.
-  - WPT `before-after-dynamic-restyle-001`.
-  - `content-counter-004`: parked in batch 3, bullet glyph vs drawn marker.
-  - `content-177` (WPT): `position` is already reset to `static` on generated boxes
-    (`NonInheritedResets`), so lane P's batch-4 diagnosis no longer applies. Its current cause is
-    not diagnosed.
-
+- **Lane S or J (selector, XML or ruling):** `content-type-000/001`, `first-letter-selector-000`,
+  `content-counters-018`, `content-inherit-002`. `content-159` (WPT) hinges on `div:lang(en)`
+  matching a plain `lang` attribute in an XHTML document, which is selector matching (S).
+- **Handed to J this batch:** `first-letter-selector-014` (official + WPT). The render is right; the
+  judge's line count is not (see `J-judges.md`).
+- **Antialiasing only:** `content-177` (WPT), as above. Red text under identical green text cannot
+  match a page with the green text alone at the edge pixels; a fuzz allowance is J's call.
+- **This lane, not reached:** `first-letter-dynamic-002/003a/003b`, `first-letter-quote-002/005`,
+  and `content-counter-004` (parked in batch 3: bullet glyph vs drawn marker).
