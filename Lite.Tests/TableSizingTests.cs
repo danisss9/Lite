@@ -806,6 +806,28 @@ public static class TableSizingTests
         }
     }
 
+    [Test]
+    public static void ReplacedElement_WithATableInternalDisplay_IsInline()
+    {
+        // CSS Display 3 §2.4: a replaced element with a layout-internal display is used as
+        // 'inline'. An <img> styled 'table-column(-group)' generated no box at all, since a
+        // column renders none of its contents (outline-applies-to-016/017). A replaced cell keeps
+        // its cell role (table-cell-002).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} img{width:50px;height:40px}</style>" +
+            "<div style='display:table'><img id='col' style='display:table-column'>" +
+            "<img id='grp' style='display:table-column-group'></div>" +
+            "<div style='display:table'><img id='cell' style='display:table-cell'></div>");
+        foreach (var id in new[] { "col", "grp" })
+        {
+            var img = Find(root, "IMG", id)!;
+            True(img.GetDisplay() == DisplayType.Inline, $"the {id} image is inline, got {img.GetDisplay()}");
+            True(Math.Abs(img.Box.BorderBox.Width - 50f) < 0.5f && Math.Abs(img.Box.BorderBox.Height - 40f) < 0.5f,
+                $"the {id} image has its 50x40 box, got {img.Box.BorderBox}");
+        }
+        var cell = Find(root, "IMG", "cell")!;
+        True(cell.GetDisplay() == DisplayType.TableCell, $"the cell image stays a cell, got {cell.GetDisplay()}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

@@ -520,8 +520,8 @@ internal static class TableEngine
 
     /// <summary>Lays out a table CAPTION as a block spanning the table width and returns its
     /// margin-box height. Sets caption.Box so it paints in the normal child pass.</summary>
-    private static string? RawDisplay(LayoutNode node) =>
-        (node.TryResolveStyle("display", out var d) ? d : node.Style.GetPropertyValueSafe("display"))?.Trim();
+    private static string? RawDisplay(LayoutNode node) => StyleExtensions.InlineIfReplacedTableInternal(node,
+        node.TryResolveStyle("display", out var d) ? d : node.Style.GetPropertyValueSafe("display"));
 
     /// <summary>§9.7 (dis-pos-flo): an absolutely or fixed positioned box — or a floated one —
     /// computes its 'display' to 'block', so a table-internal box whose specified display is a
