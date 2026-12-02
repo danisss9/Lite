@@ -42,6 +42,26 @@ internal static class WptVisualPage
         return new Lite.Network.BrowserSession { UserStyleSheet = File.ReadAllText(sheetFile) };
     }
 
+    /// <summary>How soon a pending one-shot timer must be due for the snapshot to wait for it.</summary>
+    internal const double SettleHorizonMs = 50;
+
+    /// <summary>A person reads a self-describing page once its load-time script has run. A
+    /// page that defers that script by a short timeout — background-root-101/102/103's
+    /// <c>&lt;body onload="setTimeout(test, 5)"&gt;</c>, which switches the root's background
+    /// from red to green — would otherwise be photographed before the timer fires: the two
+    /// animation frames above take no wall-clock time. So while a one-shot timer is due within
+    /// <see cref="SettleHorizonMs"/>, the event loop is pumped until it has run (bounded by
+    /// four horizons, for pages that keep re-arming), then two frames let the change render.
+    /// Intervals (animated pages) and later timeouts are left alone.</summary>
+    internal static void SettleLoadTimers(Scripting.JsEngine engine)
+    {
+        bool Settled() => engine.NextOneShotTimerMs is not { } next || next > SettleHorizonMs;
+        if (Settled()) return;
+        HeadlessPage.PumpUntil(engine, Settled, timeoutMs: (int)(4 * SettleHorizonMs));
+        HeadlessPage.PumpFrames(engine, 2);
+        engine.FlushMicrotasksTree();
+    }
+
     internal static (SKBitmap Bitmap, Lite.Models.LayoutNode Root, SKBitmap? Mid, SKBitmap? Before,
         IReadOnlyList<Lite.Rendering.PaintLog.Entry> Paint, IReadOnlyList<(string Name, SKBitmap Bitmap)>? States) Render(string path, string? viewport = null,
         string waitClass = "reftest-wait", Css21.ScrollSpec? elementScroll = null,
@@ -95,6 +115,7 @@ internal static class WptVisualPage
         if (!HeadlessPage.PumpUntil(engine, () => !Waiting()))
             throw new TimeoutException($"WPT document did not clear {waitClass}.");
         HeadlessPage.PumpFrames(engine, 2);
+        SettleLoadTimers(engine);
         engine.FlushMicrotasksTree();
         (SKBitmap, IReadOnlyList<Lite.Rendering.PaintLog.Entry>) Draw()
         {
