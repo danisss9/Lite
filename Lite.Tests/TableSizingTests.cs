@@ -787,6 +787,25 @@ public static class TableSizingTests
         True(Math.Abs(cell.Top - y.Bottom) < 0.5f, $"the rows start under both captions: {y} then {cell}");
     }
 
+    [Test]
+    public static void SeparatedRows_SpanTheGridNotTheOuterSpacing()
+    {
+        // §17.5.1 / §17.6.1: the outer border-spacing is the table's own layer, so a row and its
+        // row group span the cells' area. A row group widened by the outer spacing positioned its
+        // 'top right' background image 2px right of the cells (background-position-applies-to-001a).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} td{padding:0;width:20px;height:10px}</style>" +
+            "<table style='border-spacing:10px'><tbody id='g'><tr id='r'><td id='a'></td><td id='b'></td></tr>" +
+            "</tbody></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        foreach (var (tag, id) in new[] { ("TBODY", "g"), ("TR", "r") })
+        {
+            var box = Find(root, tag, id)!.Box.BorderBox;
+            True(Math.Abs(box.Left - a.Left) < 0.5f && Math.Abs(box.Right - b.Right) < 0.5f,
+                $"the {tag} spans the cells {a.Left}..{b.Right}, got {box.Left}..{box.Right}");
+        }
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

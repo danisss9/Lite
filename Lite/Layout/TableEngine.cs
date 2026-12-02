@@ -371,6 +371,14 @@ internal static class TableEngine
             ResolveCollapsedBorders(table, placements, colCount);
 
         // ── Row boxes ──────────────────────────────────────────────────────
+        // §17.5.1 / §17.6.1: in the separated model the outer border-spacing belongs to the
+        // table's own layer, so a row (and the row group built from its rows) spans the grid
+        // from the first column's left edge to the last column's right edge, not the table's
+        // content box. A row group's background image was positioned against a box widened by
+        // the outer spacing (background-position-applies-to-001a: 'top right' landed 2px right
+        // of the cells). Browsers lay rows out over the same grid extent.
+        var gridLeft = CellX(contentX, colWidths, 0, spacing);
+        var gridRight = CellX(contentX, colWidths, colCount - 1, spacing) + colWidths[colCount - 1];
         for (int r = 0; r < rows.Count && r < rowCount; r++)
         {
             var rowNode = rows[r].Row;
@@ -380,10 +388,10 @@ internal static class TableEngine
             // §17.5: internal table elements (rows, row groups, columns, cells) have no margins.
             var rowMarg = default(EdgeSizes);
 
-            var rowCX = contentX + rowMarg.Left + rowBord.Left + rowPad.Left;
+            var rowCX = gridLeft + rowMarg.Left + rowBord.Left + rowPad.Left;
             var rowCY = rowYs[r] + rowMarg.Top + rowBord.Top + rowPad.Top;
             var rowCW = Math.Max(0f,
-                contentW - rowMarg.Left - rowMarg.Right
+                gridRight - gridLeft - rowMarg.Left - rowMarg.Right
                          - rowBord.Left - rowBord.Right
                          - rowPad.Left - rowPad.Right);
 
