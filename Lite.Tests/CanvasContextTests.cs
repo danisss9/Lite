@@ -76,4 +76,31 @@ public static class CanvasContextTests
             """);
         Equal("true|number", Eval(engine, "out"));
     }
+
+    [Test]
+    public static void CanvasElement_IsAnInlineReplacedBoxSizedByCss()
+    {
+        // HTML §4.12.5 / CSS 2.1 §10.3.2, §10.6.2: the width/height ATTRIBUTES are the canvas's
+        // intrinsic size (default 300x150), author 'width'/'height' win over them, and a canvas
+        // is inline unless the cascade says otherwise. The parser wrote the attributes into the
+        // inline-style channel and forced 'display: block', so `canvas { width: 4em }` never
+        // applied and the canvas broke its line (vertical-align-122).
+        var page = Parser.ParseChildPage(
+            "<!doctype html><style>body{margin:0;font-size:20px} .css{width:4em;height:2em}</style><body>" +
+            "<span id=a>x</span><canvas id=css class=css width=10 height=10></canvas>" +
+            "<canvas id=attr width=30 height=20></canvas><canvas id=dflt></canvas></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        Lite.Layout.BoxEngine.Layout(page.Root, 800, 600);
+        Lite.Models.LayoutNode? Find(Lite.Models.LayoutNode n, string id) =>
+            n.Id == id ? n : n.Children.Select(c => Find(c, id)).FirstOrDefault(f => f is not null);
+        var css = Find(page.Root, "css")!;
+        var attr = Find(page.Root, "attr")!;
+        var dflt = Find(page.Root, "dflt")!;
+        Equal("80x40", $"{css.Box.ContentBox.Width}x{css.Box.ContentBox.Height}");
+        Equal("30x20", $"{attr.Box.ContentBox.Width}x{attr.Box.ContentBox.Height}");
+        Equal("300x150", $"{dflt.Box.ContentBox.Width}x{dflt.Box.ContentBox.Height}");
+        // Inline: the canvases follow each other (and the text) on one line.
+        True(attr.Box.ContentBox.Left >= css.Box.ContentBox.Right - 0.5f && attr.Box.ContentBox.Top < css.Box.ContentBox.Bottom,
+            $"the canvases share a line, got css {css.Box.ContentBox} attr {attr.Box.ContentBox}");
+    }
 }

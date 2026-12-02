@@ -1853,7 +1853,12 @@ internal static partial class Parser
             }
         }
 
-        // Canvas element — capture width/height and set as block with explicit dimensions
+        // Canvas element: HTML §4.12.5 — the width/height ATTRIBUTES (default 300x150) are the
+        // bitmap's size and the element's INTRINSIC dimensions; the element is an inline
+        // replaced element (CSS 2.1 §10.3.2/§10.6.2), so author 'width'/'height' win and its
+        // 'display' is whatever the cascade says. Writing the attributes into the inline-style
+        // channel as a forced block box beat `.wrapper > canvas { width: 4em; height: 2em }`
+        // and broke the line it sat on (vertical-align-122).
         if (tag == "CANVAS")
         {
             var canvasW = element.GetAttribute("width");
@@ -1862,11 +1867,11 @@ internal static partial class Parser
             if (string.IsNullOrEmpty(canvasH)) canvasH = "150";
             node.Attributes["width"] = canvasW;
             node.Attributes["height"] = canvasH;
-            node.StyleOverrides["display"] = "block";
-            if (!canvasW.EndsWith("px")) canvasW += "px";
-            if (!canvasH.EndsWith("px")) canvasH += "px";
-            node.StyleOverrides["width"] = canvasW;
-            node.StyleOverrides["height"] = canvasH;
+            // HTML §2.3.4.2: a non-negative integer; an invalid value falls back to the default.
+            static int CanvasDimension(string raw, int fallback) =>
+                int.TryParse(raw.Trim().Replace("px", ""), out var v) && v >= 0 ? v : fallback;
+            node.IntrinsicWidth = CanvasDimension(canvasW, 300);
+            node.IntrinsicHeight = CanvasDimension(canvasH, 150);
         }
 
         // <iframe> — a replaced element hosting a nested browsing context (child Page). Default
