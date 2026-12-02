@@ -411,3 +411,18 @@ Still failing on `Tb.txt` (30 of 51), with causes:
 - **Not tables:** `c5525-fltwidth-003` ×2 (float width, lane F) and
   `table-sizing-with-adjacent-floats` (a table beside two stacked right floats must avoid both —
   §9.5 BFC placement, lane F).
+
+### Batch 5 (wave 2, base `aee34c3c`)
+
+Queue `Tb.txt`: 33 failing (10 official, 23 WPT), plus `white-space-normal-004` (handed in by T).
+
+- `b188d966` (§4.3.2): `border-spacing` resolves `ex` under the table's own font. **Moved: border-spacing-083/084 (official + WPT).**
+- `349def08` (§17.5.2.2): a spanning cell's width covers the gutters between its columns. **Moved: border-spacing-095.**
+- `186a7f11` (§17.4): every caption is laid out, stacked in document order. **Moved: border-spacing-applies-to-015 (official + WPT).**
+- `6713beed` (§17.5.1/§17.6.1): separated rows and row groups span the cell grid, not the outer spacing. **Moved: background-position-applies-to-001a/002a.**
+- `2f60879b` (outside, `DrawCommandExtensions.cs`) + `61dce262`: a replaced `table-column(-group)` is used as `inline` (CSS Display 3 §2.4). **Moved: outline-applies-to-016/017.** The wider mapping (every table-internal keyword) passed `table-anonymous-objects-211` but lost `table-cell-002` (official + WPT), so it was narrowed; the 211/002 conflict is handed to J.
+- `8cca7042` (§16.6.1): a cell's max-content keeps the spaces at inline edges. `ef54e03b` (outside, `BoxEngine.Inline.cs`, lane T): a leading space after a collapsible space cannot force a wrap. **Moved together: white-space-normal-004 (official + WPT).**
+
+Checks on `ef54e03b`: units 936/936; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; lane list **11/33 pass** + white-space-normal-004 ×2; each commit builds alone (net8.0, prebuilt QuickJs bridge). Every lane's pass list + canary (16,258) on the pre-narrowing tree: 16,256 pass, lost only `table-cell-002` ×2, which the narrowing restores (re-checked on the lane list run). **NOT YET DONE (usage limit): the union re-run on the final tree and every route list (`*-route.txt`, 1,149 cases).** Run both before merging.
+
+Still failing (22): judge side `border-conflict-example-001` ×2, `table-anonymous-block-015` ×2, `basic-css-table-001` ×2 (render not inspected); parked rulings `border-collapse-offset-001/002`, `border-conflict-element-001d`; collapsed columns `column-visibility-004`, `border-collapse-visibility-collapse-001/002`; `border-collapse-006`; `table-anonymous-objects-211` (J, conflicts with table-cell-002); `table-anonymous-text-indent` (S); `table-anonymous-objects-008` ×2 and `table-vertical-align-baseline-009` (not diagnosed); `c5525-fltwidth-003` ×2 and `table-sizing-with-adjacent-floats` (§9.5 float avoidance, lane F, not handed in yet).
