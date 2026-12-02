@@ -972,6 +972,54 @@ The phases, in order:
       - `first-child-selector-003` and `colors-007`;
       - the `character-encoding`/`at-charset` twin conflicts;
       - the earlier `s-11-1-1b-002/003/004` and `font-matching-rule-009`.
+  - **Batch 5, wave 1 (27 November – 2 December): lanes T, F, P and G, 0 losses.**
+    - **Setup** (`09f649f8`).
+      - Lists were regenerated from the `01be3d90` baseline (514 failing).
+      - Lane V folds: none of its 34 cases had an engine fix it could make, so the splitter routes
+        them to J, Tb, T and S. `CASE_LANES` now runs before `JUDGE_NAMES`, so cases J found to
+        be engine bugs leave J.
+      - The waves are F, T, P, G, then S, Tb, Bd, J. The batch-4 worktrees are reused on
+        `css21/b5-*` branches.
+    - **Result.** 27 lane commits (T 10, F 7, P 3, G 7) merged in the order T → F → P → G. The
+      only conflicts were in lane notes, union-resolved.
+      - A full upstream baseline at `ec5a1654` against `01be3d90`: official 8,277 → **8,296**,
+        WPT 7,931 → **7,963**, and failing 514 → **461**. That is 51 new passes and **0 losses**.
+      - The first run showed one loss, `generated-content/counter-reset-000.xht`, with a 19px
+        test row against the 60px reference. The page mutates the DOM from
+        `setTimeout('run()', 0)` after load, and it has passed only since batch 4. It passed 21
+        times out of 21 at the merge head: alone, as 10 parallel copies, and after its whole
+        1,206-case shard prefix in one process. A second full baseline passed it, so it was a
+        timer race, not a regression.
+      - `margin-collapse-through-for-various-height-values` passes again (the batch-4 load flake).
+      - Units 929/929; curated gates 51/1 and 86/2.
+      - New passes by lane list: T 19, P 10, G 10, F 8 (one is that flake), Bd 3, S 1.
+      - `margin-collapse-162` (both suites) moved from fail to manual-pending.
+    - **What landed:**
+      - T:
+        - intrinsic widths, table-cell widths and line breaking count `letter-spacing` and
+          `word-spacing`;
+        - `::first-line` takes font, line height, spacing and decorations, and reaches a float
+          nested in a first-line inline;
+        - fallback-run segments keep Ahem's grid-fitted edges;
+        - a whitespace-only inline keeps its collapsible space;
+        - an inline-block pre-measures its content at its used width.
+      - F:
+        - a zero-height block that holds a line box does not self-collapse;
+        - a cleared box with no clearance collapses its margin through its parents;
+        - floats in an escaped collapsing chain sit on the chain's origin;
+        - a zero-width float absorbs an auto BFC's negative start margin;
+        - a BFC that cannot fit beside an adjoining float separates its top margin.
+      - P: a `display: table` box's height is its content height, and a fixed box paints in tree
+        order in the root stacking context.
+      - G:
+        - lane V's generated-box borders, finished;
+        - an outside list marker sits left of the border box;
+        - late style sheets lift their pseudo-element rules;
+        - a script-set `style` attribute reaches an XHTML element and its pseudo;
+        - XML style sheets are not entity-decoded twice.
+    - **Obligations:** 48 → **49** implemented (6.4.3). 8.5.4 and 10.5 move from failing to
+      untested.
+    - **Not started:** wave 2 (S, Tb, Bd, J) has branches and lists at `09f649f8`.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
