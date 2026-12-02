@@ -393,6 +393,33 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void TextIndent_RtlIndentsFromTheRightEdge()
+    {
+        // CSS 2.1 §16.1: 'text-indent' indents the first line from the START edge, which is the
+        // right edge under 'direction: rtl'; a negative value hangs the line out past it. The
+        // rtl block's first line was painted flush right, the indent ignored
+        // (text-indent-rtl-001/002).
+        static SKBitmap Render(string indent)
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><style>body{margin:0}</style>" +
+                $"<div style='direction:rtl;width:200px;font:20px/1 Ahem;text-indent:{indent}'>XX</div>",
+                isSrcdoc: true, "http://test/", 300, 40);
+            BoxEngine.Layout(page.Root, 300, 40);
+            return Drawer.DrawToBitmap(300, 40, page.Root, new Viewport { ViewportHeight = 40 });
+        }
+        static bool Ink(SKBitmap b, int x) => b.GetPixel(x, 10).Red < 128;
+
+        using var positive = Render("40px");
+        True(Ink(positive, 125) && Ink(positive, 155) && !Ink(positive, 115) && !Ink(positive, 165)
+             && !Ink(positive, 195),
+            "a 40px indent puts the 40px line at 120..160, clear of the right edge");
+        using var negative = Render("-40px");
+        True(Ink(negative, 205) && Ink(negative, 235) && !Ink(negative, 195) && !Ink(negative, 245),
+            "a -40px indent hangs the line out to 200..240, past the right edge");
+    }
+
+    [Test]
     public static void ShrinkToFit_FloatBesideInlineContentSumsIntoMaxContent()
     {
         // CSS 2.1 §10.3.5 / §9.5 / §16.1: a float met among inline content sits BESIDE the line,

@@ -421,7 +421,10 @@ internal static partial class Drawer
 
             // Apply text-indent on first line. A line-positioned slice (lineAligned) already
             // sits where layout indented its line (§16.1): shifting it again indented the first
-            // line of every inline text node, not just the block's first line.
+            // line of every inline text node, not just the block's first line. Under 'direction:
+            // rtl' the indent sits at the right (start) edge: layout already took it off the
+            // first line's band (LineBands), so the start-aligned line ends that far left of the
+            // right edge with no shift here (§16.1).
             if (isFirstLine && textIndent != 0f && !lineAligned && node.GetDirection() != "rtl")
             {
                 drawX += textIndent;
