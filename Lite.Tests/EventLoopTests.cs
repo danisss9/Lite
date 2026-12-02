@@ -83,6 +83,23 @@ public static class EventLoopTests
     }
 
     [Test]
+    public static void NextOneShotTimerMs_ReadsThePendingTimeoutOnly()
+    {
+        // The conformance harness's snapshot settle reads how soon a page's timeout is due;
+        // the probe changes no timer and ignores intervals.
+        var e = NewEngine();
+        True(e.NextOneShotTimerMs is null, "no timer pending");
+        e.Execute("globalThis.__iv = setInterval(function () {}, 5);");
+        True(e.NextOneShotTimerMs is null, "an interval is not a one-shot timeout");
+        e.Execute("clearInterval(globalThis.__iv); globalThis.__ran = 0; setTimeout(function () { globalThis.__ran = 1; }, 5);");
+        True(e.NextOneShotTimerMs is { } due && due <= 5, $"a 5 ms timeout is due within 5 ms ({e.NextOneShotTimerMs})");
+        True(WaitFor(() => e.HasPendingTasks), "timer should enqueue");
+        e.DrainTasks();
+        Equal(1, Convert.ToInt32(Global(e, "__ran")));
+        True(e.NextOneShotTimerMs is null, "the timeout ran and left nothing pending");
+    }
+
+    [Test]
     public static void LocalStorage_SetAndGet()
     {
         var e = NewEngine();

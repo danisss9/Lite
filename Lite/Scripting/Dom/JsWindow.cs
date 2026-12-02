@@ -301,6 +301,23 @@ internal class JsWindow
 
     public void clearInterval(int id) => clearTimeout(id);
 
+    /// <summary>Milliseconds until the earliest pending one-shot timer (0 once it is due), or
+    /// null when none is pending. A read-only probe for the conformance harness, which lets a
+    /// page's load-time timeouts run before its snapshot; it changes no timer.</summary>
+    internal double? NextOneShotTimerMs
+    {
+        get
+        {
+            lock (_timerLock)
+            {
+                long? due = null;
+                foreach (var timer in _timers.Values)
+                    if (timer.OneShot && (due is null || timer.Due < due)) due = timer.Due;
+                return due is { } d ? Math.Max(0, (d - Stopwatch.GetTimestamp()) * 1000.0 / Stopwatch.Frequency) : null;
+            }
+        }
+    }
+
     internal void StopTimers()
     {
         lock (_timerLock)
