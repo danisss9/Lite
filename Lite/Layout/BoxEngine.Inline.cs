@@ -2542,7 +2542,14 @@ internal static partial class BoxEngine
                 if (!isFormControl && !hasExplicitH &&
                     (node.Children.Count > 0 || !string.IsNullOrEmpty(node.DisplayText)))
                 {
-                    var marginBoxH = MeasureBlockHeight(node, Math.Max(w, 0f), viewportWidth, viewportHeight);
+                    // LayoutBlock fills the width it is given less the box's own margins, borders
+                    // and padding (§10.3.3), so it takes the MARGIN-box width: handing it the used
+                    // content width took a 1em border off a second time, and the 80px content
+                    // of 'X<div 2em></div><span>X</span>' wrapped at 40px into three lines
+                    // (84px where one 44px line belongs, vertical-align-122).
+                    var marginBoxW = margin.Left + border.Left + padding.Left + Math.Max(w, 0f)
+                                     + padding.Right + border.Right + margin.Right;
+                    var marginBoxH = MeasureBlockHeight(node, marginBoxW, viewportWidth, viewportHeight);
                     h = Math.Max(0f, marginBoxH - margin.Top - margin.Bottom
                                      - border.Top - border.Bottom - padding.Top - padding.Bottom);
                 }

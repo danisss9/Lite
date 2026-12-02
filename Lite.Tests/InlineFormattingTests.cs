@@ -530,4 +530,21 @@ public static class InlineFormattingTests
         True(direct == SkiaSharp.SKColors.Lime, $"a float directly in the block keeps the block's colour, got {direct}");
     }
 
+    [Test]
+    public static void InlineBlock_PreMeasuresItsContentAtItsUsedWidth()
+    {
+        // CSS 2.1 §10.3.9 / §10.6.6: an auto-height inline-block is as tall as its content laid
+        // out at its used (shrink-to-fit) width. 'X', a 2em inline-block and 'X' are 80px on one
+        // 44px line (40px box on the baseline plus the strut's 4px descent). Pre-measured at the
+        // content width less the 1em borders again, they wrapped to three lines, 84px
+        // (vertical-align-122).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .w { display: inline-block; border: 1em solid } .w > div { display: inline-block; width: 2em; height: 2em }" +
+            "</style></head><body><div><div class=w id=w>X<div></div><span>X</span></div></div></body></html>");
+        var w = FindNode(root, n => n.Id == "w")!;
+        True(Math.Abs(w.Box.ContentBox.Width - 80f) < 0.5f && Math.Abs(w.Box.ContentBox.Height - 44f) < 0.5f,
+            $"one 80x44 line, got {w.Box.ContentBox.Width}x{w.Box.ContentBox.Height}");
+    }
+
 }
