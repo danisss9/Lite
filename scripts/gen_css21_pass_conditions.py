@@ -368,8 +368,11 @@ SCROLL_TEMPLATES = [
      {'kind': 'scroll-cats-still', 'scroll': {'to': 'bottom-right'}}),
     (re.compile(r'^there is a box below with cat images across the top\. also, the cat images move when the box is scrolled$'),
      {'kind': 'scroll-cats-top-moved', 'scroll': {'to': 'bottom-right'}}),
+    # "…when the box is scrolled DOWN … the cat in the left bottom corner is not cut off": the
+    # stated scroll is vertical only. Scrolling right as well removes the left tile column, so
+    # no complete cat can sit at the scrollport's left edge (background-046/049/067/072/079/084).
     (re.compile(r'^the box below is filled with cat images, and when the box is scrolled down, the cat images move\. also, the cat in the left bottom corner is not cut off$'),
-     {'kind': 'scroll-cats-moved', 'variant': 'left', 'scroll': {'to': 'bottom-right'}}),
+     {'kind': 'scroll-cats-moved', 'variant': 'left', 'scroll': {'to': 'bottom'}}),
     (re.compile(r'^the box below has a cat image tiled throughout, and when scrolling the box the cat images scroll$'),
      {'kind': 'scroll-cats-moved', 'scroll': {'to': 'bottom-right'}}),
     (re.compile(r'^the box below has a cat image tiled throughout it, and scrolling the box moves the cats as well$'),
@@ -1327,7 +1330,7 @@ def main() -> None:
                 'path': path, 'suite': suite, 'condition': 'unstated', 'sentence': None, 'twin': None,
             })
             entry.update({k: v for k, v in review.items() if k in ('condition', 'sentence', 'check', 'twin', 'note',
-                                                                   'manualPending', 'redScan')})
+                                                                   'manualPending', 'redScan', 'twinDefect')})
             entry['reviewed'] = True
             entries.append(entry)
             return

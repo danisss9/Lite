@@ -16,15 +16,19 @@ internal static class SelfTestOracle
 {
     internal const string ConditionsFile = "Css21/css21-pass-conditions.json";
 
+    /// <param name="TwinDefect">A reviewed reason the maintained twin's reftest cannot judge
+    /// this case (its reference draws a different test); the stated check decides instead.</param>
     internal sealed record Stated(string Condition, string? Sentence, VisualCheck? Check, bool ManualPending = false,
-        bool RedScan = true);
+        bool RedScan = true, string? TwinDefect = null);
 
     private static Dictionary<string, Stated>? _conditions;
 
     internal static WptRunner.RunResult Run(WptCase test, IReadOnlyList<WptCase> catalog, Func<string, WptCase?> lookup)
     {
         var stated = Condition(test.Path);
-        var twin = OfficialTwinOracle.Find(test.Path, catalog);
+        // A reviewed twin defect (the twin links a reference for a different test) leaves the
+        // case to its own stated check; every other official case keeps its twin.
+        var twin = stated.TwinDefect is null ? OfficialTwinOracle.Find(test.Path, catalog) : null;
         // A twin is the stronger oracle; the stated-condition check decides only without one.
         var check = twin is null && stated is { Check: { } c, Sentence: { } sentence }
             ? (Func<RenderSet, Lite.Models.LayoutNode, WptRunner.RunResult>)((renders, root) =>
@@ -77,7 +81,8 @@ internal static class SelfTestOracle
         return JsonNode.Parse(File.ReadAllText(file))!["cases"]!.AsArray().OfType<JsonObject>()
             .ToDictionary(c => c["path"]!.GetValue<string>(), c => new Stated(
                 c["condition"]!.GetValue<string>(), c["sentence"]?.GetValue<string>(), ReadCheck(c["check"] as JsonObject),
-                c["manualPending"]?.GetValue<bool>() ?? false, c["redScan"]?.GetValue<bool>() ?? true),
+                c["manualPending"]?.GetValue<bool>() ?? false, c["redScan"]?.GetValue<bool>() ?? true,
+                c["twinDefect"]?.GetValue<string>()),
                 StringComparer.Ordinal);
     }
 
