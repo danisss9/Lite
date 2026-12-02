@@ -420,6 +420,30 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void ShrinkToFit_BoundarySpaceKeepsTheFontOfItsOwnBox()
+    {
+        // CSS 2.1 §16.6.1 / §10.3.5: a collapsible space between inline boxes is rendered in the
+        // font of the box it belongs to, so the shrink-to-fit max-content counts it at that width.
+        // In a 'font-size: 0' float the space between two 50px spans is 0px wide: the float is
+        // 100px, as its line lays out. Measured in the next span's font it ran 150px and left a
+        // 50px red strip (table-vertical-align-baseline-009). A 50px space before a 10px span is
+        // 50px: 50 + 50 + 10 = 110px.
+        var root = Layout(
+            "<!DOCTYPE html><html><body style='margin:0;font-family:Ahem;line-height:1'>" +
+            "<div id=z style='float:left;font-size:0'>" +
+            "<span style='font-size:50px'>X</span> <span style='font-size:50px'>X</span></div>" +
+            "<div id=w style='float:left;clear:left;font-size:0'>" +
+            "<span style='font-size:50px'>X </span><span style='font-size:10px'>X</span></div>" +
+            "</body></html>");
+        var z = FindNode(root, n => n.Id == "z")!;
+        var w = FindNode(root, n => n.Id == "w")!;
+        True(Math.Abs(z.Box.ContentBox.Width - 100f) < 0.5f,
+            $"two 50px glyphs around a 0px space = 100px, got {z.Box.ContentBox.Width}");
+        True(Math.Abs(w.Box.ContentBox.Width - 110f) < 0.5f,
+            $"50px glyph + 50px space + 10px glyph = 110px, got {w.Box.ContentBox.Width}");
+    }
+
+    [Test]
     public static void AbsPos_SpecifiedZeroWidthDoesNotShrinkToFit()
     {
         // CSS 2.1 §10.3.7: shrink-to-fit applies only when 'width' is 'auto'. An absolutely
