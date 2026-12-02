@@ -173,6 +173,140 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   expected-fail, wpt 86 + 2; lane list 7/77 + 15/139; `F-pass.txt` 1645/1645 + 1917/1917;
   `canary.txt` 497/497 + 466/466.
 
+## Batch 5 progress
+
+Base `09f649f8`: lane list 0/62 official + 1/115 WPT (the 1 is the load-timeout case
+`margin-collapse-through-for-various-height-values.tentative`, which passes run alone); route list 185
+manual-pending + 8 unsupported. Builds and checks here run with `-f net8.0` on `Lite.Tests` and
+`Lite.Conformance` (about 20 s) instead of the whole solution.
+
+### Commit bef7cb1c — a zero-height block that holds a line box does not self-collapse
+
+- **Moved (1):** WPT `visudet/height-applies-to-010a`.
+- **What changed:** §8.3.1 makes a box's top and bottom margins adjoin only with "no in-flow children",
+  and §9.4.2 keeps a line box with text as content. The layout fold treated every block whose border
+  box came out 0px tall as self-collapsing, so a `height: 0` list item that still paints its "PASS"
+  line let the next list's 48px top margin collapse through it with the 16px above (that list landed
+  16px high, on top of the second one). The fold now also needs `HoldsInFlowContent` to be false:
+  non-collapsible text, an atomic inline, a `<br>`, an inline with non-zero horizontal
+  margin/padding/border, or a block child that is a BFC, has height, or itself holds content.
+- **Checks:** units 908/0 (1 new test); gates css21 51 + 1 expected-fail, wpt 86 + 2; lane list
+  0/62 + 2/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary 493/493 + 470/470.
+
+### Commit d47b03cc — clearance decided at the hypothetical position lets the margin collapse through parents
+
+- **Moved (2):** WPT `no-clearance-due-to-large-margin`, `no-clearance-due-to-large-margin-after-left-right`
+  (the batch-3/4 "chain walker severs a cleared first child's margin" item).
+- **What changed:** §9.5.2 tests clearance at the hypothetical position, where the box's margin has
+  collapsed through every ancestor top edge §8.3.1 allows. The level that anchors a chain now hands the
+  walk a `ClearanceProbe` (floats, the flow position the chain hangs from, the margins already
+  collapsed above). A cleared descendant whose hypothetical border edge is at or past every float it
+  names joins the chain, and the decision is recorded (`JoinedChainWithoutClearance`) so its own level
+  places it as an uncleared first child on the escaped chain. The probe goes blind — the old severing
+  reading — when a float sits in the walked chain (§9.5.1 rule 4 is then decided at layout, which keeps
+  `margin-collapse-164` and the four negative-clearance cases where they were), when the anchoring child
+  is itself cleared, and for siblings reached through a self-collapser's bottom margin.
+- **Checks:** units 910/0 (2 new tests); gates css21 51 + 1, wpt 86 + 2; lane list 0/62 + 4/115;
+  F-route 185 + 8, no new fail (`margin-collapse-164` still manual-pending); `F-pass.txt`
+  1660/1660 + 1941/1941; canary 493/493 + 470/470.
+
+### Commit 1485a925 — a float and later siblings in an escaped collapsing chain sit on the chain's origin
+
+- **Moved (1):** WPT `adjoining-float-nested-forced-clearance-002`. `margin-collapse-162` (official +
+  WPT) also gets its geometry right, but the catalog holds it manual-pending, so it stays on the route
+  list with no new fail.
+- **What changed:** §9.5.1 rule 4 positions a float between two collapsing margins as if an empty
+  anonymous block took part, and §8.3.1 makes the whole set adjoining. When a first-child chain had
+  already escaped through the parent's top edge, the direct-child float path still placed the float at
+  `runY + the FULL pending chain`, and a block joining the chain descended by the chain's growth, so the
+  float and a later 50px-margin sibling landed a chain-escape below the parent's top edge. `mc162`'s
+  green float covered 54 of its 64px control box. The float paths now place at the chain's anchored
+  bottom (`pending` minus the escaped share) and record that same offset for the fold's ride; a block
+  joining the escaped chain sits at `runY`.
+- **Checks:** units 911/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt 86 + 2;
+  lane list 0/62 + 5/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary
+  493/493 + 470/470.
+
+### Commit c79cfac2 — a zero-width float absorbs an auto BFC's negative start margin
+
+- **Moved (1):** WPT `floats/zero-width-floats-positioning.tentative`.
+- **What changed:** §10.3.3 props an auto-width BFC's border box up to the containing-block width minus
+  its inline margins, and §9.5 says a zero-width float cannot be overlapped and shortens no band. In a
+  125px block with a 0x50 left float, a 25x50 right float and a BFC with `margin-left: -50px`, the
+  propped 175px border box no longer fit over the BFC's 100px height and dropped below both floats
+  (red). The negative start margin is now absorbed at the zero-width float's edge when the propped box
+  would be pushed below a real float, so the BFC keeps the 100px band at the container origin.
+  `zero-width-floats` (both margins negative, propping fits) stays green.
+- **Checks:** units 912/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt 86 + 2;
+  lane list 0/62 + 6/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary
+  493/493 + 470/470.
+
+### Commit 8efc3b0b — a BFC that cannot fit beside an adjoining float separates its top margin
+
+- **Moved (2):** WPT `floats/new-fc-separates-from-float-2`, `-3`.
+- **What changed:** §9.5 requires a BFC's border box to avoid every float and §9.5.2 separates a margin
+  like clearance when the box is placed below a float. A BFC whose top margin was still in the open
+  chain a float sits in (§9.5.1 rule 4) was placed at its margin-inflated hypothetical position, so
+  `-2`'s 12345px margin pushed its green BFC far below the 200x150 float and `-3`'s inner 100px margin
+  carried two wrappers to 100px instead of clearing the 50x30 float. Placement now probes the band at
+  the chain bottom; when the margin would put the border box past that fit position the margin is
+  severed and the box rides the float's bottom. A negative margin that leaves the box overlapping is
+  left to `FitBfcBesideFloats` at its hypothetical position, and one that lifts it above the float is
+  untouched (`floats-wrap-bfc-with-margin-010`). A borderless wrapper whose first in-flow block
+  descendant is such a BFC does not pass that descendant's margin up when the BFC cannot fit. Probe
+  calls use a copy of the float list because `FitBfcBesideFloats` retires floats it passes.
+- **Checks:** units 914/0 (2 new tests, both fail on the pre-fix engine); gates css21 51 + 1, wpt 86 + 2;
+  lane list 0/62 + 8/115; F-route 185 + 8, no new fail; `F-pass.txt` 1660/1660 + 1941/1941; canary
+  493/493 + 470/470.
+
+### Handed out (batch 5)
+
+- P: `block-in-inline-relpos-002` (official + WPT). The relpos float inside a relpos inline drops the
+  inline's offset: `PropagateRelativeOffsets` (`BoxEngine.Normalize.cs`) returns early for a non-static
+  hoisted box. Also `margin-collapse-clear-001/007` (official + WPT), the same 45px abs-pos marker-bar
+  difference as `-002` against the shared reference.
+- J: `floats-wrap-bfc-with-margin-006/007.tentative`. The tentative cases contradict the non-tentative
+  `-001` (margins of -17px or less wrap on either side); proposed to hold them.
+
+### Still fails, honestly (batch 5)
+
+- **Owned, open:** `floats-line-wrap-shifted-001` (§9.5.1 rule 6: the float after a wrapped `<nobr>`
+  line; the break re-entry is in T's `BoxEngine.Inline.cs`, and the case also sizes with `ch`).
+  `margin-collapse-162` is geometrically right now but the catalog keeps it manual-pending, so it
+  cannot flip on the lane list (route list, no new fail).
+- **Closed in this batch (batch 5):** `no-clearance-due-to-large-margin` (+`-after-left-right`),
+  `adjoining-float-nested-forced-clearance-002`, `zero-width-floats-positioning`,
+  `new-fc-separates-from-float-2/3`.
+- **Diagnosed, outside the lane (no lane owns the file):** `blocks-026` (official + WPT). The geometry
+  is right (the `display: block` input is 592x500 with its 100px border); the input's author
+  `background: green` does not paint over the native control face in `Drawer.cs`, so a white 392x300
+  hole shows. For the integrator.
+- **Not diagnosed:** `intrinsic-size-with-anonymous-block` (a `<canvas>` with `height: 100%` beside an
+  anonymous block; canvas is not a replaced image to `IntrinsicSizer`, which lane T owns).
+- **Bounced back by the splitter and already diagnosed in other lanes' notes:** the T-held
+  `blocks-018/019`, `c42-ibx-*`, `c5505-imrgn`, `c5506-padn-t`, `margin-collapse-020/021`,
+  `margin-right-114`, `block-in-inline-align-last-001`; the P-held `display-none-002`,
+  `box-offsets-*-001`, `float-root`, `margin-collapse-clear-002/003/008/009`; the Tb-held table
+  applicability cases (`float-applies-to-005/006/015`, `clear-applies-to-015`, `floats-wrap-bfc-006`,
+  `*-applies-to-007/008/010/014/015`, `margin-collapse-134`, `blocks-025`); the J-held judge readings
+  (`margin-collapse-145..148`, `margin-collapse-clear-000/004/006/010`, `margin-bottom-applies-to-012..015`,
+  `padding-*-applies-to-008/010`, `hit-test-floats-003/005`); S's `blocks-001` and the `*-em-inherit`
+  pair; the SVG/replaced family and the multicol cases.
+
+## Batch 5 stop
+
+Five engine commits on `css21/b5-f`, all in owned files (`BoxEngine.Block.cs`, `BoxEngine.Floats.cs`,
+plus the shared unit file): lane list **7 new passes** (0/62 + 8/115, from 0/62 + 1/115). Losses: 0 on
+every list. Cross-lane rule: the branch changes only F's block/float partials, `Lite.Tests/LayoutTests.cs`
+and docs (the P and J hand-in lines), with no cascade, parser or `Drawer.cs` change, so `F-pass.txt` is
+the only owning-lane list.
+
+Each commit was read with units, both curated gates, the lane list, `F-route.txt`, `F-pass.txt` and
+`canary.txt`; `floats-wrap-bfc-with-margin-010` caught the third engine change's negative-margin edge
+mid-batch and stayed green in the final state. The unit suite stalled once in the unrelated
+`ProfileReadiness_KeepsOtherStandardsOutOfEs2020Blockers` JSON path under machine load; the same run
+completed 914/0 on retry.
+
 ## Batch 4 progress
 
 Base `6c764fd3`: lane list 0/65 official + 0/127 WPT; route list 185 manual-pending + 8 unsupported.

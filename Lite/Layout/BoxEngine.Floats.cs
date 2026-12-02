@@ -703,15 +703,11 @@ internal static partial class BoxEngine
         // beside a float on the other side stays put (new-fc-beside-float-with-margin-rtl).
         var marginLeft = child.IsAutoMarginLeft() ? 0f : child.GetMarginLeft(total: contentW, size: childFontSize);
         var marginRight = child.IsAutoMarginRight() ? 0f : child.GetMarginRight(total: contentW, size: childFontSize);
-        if (!replaced.HasValue && child.IsAutoWidth())
-        {
-            var rtl = child.Parent?.GetDirection() == "rtl";
-            var start = rtl ? marginRight : marginLeft;
-            var end = rtl ? marginLeft : marginRight;
-            var inlineMargins = start + Math.Max(0f, end);
-            if (inlineMargins < 0f)
-                wantedW = Math.Max(wantedW, Math.Max(0f, contentW - inlineMargins));
-        }
+        var autoWidthBfc = !replaced.HasValue && child.IsAutoWidth();
+        var bfcRtl = child.Parent?.GetDirection() == "rtl";
+        var marginStart = bfcRtl ? marginRight : marginLeft;
+        var marginEnd = bfcRtl ? marginLeft : marginRight;
+        var inlineMargins = autoWidthBfc ? marginStart + Math.Max(0f, marginEnd) : 0f;
 
         var probeH = 1f;
         if (replaced.HasValue)
@@ -728,6 +724,42 @@ internal static partial class BoxEngine
                                               childBorder, childPad, childFontSize);
             probeH = specContentH + vertBp;
         }
+
+        // §10.3.3: a negative total inline margin "props up" an auto-width BFC's border box to
+        // the containing-block width minus its margins. §9.5: a float with zero outer width
+        // "cannot be overlapped" and shortens no band, and a negative START margin running into
+        // one at the containing block's start edge is absorbed at its edge instead: when the
+        // propped box would not fit and would drop below a real float, the box keeps the band
+        // width (zero-width-floats-positioning: -50px in a 125px block beside a 0x50 left float
+        // and a 25px right float keeps a 100px border box at the origin, instead of a 175px box
+        // dropped below both). Without that collision the propping rule stands
+        // (zero-width-floats: -50px on both sides still fills 200px; floats-wrap-bfc-*).
+        var absorbZeroWidthStart = false;
+        if (autoWidthBfc && inlineMargins < 0f)
+        {
+            var propped = Math.Max(0f, contentW - inlineMargins);
+            if (marginStart < 0f)
+            {
+                var zeroWidthAtStart = false;
+                foreach (var f in floats)
+                {
+                    if (f.Right - f.Left > 0.5f || f.Bottom - f.Top <= 0.5f) continue;
+                    if (f.Top > borderTop + 0.5f || f.Bottom <= borderTop + 0.5f) continue;
+                    if (bfcRtl ? f.Right >= contentX + contentW - 0.5f : f.Left <= contentX + 0.5f)
+                    {
+                        zeroWidthAtStart = true;
+                        break;
+                    }
+                }
+                if (zeroWidthAtStart)
+                {
+                    var (probeY, _, _) = FitBandBelow(floats, borderTop, probeH, propped, contentX, contentW);
+                    absorbZeroWidthStart = probeY > borderTop + 0.5f;
+                }
+            }
+            if (!absorbZeroWidthStart) wantedW = Math.Max(wantedW, propped);
+        }
+
         var (fitY, fitX, fitW) = FitBandBelow(floats, borderTop, probeH, wantedW, contentX, contentW);
         // ... then confirm the resolved border rectangle is clear of every float (§9.5). The
         // band width only knows the containing block; a border box wider than it (or shifted by
@@ -735,6 +767,8 @@ internal static partial class BoxEngine
         var h = Math.Max(probeH, 1f);
         var rtlBox = (child.Parent ?? child).GetDirection() == "rtl";
         var autoBand = wantedW <= 0f;
+        var absorbsLeft = absorbZeroWidthStart && !bfcRtl;
+        var absorbsRight = absorbZeroWidthStart && bfcRtl;
         float usedLeft = marginLeft, usedRight = marginRight;
         for (var attempt = 0; attempt < 512; attempt++)
         {
@@ -744,8 +778,8 @@ internal static partial class BoxEngine
             // BFC with margin-left:-20px in an rtl block beside a 50px left float keeps its
             // 50px border box beside it (new-fc-beside-float-with-margin-rtl) instead of
             // overlapping by 20px and being pushed below.
-            usedLeft = autoBand && marginLeft < 0f && fitX > contentX + 0.5f ? 0f : marginLeft;
-            usedRight = autoBand && marginRight < 0f && fitX + fitW < contentX + contentW - 0.5f ? 0f : marginRight;
+            usedLeft = autoBand && marginLeft < 0f && (fitX > contentX + 0.5f || absorbsLeft) ? 0f : marginLeft;
+            usedRight = autoBand && marginRight < 0f && (fitX + fitW < contentX + contentW - 0.5f || absorbsRight) ? 0f : marginRight;
             var borderW = autoBand ? Math.Max(0f, fitW - usedLeft - usedRight) : wantedW;
             // §10.3.3 anchors the box at the band's right edge when the containing block is rtl,
             // so the start margin there is the RIGHT one and shifts the border box left.

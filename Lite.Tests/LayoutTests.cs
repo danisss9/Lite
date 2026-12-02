@@ -369,6 +369,26 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void ZeroHeightBlockWithLineBox_DoesNotLetMarginsCollapseThrough()
+    {
+        // CSS 2.1 §8.3.1: a box's top and bottom margins adjoin only when it has "no in-flow
+        // children"; §9.4.2 keeps a line box with text as content. A 'height: 0' block holding
+        // text is not self-collapsing, so the 16px margin above it and the 48px margin below it
+        // stay apart: the next block sits 48px under its (zero-height) border box, not at the
+        // collapsed 48px chain measured from the first block (WPT height-applies-to-010a).
+        var first = Block(new() { ["height"] = "20px", ["margin-bottom"] = "16px" });
+        var text = new LayoutNode(null, "#text", "PASS", _styleCache.Style);
+        var zero = Block(new() { ["height"] = "0" }, text);
+        var next = Block(new() { ["height"] = "10px", ["margin-top"] = "48px" });
+        var container = Block(new() { ["width"] = "200px" }, first, zero, next);
+        LayoutTree(container);
+        True(Math.Abs(zero.Box.BorderBox.Top - (first.Box.BorderBox.Bottom + 16f)) < 0.5f,
+            $"the zero-height block sits 16px below the first, got {zero.Box.BorderBox.Top - first.Box.BorderBox.Bottom}");
+        True(Math.Abs(next.Box.BorderBox.Top - (zero.Box.BorderBox.Bottom + 48f)) < 0.5f,
+            $"the next block sits 48px below the zero-height block, got {next.Box.BorderBox.Top - zero.Box.BorderBox.Bottom}");
+    }
+
+    [Test]
     public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
     {
         // CSS 2.1 §10.3.3 with §9.5 (CSSWG issue 9174): 'margin: auto' on a 40px BFC beside a 20px
@@ -459,6 +479,54 @@ public static class LayoutTests
         LayoutTree(container);
         True(Math.Abs(cleared.Box.ContentBox.Top - 50f) < 0.5f,
             $"the 400px margin must still land the cleared box on the float bottom (50), got {cleared.Box.ContentBox.Top}");
+    }
+
+    [Test]
+    public static void Clearance_NotNeededAtHypotheticalPositionLetsMarginCollapseThroughParent()
+    {
+        // CSS 2.1 §9.5.2: clearance is decided from the HYPOTHETICAL position, where the cleared
+        // box's margin collapses through its ancestors' top edges. A 150px top margin already
+        // takes the box past the 100px float, so no clearance is introduced and the margin
+        // collapses through the borderless parent: the parent's border box starts with the
+        // child's, 150px below the padded container's content edge, instead of holding the margin
+        // inside itself (WPT no-clearance-due-to-large-margin).
+        var floater = Float(new() { ["width"] = "100px", ["height"] = "100px" });
+        var text = new LayoutNode(null, "#text", "x", _styleCache.Style);
+        var cleared = Block(new() { ["clear"] = "left", ["margin-top"] = "150px" }, text);
+        var parent = Block(new() { }, cleared);
+        var container = Block(new() { ["padding-top"] = "1px" }, parent);
+        LayoutTree(Block(new() { ["width"] = "300px" }, floater, container));
+        True(Math.Abs(parent.Box.BorderBox.Top - (container.Box.ContentBox.Top + 150f)) < 0.5f,
+            $"the parent rides down with the escaped 150px margin ({container.Box.ContentBox.Top + 150f}), got {parent.Box.BorderBox.Top}");
+        True(Math.Abs(cleared.Box.BorderBox.Top - parent.Box.BorderBox.Top) < 0.5f,
+            $"the cleared child sits at its parent's top, got {cleared.Box.BorderBox.Top} vs {parent.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void Clearance_NestedClearedBoxesPastBothFloatsCollapseThrough()
+    {
+        // §9.5.2 with §8.3.1: clear:left and clear:right boxes nested in a borderless block, the
+        // innermost empty block carrying margin-top 185px. After a 15px block with a 20px bottom
+        // margin the chain's hypothetical position is 15 + 185 = 200, past both floats (50 and
+        // 100), so neither box gets clearance and the empty chain stays at that position with no
+        // height of its own (WPT no-clearance-due-to-large-margin-after-left-right).
+        var left = Float(new() { ["width"] = "50px", ["height"] = "50px" });
+        var right = Float(new() { ["width"] = "50px", ["height"] = "100px" });
+        right.StyleOverrides["float"] = "right";
+        var innermost = Block(new() { ["margin-top"] = "185px" });
+        var clearRight = Block(new() { ["clear"] = "right" }, innermost);
+        var clearLeft = Block(new() { ["clear"] = "left" }, clearRight);
+        var holder = Block(new() { }, clearLeft);
+        var lead = Block(new() { ["height"] = "15px", ["margin-bottom"] = "20px" });
+        var box = Block(new() { ["width"] = "100px", ["height"] = "100px" }, lead, holder);
+        LayoutTree(Block(new() { ["width"] = "300px" }, left, right, box));
+        var top = box.Box.ContentBox.Top;
+        foreach (var (name, node) in new[] { ("holder", holder), ("clear:left", clearLeft), ("clear:right", clearRight) })
+        {
+            True(node.Box.BorderBox.Height < 0.5f, $"{name} stays empty, got height {node.Box.BorderBox.Height}");
+            True(node.Box.BorderBox.Top >= top + 100f - 0.5f,
+                $"{name} sits past both floats, got {node.Box.BorderBox.Top - top} below the box top");
+        }
     }
 
     [Test]
@@ -2578,6 +2646,105 @@ public static class LayoutTests
             $"the inline-block wrapper's content height should be the child's margin box (40), got {w.Box.ContentBox.Height}");
         True(Math.Abs(f.Box.ContentBox.Top - 60f) < 0.5f,
             $"the follower sits after the wrapper's margin box (60), got {f.Box.ContentBox.Top}");
+    }
+
+    [Test]
+    public static void MarginCollapse_FloatAndLaterSiblingInAnEscapedChainSitOnTheParentTop()
+    {
+        // CSS 2.1 §9.5.1 rule 4: a float between two collapsing margins is positioned as if an
+        // empty anonymous block took part in the flow; §8.3.1 makes the whole set adjoining. The
+        // first-child chain (2px, -4px, 14px = 10px) escapes through the borderless body's top
+        // edge and the float follows it; the later .c4's 50px margin joins the SAME chain, so the
+        // parent's top edge moves down to the collapsed 46px and both the float and .c4 sit on it.
+        // The float must not land a chain-escape above it (margin-collapse-162's control box).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            "html { margin: 0; padding: 0; } body { margin: 0 10px; padding: 0; }" +
+            ".a { position: absolute; top: 46px; left: 10px; width: 20em; height: 4em; }" +
+            ".b { float: left; width: 20em; height: 4em; }" +
+            ".c1 { margin: 2px; } .c2 { margin: -4px 20px; } .c3 { margin: 0 0 14px; } .c4 { margin: 50px; }" +
+            "</style></head><body>\n  <div class=\"c1\">\n   <div class=\"c2\">\n    <div class=\"c3\"></div>\n   </div>\n  </div>\n" +
+            "  <div class=\"a\">FAIL</div>\n  <div class=\"b\">This block should be green.</div>\n  <div class=\"c4\"></div>\n\n\n</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var body = FindNode(page.Root, n => n.TagName == "BODY")!;
+        var control = FindNode(page.Root, n => n.Attributes.TryGetValue("class", out var v) && v == "a")!;
+        var floater = FindNode(page.Root, n => n.Attributes.TryGetValue("class", out var v) && v == "b")!;
+        var later = FindNode(page.Root, n => n.Attributes.TryGetValue("class", out var v) && v == "c4")!;
+        True(Math.Abs(body.Box.BorderBox.Top - 46f) < 0.5f,
+            $"the collapsed chain must put the body's top edge at 46, got {body.Box.BorderBox.Top}");
+        True(Math.Abs(floater.Box.BorderBox.Top - control.Box.BorderBox.Top) < 0.5f,
+            $"the float must cover the control box at {control.Box.BorderBox.Top}, got {floater.Box.BorderBox.Top}");
+        True(Math.Abs(later.Box.BorderBox.Top - body.Box.BorderBox.Top) < 0.5f,
+            $"the later 50px-margin sibling joins the escaped chain at the body's top {body.Box.BorderBox.Top}, got {later.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void ZeroWidthFloat_AbsorbsNegativeStartMarginOfAutoWidthBfc()
+    {
+        // CSS 2.1 §10.3.5 with §9.5: a zero-width float cannot be overlapped and shortens no
+        // band, so an auto-width BFC's negative start margin is absorbed at its edge instead of
+        // propping its border box to the containing-block width and dropping it below the
+        // floats. zero-width-floats-positioning: -50px in a 125px block beside a 0x50 left float
+        // and a 25x50 right float keeps a 100x100 green square at the container's origin.
+        var left = Block(new() { ["float"] = "left", ["width"] = "0px", ["height"] = "50px" });
+        var right = Block(new() { ["float"] = "right", ["clear"] = "left", ["width"] = "25px", ["height"] = "50px" });
+        var bfc = Block(new() { ["overflow"] = "hidden", ["margin-left"] = "-50px", ["height"] = "100px" });
+        var container = Block(new() { ["width"] = "125px" }, left, right, bfc);
+        LayoutTree(container);
+        var origin = container.Box.ContentBox;
+        True(Math.Abs(bfc.Box.BorderBox.Left - origin.Left) < 0.5f,
+            $"the BFC's start edge stays on the band edge {origin.Left}, got {bfc.Box.BorderBox.Left}");
+        True(Math.Abs(bfc.Box.BorderBox.Width - 100f) < 0.5f,
+            $"the BFC fills the 100px band beside the 25px right float, got {bfc.Box.BorderBox.Width}");
+        True(Math.Abs(bfc.Box.BorderBox.Top - origin.Top) < 0.5f,
+            $"the BFC stays at the container top {origin.Top}, got {bfc.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void BfcSeparatesLargeTopMarginFromAnAdjoiningFloat()
+    {
+        // CSS 2.1 §9.5.2 with §9.5.1 rule 4: a BFC that cannot fit beside the float its top
+        // margin would collapse into separates that margin like clearance, so it is placed at the
+        // float's bottom instead of dragging the float down (new-fc-separates-from-float-2: the
+        // 12345px margin in a 200px box beside a 200x150 float).
+        var floater = Block(new() { ["float"] = "left", ["width"] = "200px", ["height"] = "150px" });
+        var inner = Block(new(), floater);
+        var bfc = Block(new()
+        {
+            ["overflow"] = "hidden", ["width"] = "200px", ["height"] = "100px", ["margin-top"] = "12345px"
+        });
+        var wrapper = Block(new() { ["margin-top"] = "-50px" }, inner, bfc);
+        var container = Block(new() { ["overflow"] = "hidden", ["width"] = "200px", ["height"] = "200px" }, wrapper);
+        LayoutTree(container);
+        var top = container.Box.ContentBox.Top;
+        True(Math.Abs(floater.Box.BorderBox.Top - (top - 50f)) < 0.5f,
+            $"the float keeps its -50px chain position, got {floater.Box.BorderBox.Top - top}");
+        True(Math.Abs(bfc.Box.BorderBox.Top - (top + 100f)) < 0.5f,
+            $"the BFC sits on the float's bottom ({top + 100f}), got {bfc.Box.BorderBox.Top}");
+    }
+
+    [Test]
+    public static void WrapperDoesNotPassUpAFirstBfcMarginThatCannotFitBesideAFloat()
+    {
+        // §9.5.2 with §8.3.1: the inner BFC's 100px top margin collapses through its two
+        // borderless wrappers, but the BFC cannot fit beside the 50px right float. The margin is
+        // separated (like clearance), so the wrappers stay at the container top and the BFC is
+        // placed at the float's bottom (new-fc-separates-from-float-3).
+        var right = Block(new() { ["float"] = "right", ["width"] = "50px", ["height"] = "30px" });
+        var bfc = Block(new()
+        {
+            ["overflow"] = "hidden", ["width"] = "100px", ["height"] = "70px", ["margin-top"] = "100px"
+        });
+        var innerWrapper = Block(new(), bfc);
+        var wrapper = Block(new(), right, innerWrapper);
+        var container = Block(new() { ["overflow"] = "hidden", ["width"] = "100px" }, wrapper);
+        LayoutTree(container);
+        var top = container.Box.ContentBox.Top;
+        True(Math.Abs(wrapper.Box.BorderBox.Top - top) < 0.5f,
+            $"the wrapper stays at the container top {top}, got {wrapper.Box.BorderBox.Top}");
+        True(Math.Abs(bfc.Box.BorderBox.Top - (top + 30f)) < 0.5f,
+            $"the BFC sits on the float's bottom ({top + 30f}), got {bfc.Box.BorderBox.Top}");
     }
 
     [Test]
