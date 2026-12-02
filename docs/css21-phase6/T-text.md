@@ -311,3 +311,25 @@ Six commits on `css21/b5-t` over `09f649f8`. Lane list 0/87 -> 14/87; 0 losses o
   Per commit: `cd5d0e18` (with the two before it) ran the full chain plus Tb-pass 1847/1847;
   `f3108956` ran it plus Bd-pass 296/296; `4c8d001c` and `db408de4` ran units, the targeted
   white-space/font list (976 cases, no loss) and then the full chain above on the tip.
+
+### 2026-12-02 — Batch 5, continued: first-line floats, inline-block pre-measure
+Two more commits on `css21/b5-t`. Lane list 14/87 -> 16/87; 0 losses on every list.
+
+- **`e0d5cd62` §5.12.1** (`Drawer.Text.cs` `DescendsFromFloat`): only a float whose parent is not an
+  inline element escapes ::first-line; one nested in an inline on the first line inherits through it.
+  **Moved:** first-line-floats-002 (official + WPT); first-line-floats-001/003/004 keep passing.
+- **`9dd68e13` §10.3.9 / §10.6.6** (`BoxEngine.Inline.cs`): the inline-block height pre-measure
+  passes `MeasureBlockHeight` the margin-box width; it passed the content width, and LayoutBlock took
+  the box's borders/padding off again, so a 1em-bordered box wrapped its 80px line at 40px. No case
+  moves alone (vertical-align-122's canvas row remains, handed to S).
+- **Handed to other lanes:** F: line-height-oof-descendants-001 (a 0-tall line box with text must
+  stop margin collapse-through, §9.4.2/§8.3.1; both renders collapse). S: vertical-align-122's
+  canvas row (`Parser.cs` forces `<canvas>` to block and pins its attribute size over author CSS).
+- **Diagnosed, not fixed:** white-space-mixed-001/002 (official + WPT) lose and misplace lines at the
+  `pre`/`normal` span boundaries (one extra line and the 'x x x' row shifted); not started.
+  text-indent-applies-to-003 and letter-spacing-080 as noted above.
+- **Checks (tip `9dd68e13`, both commits built together):** units 914/914; css21 gate 51 + 1
+  expected-fail; wpt gate 86 + 2; lane list 16 pass / 71 fail of 87; T-pass 2010/2010; canary 963/963;
+  T-route 205 (187 manual-pending, 18 unsupported, 0 fail); Bd-pass 296/296; Tb-pass 1847/1847;
+  G-pass 1847/1847; F-pass 3601/3601; P-pass 1272/1272; S-pass 1213/1213; V-pass 3782/3782;
+  J-pass 340/340.
