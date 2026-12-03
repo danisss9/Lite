@@ -32,17 +32,33 @@ internal sealed class SvgImage
         _viewBox = ParseViewBox((string?)root.Attribute("viewBox"));
     }
 
-    /// <summary>The image's intrinsic ratio (width / height) from its viewBox, else from two
-    /// absolute intrinsic dimensions; null when it has none.</summary>
+    /// <summary>The image's intrinsic ratio (width / height): from two absolute intrinsic
+    /// dimensions when it has both, else from its viewBox; null when it has neither. An image
+    /// whose 50x25 size maps a square viewBox (with <c>preserveAspectRatio="none"</c>) has the
+    /// 2:1 ratio of its size, so <c>height: 20px</c> makes it 40px wide
+    /// (visudet/replaced-elements-height-20).</summary>
     internal float? Ratio
     {
         get
         {
-            if (_viewBox is { } vb) return vb.Width / vb.Height;
             if (Absolute(_width) is { } w && Absolute(_height) is { } h && w > 0 && h > 0) return w / h;
+            if (_viewBox is { } vb) return vb.Width / vb.Height;
             return null;
         }
     }
+
+    /// <summary>The root's <c>preserveAspectRatio</c> is <c>none</c>: the viewBox stretches to
+    /// fill the viewport on each axis (SVG 1.1 §7.8).</summary>
+    private bool StretchesViewBox =>
+        ((string?)_root.Attribute("preserveAspectRatio"))?.Trim().StartsWith("none", StringComparison.Ordinal) == true;
+
+    /// <summary>The image's intrinsic width: the root's absolute <c>width</c>; null when it is
+    /// missing or a percentage (a percentage is relative to the viewport the image is drawn into,
+    /// so it gives no intrinsic dimension).</summary>
+    internal float? IntrinsicWidth => Absolute(_width) is { } w && w >= 0 ? w : null;
+
+    /// <summary>The image's intrinsic height, read like <see cref="IntrinsicWidth"/>.</summary>
+    internal float? IntrinsicHeight => Absolute(_height) is { } h && h >= 0 ? h : null;
 
     /// <summary>Bytes that are an SVG document (an XML document whose root is <c>svg</c>), or null.</summary>
     internal static SvgImage? TryParse(byte[] bytes)
@@ -101,14 +117,21 @@ internal sealed class SvgImage
             {
                 canvas.Clear(SKColors.Transparent);
                 var viewport = new SKSize(w, h);
-                if (_viewBox is { } vb)
+                if (_viewBox is { } vb && StretchesViewBox)
                 {
-                    // preserveAspectRatio's initial value, xMidYMid meet (SVG 1.1 §7.8).
-                    var scale = Math.Min(w / vb.Width, h / vb.Height);
-                    canvas.Translate((w - vb.Width * scale) / 2, (h - vb.Height * scale) / 2);
-                    canvas.Scale(scale);
+                    // preserveAspectRatio="none": each axis scales on its own (SVG 1.1 §7.8).
+                    canvas.Scale(w / vb.Width, h / vb.Height);
                     canvas.Translate(-vb.Left, -vb.Top);
                     viewport = vb.Size;
+                }
+                else if (_viewBox is { } vb2)
+                {
+                    // preserveAspectRatio's initial value, xMidYMid meet (SVG 1.1 §7.8).
+                    var scale = Math.Min(w / vb2.Width, h / vb2.Height);
+                    canvas.Translate((w - vb2.Width * scale) / 2, (h - vb2.Height * scale) / 2);
+                    canvas.Scale(scale);
+                    canvas.Translate(-vb2.Left, -vb2.Top);
+                    viewport = vb2.Size;
                 }
                 var style = new Paint(SKColors.Black, null, 1f, 1f);
                 foreach (var child in _root.Elements()) Draw(canvas, child, viewport, style);

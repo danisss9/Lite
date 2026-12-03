@@ -525,7 +525,7 @@ internal static partial class BoxEngine
         node.TagName == "IMG" ||
         // HTML §4.12.5: a canvas is a replaced element whose intrinsic size is its bitmap's.
         node.TagName == "CANVAS" ||
-        (node.TagName == "OBJECT" && node.Image != null) ||
+        (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null)) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));
 
     internal static (float Width, float Height)? TryResolveReplacedSize(
@@ -549,6 +549,9 @@ internal static partial class BoxEngine
         var hasSpecH = !node.IsAutoHeight() && !(rawH?.EndsWith('%') == true && cbHeight <= 0f);
         var specH = hasSpecH ? Math.Max(0f, node.GetHeight(cbHeight, 0, viewportHeight)) : 0f;
 
+        if (node.Image is null && node.Vector is { } vector)
+            return ResolveVectorSize(node, vector, hasSpecW, specW, hasSpecH, specH, cbWidth, cbHeight);
+
         float w, h;
         if (hasSpecW && hasSpecH) (w, h) = (specW, specH);
         else if (hasSpecW) (w, h) = (specW, iw > 0 && ih > 0 ? specW * ih / iw : ih);
@@ -556,6 +559,48 @@ internal static partial class BoxEngine
         else (w, h) = (iw, ih);
         return ConstrainReplaced(node, w, h, hasSpecW && hasSpecH, cbWidth, cbHeight,
                                  iw > 0 && ih > 0 ? ih / iw : 0f);
+    }
+
+    /// <summary>§10.3.2 and §10.6.2 for a vector image, whose intrinsic width, height and ratio
+    /// may each be missing (an SVG's absolute <c>width</c>/<c>height</c>, and the ratio of those
+    /// or of its viewBox). With 'width' auto: the used height times the ratio when 'height' is
+    /// specified; else the intrinsic width; else the intrinsic height times the ratio; with only a
+    /// ratio, the width a non-replaced block would take in the containing block (the spec's
+    /// "should" reading; 300px when that width depends on this box); else 300px. With 'height'
+    /// auto: the intrinsic height when 'width' is auto too; else the used width over the ratio;
+    /// else the intrinsic height; else 150px. §10.4's table keeps the ratio only for a box that
+    /// has one; without it min/max clamp each axis on its own (visudet/replaced-elements-*).</summary>
+    private static (float Width, float Height) ResolveVectorSize(LayoutNode node, Media.SvgImage vector,
+        bool hasSpecW, float specW, bool hasSpecH, float specH, float cbWidth, float cbHeight)
+    {
+        var iw = vector.IntrinsicWidth;
+        var ih = vector.IntrinsicHeight;
+        var ratio = vector.Ratio is { } r && r > 0f && float.IsFinite(r) ? r : (float?)null;
+        const float defaultW = 300f, defaultH = 150f;
+
+        float w, h;
+        if (hasSpecW && hasSpecH) (w, h) = (specW, specH);
+        else if (hasSpecW) (w, h) = (specW, ratio is { } r1 ? specW / r1 : ih ?? defaultH);
+        else if (hasSpecH) (w, h) = (ratio is { } r2 ? specH * r2 : iw ?? defaultW, specH);
+        else
+        {
+            if (iw is { } w0) w = w0;
+            else if (ih is { } h0 && ratio is { } r3) w = h0 * r3;
+            else if (ratio is not null && cbWidth > 0f)
+            {
+                var fs = node.GetFontSize();
+                var border = node.GetBorderWidth();
+                var padding = node.GetPadding(cbWidth, 0, fs);
+                var outside = border.Left + border.Right + padding.Left + padding.Right
+                    + (node.IsAutoMarginLeft() ? 0f : node.GetMarginLeft(total: cbWidth, size: fs))
+                    + (node.IsAutoMarginRight() ? 0f : node.GetMarginRight(total: cbWidth, size: fs));
+                w = Math.Max(0f, cbWidth - outside);
+            }
+            else w = defaultW;
+            h = ih ?? (ratio is { } r4 ? w / r4 : defaultH);
+        }
+        return ConstrainReplaced(node, w, h, (hasSpecW && hasSpecH) || ratio is null, cbWidth, cbHeight,
+                                 ratio is { } r5 ? 1f / r5 : 0f);
     }
 
     /// <summary>§10.6.2, last rule: a replaced element with no intrinsic height and no intrinsic

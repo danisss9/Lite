@@ -140,6 +140,10 @@ public class LayoutNode
     internal Media.IMediaBackend? Media { get; set; }
     public int IntrinsicWidth { get; set; }
     public int IntrinsicHeight { get; set; }
+    /// <summary>An &lt;img&gt;'s or &lt;object&gt;'s SVG document, when its resource is a vector image
+    /// (<see cref="Image"/> is then null): a replaced element whose intrinsic width, height and
+    /// ratio may each be missing (CSS 2.1 §10.3.2), rasterized at its used size when painted.</summary>
+    internal Media.SvgImage? Vector { get; set; }
     public string? Alt { get; set; }
     public DomAttributeDictionary Attributes { get; }
     public Dictionary<string, string> StyleOverrides { get; } = [];

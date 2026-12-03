@@ -105,7 +105,7 @@ public static class StyleExtensions
         raw = raw?.Trim() ?? "";
         if (raw is not ("table-column-group" or "table-column")) return raw;
         var replaced = node.TagName is "IMG" or "IFRAME" or "VIDEO" or "CANVAS" or "EMBED"
-            || (node.TagName == "OBJECT" && node.Image != null);
+            || (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null));
         return replaced ? "inline" : raw;
     }
 

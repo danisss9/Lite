@@ -762,7 +762,7 @@ internal static partial class Drawer
             case "OBJECT":
                 // A loaded <object> is a replaced element (paint its background/border, then the
                 // image); an unloaded one renders its fallback child content.
-                if (node.Image != null)
+                if (node.Image != null || node.Vector != null)
                 {
                     PaintBlockDecorations(canvas, node);
                     PaintImage(canvas, node);
@@ -1849,6 +1849,13 @@ internal static partial class Drawer
         if (node.Image != null)
         {
             canvas.DrawBitmap(node.Image, destRect);
+        }
+        else if (node.Vector is { } vector)
+        {
+            // A vector image is drawn into its used content box: its viewport is that box
+            // (CSS 2.1 §10.3.2 sized it), rasterized at device size.
+            if (destRect.Width > 0 && destRect.Height > 0)
+                canvas.DrawBitmap(vector.Rasterize(destRect.Width, destRect.Height), destRect);
         }
         else
         {

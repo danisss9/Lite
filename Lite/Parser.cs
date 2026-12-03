@@ -1640,6 +1640,10 @@ internal static partial class Parser
             {
                 node.Attributes["_currentSrc"] = ResolveAgainstBase(src);
                 node.Image = ResourceLoader.FetchImage(src, _documentBaseUrl ?? _baseUrl, Session);
+                // An SVG resource has no bitmap (SKCodec decodes none): keep its document, whose
+                // intrinsic width, height and ratio size the replaced box (CSS 2.1 §10.3.2).
+                if (node.Image is null)
+                    node.Vector = ResourceLoader.FetchSvgImage(src, _documentBaseUrl ?? _baseUrl, Session);
             }
 
             // HTML presentational hints: width/height are lengths in px, or (HTML 4) percentages.
@@ -1666,9 +1670,13 @@ internal static partial class Parser
             if (!string.IsNullOrEmpty(data) && couldBeImage)
             {
                 var img = ResourceLoader.FetchImage(data, _baseUrl, Session);
-                if (img is not null)
+                // An SVG document (type image/svg+xml, or sniffed) is a vector image: the object
+                // is a replaced element sized from its intrinsic dimensions (CSS 2.1 §10.3.2).
+                var vector = img is null ? ResourceLoader.FetchSvgImage(data, _baseUrl, Session) : null;
+                if (img is not null || vector is not null)
                 {
                     node.Image = img;
+                    node.Vector = vector;
                     node.Attributes["src"] = data;   // so the replaced-element paint path fires
                     objectShowsImage = true;          // suppress fallback content
                 }

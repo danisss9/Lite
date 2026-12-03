@@ -407,6 +407,41 @@ public static class LayoutTests
         True(Math.Abs(resolved.Box.ContentBox.Height - 50f) < 0.5f, $"a resolvable 50% stays 50px, got {resolved.Box.ContentBox.Height}");
     }
 
+    private static string SvgDataUri(string attributes) =>
+        "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
+            $"<svg xmlns='http://www.w3.org/2000/svg' {attributes}><rect width='100%' height='100%' fill='green'/></svg>"));
+
+    [Test]
+    public static void SvgImage_IsAReplacedElementSizedFromItsOptionalIntrinsics()
+    {
+        // CSS 2.1 §10.3.2 / §10.6.2 with an SVG image whose intrinsic width, height and ratio may
+        // each be missing (visudet/replaced-elements-*): both dimensions → that size; only a ratio
+        // → the containing block's width; nothing → 300x150; a specified height scales by the
+        // ratio of the absolute width/height (not the viewBox's); without a ratio §10.4 clamps
+        // each axis on its own.
+        var root = LayoutPage("<!doctype html><body style='margin:0'><div style='width:200px'>" +
+            $"<img id='both' src=\"{SvgDataUri("width='50' height='25' viewBox='0 0 1000 1000' preserveAspectRatio='none'")}\">" +
+            $"<img id='ratio' src=\"{SvgDataUri("viewBox='0 0 1000 500'")}\">" +
+            $"<img id='none' src=\"{SvgDataUri("")}\">" +
+            $"<img id='h20' style='height:20px' src=\"{SvgDataUri("width='50' height='25' viewBox='0 0 1000 1000'")}\">" +
+            $"<img id='minw' style='min-width:80px' src=\"{SvgDataUri("width='50'")}\">" +
+            $"<object id='obj' type='image/svg+xml' data=\"{SvgDataUri("width='60'")}\">fallback</object>" +
+            "</div></body>");
+        void Size(string id, string tag, float w, float h)
+        {
+            var n = FindNode(root, tag, id)!;
+            True(Math.Abs(n.Box.ContentBox.Width - w) < 0.5f && Math.Abs(n.Box.ContentBox.Height - h) < 0.5f,
+                $"{id} should be {w}x{h}, got {n.Box.ContentBox.Width}x{n.Box.ContentBox.Height}");
+        }
+        Size("both", "IMG", 50, 25);
+        Size("ratio", "IMG", 200, 100);
+        Size("none", "IMG", 300, 150);
+        Size("h20", "IMG", 40, 20);
+        Size("minw", "IMG", 80, 150);
+        Size("obj", "OBJECT", 60, 150);
+        True(BoxEngine.IsReplacedImage(FindNode(root, "OBJECT", "obj")!), "an SVG object is a replaced element");
+    }
+
     [Test]
     public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
     {
