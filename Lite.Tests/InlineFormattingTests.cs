@@ -657,6 +657,20 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void OverflowingNoWrapInline_KeepsItsFullContentWidth()
+    {
+        // CSS 2.1 §10.6.1 / §11.1: an unbreakable inline run wider than its containing block
+        // overflows it rather than clamping its content box to the block's width (blocks-018/019's
+        // green span clipped at 10em, content-174's :before background clipped at 5em).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " div { width: 5em } span { white-space: nowrap; background: green }" +
+            "</style></head><body><div><span id=s>XXXXXXXXXX</span></div></body></html>");
+        var s = FindNode(root, n => n.Id == "s")!.Box.ContentBox;
+        True(Math.Abs(s.Width - 200f) < 0.5f, $"full 10em (200px) inline box, got {s.Width}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

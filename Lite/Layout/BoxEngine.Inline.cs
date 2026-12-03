@@ -1011,7 +1011,8 @@ internal static partial class BoxEngine
                     effectiveItem = item;
                     item.Node.LineBands = null;
                 }
-                else if (availW > 0 && fitWidth > availW)
+                else if (availW > 0 && fitWidth > availW &&
+                         item.Node.GetWhiteSpace() is not (WhiteSpace.NoWrap or WhiteSpace.Pre))
                 {
                     using var font = TextMeasure.CreateFont(item.Node);
                     var ws = item.Node.GetWhiteSpace();
@@ -1034,7 +1035,7 @@ internal static partial class BoxEngine
                         };
                     }
                     var wrapLines = TextMeasure.WrapText(item.Text, Math.Max(availW, 1f), font, ws, lh,
-                                                         bands?.Select(b => b.Width).ToList());
+                                                         bands?.Select(b => b.Width).ToList(), node: item.Node);
                     var wrappedH = wrapLines.Sum(l => l.Height);
                     var usedW = wrapLines.Count > 0 ? wrapLines.Max(l => l.Width) : availW;
                     item.Node.LineBands = bands?.Select(b => (b.X - (originX + lineX), b.Width)).ToList();
@@ -1049,8 +1050,13 @@ internal static partial class BoxEngine
                             return (l.Text, b.X, Math.Min(b.Width, l.Width), l.Height);
                         }).ToList()
                         : null;
+                    // §10.6.1 / §11.1: a single unbreakable line that overflows its containing
+                    // block keeps its full text width so its inline background/border covers
+                    // the overflowing glyph run rather than clipping at availW (blocks-018/019,
+                    // content-174). Multi-line wrapped items keep availW as the wrap band.
+                    var contentW = wrapLines.Count <= 1 ? Math.Max(availW, usedW) : availW;
                     effectiveItem = item with { Width = Math.Max(availW, usedW), Height = wrappedH,
-                                                ContentW = availW, ContentH = wrappedH, WrappedLines = slices };
+                                                ContentW = contentW, ContentH = wrappedH, WrappedLines = slices };
                 }
                 else item.Node.LineBands = null;
             }
