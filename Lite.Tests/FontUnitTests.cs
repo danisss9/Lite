@@ -349,6 +349,32 @@ public static class FontUnitTests
     }
 
     [Test]
+    public static void Woff_UnwrapsToTheSfntItCarries()
+    {
+        // WOFF 1.0 §3–§5: the header, the 20-byte table directory and zlib-compressed tables
+        // rebuild into the sfnt. An @font-face 'woff' source never loaded before (the platform
+        // rasterizer reads only sfnt data), so line-height-203's two web fonts fell back alike.
+        using var stream = SKTypeface.Default.OpenStream();
+        var sfnt = new byte[stream.Length];
+        stream.Read(sfnt, sfnt.Length);
+        var woff = EncodeWoff(sfnt);
+        True(Woff.IsWoff(woff) && !Woff.IsWoff(sfnt), "the WOFF signature is recognised");
+        var unwrapped = Woff.ToSfnt(woff);
+        True(unwrapped is not null, "a well-formed WOFF unwraps");
+        using var data = SKData.CreateCopy(unwrapped!);
+        using var typeface = SKTypeface.FromData(data);
+        True(typeface is not null && typeface.FamilyName == SKTypeface.Default.FamilyName,
+            $"the unwrapped sfnt loads as the same family, got {typeface?.FamilyName}");
+        var truncated = woff.AsSpan(0, woff.Length / 2).ToArray();
+        True(Woff.ToSfnt(truncated) is null, "a table past the end of the file invalidates it");
+
+        const string family = "Lite Unit Woff";
+        FontRegistry.Register(family, 400, false, woff);
+        True(FontRegistry.Resolve(family, 400, false) is not null, "the WOFF source registers its family");
+        FontRegistry.Clear();
+    }
+
+    [Test]
     public static void IntrinsicAdvance_MatchesMeasureRunForFallbackCharacters()
     {
         // CSS 2.1 §15.3 / §10.3.5: shrink-to-fit sizing must measure per-character fallback faces
@@ -360,6 +386,81 @@ public static class FontUnitTests
         var adv = IntrinsicSizer.Advance("A\u3000\u3000B", font, d);
         var run = TextMeasure.MeasureRun("A\u3000\u3000B", font, d);
         True(Math.Abs(adv - run) < 0.01f, $"IntrinsicSizer.Advance ({adv}) must equal TextMeasure.MeasureRun ({run})");
+    }
+
+    [Test]
+    public static void UnicodeRange_RestrictsFaceCoverageAndFallsThroughToNextFamily()
+    {
+        // CSS Fonts 3 §4.5 / CSS 2.1 §10.8.1: a face with 'unicode-range: U+0020, U+0061' covers
+        // 'a' and space, not 'b', so 'b' falls back to the next family in the list (line-height-205/206).
+        using var stream = SKTypeface.Default.OpenStream();
+        var sfnt = new byte[stream.Length];
+        stream.Read(sfnt, sfnt.Length);
+        const string aOnly = "Lite Unit A Only";
+        FontRegistry.Register(aOnly, 400, false, sfnt, "U+0020, U+0061");
+        try
+        {
+            var tf = FontRegistry.Resolve(aOnly, 400, false);
+            True(tf is not null, "registered family resolves");
+            True(FontRegistry.Covers(tf!, 'a'), "U+0061 is in unicode-range");
+            True(FontRegistry.Covers(tf!, ' '), "U+0020 is in unicode-range");
+            True(!FontRegistry.Covers(tf!, 'b'), "U+0062 is excluded by unicode-range");
+            var ranges = FontRegistry.ParseUnicodeRange("U+0025-00FF, U+4??");
+            True(ranges is { Length: 2 } && ranges[0] == (0x25, 0xFF) && ranges[1] == (0x400, 0x4FF),
+                "interval and wildcard ranges parse accurately");
+        }
+        finally
+        {
+            FontRegistry.Clear();
+        }
+    }
+
+    /// <summary>A minimal WOFF 1.0 encoder for the test: every table zlib-compressed when that
+    /// saves bytes, stored raw otherwise.</summary>
+    private static byte[] EncodeWoff(byte[] sfnt)
+    {
+        static ushort U16(byte[] b, int o) => (ushort)((b[o] << 8) | b[o + 1]);
+        static uint U32(byte[] b, int o) => ((uint)b[o] << 24) | ((uint)b[o + 1] << 16) | ((uint)b[o + 2] << 8) | b[o + 3];
+        static void W32(List<byte> b, uint v) { b.Add((byte)(v >> 24)); b.Add((byte)(v >> 16)); b.Add((byte)(v >> 8)); b.Add((byte)v); }
+        static void W16(List<byte> b, ushort v) { b.Add((byte)(v >> 8)); b.Add((byte)v); }
+        var numTables = U16(sfnt, 4);
+        var tables = new List<(uint Tag, uint Checksum, byte[] Stored, int OrigLength)>();
+        for (var i = 0; i < numTables; i++)
+        {
+            var r = 12 + i * 16;
+            var offset = (int)U32(sfnt, r + 8);
+            var length = (int)U32(sfnt, r + 12);
+            var raw = sfnt.AsSpan(offset, length).ToArray();
+            using var ms = new MemoryStream();
+            using (var z = new System.IO.Compression.ZLibStream(ms, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+                z.Write(raw);
+            var packed = ms.ToArray();
+            tables.Add((U32(sfnt, r), U32(sfnt, r + 4), packed.Length < raw.Length ? packed : raw, raw.Length));
+        }
+        var body = new List<byte>();
+        var dataStart = 44 + 20 * numTables;
+        var dir = new List<byte>();
+        foreach (var (tag, checksum, stored, orig) in tables)
+        {
+            W32(dir, tag);
+            W32(dir, (uint)(dataStart + body.Count));
+            W32(dir, (uint)stored.Length);
+            W32(dir, (uint)orig);
+            W32(dir, checksum);
+            body.AddRange(stored);
+            while (body.Count % 4 != 0) body.Add(0);
+        }
+        var header = new List<byte>();
+        W32(header, 0x774F4646);
+        W32(header, U32(sfnt, 0));
+        W32(header, (uint)(dataStart + body.Count));
+        W16(header, numTables);
+        W16(header, 0);
+        W32(header, (uint)sfnt.Length);
+        W16(header, 1);
+        W16(header, 0);
+        for (var i = 0; i < 5; i++) W32(header, 0);
+        return [.. header, .. dir, .. body];
     }
 
     private static LayoutNode Parse(string body) => Parser.ParseChildPage(
