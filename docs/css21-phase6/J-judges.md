@@ -565,3 +565,115 @@ dumped (`--dump-renders`) and read by eye against its sentence before any judge 
   cats-on-bar, text-color): 21 new passes, all on the list above; 0 losses.
 - The 29 timer pages (both corpora) keep their verdicts.
 - Losses: 0.
+
+
+### Batch 6, wave 1 (3 December)
+
+Base `67ef22a8` (the batch-6 setup on `main`). Queue `J.txt`: 51 failing (23 official, 28 WPT), 0/51 passing at
+the base. Every render was dumped (`--dump-renders`) and read by eye against its sentence before any judge
+change; each changed judge got a unit test with a passing and a failing render.
+
+**Commit: judges read the batch-6 hand-ins** (`VisualChecks.cs`, `gen_css21_pass_conditions.py`, the
+regenerated `css21-pass-conditions.json`, tests in `Css21CoverageTests.cs`):
+
+- `look-same`, new variant `columns` (§8.3.1): "the following two **columns** should look the same" puts the
+  test and control cells side by side, each a stack of touching aqua/fuchsia/purple bands, so the row
+  splitter saw one band. The generator now marks the "two columns" sentences (`variant: columns`; exactly 10
+  entries change: `margin-collapse-145..148` ×2 and `c411-vt-mrgn-000` ×2, the latter on `F-route.txt`). The
+  judge splits on a horizontal gap; exactly two columns must result and they compare pixel-wise. Unit
+  `VisualChecks_LookSameColumnsCompareSideBySideColumns`.
+- `lines-spaced` (§8.4): when neither colour has a vertical line, it reads horizontal lines (border-top /
+  border-bottom strips) and the space across them; both colours must share the orientation.
+  `padding-top-applies-to-008/010`, `padding-bottom-applies-to-008` (both corpora). Unit
+  `VisualChecks_LinesSpacedReadsHorizontalLines`.
+- `bars-match` (§8.3.1, §9.5.2): "the coloured bars on the left … the coloured boxes in the black box". The
+  bars are the thin shapes left of the black box (the largest shape); a thin shape inside it belongs to a
+  box. A box is wider than 14px as before, or a narrower strip at least as wide as the bar, inside the box and
+  level with it (top and height within 2px). The silver box of `margin-collapse-clear-000/004/006/010` is the
+  parent's 10px `padding-right` strip beside the orange child. Unit
+  `VisualChecks_BarsMatchAcceptsANarrowLevelStripInTheBox` (a strip 50px off its bar still fails).
+- `bar-grid` (§17.6.1): touching 1px gray cell borders inside the table's gray border make one lattice; when
+  the shapes are the bar plus one lattice, the lattice's direct children are the grid's boxes, read only if
+  exactly rows×cols of them sit inside it. `basic-css-table-001` (both corpora). Unit
+  `VisualChecks_BarGridReadsTheCellsOfOneBorderLattice` (eight holes fail).
+- `justify` (§16.2, §9.4.2): the lines are now the paint log's baselines inside the justified block's content
+  box, and each line's extent is all the ink in its slot (a quarter pitch below the previous baseline to a
+  quarter pitch below its own). The component read lost every glyph whose antialiased 1px strokes split into
+  thin pieces (`T`, and the `x`/`.` touching the right edge in -008), split Hebrew lines in two (-009) and
+  made Arabic dots bands of their own (-010). The read also requires the justified lines to reach the content
+  box's edges (the sentence: "line up with the box edges"), so centred lines of equal width fail. Read by
+  eye: all lines run 631..791 and the last line sits on the rtl start edge. `text-align-bidi-008/009/010`
+  (both corpora). Unit `VisualChecks_JustifyReadsEachPaintedLineInTheBox` (justify ltr/rtl pass; left and
+  centred fail). The component read stays as the fallback when no paint log reaches the judge.
+
+**Exclusion proposals (for the user's ruling; nothing written to `css21-applicability.json`).**
+
+- **`css/CSS2/margin-padding-clear/margin-bottom-applies-to-012/013/014/015.xht` (WPT) → defective, reference
+  defect.**
+  - Citation: §8.3 ("margin-bottom … applies to all elements except elements with table display types other
+    than table-caption, table and inline-table"). The tests put a 10px orange bottom border on a 200px
+    `inline-block` (012), `table` (013), `inline-table` (014) and `table-caption` (015) with `margin-bottom:
+    50px` inside a wrapper with a blue bottom border.
+  - Detail: all four link `margin-bottom-applies-to-009-ref.xht`, which draws a FULL-WIDTH orange 10px bar
+    right under the paragraph and the blue bar 50px below it. A conforming render has a 200px orange line at
+    the bottom of a 200px box. Lite (dumped): orange x 8..208 at y 250..260, blue x 8..792 at y 310..320,
+    50px apart in all four, which is the stated condition. No conforming render matches that reference.
+  - Official copies `css21-official/html4/margin-bottom-applies-to-012..015.htm` are judged through these
+    twins, so they fail too. Their stated sentence ("space between the blue and orange lines") reads with
+    `lines-spaced`, which now reads horizontal lines. Proposal for them: a reviewed `twinDefect` entry (as
+    for official `pseudo-007` in batch 5), so the stated check decides. Not applied: it waits on this ruling.
+  - Replacement for the WPT copies: the official copies, judged by their stated check; relation
+    `authored-equivalent`.
+- **`css/CSS2/floats/table-sizing-with-adjacent-floats.html` (WPT) → defective, `browser-behaviour
+  reference`** (from Tb, render confirmed here).
+  - Citation: §17.5.2.2 (auto table layout: a cell whose specified `width` W exceeds its minimum content width
+    has minimum width W) and §9.5 (a table's border box must not overlap the floats' margin boxes; it moves
+    below them when it does not fit).
+  - Detail: the only cell is `width: 100px`; the floats leave a 50px gap in a 250px container. The reference
+    shrinks the table to 50px beside the floats, which needs a column narrower than its specified width.
+    Lite places the 100x100 table below both floats; the sentence ("blue and green boxes do not overlap")
+    holds. Browsers produce the reference.
+  - Replacement: none in the suite for this float/table interaction; the §17.5.2.2 minimum-width rule is
+    carried by the passing table-sizing cases on `Tb-pass.txt`. Alternative ruling: keep it applicable and
+    route it to Tb as browser-compat work.
+- **`css/CSS2/tables/table-anonymous-objects-211.xht` (WPT) vs `table-cell-002` (official + WPT, passing)**
+  (from Tb): mutually exclusive for `<img>` with a table-internal `display` (211 needs the image inline in an
+  anonymous cell, CSS Display 3 §2.4; table-cell-002 needs it to be a 15px cell, CSS 2.1 §17.2). wpt.fyi
+  (1 December 2026): 211 passes only in Firefox 161. Proposal: 211 → optional/`later-level` (the rule it
+  tests is CSS Display 3's, not CSS 2.1's); table-cell-002 stays. Replacement: none needed for CSS 2.1.
+- **`css/CSS2/floats/floats-wrap-bfc-with-margin-006/007.tentative.html` (WPT)** (relayed from F, render
+  confirmed here: the first BFC wraps below the float, red shows): `.tentative` cases that assert the
+  opposite of the non-tentative `floats-wrap-bfc-with-margin-001` (the css21 gate's expected-fail) for the
+  same shape. Proposal: hold them as non-interoperable tentative cases, outside the CSS 2.1 target, unless
+  the user rules for them over `-001`.
+- **Still waiting (unchanged, left as they are):** `border-width-011/012`, `outline-width-096`,
+  `first-letter-punctuation-184`, WPT `pseudo-007` (batch-5 proposals); the four `inline-svg-*` cases;
+  `s-11-1-1b-002/003/004`; `font-matching-rule-009`.
+
+**Hand-ins to other lanes:** none. No engine bug was found; every newly passing render was read by eye.
+
+**Case by case (51).** Pass now (30): `margin-collapse-145/146/147/148` ×2,
+`margin-collapse-clear-000/004/006/010` ×2, `padding-top-applies-to-008/010` ×2,
+`padding-bottom-applies-to-008` ×2, `basic-css-table-001` ×2, `text-align-bidi-008/009/010` ×2.
+Fail (21), all waiting on a ruling: `margin-bottom-applies-to-012..015` ×2, `table-sizing-with-adjacent-floats`,
+`table-anonymous-objects-211`, `floats-wrap-bfc-with-margin-006/007.tentative` (the new proposals above);
+`border-width-011/012`, `outline-width-096`, `first-letter-punctuation-184`, `pseudo-007` (WPT), inline-svg ×4
+(earlier proposals). `J.txt`: 0/51 → 30/51 (15/23 official + 15/28 WPT).
+
+**Readings (net8.0).**
+- Units: 957/957 (5 new tests).
+- Curated gates: css21 51 passed + 1 expected-fail; wpt 86 passed + 2 expected-fail.
+- Lane list `J.txt`: 30/51 (15/23 official + 15/28 WPT), from 0/51.
+- Every lane's pass list, the canary and every route list in one run (17,479 cases; a judge change can reach
+  any case): Bd 305/305, F 3610/3610, G 1862/1862, J 370/370, P 1288/1288, S 1216/1216, T 2037/2037,
+  Tb 1860/1860, V 3782/3782, canary 963/963. All 1,149 route cases (J-route 57 included) stay
+  manual-pending/unsupported: no new fail.
+- Every case of the changed check kinds (214: look-same, lines-spaced, bars-match, bar-grid, justify):
+  30 new passes, all on `J.txt` and listed above; 0 losses. The other non-passing cases of those kinds were
+  already failing on other lanes' lists (P `margin-collapse-clear-001/002/003/007/008/009`, Bd
+  `bidi-border-collapse-001..004`, Tb `margin-right-applies-to-015`, G `content-counters-018`) or stay
+  unsupported (`c411-vt-mrgn-000` ×2, `content-counter-001`).
+- Cross-lane: every file changed (`VisualChecks.cs`, `gen_css21_pass_conditions.py`,
+  `css21-pass-conditions.json`, `Css21CoverageTests.cs`) is J-owned or J's tests; all pass lists ran anyway.
+- Edits outside owned files: none.
+- Losses: 0.
