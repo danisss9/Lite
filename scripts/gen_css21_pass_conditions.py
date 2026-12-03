@@ -918,6 +918,10 @@ def visual_check(sentence: str | None) -> dict | None:
     if BAR_GAP.match(clause):
         return {'kind': 'bar-gap'}
     if m := LOOK_SAME.match(clause):
+        # "two columns": the test and control stand side by side (margin-collapse-145..148),
+        # so the judge splits them on a horizontal gap instead of by lines.
+        if (m.group(1) or m.group(2) or m.group(3) or '').startswith('column'):
+            return {'kind': 'look-same', 'variant': 'columns'}
         return {'kind': 'look-same'}
     if m := SOLID_LINE.match(clause):
         # "a short green line" names a line whose thickness is a border width, not a square:
