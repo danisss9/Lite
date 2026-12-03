@@ -16,6 +16,32 @@ public static class CssomViewTests
     }
 
     [Test]
+    public static void StyleCssText_SerializesInlineDeclarationsNotCascadeRules()
+    {
+        var engine = Load("<style>.target { background: blue }</style>" +
+            "<div id='t' class='target' style='position: relative; z-index: -1'></div>" +
+            "<div id='u' class='target'></div>");
+        engine.Execute("""
+            var t = document.getElementById('t');
+            globalThis.__initial = t.style.cssText + '\n' + document.getElementById('u').style.cssText;
+            t.style.position = 'absolute';
+            t.style.removeProperty('z-index');
+            globalThis.__mutated = t.style.cssText;
+            """);
+        var initial = engine.RawEngine.GetValue("__initial").ToString()!.Split('\n');
+        var mutated = engine.RawEngine.GetValue("__mutated").ToString();
+        Equal(2, initial.Length);
+        Contains("position", initial[0]);
+        Contains("relative", initial[0]);
+        Contains("z-index", initial[0]);
+        True(!initial[0].Contains("background"), $"a stylesheet rule is not inline cssText: {initial[0]}");
+        Equal("", initial[1]);
+        Contains("absolute", mutated);
+        True(!mutated.Contains("z-index") && !mutated.Contains("background"),
+            $"script mutation must preserve inline-only cssText and remove z-index: {mutated}");
+    }
+
+    [Test]
     public static void BoundingClientRect_SplitInline_UnionsNonemptyChildBoxes()
     {
         var engine = Load("""
