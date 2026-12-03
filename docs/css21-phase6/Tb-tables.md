@@ -139,6 +139,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 - `table-anonymous-text-indent` (WPT): fixed on lane S batch 5 (`3e77ef9c`) - a script-set inherited property reaches the element children that do not declare it (§6.2.1), so the real `table-cell` child takes the 20px text-indent. From lane S (batch 5), for your list.
 
+- `margin-collapse-clear-001/002/003/007/008/009` (official + WPT, on P.txt): the TEST renders are right; the table REFERENCES (`margin-collapse-clear-002-ref`, `-003-ref`) render 1px off. Each reference puts the marker bars in an unbordered first cell beside a second cell with a `thin` (1px) border, so the row is 152px and the first cell's 150px content has 2px of slack. The HTML UA sheet has `thead, tbody, tfoot, tr { vertical-align: middle }` and `td, th { vertical-align: inherit }` (CSS 2.1 Appendix D has the same for the row groups), so browsers centre that content 1px down, level with the bordered cell's boxes. Lite's UA sheet (`Parser.cs`) sets no 'vertical-align' on the table parts, so the cell aligns at 'baseline' and its content sits at the row top. Checked: a copy of each reference with `td { vertical-align: middle }` matches all six tests pixel for pixel. The fix is the UA rows (the UA sheet is `Parser.cs`, a parser change, so every lane's pass list), with a check of what middle-by-default does to the table cases. Lane F's batch-4/5 reading (abs-pos bars painted 1px low) was wrong: the bars and boxes paint at the same y in the test. (from P, batch 6)
+
 ## Edits outside owned files
 
 - `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the
