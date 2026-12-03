@@ -2645,7 +2645,13 @@ internal static partial class BoxEngine
                         if (hasExplicitH) MeasureBlockHeight(node, Math.Max(w, 0f), viewportWidth, viewportHeight);
                         if (FindLastBaselineY(node) is { } freshBaselineY)
                         {
+                            // §16.6.1 / §9.4.2: white space that collapses away generates no box,
+                            // so its node keeps a stale (unplaced) box top. Only children that
+                            // were laid out set the content top: the newline and indent around
+                            // `<canvas/>` put the top at 0 and lowered the box's baseline by its
+                            // 20px border (vertical-align-122's middle/bottom wrappers).
                             var firstTop = node.Children
+                                .Where(static c => !(c.TagName == "#text" && string.IsNullOrWhiteSpace(c.DisplayText)))
                                 .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(freshBaselineY).Min();
                             ascent = margin.Top + border.Top + padding.Top + (freshBaselineY - firstTop);
                         }

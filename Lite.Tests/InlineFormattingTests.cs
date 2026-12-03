@@ -599,6 +599,27 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void InlineBlock_CollapsedWhitespaceAroundReplacedChild_DoesNotMoveBaseline()
+    {
+        // CSS 2.1 §10.8.1: an inline-block bases on its last line box; §16.6.1: the newline and
+        // indent around its only (replaced) child collapse away and generate no box. The 84px
+        // wrappers hold a 40px canvas under a 1em border, so the baseline one is 60px above its
+        // baseline and the 'middle' one centres 8px (half the Ahem x-height) above it: 10px
+        // lower. The collapsed text's unplaced box top read as the content top and gave the
+        // baseline wrapper a 20px-too-tall ascent, so the middle one sat 30px lower
+        // (vertical-align-122).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .w { display: inline-block; border: 1em solid } .w > canvas { width: 4em; height: 2em }" +
+            "</style></head><body><div><div class=w id=a>\n    <canvas></canvas>\n  </div>" +
+            "<div class=w id=b style='vertical-align: middle'>\n    <canvas></canvas>\n  </div></div></body></html>");
+        var a = FindNode(root, n => n.Id == "a")!.Box.BorderBox;
+        var b = FindNode(root, n => n.Id == "b")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 84f) < 0.5f, $"an 84px wrapper, got {a.Height}");
+        True(Math.Abs(b.Top - a.Top - 10f) < 0.5f, $"the middle wrapper 10px lower, got {b.Top - a.Top}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,
