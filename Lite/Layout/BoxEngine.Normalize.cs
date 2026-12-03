@@ -636,18 +636,20 @@ internal static partial class BoxEngine
     /// <summary>True for a box styled <c>display:table-caption</c> — GetDisplay maps the
     /// keyword to Block (captions lay out as blocks above/below their table), so the raw
     /// value is what tells a CSS caption from an ordinary block.</summary>
-    private static bool IsCssTableCaption(LayoutNode node) =>
-        node.TryResolveStyle("display", out var d)
-            ? d?.Trim() == "table-caption"
-            : node.Style.GetPropertyValueSafe("display")?.Trim() == "table-caption";
+    private static bool IsCssTableCaption(LayoutNode node) => RawBoxDisplay(node) == "table-caption";
+
+    /// <summary>The specified 'display' keyword the box is built from: a replaced element with a
+    /// table-internal value builds an inline box (CSS Display 3 §2.4), so the anonymous table
+    /// objects wrap it like any inline content.</summary>
+    private static string RawBoxDisplay(LayoutNode node) => StyleExtensions.InlineIfReplacedTableInternal(node,
+        node.TryResolveStyle("display", out var d) ? d : node.Style.GetPropertyValueSafe("display"));
 
     /// <summary>True for a table container (table/inline-table/row-group/row/caption) whose
     /// interior generates nothing — the anonymous-table construction around it is skipped
     /// ("anonymous table objects only exist if the table has content").</summary>
     private static bool IsEmptyTableBox(LayoutNode node)
     {
-        var raw = node.TryResolveStyle("display", out var d)
-            ? d?.Trim() : node.Style.GetPropertyValueSafe("display")?.Trim();
+        var raw = RawBoxDisplay(node);
         return raw is "table" or "inline-table" or "table-row-group" or "table-row"
             or "table-header-group" or "table-footer-group" or "table-caption"
             && WhitespaceOnlyInterior(node);
@@ -820,8 +822,7 @@ internal static partial class BoxEngine
             if (child.TagName is "TBODY" or "THEAD" or "TFOOT" or "CAPTION" or "COL" or "COLGROUP") return true;
             // The CSS display values are proper too: a div styled 'display: table-caption' or
             // 'table-column' is the table's caption/column, not content to wrap in a cell.
-            var raw = child.TryResolveStyle("display", out var d) ? d?.Trim() : child.Style.GetPropertyValueSafe("display")?.Trim();
-            return raw is "table-caption" or "table-column" or "table-column-group";
+            return RawBoxDisplay(child) is "table-caption" or "table-column" or "table-column-group";
         }
         return child.GetDisplay() == DisplayType.TableCell;
     }

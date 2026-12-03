@@ -92,11 +92,29 @@ public static class StyleExtensions
         };
     }
 
+    /// <summary>CSS Display 3 §2.4 (layout-internal display types): a replaced element with a
+    /// layout-internal 'display' has a used value of 'inline'. Applied to the column keywords:
+    /// CSS 2.1 §17.2 renders none of a column's contents, so a replaced 'table-column(-group)'
+    /// generated no box at all (outline-applies-to-016/017's outlined image vanished); as an
+    /// inline box the §17.2.1 anonymous table objects wrap it like any inline content. A replaced
+    /// 'table-cell'/'table-row' keeps its table role: the CSS 2.1 suite's table-cell-002 builds a
+    /// cell from an image (browsers split on it — table-anonymous-objects-211 passes only in
+    /// Gecko). Only real elements: a generated box keeps its display.</summary>
+    internal static string InlineIfReplacedTableInternal(LayoutNode node, string? raw)
+    {
+        raw = raw?.Trim() ?? "";
+        if (raw is not ("table-column-group" or "table-column")) return raw;
+        var replaced = node.TagName is "IMG" or "IFRAME" or "VIDEO" or "CANVAS" or "EMBED"
+            || (node.TagName == "OBJECT" && node.Image != null);
+        return replaced ? "inline" : raw;
+    }
+
     public static DisplayType GetDisplay(this LayoutNode node)
     {
         var raw = node.TryResolveStyle(PropertyNames.Display, out var ov)
             ? ov
             : node.Style.GetPropertyValueSafe(PropertyNames.Display);
+        raw = InlineIfReplacedTableInternal(node, raw);
         raw = BlockifyForFloatOrPosition(node, raw);
         return raw switch
         {

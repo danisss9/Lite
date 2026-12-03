@@ -757,18 +757,25 @@ internal static partial class BoxEngine
             // ' BlockA ' with it after a 6em 'text-indent' overflowed a 12em line by one space,
             // so the first formatted line went out empty and the word lost its indent
             // (text-indent-014).
+            // Mid-line, a leading space that follows another collapsible space collapses into it
+            // (§16.6.1, the cross-boundary collapse applied below), so it cannot force the wrap
+            // either: 'ÉXXÉ <span> </span> ÉXXÉ' fills a 19em line exactly, and fitting the
+            // second word with its space wrapped it (white-space-normal-004).
             var fitWidth = item.Width;
             var fitAtLineStart = item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } startText &&
                 IsCssSpace(startText[0]) &&
                 placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
+            var fitCollapsesLeading = !fitAtLineStart && lineX > bandLeft &&
+                item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } collapseText &&
+                IsCssSpace(collapseText[0]) && FollowsCollapsibleSpace(placed, lineStart);
             if (item.Kind == InlineItemKind.Text && item.Text is { } fitText && fitText.Length > 0 &&
-                (IsCssSpace(fitText[^1]) || fitAtLineStart) &&
+                (IsCssSpace(fitText[^1]) || fitAtLineStart || fitCollapsesLeading) &&
                 item.Node?.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
             {
                 using var fitFont = TextMeasure.CreateFont(item.Node);
                 var (fitLs, fitWsp) = TextMeasure.SpacingOf(item.Node);
                 var trimmed = fitText.TrimEndCss();
-                if (fitAtLineStart) trimmed = trimmed.TrimStartCss();
+                if (fitAtLineStart || fitCollapsesLeading) trimmed = trimmed.TrimStartCss();
                 fitWidth = TextMeasure.MeasureSingleLine(trimmed, fitFont, -1f, fitLs, fitWsp, item.Node).Width;
             }
             if (Environment.GetEnvironmentVariable("LITE_TRACE_LINE") == "1")
@@ -1457,6 +1464,21 @@ internal static partial class BoxEngine
     /// an ideograph, CSS Text) and a &lt;wbr&gt;; text meeting text with no space is not: the
     /// boundary of an inline box is no break opportunity on its own.
     /// </summary>
+    /// <summary>True when the line's last placed content item ends with a collapsible space
+    /// (§16.6.1): a following leading space collapses into it. Inline-box edges, struts and
+    /// out-of-flow items are transparent, as in the cross-boundary collapse itself.</summary>
+    private static bool FollowsCollapsibleSpace(List<(InlineItem item, float relX, float relY)> placed, int lineStart)
+    {
+        for (var k = placed.Count - 1; k >= lineStart; k--)
+        {
+            var pit = placed[k].item;
+            if (pit.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut) continue;
+            return pit.Kind == InlineItemKind.Text && pit.Text is { Length: > 0 } pt && IsCssSpace(pt[^1]) &&
+                pit.Node?.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap);
+        }
+        return false;
+    }
+
     private static bool BreakAllowedBefore(List<(InlineItem item, float relX, float relY)> placed, int lineStart, InlineItem next)
     {
         InlineItem? prev = null;

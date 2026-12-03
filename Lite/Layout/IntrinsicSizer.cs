@@ -126,7 +126,7 @@ internal static class IntrinsicSizer
             {
                 // Gather a maximal inline run, then measure it as a line.
                 var toks = new List<InlineTok>();
-                var pendingBoundarySpace = false;
+                var pendingBoundarySpace = NoSpace;
                 var atLineStart = true;
                 while (i < children.Count)
                 {
@@ -290,7 +290,7 @@ internal static class IntrinsicSizer
     /// atomic (an anonymous table) and wrapped abs-pos overlays that must not wrap.
     /// </summary>
     private static void FlattenInline(LayoutNode node, float viewportHeight, List<InlineTok> toks,
-        ref bool pendingBoundarySpace, ref bool atLineStart)
+        ref float pendingBoundarySpace, ref bool atLineStart)
     {
         var display = node.GetDisplay();
         if (display == DisplayType.None) return;
@@ -310,7 +310,7 @@ internal static class IntrinsicSizer
             || node.GetWidth(0) > 0)
         {
             var (m, x) = OuterMinMax(node, viewportHeight);
-            if (!atLineStart && pendingBoundarySpace) { x += SpaceWidth(node); pendingBoundarySpace = false; }
+            if (!atLineStart && pendingBoundarySpace >= 0f) { x += pendingBoundarySpace; pendingBoundarySpace = NoSpace; }
             atLineStart = false;
             toks.Add(new InlineTok(false, m, x));
             return;
@@ -349,7 +349,7 @@ internal static class IntrinsicSizer
                 var noWrap = ws == WhiteSpace.Pre;
                 if (leafLeft > 0f)
                 {
-                    if (!atLineStart && pendingBoundarySpace) { leafLeft += SpaceWidth(node); pendingBoundarySpace = false; }
+                    if (!atLineStart && pendingBoundarySpace >= 0f) { leafLeft += pendingBoundarySpace; pendingBoundarySpace = NoSpace; }
                     atLineStart = false;
                     toks.Add(new InlineTok(false, leafLeft, leafLeft));
                 }
@@ -359,7 +359,7 @@ internal static class IntrinsicSizer
                     {
                         toks.Add(new InlineTok(true, 0f, 0f));
                         atLineStart = true;
-                        pendingBoundarySpace = false;
+                        pendingBoundarySpace = NoSpace;
                     }
                     var seg = rawLines[li];
                     if (seg.Length == 0) continue;
@@ -379,7 +379,7 @@ internal static class IntrinsicSizer
                 }
                 if (leafRight > 0f)
                 {
-                    if (pendingBoundarySpace) { leafRight += SpaceWidth(node); pendingBoundarySpace = false; }
+                    if (pendingBoundarySpace >= 0f) { leafRight += pendingBoundarySpace; pendingBoundarySpace = NoSpace; }
                     toks.Add(new InlineTok(false, leafRight, leafRight));
                 }
                 return;
@@ -389,11 +389,11 @@ internal static class IntrinsicSizer
                 if (leafLeft + leafRight > 0f)
                 {
                     var edges = leafLeft + leafRight;
-                    if (!atLineStart && pendingBoundarySpace) { edges += SpaceWidth(node); pendingBoundarySpace = false; }
+                    if (!atLineStart && pendingBoundarySpace >= 0f) { edges += pendingBoundarySpace; pendingBoundarySpace = NoSpace; }
                     atLineStart = false;
                     toks.Add(new InlineTok(false, edges, edges));
                 }
-                pendingBoundarySpace = true;
+                ArmBoundarySpace(ref pendingBoundarySpace, node);
                 return;
             }
             var (m, x) = TextMinMax(node);
@@ -418,7 +418,7 @@ internal static class IntrinsicSizer
         var right = pad.Right + bord.Right + Math.Max(0f, marg.Right);
         if (left > 0f)
         {
-            if (!atLineStart && pendingBoundarySpace) { left += SpaceWidth(node); pendingBoundarySpace = false; }
+            if (!atLineStart && pendingBoundarySpace >= 0f) { left += pendingBoundarySpace; pendingBoundarySpace = NoSpace; }
             atLineStart = false;
             toks.Add(new InlineTok(false, left, left));
         }
@@ -426,7 +426,7 @@ internal static class IntrinsicSizer
             FlattenInline(child, viewportHeight, toks, ref pendingBoundarySpace, ref atLineStart);
         if (right > 0f)
         {
-            if (pendingBoundarySpace) { right += SpaceWidth(node); pendingBoundarySpace = false; }
+            if (pendingBoundarySpace >= 0f) { right += pendingBoundarySpace; pendingBoundarySpace = NoSpace; }
             toks.Add(new InlineTok(false, right, right));
         }
     }
@@ -437,7 +437,7 @@ internal static class IntrinsicSizer
     /// boundary; a content leaf whose raw text starts (or inherits) collapsible whitespace adds
     /// the one space its measured line excluded.</summary>
     private static void AppendTextToken(LayoutNode node, List<InlineTok> toks, float min, float max,
-        ref bool pendingBoundarySpace, ref bool atLineStart)
+        ref float pendingBoundarySpace, ref bool atLineStart)
     {
         var raw = node.RenderedText();
         var ws = node.GetWhiteSpace();
@@ -446,7 +446,7 @@ internal static class IntrinsicSizer
         {
             if (string.IsNullOrWhiteSpace(raw))
             {
-                pendingBoundarySpace = true;
+                ArmBoundarySpace(ref pendingBoundarySpace, node);
             }
             else
             {
@@ -457,13 +457,26 @@ internal static class IntrinsicSizer
                 // collapsible space collapses (§16.6.1): a float's max-content must not count
                 // it, or the shrink-to-fit box runs one space wider than the line it lays out
                 // (floats-124's trailing red).
-                if (!atLineStart && (pendingBoundarySpace || startsWithWs) && max > 0f)
-                    max += SpaceWidth(node);
-                pendingBoundarySpace = endsWithWs;
+                if (!atLineStart && (pendingBoundarySpace >= 0f || startsWithWs) && max > 0f)
+                    max += pendingBoundarySpace >= 0f ? pendingBoundarySpace : SpaceWidth(node);
+                pendingBoundarySpace = endsWithWs ? SpaceWidth(node) : NoSpace;
                 atLineStart = false;
             }
         }
         toks.Add(new InlineTok(false, min, max));
+    }
+
+    /// <summary>No collapsible space is pending at the run's boundary.</summary>
+    private const float NoSpace = -1f;
+
+    /// <summary>§16.6.1: of a sequence of collapsible spaces across inline boundaries the FIRST
+    /// survives, so the pending boundary space keeps the width of the box it came from — the
+    /// line layout renders it in that box's font. Measuring it with the font of the atom that
+    /// follows made a 'font-size: 0' float's '&lt;span&gt;X&lt;/span&gt; &lt;span&gt;X&lt;/span&gt;' one
+    /// 50px space wider than its 100px line (table-vertical-align-baseline-009's red strip).</summary>
+    private static void ArmBoundarySpace(ref float pendingSpace, LayoutNode node)
+    {
+        if (pendingSpace < 0f) pendingSpace = SpaceWidth(node);
     }
 
     private static float SpaceWidth(LayoutNode node)

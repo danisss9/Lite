@@ -36,6 +36,9 @@ internal static class TableEngine
         if (string.IsNullOrWhiteSpace(raw)) return (uaDefault, uaDefault);
         var tokens = raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var fontSize = table.GetFontSize();
+        // §4.3.2: 'ex' is the x-height of the element's own font (Ahem's is 0.8em), not the
+        // unscoped 0.5em approximation.
+        using var fontScope = CssUnits.ForFont(table);
         bool Length(string token, out float px)
         {
             px = 0;
@@ -99,16 +102,13 @@ internal static class TableEngine
         var captionX = contentX - captionBorder.Left - captionPad.Left;
         var captionY = contentY - captionBorder.Top - captionPad.Top;
         var captionW = contentW + captionBorder.Left + captionBorder.Right + captionPad.Left + captionPad.Right;
-        var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
-        bool captionBottom = false;
+        // Every caption box takes part (CSS Tables 3 §3.4, consistent with §17.4's wrapper): the
+        // top captions stack above the table box in document order, the bottom ones below it.
+        var captions = Captions(table);
         float captionTopH = 0f;
         float captionBottomH = 0f;
-        if (caption is not null)
-        {
-            captionBottom = CaptionSide(caption) == "bottom";
-            if (!captionBottom)
-                captionTopH = LayoutCaptionBlock(caption, captionX, captionY, captionW, viewportW, viewportH);
-        }
+        foreach (var top in captions.Where(c => CaptionSide(c) != "bottom"))
+            captionTopH += LayoutCaptionBlock(top, captionX, captionY + captionTopH, captionW, viewportW, viewportH);
 
 
         var cursorY = contentY + captionTopH + verticalSpacing;
@@ -371,6 +371,14 @@ internal static class TableEngine
             ResolveCollapsedBorders(table, placements, colCount);
 
         // ── Row boxes ──────────────────────────────────────────────────────
+        // §17.5.1 / §17.6.1: in the separated model the outer border-spacing belongs to the
+        // table's own layer, so a row (and the row group built from its rows) spans the grid
+        // from the first column's left edge to the last column's right edge, not the table's
+        // content box. A row group's background image was positioned against a box widened by
+        // the outer spacing (background-position-applies-to-001a: 'top right' landed 2px right
+        // of the cells). Browsers lay rows out over the same grid extent.
+        var gridLeft = CellX(contentX, colWidths, 0, spacing);
+        var gridRight = CellX(contentX, colWidths, colCount - 1, spacing) + colWidths[colCount - 1];
         for (int r = 0; r < rows.Count && r < rowCount; r++)
         {
             var rowNode = rows[r].Row;
@@ -380,10 +388,10 @@ internal static class TableEngine
             // §17.5: internal table elements (rows, row groups, columns, cells) have no margins.
             var rowMarg = default(EdgeSizes);
 
-            var rowCX = contentX + rowMarg.Left + rowBord.Left + rowPad.Left;
+            var rowCX = gridLeft + rowMarg.Left + rowBord.Left + rowPad.Left;
             var rowCY = rowYs[r] + rowMarg.Top + rowBord.Top + rowPad.Top;
             var rowCW = Math.Max(0f,
-                contentW - rowMarg.Left - rowMarg.Right
+                gridRight - gridLeft - rowMarg.Left - rowMarg.Right
                          - rowBord.Left - rowBord.Right
                          - rowPad.Left - rowPad.Right);
 
@@ -448,8 +456,9 @@ internal static class TableEngine
             };
         }
 
-        if (caption is not null && captionBottom)
-            captionBottomH = LayoutCaptionBlock(caption, captionX, ry + captionBorder.Bottom + captionPad.Bottom, captionW, viewportW, viewportH);
+        foreach (var bottom in captions.Where(c => CaptionSide(c) == "bottom"))
+            captionBottomH += LayoutCaptionBlock(bottom, captionX,
+                ry + captionBorder.Bottom + captionPad.Bottom + captionBottomH, captionW, viewportW, viewportH);
         ry += captionBottomH;
 
         // §17.5.1, separated borders model: the background of a row, row group, column or column
@@ -511,8 +520,8 @@ internal static class TableEngine
 
     /// <summary>Lays out a table CAPTION as a block spanning the table width and returns its
     /// margin-box height. Sets caption.Box so it paints in the normal child pass.</summary>
-    private static string? RawDisplay(LayoutNode node) =>
-        (node.TryResolveStyle("display", out var d) ? d : node.Style.GetPropertyValueSafe("display"))?.Trim();
+    private static string? RawDisplay(LayoutNode node) => StyleExtensions.InlineIfReplacedTableInternal(node,
+        node.TryResolveStyle("display", out var d) ? d : node.Style.GetPropertyValueSafe("display"));
 
     /// <summary>§9.7 (dis-pos-flo): an absolutely or fixed positioned box — or a floated one —
     /// computes its 'display' to 'block', so a table-internal box whose specified display is a
@@ -582,9 +591,18 @@ internal static class TableEngine
     private static float LayoutCaptionsOnly(LayoutNode table, float contentX, float contentY, float contentW,
         float viewportW, float viewportH)
     {
-        var caption = table.Children.FirstOrDefault(c => IsCaption(c) && c.GetDisplay() != DisplayType.None);
-        return caption is null ? 0f : LayoutCaptionBlock(caption, contentX, contentY, contentW, viewportW, viewportH);
+        // A table with no rows is just its captions, stacked in document order (§17.4; CSS
+        // Tables 3 §3.4) — only the first was laid out, so border-spacing-applies-to-015's
+        // second (orange) caption painted nothing.
+        var height = 0f;
+        foreach (var caption in Captions(table))
+            height += LayoutCaptionBlock(caption, contentX, contentY + height, contentW, viewportW, viewportH);
+        return height;
     }
+
+    /// <summary>The table's rendered caption boxes in document order.</summary>
+    private static List<LayoutNode> Captions(LayoutNode table) =>
+        table.Children.Where(c => IsCaption(c) && c.GetDisplay() != DisplayType.None).ToList();
 
     /// <summary>The table's caption: the HTML CAPTION element or any 'display: table-caption' box
     /// that is still part of the table's structure (§9.7 blockifies an abs/fixed/floated
@@ -1490,12 +1508,12 @@ internal static class TableEngine
             // zero-width columns (table-height-algorithm-012's rowspan=2 colspan=2 cell laid
             // its text out at width 0 and painted nothing).
             var spanShare = Math.Max(1, Math.Min(p.ColSpan, colCount - p.Col));
-            colMin[p.Col] = Math.Max(colMin[p.Col], cMin / spanShare);
-            colMax[p.Col] = Math.Max(colMax[p.Col], cMax / spanShare);
-            for (var k = 1; k < spanShare; k++)
+            var shareMin = SpanShare(cMin, spanShare, spacing);
+            var shareMax = SpanShare(cMax, spanShare, spacing);
+            for (var k = 0; k < spanShare; k++)
             {
-                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], cMin / spanShare);
-                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], cMax / spanShare);
+                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], shareMin);
+                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], shareMax);
             }
         }
         var elementWidths = ColumnElementWidths(table, colCount, availW);
@@ -1674,6 +1692,7 @@ internal static class TableEngine
         float viewportW, float viewportH)
     {
         var widths = new float[colCount];
+        var spacing = IsBorderCollapse(table) ? 0f : GetBorderSpacing(table).Horizontal;
 
         // Gather explicit widths from cells with colspan=1 (these columns are fixed).
         // §17.5.2.2 step 1: the column's minimum is the LARGEST minimum cell width among its
@@ -1714,10 +1733,12 @@ internal static class TableEngine
             // zero-width columns (table-height-algorithm-012's rowspan=2 colspan=2 cell laid
             // its text out at width 0 and painted nothing).
             var spanShare = Math.Max(1, Math.Min(p.ColSpan, colCount - p.Col));
+            var shareMin = SpanShare(cMin, spanShare, spacing);
+            var shareMax = SpanShare(cMax, spanShare, spacing);
             for (var k = 0; k < spanShare; k++)
             {
-                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], cMin / spanShare);
-                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], cMax / spanShare);
+                colMin[p.Col + k] = Math.Max(colMin[p.Col + k], shareMin);
+                colMax[p.Col + k] = Math.Max(colMax[p.Col + k], shareMax);
                 hasContent[p.Col + k] = true;
             }
         }
@@ -1765,6 +1786,14 @@ internal static class TableEngine
         return widths;
     }
 
+    /// <summary>§17.5.2.2 (with §17.6.1): a cell spanning <paramref name="span"/> columns covers
+    /// those columns AND the border-spacing gutters between them, so each column's share of the
+    /// cell's width is what is left after the span-1 inner gutters, divided evenly. Dividing the
+    /// whole width left a colspan=3 cell with 'width: 100px' and 20px spacing 140px wide
+    /// (border-spacing-095).</summary>
+    private static float SpanShare(float cellWidth, int span, float spacing) =>
+        span <= 1 ? cellWidth : Math.Max(0f, cellWidth - spacing * (span - 1)) / span;
+
     /// <summary>Measures a table cell's intrinsic min (longest unbreakable unit) and max
     /// (preferred, no-wrap) content widths, including the cell's own padding+border.</summary>
     private static (float Min, float Max) MeasureCellIntrinsic(LayoutNode cell, float availableW, float viewportH)
@@ -1785,12 +1814,27 @@ internal static class TableEngine
     /// inline boxes); a BR ends the run.</summary>
     private static (float Min, float Max) MeasureIntrinsic(LayoutNode node, float viewportH)
     {
+        var m = MeasureInlineIntrinsic(node, viewportH);
+        return (m.Min, m.Max);
+    }
+
+    /// <summary>A box's intrinsic widths plus whether its inline content begins or ends with
+    /// collapsible white space. §16.6.1 collapses a space at an inline box's edge with its
+    /// neighbours' but does not remove it inside a line, so the parent's run counts it once as a
+    /// boundary space: re-joining a leaf's words dropped the spaces of <c>&lt;span&gt; X
+    /// &lt;/span&gt;É</c> and white-space-normal-004's last line measured 3em short, wrapping
+    /// its final word onto a red line.</summary>
+    private readonly record struct InlineIntrinsic(float Min, float Max, bool LeadingSpace, bool TrailingSpace);
+
+    private static InlineIntrinsic MeasureInlineIntrinsic(LayoutNode node, float viewportH)
+    {
         if (FormLayout.IntrinsicWidth(node) is { } controlWidth)
         {
             var width = node.IsAutoWidth() ? controlWidth : node.GetWidth(0);
-            return (width, width);
+            return new InlineIntrinsic(width, width, false, false);
         }
         float min = 0f, max = 0f;
+        bool? leadingSpace = null;
         // A whitespace-only text leaf arms the run's boundary flag instead of measuring: the
         // space between two rendered atoms counts exactly once (by the atom that follows, when
         // it has a rendered predecessor). Measuring each whitespace leaf at its raw or even
@@ -1811,6 +1855,11 @@ internal static class TableEngine
             }
             else
             {
+                if (!preserves && raw.Length > 0)
+                {
+                    leadingSpace = Array.IndexOf(CssWhiteSpace, raw[0]) >= 0;
+                    pendingBoundarySpace = Array.IndexOf(CssWhiteSpace, raw[^1]) >= 0;
+                }
                 // Under pre / pre-wrap the newlines are the only forced breaks (§16.6): the
                 // intrinsic max-content is the widest HARD line. Measuring the whole raw text
                 // as one unbroken string measured every line's total (white-space-pre-001's
@@ -1866,9 +1915,12 @@ internal static class TableEngine
             // Plain recursion measured only the cells' text and dropped the inner boxes, so the
             // shrink-wrap clamp starved the nested table: its cell then wrapped text the table
             // was sized from (table-height-algorithm-031's nested "Filler Text" cell).
+            var measured = d is DisplayType.Table or DisplayType.InlineTable
+                ? default
+                : MeasureInlineIntrinsic(ch, viewportH);
             var (cMin, cMax) = d is DisplayType.Table or DisplayType.InlineTable
                 ? IntrinsicSizer.ContentMinMax(ch, viewportH)
-                : MeasureIntrinsic(ch, viewportH);
+                : (measured.Min, measured.Max);
             // Anonymous nodes (#text, generated content, anonymous table parts) resolve their
             // style from the element they came from, so they have no box edges of their own —
             // exactly as InlineBoxEdges lays them out. Reading the host's border/padding here
@@ -1891,12 +1943,27 @@ internal static class TableEngine
                 or DisplayType.InlineTable or DisplayType.InlineFlex;
             if (inline)
             {
+                // A box of nothing but collapsible white space only arms the boundary; one
+                // with content brings its own edge spaces into the run's single boundary space.
+                var plainInline = ch.TagName == "#text" || d is DisplayType.Inline;
+                // An empty one (its white space already dropped) is transparent to it.
+                if (plainInline && cMax <= 0f && cMin <= 0f && boxExtra <= 0f && !BoxEngine.IsReplacedImage(ch))
+                {
+                    if (measured.LeadingSpace || measured.TrailingSpace)
+                    {
+                        leadingSpace ??= !runHasContent;
+                        pendingBoundarySpace = true;
+                    }
+                    continue;
+                }
+                if (plainInline && measured.LeadingSpace) pendingBoundarySpace = true;
+                leadingSpace ??= pendingBoundarySpace;
                 if (pendingBoundarySpace && runHasContent)
                 {
                     using var spaceFont = TextMeasure.CreateFont(ch);
                     runMax += IntrinsicSizer.Advance(" ", spaceFont, ch);
                 }
-                pendingBoundarySpace = false;
+                pendingBoundarySpace = plainInline && measured.TrailingSpace;
                 runMin = Math.Max(runMin, cMin + boxExtra);
                 runMax += cMax + boxExtra;
                 runHasContent = true;
@@ -1908,6 +1975,6 @@ internal static class TableEngine
             max = Math.Max(max, cMax + boxExtra);
         }
         FlushInlineRun();
-        return (min, max);
+        return new InlineIntrinsic(min, max, leadingSpace ?? pendingBoundarySpace, pendingBoundarySpace);
     }
 }

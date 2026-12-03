@@ -18,6 +18,12 @@ public static class TableSizingTests
         return page.Root;
     }
 
+    /// <summary>Registers the vendored Ahem face before any test here resolves a family list
+    /// (the resolution is cached per process), so the Ahem metrics do not depend on another
+    /// test class having registered it first.</summary>
+    static TableSizingTests() => FontRegistry.RegisterFile(Path.Combine(AppContext.BaseDirectory,
+        "..", "..", "..", "..", "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+
     private static LayoutNode? Find(LayoutNode node, string tag, string? id = null)
     {
         if (node.TagName == tag && (id is null || node.Id == id)) return node;
@@ -727,6 +733,111 @@ public static class TableSizingTests
             "<table id='t'><tr><td id='p'>X</td><td>X</td></tr></table>");
         var t = Find(root, "TABLE", "t")!.Box.BorderBox;
         True(Math.Abs(t.Height - 30f) < 0.5f, $"the row is 10 + 20 = 30px tall, got {t.Height}");
+    }
+
+    [Test]
+    public static void BorderSpacingEx_UsesTheTablesOwnFontXHeight()
+    {
+        // §4.3.2: 'ex' is the x-height of the element's font. 'border-spacing: 7.5ex' resolved
+        // with the unscoped 0.5em fallback (75px under 20px Ahem) while a sibling's 'width:
+        // 7.5ex' in the same font used Ahem's own 0.8em x-height (border-spacing-083/084).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} div,table{font:20px Ahem}" +
+            "td{padding:0}</style><div id='d' style='width:7.5ex;height:1px'></div>" +
+            "<table id='t' style='border-spacing:7.5ex'><tr><td id='c'>X</td></tr></table>");
+        var marker = Find(root, "DIV", "d")!.Box.ContentBox.Width;
+        var table = Find(root, "TABLE", "t")!.Box.BorderBox;
+        var cell = Find(root, "TD", "c")!.Box.BorderBox;
+        True(Math.Abs(marker - 75f) > 1f, $"the premise: Ahem's ex is not 0.5em, got a {marker}px marker");
+        True(Math.Abs(cell.Left - table.Left - marker) < 0.5f,
+            $"the spacing is the marker's {marker}px, got {cell.Left - table.Left}");
+    }
+
+    [Test]
+    public static void SpanningCell_CoversTheGuttersBetweenItsColumns()
+    {
+        // §17.5.2.2 with §17.6.1: a colspan=3 cell covers its three columns AND the two
+        // border-spacing gutters between them, so its 'width: 100px' leaves 60px for the
+        // columns. Dividing the whole 100px over the columns painted the cell 140px wide
+        // (border-spacing-095).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} td{padding:0}</style>" +
+            "<table style='border-spacing:20px'><tr><td id='c' colspan='3' style='width:100px'>" +
+            "<div style='height:100px'></div></td></tr></table>");
+        var cell = Find(root, "TD", "c")!.Box.BorderBox;
+        True(Math.Abs(cell.Width - 100f) < 0.5f, $"the spanning cell is 100px wide, got {cell.Width}");
+    }
+
+    [Test]
+    public static void Table_LaysOutEveryCaption()
+    {
+        // §17.4 / CSS Tables 3 §3.4: every caption box takes part in the table wrapper, stacked in
+        // document order. Only the first was laid out, so a second 'display: table-caption'
+        // painted nothing (border-spacing-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .c{display:table-caption;width:100px;" +
+            "height:100px;border:10px solid blue}</style>" +
+            "<div style='display:table'><div class='c' id='a'></div><div class='c' id='b'></div></div>" +
+            "<table id='t' style='border-spacing:0'><caption id='x' style='height:30px'></caption>" +
+            "<caption id='y' style='height:40px'></caption><tr><td id='r' style='padding:0'>X</td></tr></table>");
+        var a = Find(root, "DIV", "a")!.Box.BorderBox;
+        var b = Find(root, "DIV", "b")!.Box.BorderBox;
+        True(b.Height > 0f && Math.Abs(b.Top - a.Bottom) < 0.5f, $"the second caption stacks under the first: {a} then {b}");
+        var x = Find(root, "CAPTION", "x")!.Box.BorderBox;
+        var y = Find(root, "CAPTION", "y")!.Box.BorderBox;
+        var cell = Find(root, "TD", "r")!.Box.BorderBox;
+        True(Math.Abs(y.Top - x.Bottom) < 0.5f && Math.Abs(y.Height - 40f) < 0.5f, $"the captions stack: {x} then {y}");
+        True(Math.Abs(cell.Top - y.Bottom) < 0.5f, $"the rows start under both captions: {y} then {cell}");
+    }
+
+    [Test]
+    public static void SeparatedRows_SpanTheGridNotTheOuterSpacing()
+    {
+        // §17.5.1 / §17.6.1: the outer border-spacing is the table's own layer, so a row and its
+        // row group span the cells' area. A row group widened by the outer spacing positioned its
+        // 'top right' background image 2px right of the cells (background-position-applies-to-001a).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} td{padding:0;width:20px;height:10px}</style>" +
+            "<table style='border-spacing:10px'><tbody id='g'><tr id='r'><td id='a'></td><td id='b'></td></tr>" +
+            "</tbody></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        foreach (var (tag, id) in new[] { ("TBODY", "g"), ("TR", "r") })
+        {
+            var box = Find(root, tag, id)!.Box.BorderBox;
+            True(Math.Abs(box.Left - a.Left) < 0.5f && Math.Abs(box.Right - b.Right) < 0.5f,
+                $"the {tag} spans the cells {a.Left}..{b.Right}, got {box.Left}..{box.Right}");
+        }
+    }
+
+    [Test]
+    public static void ReplacedElement_WithATableInternalDisplay_IsInline()
+    {
+        // CSS Display 3 §2.4: a replaced element with a layout-internal display is used as
+        // 'inline'. An <img> styled 'table-column(-group)' generated no box at all, since a
+        // column renders none of its contents (outline-applies-to-016/017). A replaced cell keeps
+        // its cell role (table-cell-002).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} img{width:50px;height:40px}</style>" +
+            "<div style='display:table'><img id='col' style='display:table-column'>" +
+            "<img id='grp' style='display:table-column-group'></div>" +
+            "<div style='display:table'><img id='cell' style='display:table-cell'></div>");
+        foreach (var id in new[] { "col", "grp" })
+        {
+            var img = Find(root, "IMG", id)!;
+            True(img.GetDisplay() == DisplayType.Inline, $"the {id} image is inline, got {img.GetDisplay()}");
+            True(Math.Abs(img.Box.BorderBox.Width - 50f) < 0.5f && Math.Abs(img.Box.BorderBox.Height - 40f) < 0.5f,
+                $"the {id} image has its 50x40 box, got {img.Box.BorderBox}");
+        }
+        var cell = Find(root, "IMG", "cell")!;
+        True(cell.GetDisplay() == DisplayType.TableCell, $"the cell image stays a cell, got {cell.GetDisplay()}");
+    }
+
+    [Test]
+    public static void CellMaxContent_KeepsTheSpacesAtInlineEdges()
+    {
+        // §16.6.1: the spaces at the edges of '<span> X </span>' collapse with their neighbours'
+        // but stay in the line, so the cell's max-content is "X X X" (5em), not "XXX". Re-joining
+        // each leaf's words dropped them and the cell wrapped (white-space-normal-004).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} td{padding:0;font-family:Ahem;font-size:20px;line-height:1}</style>" +
+            "<table style='border-spacing:0'><tr><td id='c'><span>X</span><span> X </span>X <span> </span> X</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box.ContentBox;
+        True(Math.Abs(c.Width - 140f) < 0.5f, $"the cell is 'X X X X' = 140px wide, got {c.Width}");
     }
 
     private static void True(bool condition, string message)
