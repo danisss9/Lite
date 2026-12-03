@@ -495,6 +495,35 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void Video_IsAReplacedElementSizedByCss()
+    {
+        // CSS 2.1 §10.3.2 / §10.6.2: a <video> is a replaced element. Its width/height attributes
+        // (default 300x150) are its intrinsic dimensions, author CSS wins over them, and
+        // 'display' is the cascade's, as for a canvas. The parser forced a 300x150 inline-block
+        // through the override channel, which beat `video { width: 95px; height: 95px }`: in
+        // video-controls-paint-order the 100px green box that must cover the video landed beside
+        // a 300x150 face instead.
+        var root = LayoutPage("<!doctype html><body style='margin:0'><div style='width:900px'>" +
+            "<video id='a'></video><video id='b' style='width:95px;height:95px'></video>" +
+            "<video id='c' width='640' height='360'></video><video id='d' style='width:100px'></video>" +
+            "</div><video id='e' style='display:block;width:100px'></video></body>");
+        void Size(string id, float w, float h)
+        {
+            var n = FindNode(root, "VIDEO", id)!;
+            True(Math.Abs(n.Box.ContentBox.Width - w) < 0.5f && Math.Abs(n.Box.ContentBox.Height - h) < 0.5f,
+                $"{id} should be {w}x{h}, got {n.Box.ContentBox.Width}x{n.Box.ContentBox.Height}");
+        }
+        True(BoxEngine.IsReplacedImage(FindNode(root, "VIDEO", "a")!), "a video is a replaced element");
+        Size("a", 300, 150);     // default object size
+        Size("b", 95, 95);       // author CSS wins
+        Size("c", 640, 360);     // the attributes
+        Size("d", 100, 50);      // width specified: the 2:1 intrinsic ratio gives the height
+        Size("e", 100, 50);
+        True(FindNode(root, "VIDEO", "e")!.GetDisplay() == DisplayType.Block, "the author's 'display: block' wins");
+        True(FindNode(root, "VIDEO", "a")!.GetDisplay() == DisplayType.Inline, "a video is inline by default");
+    }
+
+    [Test]
     public static void InlineBlock_AutoHorizontalMarginsAreZero()
     {
         // CSS 2.1 §10.3.9: 'auto' margin-left/right on an inline-block have a used value of 0,

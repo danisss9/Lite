@@ -528,6 +528,9 @@ internal static partial class BoxEngine
         node.TagName == "IMG" ||
         // HTML §4.12.5: a canvas is a replaced element whose intrinsic size is its bitmap's.
         node.TagName == "CANVAS" ||
+        // HTML §4.8.9: a video is a replaced element whose intrinsic size is its width/height
+        // attributes' (300x150 by default).
+        node.TagName == "VIDEO" ||
         node.TagName == "SVG" ||
         (node.TagName == "OBJECT" && node.Image != null) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));

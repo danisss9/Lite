@@ -1986,11 +1986,19 @@ internal static partial class Parser
 
             if (tag == "VIDEO")
             {
-                var w = element.GetAttribute("width");
-                var h = element.GetAttribute("height");
-                node.StyleOverrides["display"] = "inline-block";
-                node.StyleOverrides["width"] = string.IsNullOrEmpty(w) ? "300px" : (w.EndsWith("px") ? w : w + "px");
-                node.StyleOverrides["height"] = string.IsNullOrEmpty(h) ? "150px" : (h.EndsWith("px") ? h : h + "px");
+                // HTML §4.8.9 (The video element): the width/height attributes are the intrinsic
+                // dimensions, and with neither the default object size 300x150 applies (CSS 2.1
+                // §10.3.2/§10.6.2). The element is replaced, so author 'width'/'height' win and
+                // its 'display' is the cascade's, as for a canvas. Forcing a 300x150 inline-block
+                // through the override channel beat `video { width: 95px; height: 95px }`: the
+                // face painted 300x150 (video-controls-paint-order).
+                var videoW = element.GetAttribute("width");
+                var videoH = element.GetAttribute("height");
+                // HTML §2.3.4.2: a non-negative integer; an invalid value falls back to the default.
+                static int VideoDimension(string? raw, int fallback) =>
+                    int.TryParse(raw?.Trim().Replace("px", ""), out var v) && v >= 0 ? v : fallback;
+                node.IntrinsicWidth = VideoDimension(videoW, 300);
+                node.IntrinsicHeight = VideoDimension(videoH, 150);
                 var poster = element.GetAttribute("poster");
                 if (!string.IsNullOrEmpty(poster)) node.Image = ResourceLoader.FetchImage(poster, _baseUrl, Session);
             }
