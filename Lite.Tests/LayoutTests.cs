@@ -2063,6 +2063,44 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void FixedPositionBox_WithDisplayNone_PaintsNothing()
+    {
+        // CSS 2.1 §9.2.4 / §9.7: 'display: none' generates no box, and 'position' applies only
+        // when 'display' is not 'none'. The fixed-box pass walked the whole tree and painted a
+        // 'display: none; position: fixed' box (display-none-002), and a fixed box under a
+        // 'display: none' ancestor.
+        var hiddenFixed = Block(new()
+        {
+            ["display"] = "none",
+            ["position"] = "fixed",
+            ["top"] = "0",
+            ["left"] = "0",
+            ["width"] = "40px",
+            ["height"] = "40px",
+            ["background-color"] = "#ff0000",
+        });
+        var fixedUnderHidden = Block(new()
+        {
+            ["position"] = "fixed",
+            ["top"] = "0",
+            ["left"] = "100px",
+            ["width"] = "40px",
+            ["height"] = "40px",
+            ["background-color"] = "#ff0000",
+        });
+        var hiddenParent = Block(new() { ["display"] = "none" }, fixedUnderHidden);
+        var root = LayoutTree(Block(new() { ["width"] = "200px" }, hiddenFixed, hiddenParent));
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, root, new Viewport { ViewportHeight = 600 });
+        foreach (var (x, y) in new[] { (20, 20), (120, 20) })
+        {
+            var px = bmp.GetPixel(x, y);
+            True(px.Red < 200 || px.Green > 120,
+                $"a fixed box with no generated box must not paint (red at {x},{y}), got {px}");
+        }
+    }
+
+    [Test]
     public static void FirstLetter_BecomesARealInlineBoxThatSizesTheLine()
     {
         // CSS 2.1 §5.12.1 + §10.8: ::first-letter is a real inline box, so its font and
