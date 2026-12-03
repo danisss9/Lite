@@ -73,14 +73,20 @@ internal static partial class Drawer
         var endX = cx + diagLen * (float)Math.Cos(rad);
         var endY = cy + diagLen * (float)Math.Sin(rad);
 
-        // Resolve stop positions (evenly distribute missing positions)
         var count = gradient.Stops.Count;
         var colors = new SKColor[count];
-        var positions = new float[count];
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < count; i++) colors[i] = gradient.Stops[i].Color;
+        var positions = ResolveStopPositions(gradient, 2f * diagLen);
+
+        // Skia takes stop offsets in [0, 1] of the start→end segment; stops before the start or
+        // past the end move the segment's ends instead.
+        float first = positions[0], last = positions[^1];
+        if ((first < 0f || last > 1f) && last > first)
         {
-            colors[i] = gradient.Stops[i].Color;
-            positions[i] = gradient.Stops[i].Position ?? (count > 1 ? (float)i / (count - 1) : 0f);
+            float sx = startX, sy = startY, dx = endX - startX, dy = endY - startY;
+            startX = sx + dx * first; startY = sy + dy * first;
+            endX = sx + dx * last; endY = sy + dy * last;
+            for (var i = 0; i < count; i++) positions[i] = (positions[i] - first) / (last - first);
         }
 
         using var shader = SKShader.CreateLinearGradient(
@@ -94,6 +100,42 @@ internal static partial class Drawer
         var (rx, ry) = node.GetBorderRadius(w, h);
         if (rx > 0 || ry > 0) canvas.DrawRoundRect(rect, rx, ry, paint);
         else canvas.DrawRect(rect, paint);
+    }
+
+    /// <summary>CSS Images 3 §3.4.3, color stop "fixup": a length position is a fraction of the
+    /// gradient line (<paramref name="lineLength"/> long); a first or last stop without a position
+    /// sits at 0% or 100%; a position below an earlier one is raised to it (equal positions make a
+    /// hard edge: "red 30px, green 30px"); a run of stops without positions spreads evenly
+    /// between the positioned stops around it. Lengths used to be dropped and every unpositioned
+    /// stop spread over the whole line, so hard stops blurred into ramps
+    /// (floats-clear/clear-on-replaced-element).</summary>
+    internal static float[] ResolveStopPositions(LinearGradient gradient, float lineLength)
+    {
+        var count = gradient.Stops.Count;
+        var resolved = new float?[count];
+        for (var i = 0; i < count; i++)
+        {
+            var (_, fraction, pixels) = gradient.Stops[i];
+            resolved[i] = fraction ?? (pixels is { } px && lineLength > 0f ? px / lineLength : null);
+        }
+        resolved[0] ??= 0f;
+        if (count > 1) resolved[^1] ??= 1f;
+        var maxSoFar = resolved[0]!.Value;
+        for (var i = 1; i < count; i++)
+            if (resolved[i] is { } p) resolved[i] = maxSoFar = Math.Max(p, maxSoFar);
+
+        var positions = new float[count];
+        for (var i = 0; i < count; )
+        {
+            if (resolved[i] is { } p) { positions[i] = p; i++; continue; }
+            var runEnd = i;
+            while (resolved[runEnd] is null) runEnd++;
+            float from = positions[i - 1], to = resolved[runEnd]!.Value;
+            var steps = runEnd - i + 1;
+            for (var k = i; k < runEnd; k++) positions[k] = from + (to - from) * (k - i + 1) / steps;
+            i = runEnd;
+        }
+        return positions;
     }
 
     // ---- Background image ----

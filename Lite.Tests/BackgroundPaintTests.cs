@@ -230,4 +230,20 @@ public static class BackgroundPaintTests
         Equal(0, red);
     }
 
+    [Test]
+    public static void LinearGradient_LengthStopsAndFixupMakeHardEdges()
+    {
+        // CSS Images 3 §3.4.3: a length position is a fraction of the gradient line, a stop
+        // below an earlier one is raised to it, and unpositioned stops spread between their
+        // positioned neighbours. Lengths were dropped and every stop spread evenly over the line.
+        var node = new LayoutNode(null, "DIV", "", Parser.ParseFragment("<div></div>")[0].Style);
+        node.StyleOverrides["background-image"] =
+            "linear-gradient(to bottom, red 30px, green 30px, green 50px, red 10px, blue, green)";
+        var gradient = node.GetLinearGradient()!;
+        var positions = Drawer.ResolveStopPositions(gradient, 100f);
+        float[] expected = [0.3f, 0.3f, 0.5f, 0.5f, 0.75f, 1f];
+        Equal(expected.Length, positions.Length);
+        for (var i = 0; i < expected.Length; i++)
+            True(Math.Abs(positions[i] - expected[i]) < 1e-4f, $"stop {i} should sit at {expected[i]}, got {positions[i]}");
+    }
 }
