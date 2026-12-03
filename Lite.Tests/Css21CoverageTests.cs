@@ -1862,6 +1862,130 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_TileLatticeReadsTheNamedCornerTile()
+    {
+        // background-013/023 ("not cut off at the bottom") and -028 ("the one in the right top
+        // corner is not cut off"): a box two tiles wide or two rows tall holds too few periods
+        // for the profile read, so the lattice read matches the tile image itself.
+        var tile = new SkiaSharp.SKBitmap(20, 21);
+        using (var tc = new SkiaSharp.SKCanvas(tile))
+        {
+            tc.Clear(SkiaSharp.SKColors.White);
+            tc.DrawRect(new SkiaSharp.SKRect(2, 1, 9, 4), Fill(SkiaSharp.SKColors.Black));   // an ear
+            tc.DrawRect(new SkiaSharp.SKRect(12, 8, 14, 18), Fill(SkiaSharp.SKColors.Black)); // a tail
+            tc.DrawRect(new SkiaSharp.SKRect(3, 17, 10, 21), Fill(SkiaSharp.SKColors.Black)); // the feet, on the edge
+        }
+        var crop = new SkiaSharp.SKRectI(40, 30, 80, 63); // two tiles wide, 33px tall
+        SkiaSharp.SKBitmap Tiled(int originX, int originY, bool repeat) => Render(c =>
+        {
+            c.Save();
+            c.ClipRect(new SkiaSharp.SKRect(crop.Left, crop.Top, crop.Right, crop.Bottom));
+            for (var y = originY - 21 * 3; y < crop.Bottom; y += 21)
+                for (var x = originX - 20 * 3; x < crop.Right; x += 20)
+                    if (repeat || (x == originX && y == originY)) c.DrawBitmap(tile, x, y);
+            c.Restore();
+        });
+        // 'bottom left': the bottom-left tile is whole and the lattice repeats up and right.
+        True(VisualChecks.TileLattice(Tiled(40, 63 - 21, true), tile, crop, right: false, bottom: true) is null);
+        // The bottom row cut (the lattice anchored 8px low) fails the stated bottom corner.
+        True(VisualChecks.TileLattice(Tiled(40, 63 - 13, true), tile, crop, right: false, bottom: true) is not null);
+        // One whole tile, not repeated: the rest of the lattice disagrees with the image.
+        True(VisualChecks.TileLattice(Tiled(40, 63 - 21, false), tile, crop, right: false, bottom: true) is not null);
+        // 'right top': the top-right tile is whole.
+        True(VisualChecks.TileLattice(Tiled(60, 30, true), tile, crop, right: true, bottom: false) is null);
+        True(VisualChecks.TileLattice(Tiled(66, 30, true), tile, crop, right: true, bottom: false) is not null);
+    }
+
+    [Test]
+    public static void VisualChecks_CellBorderReadsOnlyTheStatedTopEdge()
+    {
+        // collapsing-table-borders-008: a column's 10px blue top border wins the conflict on
+        // the table's top edge only; the column's other cell edges stay black (§17.6.2).
+        const string sentence = "Test passes if there is a blue border across the top of the middle column in the three-by-three table below.";
+        const string cells = "<tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr>";
+        const string css = "table { border-collapse: collapse } td { border: 1px solid black; width: 50px; height: 50px }";
+        var check = new VisualCheck("cell-border", Color: "blue", Edge: "top", Target: "column");
+        var blue = RenderPage(css + " #col { border-top: 10px solid blue }",
+            $"<p>{sentence}</p><table><col><col id=\"col\"><col>{cells}</table>");
+        var read = VisualChecks.Evaluate(check, new RenderSet(blue.Bitmap, null, null), blue.Root, sentence, "x");
+        True(read.Passed, read.Detail);
+        var plain = RenderPage(css, $"<p>{sentence}</p><table><col><col><col>{cells}</table>");
+        True(!VisualChecks.Evaluate(check, new RenderSet(plain.Bitmap, null, null), plain.Root, sentence, "x").Passed,
+            "a black top edge is not blue");
+        var first = RenderPage(css + " #col { border-top: 10px solid blue }",
+            $"<p>{sentence}</p><table><col id=\"col\"><col><col>{cells}</table>");
+        True(!VisualChecks.Evaluate(check, new RenderSet(first.Bitmap, null, null), first.Root, sentence, "x").Passed,
+            "the first column's blue edge is not the middle column's");
+    }
+
+    [Test]
+    public static void VisualChecks_AlignCenterReadsTheBorderedCell()
+    {
+        // column-horizontal-alignment-003/005: "centered within the box" names the bordered
+        // cell, not the page; the cell's own border is not text ink.
+        const string sentence = "Test passes if \"Filler Text\" below is horizontally centered within the box.";
+        var body = $"<p>{sentence.Replace("\"", "&quot;")}</p><table><tr><td>Filler Text</td></tr></table>";
+        var centered = RenderPage("td { border: 2px solid blue; width: 120px; height: 120px; text-align: center }", body);
+        var read = VisualChecks.Evaluate(new VisualCheck("align-center"), new RenderSet(centered.Bitmap, null, null), centered.Root, sentence, "x");
+        True(read.Passed, read.Detail);
+        var left = RenderPage("td { border: 2px solid blue; width: 120px; height: 120px; text-align: left }", body);
+        True(!VisualChecks.Evaluate(new VisualCheck("align-center"), new RenderSet(left.Bitmap, null, null), left.Root, sentence, "x").Passed,
+            "left-aligned cell text is not centered in the cell");
+    }
+
+    [Test]
+    public static void VisualChecks_LookSameComparesLinesSplitIntoTwoBands()
+    {
+        // first-letter-selector-014: each line's tall, top-aligned first letter sits below the
+        // rest of its line, so two identical lines read as four bands; the halves compare.
+        void Line(SkiaSharp.SKCanvas c, int y, int letter)
+        {
+            c.DrawRect(new SkiaSharp.SKRect(30, y, 130, y + 10), Fill(SkiaSharp.SKColors.Black));
+            c.DrawRect(new SkiaSharp.SKRect(20, y + 16, 20 + letter, y + 36), Fill(SkiaSharp.SKColors.Green));
+        }
+        var same = Render(c => { Line(c, 20, 14); Line(c, 100, 14); });
+        var read = Judge(same, new VisualCheck("look-same"), same);
+        True(read.Passed, read.Detail);
+        var different = Render(c => { Line(c, 20, 14); Line(c, 100, 20); });
+        True(!Judge(different, new VisualCheck("look-same"), different).Passed, "a wider second letter differs");
+        // An odd band count is not two equal lines.
+        var odd = Render(c => { Line(c, 20, 14); c.DrawRect(new SkiaSharp.SKRect(30, 100, 130, 110), Fill(SkiaSharp.SKColors.Black)); });
+        True(!Judge(odd, new VisualCheck("look-same"), odd).Passed, "three bands");
+    }
+
+    [Test]
+    public static void VisualChecks_CatsOnBarAcceptsTheStrutBarUnderTheImage()
+    {
+        // inlines-011/012: the green bar under the cat is the strut's descent, 3-4px tall; the
+        // cat's feet sit directly on it.
+        const string sentence = "Test passes if there is a cat sitting on a green bar below.";
+        var check = new VisualCheck("cats-on-bar", Color: "green");
+        (SkiaSharp.SKBitmap Bitmap, LayoutNode Root) Page(int gap) => RenderPage(
+            "div { width: 98px } .cat { height: 40px; background: black } .gap { height: " + gap + "px } .bar { height: 3px; background: green }",
+            $"<p>{sentence}</p><div class=\"cat\"></div><div class=\"gap\"></div><div class=\"bar\"></div>");
+        var on = Page(0);
+        var read = VisualChecks.Evaluate(check, new RenderSet(on.Bitmap, null, null), on.Root, sentence, "x");
+        True(read.Passed, read.Detail);
+        var apart = Page(12);
+        True(!VisualChecks.Evaluate(check, new RenderSet(apart.Bitmap, null, null), apart.Root, sentence, "x").Passed,
+            "a cat 12px above the bar is not sitting on it");
+    }
+
+    [Test]
+    public static void VisualChecks_TextColorReadsTheFillerAboveTheInstructions()
+    {
+        // pseudo-007 (official): "Test passes if the "Filler Text" above is green".
+        const string sentence = "Test passes if the \"Filler Text\" above is green.";
+        var check = new VisualCheck("text-color", Color: "green", Anchor: "above");
+        var green = RenderPage("div { color: green }", $"<div>Filler Text</div><p>{sentence.Replace("\"", "&quot;")}</p>");
+        var read = VisualChecks.Evaluate(check, new RenderSet(green.Bitmap, null, null), green.Root, sentence, "x");
+        True(read.Passed, read.Detail);
+        var black = RenderPage("", $"<div>Filler Text</div><p>{sentence.Replace("\"", "&quot;")}</p>");
+        True(!VisualChecks.Evaluate(check, new RenderSet(black.Bitmap, null, null), black.Root, sentence, "x").Passed,
+            "black filler text is not green");
+    }
+
+    [Test]
     public static void SelfTestOracle_ManualPendingIsASupportedVerdictRoute()
     {
         const string path = "css21-official/html4/example.htm";

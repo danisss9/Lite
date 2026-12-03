@@ -220,7 +220,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -247,7 +247,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -332,7 +332,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -361,7 +361,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -400,7 +400,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -415,7 +415,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -36216,7 +36216,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -36251,7 +36251,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -36462,7 +36462,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -36525,7 +36525,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -36606,7 +36606,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -36663,7 +36663,7 @@
     "kind": "scroll-cats-moved",
     "variant": "left",
     "scroll": {
-     "to": "bottom-right"
+     "to": "bottom"
     }
    }
   },
@@ -110366,7 +110366,14 @@
    "condition": "visual",
    "sentence": "Test passes if the \"Filler Text\" above is green.",
    "twin": "css/CSS2/selectors/pseudo-007.xht",
-   "reviewed": false
+   "reviewed": true,
+   "check": {
+    "kind": "text-color",
+    "color": "green",
+    "anchor": "above"
+   },
+   "twinDefect": "the WPT twin css/CSS2/selectors/pseudo-007.xht links universal-selector-002-ref.xht, the blue-border reference of a different test, so no conforming render of this green-text page can match it",
+   "note": "reviewed route (lane J, batch 5): the case states 'Test passes if the Filler Text above is green' (div:fiRsT-cHiLd; §4.1.3 and §5.11.1, pseudo-class names are case-insensitive). The stated text-color check reads the element whose text is the filler, above the instructions, instead of the defective twin reftest"
   },
   {
    "path": "css21-official/html4/pseudo-008.htm",

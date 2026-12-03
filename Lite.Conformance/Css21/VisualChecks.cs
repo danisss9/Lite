@@ -1599,19 +1599,26 @@ internal static class VisualChecks
     {
         var components = Components(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
-        var bars = TopLevel(components).Where(s => s.Width >= 40 && s.Height >= 8 && Matches(check.Color ?? "green", s.Color)).ToList();
+        // The bar is whatever the paragraph's background shows below the image: in inlines-011/012
+        // (an opaque 98x99 image in a 98px paragraph, 'font-size: 20px; line-height: 1') that is
+        // the strut's descent less its half-leading (§10.8.1), 3-4px in any font — so a bar is
+        // a stated-colour component at least 3px tall and wider than tall (inlines-001's is a 1em
+        // image border, 98x16), and the cat must sit ON it: its strokes reach the rows directly
+        // above the bar.
+        var bars = TopLevel(components).Where(s => s.Width >= 40 && s.Height >= 3 && s.Width >= 2 * s.Height &&
+                                                   Matches(check.Color ?? "green", s.Color)).ToList();
         var assertion = Describe(check);
         if (bars.Count == 0)
             return Fail2(assertion, $"no {check.Color} bar below the instructions");
+        var clip = new SKRectI(0, 0, bitmap.Width, bitmap.Height);
         foreach (var bar in bars)
         {
-            var above = SKRectI.Intersect(new SKRectI(bar.Left, Math.Max(0, bar.Top - 60), bar.Right, bar.Top),
-                new SKRectI(0, 0, bitmap.Width, bitmap.Height));
-            var strokes = BlackCoverage(bitmap, above);
-            if (strokes >= 0.02)
+            var above = SKRectI.Intersect(new SKRectI(bar.Left, Math.Max(0, bar.Top - 60), bar.Right, bar.Top), clip);
+            var touching = SKRectI.Intersect(new SKRectI(bar.Left, Math.Max(0, bar.Top - 4), bar.Right, bar.Top), clip);
+            if (BlackCoverage(bitmap, above) >= 0.02 && BlackCoverage(bitmap, touching) > 0)
                 return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
         }
-        return Fail2(assertion, "no cat strokes in the band above the bar");
+        return Fail2(assertion, "no cat strokes sitting on the bar");
     }
 
     /// <summary>"From top-to-bottom, the boxes are labeled one through six": the paint log's
@@ -2939,6 +2946,19 @@ internal static class VisualChecks
                 bands = thinBands;
                 shapes = thin;
             }
+        }
+        // A line whose ink splits into separate bands: a tall first letter with
+        // 'vertical-align: top' and a 64px line height sits centred in its own inline box,
+        // below the top-aligned rest of the line (§10.8.1), so each of the two stated lines
+        // reads as two bands (first-letter-selector-014). Two lines that look identical then
+        // read as the same band sequence twice: compare the first half of the bands with the
+        // second as two composite pictures. A render where the lines differ in structure has an
+        // odd band count or unequal halves, and still fails.
+        if (bands.Count > 2 && bands.Count % 2 == 0)
+        {
+            var half = bands.Count / 2;
+            return LookSamePair(bands.Take(half).SelectMany(b => b).ToList(), bands.Skip(half).SelectMany(b => b).ToList(),
+                bitmap, tolerance);
         }
         if (bands.Count != 2)
             return $"{bands.Count} ink lines below the instructions (the stated condition compares 2)";
@@ -4279,6 +4299,15 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             if (targets.Count == 0)
                 return new(WptRunner.Cat.Unsupported, "Visual check: no element to colour-check below the instructions", 0, 0);
         }
+        else if (check.Anchor == "above")
+        {
+            // "Test passes if the "Filler Text" above is green": the subject precedes the
+            // instructions, so it is the element whose whole text is the filler, anywhere on the
+            // page (the instruction paragraph only quotes the words).
+            targets = FindNodeByText(root, 0, check.Needle ?? "filler text", exact: true) is { } above ? [above] : [];
+            if (targets.Count == 0)
+                return new(WptRunner.Cat.Unsupported, "Visual check: no filler-text element above the instructions", 0, 0);
+        }
         else if (check.Anchor is "link" or "a-element")
         {
             // "While you are hovering over this link, it should go green": the instruction
@@ -4760,6 +4789,20 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             if (ReferenceEquals(node, subject)) return found;
         }
         return null;
+    }
+
+    /// <summary>Whether a table box (table, row group, row or cell) lies on the path
+    /// from <paramref name="deep"/> up to <paramref name="subject"/>, inclusive.</summary>
+    private static bool CrossesTable(LayoutNode deep, LayoutNode subject)
+    {
+        for (var node = deep; node is not null; node = node.Parent)
+        {
+            if (!node.TagName.StartsWith('#') && node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable
+                    or DisplayType.TableRowGroup or DisplayType.TableRow or DisplayType.TableCell)
+                return true;
+            if (ReferenceEquals(node, subject)) return false;
+        }
+        return false;
     }
 
     private static readonly Dictionary<string, CursorType> CursorKeywords = new(StringComparer.Ordinal)
@@ -5654,6 +5697,20 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         if (node is null)
             return new(WptRunner.Cat.Unsupported, "Visual check: no element to center-check below the instructions", 0, 0);
         var ink = ElementInk(bitmap, node, 1, out _);
+        // "…horizontally centered within the box" on a table page: the filler subject is the
+        // table, whose ink includes the cell's border. As align-right reads it, the box is the
+        // first bordered box from the deepest element carrying the text up to the subject (the
+        // cell, a block container, §9.2.1 / §17.5), and the glyph ink is read inside its
+        // content box (column-horizontal-alignment-003/005).
+        LayoutNode? cellBox = null;
+        if (check.Anchor != "instruction" && FindFillerDeep(root, top) is { } deep && CrossesTable(deep, node) &&
+            BorderedBox(deep, node) is { } bordered)
+        {
+            cellBox = bordered;
+            var inside = bordered.Box.ContentBox;
+            ink = ElementInk(bitmap, deep, 1, out _).Where(c => c.Left >= inside.Left - 1 && c.Right <= inside.Right + 1 &&
+                                                            c.Top >= inside.Top - 1 && c.Bottom <= inside.Bottom + 1).ToList();
+        }
         if (ink.Count == 0)
             return new(WptRunner.Cat.Fail, $"{Describe(check)}: the text painted no ink", 1, 1,
                 [new(Describe(check), 1, "no ink")], 0);
@@ -5663,8 +5720,8 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         var inkLeft = ink.Min(c => c.Left);
         var inkRight = ink.Max(c => c.Right);
         var textWidth = inkRight - inkLeft;
-        var container = node.Parent;
-        while (container is { } parent && parent.Box.ContentBox.Width < textWidth && parent.Parent is not null)
+        var container = cellBox ?? node.Parent;
+        while (cellBox is null && container is { } parent && parent.Box.ContentBox.Width < textWidth && parent.Parent is not null)
             container = parent.Parent;
         if (container is null)
             return new(WptRunner.Cat.Unsupported, "Visual check: no container around the text", 0, 0);
@@ -5859,6 +5916,23 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         region.Inflate(-3, -3);
         if (region.Width < 16 || region.Height < 16)
             return new(WptRunner.Cat.Unsupported, "Visual check: the test box is too small to scan", 0, 0);
+        // "…not cut off at the bottom" / "…the one in the right top corner is not cut off": the
+        // grid variants name a corner tile. A box only two tiles wide (background-013/023: 196px
+        // for a 98px image) or two rows tall (background-028: 198px for a 99px image) holds too
+        // few periods for the profile read, so these read the case's own tile image instead: the
+        // named corner tile is complete, and every tile of the lattice it anchors (§14.2.1: the
+        // image repeats from its position in both directions) matches the image wherever the
+        // padding box shows it.
+        if (check.Variant is "grid-bottom" or "grid-topright")
+        {
+            if (CatImage(path) is not { } tile)
+                return new(WptRunner.Cat.Unsupported, "Visual check: the case's support/cat.png was not found", 0, 0);
+            var padding = SKRectI.Round(box.Box.PaddingBox);
+            return TileLattice(bitmap, tile, padding, right: check.Variant == "grid-topright",
+                    bottom: check.Variant == "grid-bottom") is { } problem
+                ? new(WptRunner.Cat.Fail, $"{assertion}: {problem}", 1, 1, [new(assertion, 1, problem)], 0)
+                : new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+        }
         var columns = Profile(bitmap, region, horizontal: true);
         if (columns.Max() == 0)
             return new(WptRunner.Cat.Fail, $"{assertion}: the box paints no image", 1, 1, [new(assertion, 1, "no ink")], 0);
@@ -5904,6 +5978,66 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
                     [new(assertion, 1, $"top row differs ({topDiff:F1})")], 0);
         }
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    /// <summary>The tiled image as a lattice: the corner tile named by <paramref name="right"/> /
+    /// <paramref name="bottom"/> lies wholly inside <paramref name="crop"/> and matches the tile
+    /// image (black strokes against everything else, as <see cref="CompleteCatTile"/> reads
+    /// it), and every other lattice position — the anchor shifted by whole tile sizes — matches
+    /// the image over the part of it the crop shows. Returns null when it holds, else what is
+    /// wrong. A single unrepeated tile fails: the empty lattice windows disagree with the
+    /// image's strokes.</summary>
+    internal static string? TileLattice(SKBitmap bitmap, SKBitmap tile, SKRectI crop, bool right, bool bottom)
+    {
+        const int Slack = 4;
+        const double Required = 0.97;
+        int w = tile.Width, h = tile.Height;
+        if (crop.Width < w || crop.Height < h)
+            return $"the box ({crop.Width}x{crop.Height}) cannot hold one whole {w}x{h} tile";
+        var corner = $"{(bottom ? "bottom" : "top")}-{(right ? "right" : "left")}";
+        double best = 0;
+        (int X, int Y) anchor = default;
+        for (var dy = -Slack; dy <= Slack; dy++)
+            for (var dx = -Slack; dx <= Slack; dx++)
+            {
+                var left = (right ? crop.Right - w : crop.Left) + dx;
+                var top = (bottom ? crop.Bottom - h : crop.Top) + dy;
+                // 1px of rounding slack: the crop rounds the box's fractional edges.
+                if (left < crop.Left - 1 || top < crop.Top - 1 || left + w > crop.Right + 1 || top + h > crop.Bottom + 1) continue;
+                var score = TileAgreement(bitmap, tile, left, top, crop, out _);
+                if (score > best) (best, anchor) = (score, (left, top));
+            }
+        if (best < Required)
+            return $"the {corner} tile best matches the image at {best:P1} (needs {Required:P0}) — it is cut or misplaced";
+        var tiles = 0;
+        for (var y = anchor.Y - h * ((anchor.Y - crop.Top + h - 1) / h); y < crop.Bottom; y += h)
+            for (var x = anchor.X - w * ((anchor.X - crop.Left + w - 1) / w); x < crop.Right; x += w)
+            {
+                var score = TileAgreement(bitmap, tile, x, y, crop, out var area);
+                if (area == 0) continue;
+                tiles++;
+                if (score < Required)
+                    return $"the tile at {x},{y} matches the image at {score:P1} (needs {Required:P0}) — the image does not repeat there";
+            }
+        return tiles >= 2 ? null : "the box shows one tile only — the image is not tiled";
+    }
+
+    /// <summary>The fraction of the tile window at (<paramref name="left"/>, <paramref name="top"/>),
+    /// clipped to <paramref name="clip"/> and the bitmap, whose stroke/non-stroke reading agrees
+    /// with the tile image; <paramref name="area"/> is the compared pixel count.</summary>
+    private static double TileAgreement(SKBitmap bitmap, SKBitmap tile, int left, int top, SKRectI clip, out int area)
+    {
+        var x0 = Math.Max(left, Math.Max(clip.Left, 0));
+        var y0 = Math.Max(top, Math.Max(clip.Top, 0));
+        var x1 = Math.Min(left + tile.Width, Math.Min(clip.Right, bitmap.Width));
+        var y1 = Math.Min(top + tile.Height, Math.Min(clip.Bottom, bitmap.Height));
+        area = Math.Max(0, x1 - x0) * Math.Max(0, y1 - y0);
+        if (area == 0) return 0;
+        long agree = 0;
+        for (var y = y0; y < y1; y++)
+            for (var x = x0; x < x1; x++)
+                if (IsStroke(tile.GetPixel(x - left, y - top)) == IsStroke(bitmap.GetPixel(x, y))) agree++;
+        return (double)agree / area;
     }
 
     /// <summary>Ink pixel counts per column (horizontal) or row (vertical) of the region.</summary>
@@ -6064,6 +6198,17 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             "row" => new List<LayoutNode> { cells[3], cells[4], cells[5] },
             _ => new List<LayoutNode> { cells[1], cells[4], cells[7] },
         };
+        // "…a blue border across the top of the middle column/row/cell": only the target's top
+        // edge is stated. In the collapsing model (§17.6.2) a column's or row's border joins the
+        // conflict on the grid lines it lies on, so the column's top border is the top edge of
+        // its first cell only — its cells' other edges keep their own winners. Read the top edge
+        // of the column's first cell (of each cell of a row), not each cell's whole ring.
+        if (check.Edge == "top")
+        {
+            foreach (var cell in check.Target == "column" ? targets.Take(1) : targets)
+                if (TopEdge(cell) is { Passed: false } failed) return failed;
+            return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+        }
         foreach (var cell in targets)
         {
             var box = cell.Box.BorderBox;
@@ -6079,6 +6224,36 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
                     [new(assertion, 1, $"border color #{ring.Color.Red:X2}{ring.Color.Green:X2}{ring.Color.Blue:X2}")], 0);
         }
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+
+        // The stated colour must cover the edge band across the whole cell: every column of
+        // the cell's border box (bar 2px at each end, where the neighbours' winners meet) has a
+        // run of at least 2 stated-colour rows within 8px of its top edge.
+        WptRunner.RunResult TopEdge(LayoutNode cell)
+        {
+            if (check.Color is not { } want)
+                return new(WptRunner.Cat.Unsupported, "Visual check: the top-edge read needs a stated colour", 0, 0);
+            var box = SKRectI.Round(cell.Box.BorderBox);
+            int y0 = Math.Max(0, box.Top - 8), y1 = Math.Min(bitmap.Height, box.Top + 8);
+            int x0 = Math.Max(0, box.Left + 2), x1 = Math.Min(bitmap.Width, box.Right - 2);
+            if (x1 - x0 < 4 || y1 <= y0)
+                return new(WptRunner.Cat.Unsupported, "Visual check: the cell's top edge is outside the render", 0, 0);
+            for (var x = x0; x < x1; x++)
+            {
+                int run = 0, longest = 0;
+                for (var y = y0; y < y1; y++)
+                {
+                    run = Matches(want, bitmap.GetPixel(x, y)) ? run + 1 : 0;
+                    longest = Math.Max(longest, run);
+                }
+                if (longest < 2)
+                {
+                    var seen = bitmap.GetPixel(x, box.Top);
+                    var problem = $"the {check.Target}'s top edge reads {ShowTone(seen)} at x={x}, not {want}";
+                    return new(WptRunner.Cat.Fail, $"{assertion}: {problem}", 1, 1, [new(assertion, 1, problem)], 0);
+                }
+            }
+            return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+        }
 
         static string ShowTone(SKColor c) => $"#{c.Red:X2}{c.Green:X2}{c.Blue:X2}";
     }

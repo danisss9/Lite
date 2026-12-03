@@ -5849,6 +5849,17 @@
    "note": "the stated condition (\"Test passes if there is a filled square below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/pseudo-007.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "text-color",
+    "color": "green",
+    "anchor": "above"
+   },
+   "twinDefect": "the WPT twin css/CSS2/selectors/pseudo-007.xht links universal-selector-002-ref.xht, the blue-border reference of a different test, so no conforming render of this green-text page can match it",
+   "note": "reviewed route (lane J, batch 5): the case states 'Test passes if the Filler Text above is green' (div:fiRsT-cHiLd; §4.1.3 and §5.11.1, pseudo-class names are case-insensitive). The stated text-color check reads the element whose text is the filler, above the instructions, instead of the defective twin reftest"
+  },
+  {
    "path": "css21-official/html4/quotes-033.htm",
    "condition": "manual",
    "manualPending": true,

@@ -1914,6 +1914,10 @@ internal class JsEngine : IDisposable
     /// <summary>True if this engine or any nested iframe engine has pending macrotasks.</summary>
     internal bool HasPendingTreeTasks => HasPendingTasks || NestedEngines().Any(e => e.HasPendingTreeTasks);
 
+    /// <summary>Milliseconds until this window's earliest pending one-shot timer, or null with
+    /// none (a harness probe, <see cref="Dom.JsWindow.NextOneShotTimerMs"/>).</summary>
+    internal double? NextOneShotTimerMs => _jsWindow.NextOneShotTimerMs;
+
     /// <summary>True if this engine or any nested iframe engine has pending rAF callbacks.</summary>
     internal bool HasPendingTreeRAF => HasPendingRAF || NestedEngines().Any(e => e.HasPendingTreeRAF);
 

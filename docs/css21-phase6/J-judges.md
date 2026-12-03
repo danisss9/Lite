@@ -233,6 +233,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 - `docs/css21-phase6/Tb-tables.md`, `G-generated.md`, `Bd-bidi.md`, `S-cascade.md`, `V-visual.md`:
   one "Handed in" block each (the engine causes below). No code outside the owned list.
+- Batch 5: `Lite/Scripting/Dom/JsWindow.cs` and `Lite/Scripting/JsEngine.cs` gain a read-only probe,
+  `NextOneShotTimerMs` (how soon the earliest pending `setTimeout` is due), in a commit of its own with
+  `EventLoopTests.NextOneShotTimerMs_ReadsThePendingTimeoutOnly`. It changes no timer and no behaviour;
+  the harness reads it to let load-time timeouts run before a snapshot. Tests in `Lite.Tests/Css21CoverageTests.cs`.
+  One "Handed in" line each in `S-cascade.md` and `T-text.md`.
 
 ## Progress
 
@@ -441,3 +446,111 @@ losses. The user's ruling is needed.
   lane's pass list applies; the per-kind sweeps cover every case those judges read.
 - Edits outside owned files: none.
 
+
+### Batch 5, wave 2 (2 December)
+
+Base `aee34c3c` (`main` after wave 1). Queue `J.txt`: 43 failing (23 official, 20 WPT), plus the wave-1
+hand-ins `first-letter-selector-014` and `inlines-011/012` (both corpora): 49 cases. Every render was
+dumped (`--dump-renders`) and read by eye against its sentence before any judge change.
+
+**Commits.**
+
+- `580006c0` **read-only timer probe** (outside owned files, its own commit): `JsWindow.NextOneShotTimerMs`
+  / `JsEngine.NextOneShotTimerMs` report how soon the earliest pending `setTimeout` is due. Unit
+  `EventLoopTests.NextOneShotTimerMs_ReadsThePendingTimeoutOnly`.
+- `dadb11c0` **load-time timeouts run before the snapshot** (`WptVisualPage.SettleLoadTimers`). A person
+  reads a self-describing page after its load-time script has run; `background-root-101/102/103` switch the
+  root from red to green in `<body onload="setTimeout(test, 5)">`, and the two frames after load take no
+  wall-clock time. The harness now pumps while a one-shot timer is due within 50 ms (bounded by 200 ms).
+  Intervals (`background-position-201`, "animated") and later timeouts are untouched. All 29 timer pages in
+  both corpora keep their verdicts; the official `background-root-101/102/103` pass through their twin reftests.
+- `25de8b8e` **judges read the batch-5 hand-ins** (`VisualChecks.cs`):
+  - `image-tiled` grid variants (§14.2.1): a box two tiles wide (`background-013/023`: 196px for the 98px
+    cat) or two rows tall (`-028`: 198px for the 99px cat) holds too few periods for the profile read. The
+    new `TileLattice` read matches the case's own `support/cat.png`: the named corner tile is whole, and every
+    lattice position matches the image wherever the box shows it. A single unrepeated tile fails.
+  - `cell-border` with `edge: top` (§17.6.2): the column's blue top border is the top edge of the column's
+    first cell only; the read was every middle cell's whole ring. `collapsing-table-borders-008/010`.
+  - `align-center` on a table page (§9.2.1, §17.5): the filler subject was the table, whose ink includes
+    the cell's blue border, measured against the body ("gaps 2px and 656px"). The box the sentence names is
+    the bordered cell; the glyph ink is read inside its content box, as `align-right` does.
+    `column-horizontal-alignment-003/005`.
+  - `look-same` (§10.8.1): `first-letter-selector-014`'s 32px top-aligned first letter in a 64px line box
+    sits below the rest of the line, so each line is two bands. An even band count above 2 compares its two
+    halves as composite pictures; unequal halves or an odd count still fail.
+  - `cats-on-bar` (§10.8.1): `inlines-011/012`'s bar is the strut's descent under an opaque image, 3-4px
+    (measured 98x3 and 98x4). A bar is now 3px+ tall and wider than tall (`inlines-001`'s 98x16 image border
+    still reads), and the cat's strokes must reach the 4 rows directly above it.
+  - `text-color` anchor `above`: the element whose whole text is the filler.
+- `696c5be9` **routes**:
+  - `background-046/049/067/072/079/084` (official + WPT): the generator's template scrolled
+    `bottom-right`, which removes the left tile column the sentence names ("scrolled down … the cat in the
+    left bottom corner"). It now scrolls `{"to": "bottom"}`; only these 12 entries change. This is a
+    `SCROLL_TEMPLATES` line, apart from the bidi needle code, so lane Bd's `direction-unicode-bidi-007/008`
+    needle commit rebases cleanly.
+  - official `pseudo-007`: the reviewed ledger entry sets a new `twinDefect` reason (the generator passes it
+    through; `SelfTestOracle` then skips the twin) and the stated check `text-color green, anchor above`. The
+    WPT twin links `universal-selector-002-ref.xht`, the blue-border reference of another test. The render
+    shows green "Filler Text" (§4.1.3 / §5.11.1, `div:fiRsT-cHiLd`).
+
+**Not judge misreads (handed in).**
+- `at-charset-034` (official + WPT) → S: both renders paint "Filler Text" black. The page's own
+  `div { color: green }` after the `@import` of the FE FF-prefixed sheet is lost. The batch-4 note "the
+  diagnostic is green" read only the red scan.
+- `character-representation-001` (official + WPT) → T: both U+611B runs paint with `face=Arial`, which has
+  no CJK glyph, so the page shows two .notdef boxes; SimSun, MS Gothic and Malgun Gothic are installed. No
+  judge can tell that render from a wrong character, so the case stays failing. Once real glyphs paint, the
+  `lines-same` read will need a side-by-side glyph read (the two adjacent glyphs make one column band).
+- Observation, no hand-in: in `column-horizontal-alignment-003/005` the cell text paints at the top of the
+  120px cell. The sentence states only horizontal centring, so the judge does not read it.
+
+**Exclusion proposals (for the user's ruling; nothing written to `css21-applicability.json`).**
+
+- **`css21-official/html4/border-width-011.htm`, `border-width-012.htm`, `outline-width-096.htm` →
+  defective, `superseded-in-profile`.**
+  - Citation: the 2011 REC's §8.5.1 and §18.4 make the computed `border-width`/`outline-width` 0 when the
+    style is `none`/`hidden`. That rule was withdrawn: the CSS2 errata (`REC-CSS2-20110607-errata.html#s.6.2.1`)
+    and CSSWG issues w3c/csswg-drafts#2768 and #11494 make the computed width the specified absolute length,
+    so an inheriting child with a visible style gets the full width. The maintained WPT copies
+    (`css/CSS2/borders/border-width-011/012.xht`, `css/CSS2/ui/outline-width-096.xht`) were revised to cite
+    the errata and the issues, and their references draw the 2em/50px border and the 20px outline.
+  - Detail: the official copies paint that border/outline red and assert "no red", so they need the
+    withdrawn rule; the WPT copies need the current one. No render satisfies both, and the WPT copies pass
+    now (on `V-pass.txt`).
+  - Replacement: the three WPT copies, relation `maintained-twin` (same stems, same structure, errata
+    expectation).
+- **`css/CSS2/selectors/pseudo-007.xht` (WPT) → defective, reference defect.**
+  - Citation: §5.11.1 / §4.1.3. The test sets `div:fiRsT-cHiLd { color: green }` and states "the Filler
+    Text above is green", but links `universal-selector-002-ref.xht`, a page with 10px blue borders round the
+    viewport and the text. No conforming render matches that reference.
+  - Replacement: `css21-official/html4/pseudo-007.htm` (same document, judged by its stated check, passing
+    now); relation `authored-equivalent`.
+- **`css21-official/html4/first-letter-punctuation-184.htm` → defective, `superseded-in-profile`** (from
+  batch 4, unchanged): U+166D moved from Po to So in Unicode 12.0; WPT removed the twin (`680484ac6f`).
+  Replacement: the passing `first-letter-punctuation-183/185` and the WPT `first-letter-punctuation-*` family.
+- **Relayed from lane F:** `floats-wrap-bfc-with-margin-006/007.tentative` (WPT, on `F.txt`) conflict with the
+  non-tentative `-001` for the same shape. F proposes holding them as non-interoperable tentative cases
+  (see "Handed in").
+- **Still waiting:** the four `inline-svg-*` WPT cases (left as they are), `s-11-1-1b-002/003/004`,
+  `font-matching-rule-009`.
+
+**Case by case (49).** Pass now (33): `background-013/023/028` ×2, `background-046/049/067/072/079/084` ×2,
+`background-root-101/102/103` (official), `collapsing-table-borders-008/010` ×2,
+`column-horizontal-alignment-003/005` ×2, `first-letter-selector-014` ×2, `inlines-011/012` ×2,
+`pseudo-007` (official). Fail (16): `at-charset-034` ×2 (S), `character-representation-001` ×2 (T),
+`border-width-011/012` and `outline-width-096` (official; proposal), `first-letter-punctuation-184`
+(official; proposal), `pseudo-007` (WPT; proposal), inline-svg ×4 (waiting on the user's ruling).
+`J.txt` alone: 43 → 13 failing (30 of its 43 pass: 16/23 official, 14/20 WPT).
+
+**Readings (HEAD `696c5be9`, net8.0).**
+- Units: 936/936 (7 new tests).
+- Curated gates: css21 51 passed + 1 expected-fail; wpt 86 passed + 2 expected-fail.
+- Lane list + hand-ins: 33/49 (17/26 official + 16/23 WPT), from 0/49.
+- Every lane's pass list, the canary and every route list in one run (17,407 cases; the judge and the
+  snapshot settle can reach any case): Bd 299/299, F 3608/3608, G 1857/1857, J 340/340, P 1282/1282,
+  S 1214/1214, T 2029/2029, Tb 1847/1847, V 3782/3782, canary 963/963. All 1,149 route cases
+  (J-route 57 included) stay manual-pending/unsupported: no new fail.
+- Every case of the changed check kinds (926: image-tiled, cell-border, align-center, look-same,
+  cats-on-bar, text-color): 21 new passes, all on the list above; 0 losses.
+- The 29 timer pages (both corpora) keep their verdicts.
+- Losses: 0.
