@@ -1679,6 +1679,12 @@ internal static partial class Parser
                     node.Vector = vector;
                     node.Attributes["src"] = data;   // so the replaced-element paint path fires
                     objectShowsImage = true;          // suppress fallback content
+                    // HTML §15.4.3: an object's width/height attributes map to the 'width' and
+                    // 'height' properties like an img's (a pixel length or a percentage), so
+                    // width="15%" sizes it against its containing block
+                    // (inline-block-replaced-height-008).
+                    ApplyDimensionAttribute(element, node, "width", "width");
+                    ApplyDimensionAttribute(element, node, "height", "height");
                 }
             }
         }

@@ -458,6 +458,25 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void ObjectDimensionAttributes_MapToWidthAndHeight()
+    {
+        // HTML §15.4.3: <object width="15%" height="1%"> maps to 'width: 15%; height: 1%'. The
+        // percentage width resolves against the 400px containing block (60px); the height has no
+        // definite basis, computes to 'auto' (§10.5) and follows the 1:1 ratio (§10.6.2). The
+        // attributes were ignored, so the object kept its 20x20 bitmap size
+        // (inline-block-replaced-height-008).
+        using var bitmap = new SKBitmap(20, 20);
+        bitmap.Erase(SKColors.Green);
+        using var data = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Png, 100);
+        var uri = "data:image/png;base64," + Convert.ToBase64String(data.ToArray());
+        var root = LayoutPage("<!doctype html><body style='margin:0'><div style='width:400px'>" +
+            $"<object id='o' type='image/png' data='{uri}' width='15%' height='1%'>fallback</object></div></body>");
+        var obj = FindNode(root, "OBJECT", "o")!;
+        True(Math.Abs(obj.Box.ContentBox.Width - 60f) < 0.5f && Math.Abs(obj.Box.ContentBox.Height - 60f) < 0.5f,
+            $"the object should be 60x60, got {obj.Box.ContentBox.Width}x{obj.Box.ContentBox.Height}");
+    }
+
+    [Test]
     public static void ShrinkToFit_ReplacedChildWithDefiniteHeightContributesItsRatioWidth()
     {
         // CSS 2.1 §10.3.2: an auto-width replaced box with a specified height is that height
