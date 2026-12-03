@@ -742,6 +742,25 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void RelativeInlineWithOnlyFloatChild_RecordsItsPaddingBoxFragment()
+    {
+        // CSS 2.1 §10.1: a relatively positioned inline holding only white space and a float
+        // (containing an abspos box) still generates a fragment spanning its padding box so the
+        // abspos descendant resolves 'left: 0; right: 0' to 100px (abspos-float-with-inline-container).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }" +
+            " span { position: relative; padding-left: 100px }" +
+            " #f { float: left } #a { position: absolute; top: 0; left: 0; right: 0; height: 100px }" +
+            "</style></head><body><div><span id=s>\n  <div id=f><div id=a></div></div>\n</span></div></body></html>");
+        var s = FindNode(root, n => n.Id == "s")!;
+        True(s.InlineFragmentBoxes is { Count: 1 }, $"span records one fragment, got {s.InlineFragmentBoxes?.Count}");
+        True(Math.Abs(s.InlineFragmentBoxes![0].PaddingBox.Width - 100f) < 0.5f,
+            $"span padding box is 100px wide, got {s.InlineFragmentBoxes[0].PaddingBox.Width}");
+        var a = FindNode(root, n => n.Id == "a")!.Box.BorderBox;
+        True(Math.Abs(a.Width - 100f) < 0.5f, $"abspos box stretches to 100px, got {a.Width}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

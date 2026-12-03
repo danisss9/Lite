@@ -1879,6 +1879,16 @@ internal static partial class BoxEngine
         IsCollapsibleWhitespaceText(node) || node.TagName is "#comment" or "#pi" ||
         node.GetDisplay() == DisplayType.None;
 
+    /// <summary>True when <paramref name="node"/> contributes no in-flow inline content (adds
+    /// floats and out-of-flow boxes on top of <see cref="RendersNothingInline"/>). Used when the
+    /// enclosing inline has non-zero horizontal edges (§9.4.2) so its padding box still gets a
+    /// strut and fragment on its line (abspos-float-with-inline-container), without emitting a
+    /// strut on a zero-height line for an edgeless empty relative span.</summary>
+    private static bool HasNoInFlowInlineContent(LayoutNode node) =>
+        RendersNothingInline(node) ||
+        node.GetPosition() is PositionType.Absolute or PositionType.Fixed ||
+        (node.TagName != "#text" && node.GetFloat() != FloatType.None);
+
     /// <summary>CSS 2.1 §16.6.1 collapsible white-space characters (excludes U+00A0 NBSP and
     /// Unicode spaces such as U+2000 en quad).</summary>
     private static bool IsCssSpace(char c) => c is ' ' or '\t' or '\n' or '\r' or '\f';
@@ -2850,7 +2860,8 @@ internal static partial class BoxEngine
                 if (trailing != 0f) items.Add(EdgeItem(node, trailing, trailing: true));
             }
             else if (display == DisplayType.Inline && IsEmptyNonReplacedInline(node) &&
-                     (node.Children.Count == 0 || node.Children.All(RendersNothingInline)))
+                     (node.Children.Count == 0 || node.Children.All(RendersNothingInline) ||
+                      (HasNonZeroInlineEdge(node) && node.Children.All(HasNoInFlowInlineContent))))
             {
                 // §10.8/§9.4.2: an EMPTY inline element is still an inline box — its horizontal
                 // edges are laid out, its line-height enters the line box (an empty
