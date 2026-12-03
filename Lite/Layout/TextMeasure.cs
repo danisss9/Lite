@@ -271,6 +271,15 @@ internal static class TextMeasure
                 var fb = SystemTypeface(fallback, (SKFontStyleWeight)weight, Slant(italic));
                 if (fb != null && HasGlyph(fb, ch)) return fb;
             }
+            // Then the platform's own per-character fallback (CSS Fonts 3 §5.2 step 8: "the user
+            // agent may search the system fonts"): the symbol list holds no CJK face, so U+611B
+            // painted as the primary's .notdef box (character-representation-001), though SimSun
+            // and the other installed CJK faces have it. Surrogate halves cannot be matched alone.
+            if (!char.IsSurrogate(ch) &&
+                SKFontManager.Default.MatchCharacter(primaryFace.FamilyName, (SKFontStyleWeight)weight,
+                    SKFontStyleWidth.Normal, Slant(italic), null, ch) is { } system &&
+                HasGlyph(system, ch))
+                return system;
             return primaryFace;
         });
 

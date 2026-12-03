@@ -497,7 +497,7 @@ internal static class IntrinsicSizer
     {
         var (ls, ws) = TextMeasure.SpacingOf(node);
         return ls == 0f && ws == 0f
-            ? font.MeasureText(text)
+            ? TextMeasure.MeasureRun(text, font, node)
             : TextMeasure.MeasureWithSpacing(text, font, ls, ws, node: node);
     }
 

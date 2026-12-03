@@ -326,6 +326,42 @@ public static class FontUnitTests
             "the reserved keyword must be skipped, not matched, inside a family list");
     }
 
+    [Test]
+    public static void FaceForChar_FallsBackToASystemFaceForCjk()
+    {
+        // CSS 2.1 §15.3 / CSS Fonts 3 §5.2 step 8: a character no listed family and no symbol
+        // fallback covers takes a system face that has it. U+611B painted as Arial's .notdef
+        // box in both runs of character-representation-001.
+        var system = SKFontManager.Default.MatchCharacter('愛');
+        if (system is null)
+        {
+            True(true, "no installed face covers U+611B");
+            return;
+        }
+        var page = Parse("<div id=\"d\" style=\"font: 20px Arial, sans-serif\">愛</div>");
+        var d = Find(page, "d")!;
+        using var font = TextMeasure.CreateFont(d);
+        var face = TextMeasure.FaceForChar('愛', font, d);
+        True(face.GetGlyphs("愛")[0] != 0, $"U+611B takes a face with its glyph, got {face.FamilyName}");
+        True(ReferenceEquals(TextMeasure.FaceForChar('a', font, d), font.Typeface) ||
+             TextMeasure.FaceForChar('a', font, d).FamilyName == font.Typeface.FamilyName,
+            "a covered character keeps the primary face");
+    }
+
+    [Test]
+    public static void IntrinsicAdvance_MatchesMeasureRunForFallbackCharacters()
+    {
+        // CSS 2.1 §15.3 / §10.3.5: shrink-to-fit sizing must measure per-character fallback faces
+        // the same way line layout does (word-spacing-characters-002's U+3000 in monospace,
+        // bidi-breaking-002's Hebrew letters in Consolas).
+        var page = Parse("<div id=\"d\" style=\"font: 16px monospace\">A\u3000\u3000B</div>");
+        var d = Find(page, "d")!;
+        using var font = TextMeasure.CreateFont(d);
+        var adv = IntrinsicSizer.Advance("A\u3000\u3000B", font, d);
+        var run = TextMeasure.MeasureRun("A\u3000\u3000B", font, d);
+        True(Math.Abs(adv - run) < 0.01f, $"IntrinsicSizer.Advance ({adv}) must equal TextMeasure.MeasureRun ({run})");
+    }
+
     private static LayoutNode Parse(string body) => Parser.ParseChildPage(
         $"<!DOCTYPE html><html><head></head><body>{body}</body></html>", isSrcdoc: true, "http://test/", 800, 600).Root;
 

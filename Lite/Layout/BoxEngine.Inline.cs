@@ -2364,7 +2364,7 @@ internal static partial class BoxEngine
         if (source.Node is not { } node) return 0f;
         using var font = TextMeasure.CreateFont(node);
         var (ls, wsp) = TextMeasure.SpacingOf(node);
-        return TextMeasure.MeasureSingleLine(slice, font, -1f, ls, wsp).Width;
+        return TextMeasure.MeasureSingleLine(slice, font, -1f, ls, wsp, node).Width;
     }
 
     /// <summary>§16.6.1: the collapsible whitespace ending the run is removed at the line's
