@@ -2489,6 +2489,11 @@ internal static partial class BoxEngine
             {
                 var fontSize = node.GetFontSize();
                 var margin = node.GetMargin(0, viewportHeight, fontSize);
+                // §10.3.9: a computed 'auto' for 'margin-left' or 'margin-right' of an
+                // inline-block becomes a used value of 0 (the length reader resolved it against
+                // a zero basis, pulling the box 50px left of its line, inline-block-non-replaced-width-002).
+                if (node.IsAutoMarginLeft()) margin.Left = 0f;
+                if (node.IsAutoMarginRight()) margin.Right = 0f;
                 var padding = node.GetPadding(0, viewportHeight, fontSize);
                 var border = node.GetBorderWidth();
                 var explicitW = node.IsAutoWidth() ? 0f : node.GetWidth(maxWidth);

@@ -443,6 +443,21 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void InlineBlock_AutoHorizontalMarginsAreZero()
+    {
+        // CSS 2.1 §10.3.9: 'auto' margin-left/right on an inline-block have a used value of 0,
+        // so it starts at its line's left edge (inline-block-non-replaced-width-002). They were
+        // resolved as lengths against a zero basis and pulled the box 50px left.
+        var root = LayoutPage("<!doctype html><body style='margin:0'><div style='width:200px'>" +
+            "<div id='ib' style='display:inline-block; width:100px; height:20px; margin-left:auto; margin-right:auto'></div>" +
+            "</div></body>");
+        var ib = FindNode(root, "DIV", "ib")!;
+        True(Math.Abs(ib.Box.BorderBox.Left) < 0.5f, $"the inline-block starts at the line's left edge, got {ib.Box.BorderBox.Left}");
+        True(Math.Abs(ib.Box.Margin.Left) < 0.5f && Math.Abs(ib.Box.Margin.Right) < 0.5f,
+            $"its auto margins are 0, got {ib.Box.Margin.Left}/{ib.Box.Margin.Right}");
+    }
+
+    [Test]
     public static void ShrinkToFit_ReplacedChildWithDefiniteHeightContributesItsRatioWidth()
     {
         // CSS 2.1 §10.3.2: an auto-width replaced box with a specified height is that height
