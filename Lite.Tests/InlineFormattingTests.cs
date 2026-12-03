@@ -761,6 +761,27 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void TextBlockOutline_PaintsAfterLaterSiblingContentInAppendixEStep10()
+    {
+        // CSS 2.1 Appendix E step 10: a <p> element's outline queues via PaintOutline and draws
+        // after later in-flow siblings in the same stacking context, matching <div> outlines
+        // (Drawer.Text.cs:52).
+        const string html =
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }" +
+            " p { margin: 0; width: 40px; height: 20px; outline: 10px solid rgb(0, 128, 0) }" +
+            " div { width: 40px; height: 20px; background: rgb(255, 0, 0) }" +
+            "</style></head><body><p>A</p><div></div></body></html>";
+        var doc = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 100, 100);
+        BoxEngine.Layout(doc.Root, 100, 100);
+        using var bmp = Drawer.DrawToBitmap(100, 100, doc.Root, new Viewport { ViewportHeight = 100 });
+        // At (20, 25), the <p>'s 10px bottom outline overlaps the following red <div>; Appendix E
+        // step 10 paints the outline on top of the <div>'s background, so the pixel must be green.
+        var px = bmp.GetPixel(20, 25);
+        True(px.Green > 100 && px.Red < 50,
+            $"outline on <p> must paint over following sibling's background (green), got {px}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

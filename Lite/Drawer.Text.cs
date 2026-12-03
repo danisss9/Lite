@@ -49,7 +49,7 @@ internal static partial class Drawer
         DrawBackgroundImage(canvas, node, box);
 
         DrawBorders(canvas, box, node);
-        DrawOutline(canvas, box, node);
+        PaintOutline(canvas, box, node);
 
         _hitRegions.Add(CursorRegion(box.MarginBox, node, node.Href, node.NodeKey));
 
