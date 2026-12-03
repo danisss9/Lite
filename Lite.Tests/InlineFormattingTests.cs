@@ -642,6 +642,21 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void SplitInline_EmptyLastPieceWithCancellingEdgeKeepsItsLine()
+    {
+        // CSS 2.1 §9.2.1.1 / §9.4.2: the piece of a broken inline after its block holds only
+        // white space, but its 200px 'border-right' is non-zero, so the piece keeps a line box
+        // (one 200px Ahem line) even though the -200px 'margin-right' cancels its width. The
+        // piece was dropped for a zero net edge, and its line had no height (margin-right-114).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }</style></head><body>" +
+            "<div id=d style='width: 200px'>\n  <span style='font: 200px/1 Ahem; border-right: 200px solid green; margin-right: -200px'>\n" +
+            "    <div></div>\n  </span>\n</div></body></html>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Height - 200f) < 0.5f, $"the last piece's 200px line, got {d.Height}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

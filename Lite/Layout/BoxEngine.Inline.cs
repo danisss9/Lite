@@ -1936,6 +1936,25 @@ internal static partial class BoxEngine
         return (left, right);
     }
 
+    /// <summary>CSS 2.1 §9.4.2: whether an inline box has a non-zero horizontal margin, padding
+    /// or border — any one of them, not their sum. Such a box keeps its line even when empty:
+    /// a 200px 'border-right' under a -200px 'margin-right' reserves no width, yet the border
+    /// paints (margin-right-114).</summary>
+    internal static bool HasNonZeroInlineEdge(LayoutNode node) => NonZeroInlineEdgeSides(node) is (true, _) or (_, true);
+
+    /// <summary>Per side, whether the inline box's margin, padding or border there is non-zero
+    /// (§9.4.2), whatever the side's net width.</summary>
+    private static (bool Left, bool Right) NonZeroInlineEdgeSides(LayoutNode node)
+    {
+        if (!HasOwnInlineEdges(node)) return (false, false);
+        var fontSize = node.GetFontSize();
+        var margin = node.GetMargin(0f, 0f, fontSize);
+        var padding = node.GetPadding(0f, 0f, fontSize);
+        var border = node.GetBorderWidth();
+        return ((!node.IsAutoMarginLeft() && margin.Left != 0f) || padding.Left != 0f || border.Left != 0f,
+                (!node.IsAutoMarginRight() && margin.Right != 0f) || padding.Right != 0f || border.Right != 0f);
+    }
+
     /// <summary>Whether any inline box in <paramref name="root"/>'s subtree carries horizontal
     /// edge space (margin, padding or border). The bidi scope split reads this: an override
     /// scope WITHOUT edge boxes routes to the paragraph-level reordering (the §16.2 pass
@@ -2801,7 +2820,11 @@ internal static partial class BoxEngine
                 // background and borders paint around its zero-width content area
                 // (empty-inline-002). It emitted nothing at all.
                 var (leading, trailing) = InlineBoxEdges(node, maxWidth, viewportHeight);
-                if (leading != 0f) items.Add(EdgeItem(node, leading, trailing: false));
+                // §9.4.2: a side whose margin, padding or border is non-zero keeps the line even
+                // when its parts cancel to no width (margin-right-114's 200px border under a
+                // -200px margin): its zero-width edge item is line content and folds the side.
+                var (leftSide, rightSide) = NonZeroInlineEdgeSides(node);
+                if (leading != 0f || leftSide) items.Add(EdgeItem(node, leading, trailing: false));
                 using var strutFont = TextMeasure.CreateFont(node);
                 var strutLh = node.GetLineHeight(node.GetFontSize());
                 items.Add(new InlineItem(InlineItemKind.Strut, node, null, 0f, strutLh,
@@ -2822,7 +2845,7 @@ internal static partial class BoxEngine
                     items.Add(new InlineItem(InlineItemKind.Text, node, " ", sw, sh,
                                default, default, default, sw, sh, sa));
                 }
-                if (trailing != 0f) items.Add(EdgeItem(node, trailing, trailing: true));
+                if (trailing != 0f || rightSide) items.Add(EdgeItem(node, trailing, trailing: true));
             }
             else if (node.Children.Count > 0)
             {
