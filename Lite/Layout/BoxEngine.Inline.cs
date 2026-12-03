@@ -240,6 +240,11 @@ internal static partial class BoxEngine
         // 'justify' is handled at paint time by Drawer.DrawWrappedText and left alone here.
         var container = nodes.Count > 0 ? nodes[0].Parent : null;
         var lineAlign = (container ?? nodes[0]).GetTextAlign();
+        // CSS Text 3 §7.2: the last line of the run and a line ended by a forced break take
+        // 'text-align-last'. A §9.2.1.1 block-in-inline piece is a run of its own, so the line
+        // before the block is a last line too (block-in-inline-align-last-001).
+        var lastLineAlign = LastLineAlign(container ?? nodes[0], lineAlign);
+        var finalLine = false;
 
         // The band available to the line under construction, as offsets from originX. Recomputed
         // for every line: a float only shortens the lines it is actually beside (§9.5).
@@ -496,9 +501,10 @@ internal static partial class BoxEngine
                 // line overflows to the left (text-align-white-space-005's underlay).
                 if (container?.GetDirection() == "rtl") dx = lineSlack;
             }
-            else if (lineAlign is TextAlign.Center or TextAlign.Right)
+            else if ((finalLine || lineEndsWithBreak ? lastLineAlign : lineAlign) is var align &&
+                     align is TextAlign.Center or TextAlign.Right)
             {
-                if (lineSlack > 0f) dx = lineAlign == TextAlign.Center ? lineSlack / 2f : lineSlack;
+                if (lineSlack > 0f) dx = align == TextAlign.Center ? lineSlack / 2f : lineSlack;
             }
 
             for (var k = lineStart; k < placed.Count; k++)
@@ -1088,6 +1094,7 @@ internal static partial class BoxEngine
             placedLine.Add(currentLine);
             lineX += effectiveItem.Width;
         }
+        finalLine = true;
         if (placed.Count > lineStart) CommitLine();
 
         // A node can end up with several fragments (a forced break inside it, or a run that wrapped);
@@ -1661,6 +1668,35 @@ internal static partial class BoxEngine
         item.Kind == InlineItemKind.Text && WrapsLines(item.Node) &&
         item.Node.GetWhiteSpace() == WhiteSpace.Normal &&
         lineAlign != TextAlign.Justify && item.Node.GetTextAlign() != TextAlign.Justify;
+
+    /// <summary>CSS Text 3 §7.2 'text-align-last': how the last line of a block container's
+    /// run, and a line ended by a forced break, is aligned. The property inherits; the vendored
+    /// parser does not flag it inherited, so the nearest ancestor-or-self that sets a value other
+    /// than 'auto' decides (a descendant re-declaring 'auto' cannot be told from no declaration).
+    /// 'auto' aligns the line by <paramref name="lineAlign"/>, the 'text-align' value — the
+    /// start-aligned last line of 'justify' text is the painter's, as before.</summary>
+    internal static TextAlign LastLineAlign(LayoutNode node, TextAlign lineAlign)
+    {
+        for (var n = node; n is not null; n = n.Parent)
+        {
+            var raw = (n.TryResolveStyle("text-align-last", out var ov)
+                ? ov
+                : n.Style.GetPropertyValueSafe("text-align-last"))?.Trim().ToLowerInvariant();
+            if (raw is null or "" or "auto" or "inherit" or "unset") continue;
+            var rtl = node.GetDirection() == "rtl";
+            return raw switch
+            {
+                "center" => TextAlign.Center,
+                "right" => TextAlign.Right,
+                "left" => TextAlign.Left,
+                "justify" => TextAlign.Justify,
+                "start" => rtl ? TextAlign.Right : TextAlign.Left,
+                "end" => rtl ? TextAlign.Left : TextAlign.Right,
+                _ => lineAlign,
+            };
+        }
+        return lineAlign;
+    }
 
     /// <summary>Breaks a text item at its last opportunity whose text (trailing spaces
     /// hanging, §16.6.1) fits <paramref name="availW"/>; when not even the first word fits, at

@@ -620,6 +620,28 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void TextAlignLast_AlignsTheLastLineOfEachBlockInInlinePiece()
+    {
+        // CSS Text 3 §7.2: 'text-align-last' (inherited) aligns a block container's last line;
+        // §9.2.1.1 splits the span around the block, so the line before the block ends a run
+        // and is a last line too. 'XX XX' wraps in 3em: line 1 'XX' starts at 0, line 2 'XX'
+        // sits flush right (x = 20px of the 60px band) — before, inside and after the block
+        // (block-in-inline-align-last-001).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " section { width: 3em; text-align-last: right }" +
+            "</style></head><body><section><span><b id=a>XX XX</b><div><b id=b>XX XX</b></div><b id=c>XX XX</b></span></section></body></html>");
+        foreach (var id in new[] { "a", "b", "c" })
+        {
+            var node = FindNode(root, n => n.Id == id)!;
+            var frags = node.InlineFragments;
+            True(frags is { Count: 2 }, $"#{id} wraps to two lines, got {frags?.Count}");
+            True(Math.Abs(frags![0].Rect.Left) < 0.5f, $"#{id} line 1 starts at 0, got {frags[0].Rect.Left}");
+            True(Math.Abs(frags[1].Rect.Left - 20f) < 0.5f, $"#{id} last line flush right at 20, got {frags[1].Rect.Left}");
+        }
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,
