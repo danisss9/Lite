@@ -97,6 +97,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `margin-collapse-clear-001/007` (official html4 + WPT, on F.txt): the same 45-pixel difference as `-002` against the shared `margin-collapse-clear-002-ref` (the abs-pos marker bars in the thin-bordered `position: relative` container); the boxes match. (from F, batch 5)
 - `block-in-inline-relpos-002` (official html4 + WPT, on F.txt): §9.2.1.1 with §9.4.3 — the relative offset of an inline (`left: 2em`) also moves the block-level boxes it contains, floats included. The `float: right` box that carries its OWN `position: relative; right: 4em` gets only its own offset: it paints at x -9..31 (outside the silver box) where the reference has it at 31..71. `PropagateRelativeOffsets` (`BoxEngine.Normalize.cs`) returns early for a hoisted float whose position is not static, so the inline's offset is dropped; the two offsets have to add (the left float, static, does get the inline's offset and matches). (from F, batch 5)
 
+- `dynamic-top-change-005`, `-005a` (official + WPT): fixed on lane S batch 5 (`3e77ef9c`) - a script-set property now reaches the descendants that declare `inherit` for it (§6.2.1), so `#red { top: inherit }` follows `parent.style.top`. From lane S (batch 5), for your list.
+
 ## Edits outside owned files
 
 - Batch 5, ed1e16f9: `Lite/Layout/TableEngine.cs` (lane Tb): the §17.5.3 row stretch subtracts the

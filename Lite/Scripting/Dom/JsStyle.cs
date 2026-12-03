@@ -184,6 +184,8 @@ public class JsStyle
         // re-resolution treats it as inline (normal rules can't override it; it isn't
         // retracted) per CSS 2.1 §6.4.3.
         _node.CascadeAppliedProps.Remove(property);
+        // §6.2.1: descendants that do not specify an inherited property take the new value.
+        Lite.Layout.StyleResolver.PropagateScriptedInherited(_node, property);
     }
 
     private static readonly Dictionary<string, string[]> ShorthandLonghands = new(StringComparer.Ordinal)

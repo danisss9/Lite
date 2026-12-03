@@ -142,6 +142,98 @@ internal static class StyleResolver
         }
     }
 
+    /// <summary>§6.2.1 after a SCRIPT changes an inherited property on <paramref name="node"/>
+    /// (<c>element.style.letterSpacing = '7em'</c>): every descendant that does not specify the
+    /// property itself takes the element's new computed value. The value lands in the node's
+    /// override channel only; its descendants read their own AngleSharp declarations, which
+    /// inherited the parse-time value, so `#alter`'s 7em never reached the text of its inner
+    /// span (letter-spacing-102). Walks down until a descendant declares the property (its own
+    /// value, and what it hands on, are unchanged). A stamped value is marked cascade-applied,
+    /// so a later re-resolution retracts it like any other inherited stamp.
+    /// A NON-inherited property reaches only the children that declare 'inherit' for it (and
+    /// on down while each says 'inherit'): `#red { top: inherit }` kept the 'top' its parent had
+    /// at the first layout after `parent.style.top = '50px'` (dynamic-top-change-005).</summary>
+    internal static void PropagateScriptedInherited(LayoutNode node, string prop)
+    {
+        var inheritedProperty = PropertyTable.IsInherited(prop);
+        foreach (var child in node.Children.ToList())
+            PropagateInheritedInto(node, child, prop, inheritedProperty);
+    }
+
+    private static void PropagateInheritedInto(LayoutNode parent, LayoutNode child, string prop, bool inheritedProperty)
+    {
+        if (inheritedProperty ? DeclaresOwnValue(child, prop) : !DeclaresInherit(child, prop)) return;
+        var inherited = parent.StyleOverrides.TryGetValue(prop, out var own) && !string.IsNullOrWhiteSpace(own)
+            ? ComputedForInheritance(parent, prop, own)
+            : EffectiveValue(parent, prop);
+        // A css-wide keyword the script wrote has not been resolved on the parent: leave the
+        // subtree as it is rather than copy the raw keyword down.
+        if (inherited is not null && inherited.Trim().ToLowerInvariant() is "inherit" or "initial" or "unset" or "revert")
+            return;
+        if (inherited is null)
+        {
+            if (!child.CascadeAppliedProps.Contains(prop)) return;
+            child.StyleOverrides.Remove(prop);
+            child.CascadeAppliedProps.Remove(prop);
+        }
+        else
+        {
+            child.StyleOverrides[prop] = inherited;
+            if (!child.TagName.StartsWith('#')) child.CascadeAppliedProps.Add(prop);
+        }
+        foreach (var grandchild in child.Children.ToList())
+            PropagateInheritedInto(child, grandchild, prop, inheritedProperty);
+    }
+
+    /// <summary>Whether an element's own cascade gives <paramref name="prop"/> the value
+    /// 'inherit' (§6.2.1): its style attribute, a stylesheet declaration, or an engine rule.</summary>
+    private static bool DeclaresInherit(LayoutNode node, string prop)
+    {
+        if (node.TagName.StartsWith('#') || node.JsInlineStyleProps.Contains(prop)) return false;
+        static bool IsInherit(string? value) => string.Equals(value?.Trim(), "inherit", StringComparison.OrdinalIgnoreCase);
+        if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } inline &&
+            Parser.ParseDeclarations(inline).Item1.TryGetValue(prop, out var inlineValue))
+            return IsInherit(inlineValue);
+        if (node.DomNode is IElement element &&
+            Parser.ComputeExplicitStyleFor(element) is { } explicitStyle &&
+            explicitStyle.GetPropertyValueSafe(prop) is { Length: > 0 } declared)
+            return IsInherit(declared);
+        return false;
+    }
+
+    /// <summary>Whether <paramref name="node"/> specifies <paramref name="prop"/> itself
+    /// (§6.4.1) rather than inheriting it: its own script-set inline style, a presentational
+    /// hint, its style attribute, a stylesheet declaration AngleSharp's cascade sees, or an
+    /// engine-side rule (:lang/:link/dynamic) that wrote through the override channel. A
+    /// declared 'inherit' inherits. Text and anonymous boxes never declare anything; a
+    /// generated box declares what its pseudo-element rule stored on it.</summary>
+    private static bool DeclaresOwnValue(LayoutNode node, string prop)
+    {
+        if (node.TagName == "#text" || node.TagName.StartsWith("#anon", StringComparison.Ordinal)) return false;
+        if (node.TagName.StartsWith('#'))
+            return node.StyleOverrides.ContainsKey(prop) && !node.CascadeAppliedProps.Contains(prop);
+        if (node.JsInlineStyleProps.Contains(prop) || node.HintAppliedProps.Contains(prop)) return true;
+        static bool Specified(string? value) =>
+            !string.IsNullOrWhiteSpace(value) && !value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase);
+        if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } inline &&
+            Parser.ParseDeclarations(inline).Item1.TryGetValue(prop, out var inlineValue) && Specified(inlineValue))
+            return true;
+        if (node.DomNode is IElement element &&
+            Parser.ComputeExplicitStyleFor(element) is { } explicitStyle &&
+            Specified(explicitStyle.GetPropertyValueSafe(prop)))
+            return true;
+        if (node.StyleOverrides.ContainsKey(prop) && node.CascadeAppliedProps.Contains(prop))
+            foreach (var rule in node.OwningDocument?.StyleRules ?? Parser.CssRules)
+            {
+                if (!rule.Properties.TryGetValue(prop, out var ruleValue) || !Specified(ruleValue)) continue;
+                bool matches;
+                try { matches = SelectorEngine.Matches(node, rule.Selector); }
+                catch { continue; }
+                if (matches) return true;
+            }
+        return false;
+    }
+
     /// <summary>A parsed #text node shares its element's style object; a script-created one
     /// (createTextNode) carries the render root's, so it painted in the root's color — the
     /// inserted "bc" of table-anonymous-objects-009 came out black inside a red cell. Stamp

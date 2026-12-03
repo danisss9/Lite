@@ -63,9 +63,22 @@ namespace AngleSharp.Css.Parser
         /// <summary>
         /// Parses a line width value.
         /// </summary>
-        public static ICssValue ParseLineWidth(this StringSource source) =>
-            source.ParseLengthOrCalc() ??
-            source.ParseConstant(Map.BorderWidths);
+        /// <remarks>Lite patch 016: CSS 2.1 §8.5.1 — border widths cannot be negative, so a
+        /// negative length is not a &lt;line-width&gt; and the declaration holding it is invalid
+        /// (§4.2: dropped whole). Upstream accepted <c>border: red solid -1px</c>.</remarks>
+        public static ICssValue ParseLineWidth(this StringSource source)
+        {
+            var pos = source.Index;
+            var length = source.ParseLengthOrCalc();
+
+            if (length is CssLengthValue { Value: < 0 })
+            {
+                source.BackTo(pos);
+                return null;
+            }
+
+            return length ?? source.ParseConstant(Map.BorderWidths);
+        }
 
         /// <summary>
         /// Parses a line height value.

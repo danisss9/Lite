@@ -129,6 +129,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `white-space-normal-004` (official + WPT): the cell's last row `X&nbsp; &nbsp; X<span></span>&nbsp;<span> X </span>&Eacute;XX&Eacute; <span> </span> &Eacute;XX&Eacute;` is 19em (380px) on one line, and `IntrinsicSizer.ContentMinMax` measures the cell at max 380, but `TableEngine.MeasureIntrinsic` sizes it at 320: its leaf-text branch splits and re-joins each text on white space, dropping a leaf's leading/trailing collapsible space (`' X '` -> `'X'`, `'&Eacute;XX&Eacute; '` -> `'&Eacute;XX&Eacute;'`, 3em lost) that is a real space inside the inline run. The column is 60px short and the last `&Eacute;XX&Eacute;` wraps onto a red line. The run loop needs each text's edge spaces as boundary spaces (like `pendingBoundarySpace`), or the cell can take `IntrinsicSizer.ContentMinMax`. From lane T (batch 5).
 - `abspos-containing-block-initial-004c/d, 005b/d` (official + WPT): fixed on lane P in ed1e16f9 (batch 5) — the anonymous row/cell borders were already gone at the batch-5 base; the last cause was the §17.5.3 row stretch taking a generic `display: table` box's 'height' as border-box. `TableEngine.cs` now subtracts border and padding only for the HTML `TABLE` element (or `box-sizing: border-box`). No action needed; noted so the merge is expected. (from lane P)
 
+- `table-anonymous-text-indent` (WPT): fixed on lane S batch 5 (`3e77ef9c`) - a script-set inherited property reaches the element children that do not declare it (§6.2.1), so the real `table-cell` child takes the 20px text-indent. From lane S (batch 5), for your list.
+
 ## Edits outside owned files
 
 - `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the

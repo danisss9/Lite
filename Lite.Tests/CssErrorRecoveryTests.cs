@@ -284,6 +284,27 @@ public static class CssErrorRecoveryTests
         Equal("", d.Style.GetPropertyPriority("color"));
     }
 
+    [Test]
+    public static void NegativeBorderWidth_InvalidatesTheDeclaration()
+    {
+        // Patch 016, CSS 2.1 §8.5.1: border widths cannot be negative, and §4.2 drops an
+        // invalid declaration whole. Upstream accepted '-1px' as a <line-width>, so
+        // 'border: red solid -1px' replaced the earlier green 8px border (border-width-010).
+        var sheet = Parse("a { border-color: green; border-width: 8px; border-style: solid; border: red solid -1px }" +
+                          " b { border-top-width: -2px } c { border-width: 1px -3px } d { border: 0 solid; border-top-width: 2px }");
+        var a = sheet.Rules.OfType<ICssStyleRule>().First(r => r.SelectorText == "a");
+        Equal("8px", a.Style.GetPropertyValue("border-top-width"));
+        Equal("rgba(0, 128, 0, 1)", a.Style.GetPropertyValue("border-top-color"));
+        var b = sheet.Rules.OfType<ICssStyleRule>().First(r => r.SelectorText == "b");
+        Equal("", b.Style.GetPropertyValue("border-top-width"));
+        var c = sheet.Rules.OfType<ICssStyleRule>().First(r => r.SelectorText == "c");
+        Equal("", c.Style.GetPropertyValue("border-right-width"));
+        // Zero and positive widths stay valid.
+        var d = sheet.Rules.OfType<ICssStyleRule>().First(r => r.SelectorText == "d");
+        Equal("2px", d.Style.GetPropertyValue("border-top-width"));
+        Equal("0", d.Style.GetPropertyValue("border-left-width"));
+    }
+
     private static string? DeclaredIn(ICssRuleList rules, string selector, string property)
     {
         string? value = null;

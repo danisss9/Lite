@@ -519,6 +519,8 @@ internal static partial class BoxEngine
     /// replacement takes this path.</summary>
     internal static bool IsReplacedImage(LayoutNode node) =>
         node.TagName == "IMG" ||
+        // HTML §4.12.5: a canvas is a replaced element whose intrinsic size is its bitmap's.
+        node.TagName == "CANVAS" ||
         (node.TagName == "OBJECT" && node.Image != null) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));
 
