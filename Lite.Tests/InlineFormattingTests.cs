@@ -724,6 +724,24 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void InlineWrapperFragment_NegativeMarginDoesNotInflateBoxWidth()
+    {
+        // CSS 2.1 §8.3 / §8.4: an inline wrapper whose negative margin makes its edge advance <= 0
+        // does not fold an inverted edge span into its union rect; FlushWrapperFragments must not
+        // subtract that negative advance a second time (containing-block-017/018's #tl-control and
+        // #br-control were 65px wide instead of 30px).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 16px/1 Ahem }" +
+            " #tl { margin-left: -50px; margin-right: 20px; padding: 20px 15px; border-top: 30px solid red }" +
+            " #br { margin-left: 20px; margin-right: -50px; padding: 20px 15px; border-bottom: 30px solid red }" +
+            "</style></head><body><div style='padding-left: 100px'><span id=tl></span>XXXX<span id=br></span></div></body></html>");
+        var tl = FindNode(root, n => n.Id == "tl")!.InlineFragmentBoxes![0].BorderBox;
+        var br = FindNode(root, n => n.Id == "br")!.InlineFragmentBoxes![0].BorderBox;
+        True(Math.Abs(tl.Width - 30f) < 0.5f, $"#tl border box must be 30px wide, got {tl.Width}");
+        True(Math.Abs(br.Width - 30f) < 0.5f, $"#br border box must be 30px wide, got {br.Width}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

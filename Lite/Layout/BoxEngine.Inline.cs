@@ -1335,15 +1335,17 @@ internal static partial class BoxEngine
                 var keepRight = hasTrailing || unsplit;
                 boxes.Add(new BoxDimensions
                 {
-                    // Horizontally a reserved side's zones sit INSIDE the union (deflate this
-                    // box's own margin/padding/border); a join side hugs the content; an
-                    // unsplit box's unreserved side hangs OUTWARD. Vertically nothing is
-                    // reserved, so the border box always extends OUTWARD past the content
-                    // area (BorderBox.Top = rect.Top - pad - border).
+                    // Horizontally a reserved side's zones sit INSIDE the union when its net
+                    // advance is positive (deflate this box's own margin/padding/border); when a
+                    // negative margin makes the net advance <= 0 the edge span was empty and not
+                    // folded into rect, so the content edge already sits at rect.Left/Right
+                    // (containing-block-017/018). A join side hugs the content; an unsplit box's
+                    // unreserved side hangs OUTWARD. Vertically nothing is reserved, so the
+                    // border box always extends OUTWARD past the content area.
                     ContentBox = new SKRect(
-                        hasLeading ? rect.Left + margin.Left + padding.Left + border.Left : rect.Left,
+                        hasLeading ? rect.Left + Math.Max(0f, margin.Left + padding.Left + border.Left) : rect.Left,
                         rect.Top,
-                        hasTrailing ? rect.Right - margin.Right - padding.Right - border.Right : rect.Right,
+                        hasTrailing ? rect.Right - Math.Max(0f, margin.Right + padding.Right + border.Right) : rect.Right,
                         rect.Bottom),
                     Padding = new EdgeSizes
                     {
