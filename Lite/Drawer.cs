@@ -2081,8 +2081,15 @@ internal static partial class Drawer
         var isFocused = FormState.FocusedInput == node.NodeKey;
         var isPassword = inputType == "password";
 
-        using var bgPaint = new SKPaint { Color = SKColors.White };
-        canvas.DrawRect(rect, bgPaint);
+        // CSS 2.1 §8.1 / §14.2: an author background paints to the padding edge, over the
+        // native white face, as a button's does (PaintButton). It was always painted over:
+        // blocks-026's `border: 100px solid green; background: green` input showed a white hole
+        // inside its green border. With no author background the native face stays.
+        var hasAuthorBackground = node.TryResolveStyle("background-color", out var authoredBackground)
+            ? !string.IsNullOrWhiteSpace(authoredBackground)
+            : !string.IsNullOrWhiteSpace(node.Style.GetPropertyValueSafe("background-color"));
+        using var bgPaint = new SKPaint { Color = hasAuthorBackground ? node.GetBackgroundColor() : SKColors.White };
+        canvas.DrawRect(hasAuthorBackground ? node.Box.PaddingBox : rect, bgPaint);
 
         var authorBorder = node.GetBorderWidth().Top > 0f;
         using var borderPaint = new SKPaint

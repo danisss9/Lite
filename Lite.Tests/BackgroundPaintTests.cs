@@ -231,6 +231,32 @@ public static class BackgroundPaintTests
     }
 
     [Test]
+    public static void InputAuthorBackground_PaintsOverTheNativeFace()
+    {
+        // CSS 2.1 §8.1 / §14.2: an input's author background paints to its padding edge like any
+        // box's. The text control's native white face was painted over it unconditionally, so
+        // blocks-026's `border: 100px solid green; background: green` input showed a white hole
+        // inside its green border.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0}" +
+            "#t{display:block;width:60px;height:40px;padding:10px;border:10px solid green;background:green}" +
+            "#n{display:block;width:60px;height:40px;padding:10px;border:10px solid green}</style></head>" +
+            "<body><input id=t type=text><input id=n type=text></body></html>",
+            isSrcdoc: true, "http://test/", 160, 160);
+        var authored = FindById(page.Root, "t")!;
+        var native = FindById(page.Root, "n")!;
+
+        using var bitmap = Drawer.DrawToBitmap(160, 160, page.Root, new Viewport { ViewportHeight = 160 });
+        var box = authored.Box.PaddingBox;
+        var (green, red) = Count(bitmap, box);
+        True(green == ((int)box.Width - 2) * ((int)box.Height - 2),
+            $"the author background should fill the input's padding box ({box}), got {green} green pixels");
+        Equal(0, red);
+        var (nativeGreen, _) = Count(bitmap, native.Box.ContentBox);
+        Equal(0, nativeGreen);
+    }
+
+    [Test]
     public static void LinearGradient_LengthStopsAndFixupMakeHardEdges()
     {
         // CSS Images 3 §3.4.3: a length position is a fraction of the gradient line, a stop
