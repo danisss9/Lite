@@ -688,6 +688,23 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void WhiteSpacePre_NoBreakBeforePreservedSpaceAndNoBlankTrailingNewlineLine()
+    {
+        // CSS 2.1 §9.4.2 / §16.6 / UAX #14 LB7 (× SP): a normal space followed by a preserved
+        // 'white-space: pre' space is not a wrap opportunity (no break before a preserved space),
+        // and a trailing newline at the end of a 'pre' block generates no extra line box
+        // (white-space-mixed-001).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .pre { white-space: pre; width: 6em } .n { white-space: normal }" +
+            "</style></head><body>" +
+            "<div id=d class=pre>x<span class=n> </span>  xxxxxx\n</div>" +
+            "</body></html>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Height - 20f) < 0.5f, $"one 20px line (no wrap before pre space and no blank trailing line), got {d.Height}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

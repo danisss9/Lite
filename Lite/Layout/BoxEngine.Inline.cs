@@ -329,6 +329,10 @@ internal static partial class BoxEngine
             {
                 var it = placed[k].item;
                 if (it.Kind is InlineItemKind.OutOfFlow or InlineItemKind.Strut) continue;
+                // An empty text segment (e.g. after splitting a trailing '\n' in white-space: pre)
+                // carries no glyphs or spaces and does not give the line box height (§9.4.2;
+                // white-space-mixed-001's trailing newline before </div>).
+                if (it.Kind == InlineItemKind.Text && string.IsNullOrEmpty(it.Text)) continue;
                 // A no-break space is content (§16.6.1 collapses only CSS white space), and so
                 // is PRESERVED white space (§9.4.2): a 'white-space: pre' span holding one space
                 // makes a real line (white-space-processing-046).
@@ -1503,7 +1507,7 @@ internal static partial class BoxEngine
                 if (it.Node.TagName == "WBR") return true;
                 continue;
             }
-            if (it.Kind == InlineItemKind.OutOfFlow) continue;
+            if (it.Kind is InlineItemKind.OutOfFlow or InlineItemKind.Strut) continue;
             prev = it;
             break;
         }
@@ -1531,11 +1535,20 @@ internal static partial class BoxEngine
         // next to a normal element's breakable trailing space (float-nowrap-3: 'Some' plus a
         // nowrap span never wrapped, the whole line overflowed and its nested float vanished).
         if (next.Kind == InlineItemKind.Text && next.Text is { Length: > 0 } nt && IsBreakSpace(nt[0]) &&
-            WrapsLines(next.Node))
+            !nt.IsCssWhiteSpaceOnly() && WrapsLines(next.Node))
             return true;
         if (prev.Kind == InlineItemKind.Text && prev.Text is { Length: > 0 } pt && IsBreakSpace(pt[^1]) &&
             WrapsLines(prev.Node))
+        {
+            // UAX #14 LB7 (× SP) / CSS Text 3 §5.1: never break BEFORE a preserved space —
+            // moving preserved pre/pre-wrap spaces onto the next line splits a mixed-space run
+            // instead of keeping all adjacent spaces together (white-space-mixed-001).
+            if (next.Kind == InlineItemKind.Text && next.Text is { Length: > 0 } nextPreserved &&
+                IsBreakSpace(nextPreserved[0]) &&
+                next.Node.GetWhiteSpace() is WhiteSpace.Pre or WhiteSpace.PreWrap)
+                return false;
             return true;
+        }
         if (IsAtomicInline(next)) return WrapsLines(next.Node.Parent ?? next.Node) && (prev.Kind != InlineItemKind.Text || WrapsLines(prev.Node));
         if (IsAtomicInline(prev)) return WrapsLines(prev.Node.Parent ?? prev.Node) && (next.Kind != InlineItemKind.Text || WrapsLines(next.Node));
         return false;
@@ -1552,11 +1565,11 @@ internal static partial class BoxEngine
         for (var k = placed.Count - 1; k > lineStart; k--)
         {
             var it = placed[k].item;
-            if (it.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow) continue;
+            if (it.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Strut) continue;
             // Find the content before entry k and decide whether the boundary breaks.
             var j = k - 1;
             var wbr = false;
-            while (j >= lineStart && placed[j].item.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow)
+            while (j >= lineStart && placed[j].item.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Strut)
             {
                 if (placed[j].item.Node.TagName == "WBR") wbr = true;
                 j--;
