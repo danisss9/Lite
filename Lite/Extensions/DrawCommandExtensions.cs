@@ -938,6 +938,20 @@ public static class StyleExtensions
         return visual;
     }
 
+    /// <summary>True when <see cref="BidiVisualBlockText"/> handed the painter the paragraph in
+    /// LOGICAL order because it wraps: the painter then reorders each wrapped line itself
+    /// (<see cref="Lite.Layout.Bidi.ReorderLines"/>, UAX #9 §3.4 L1-L2 per line). The gate is
+    /// that method's own: bidi content or a base-rtl block, no override scope, and a run wider
+    /// than the line.</summary>
+    public static bool BidiReordersByLine(this LayoutNode node, string text, float availableWidth, SkiaSharp.SKFont font)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        if (node.BidiReversesContent() || node.GetUnicodeBidi() == "bidi-override" || node.BidiReversesContentForLayout())
+            return false;
+        if (!Lite.Layout.Bidi.HasBidiContent(text) && node.GetDirection() != "rtl") return false;
+        return Lite.Layout.TextMeasure.MeasureSingleLine(text, font).Width > availableWidth + 0.5f;
+    }
+
     public static TextTransform GetTextTransform(this LayoutNode node)
     {
         var raw = node.TryResolveStyle("text-transform", out var ov)

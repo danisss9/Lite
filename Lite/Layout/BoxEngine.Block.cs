@@ -265,8 +265,11 @@ internal static partial class BoxEngine
             }
             // §16.1: the first line is 'text-indent' narrower (wider, when negative); the
             // painter shifts it by the same amount. A huge negative indent therefore holds the
-            // whole paragraph on one line, off to the left (text-indent-010..014).
-            var ownIndent = node.GetDirection() != "rtl" ? node.GetTextIndent(flowW, node.GetFontSize()) : 0f;
+            // whole paragraph on one line, off to the left (text-indent-010..014). Under
+            // 'direction: rtl' the indent is taken from the right (start) edge: the band keeps
+            // its left edge and loses the indent at its right, which is where the painter's
+            // start-aligned rtl line ends (text-indent-rtl-001/002).
+            var ownIndent = node.GetTextIndent(flowW, node.GetFontSize());
             if (ownIndent != 0f && markerIndent == 0f)
             {
                 textBands ??= [(contentX, flowW), (contentX, flowW)];

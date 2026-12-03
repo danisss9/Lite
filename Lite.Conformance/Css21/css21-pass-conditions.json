@@ -13495,7 +13495,7 @@
    "reviewed": true,
    "check": {
     "kind": "painted-order",
-    "needle": "!\"ليودتلا طاشن، W3C\" i18n activity"
+    "needle": "!\"i18n activity \"ليودتلا طاشن، W3C"
    },
    "note": "bidi glyph order computed from the case source by the reviewed reordering (scripts/gen_css21_bidi_expectations.py) and verified against support/direction-unicode-bidi-007.png where the suite ships a distinct reference; the WPT document is equivalent to the official one"
   },
@@ -13508,7 +13508,7 @@
    "reviewed": true,
    "check": {
     "kind": "painted-order",
-    "needle": "ليودتلا طاشن \"رابتخا ,i18n activity\"!"
+    "needle": "رابتخا ,i18n activity\" ليودتلا طاشن\"!"
    },
    "note": "bidi glyph order computed from the case source by the reviewed reordering (scripts/gen_css21_bidi_expectations.py) and verified against support/direction-unicode-bidi-008.png where the suite ships a distinct reference; the WPT document is equivalent to the official one"
   },
@@ -76270,7 +76270,7 @@
    "reviewed": true,
    "check": {
     "kind": "painted-order",
-    "needle": "!\"ليودتلا طاشن، W3C\" i18n activity"
+    "needle": "!\"i18n activity \"ليودتلا طاشن، W3C"
    },
    "note": "bidi glyph order computed from the case source by the reviewed reordering (scripts/gen_css21_bidi_expectations.py) and verified against support/direction-unicode-bidi-007.png where the suite ships a distinct reference"
   },
@@ -76283,7 +76283,7 @@
    "reviewed": true,
    "check": {
     "kind": "painted-order",
-    "needle": "ليودتلا طاشن \"رابتخا ,i18n activity\"!"
+    "needle": "رابتخا ,i18n activity\" ليودتلا طاشن\"!"
    },
    "note": "bidi glyph order computed from the case source by the reviewed reordering (scripts/gen_css21_bidi_expectations.py) and verified against support/direction-unicode-bidi-008.png where the suite ships a distinct reference"
   },
