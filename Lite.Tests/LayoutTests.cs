@@ -443,6 +443,21 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void ShrinkToFit_ReplacedChildWithDefiniteHeightContributesItsRatioWidth()
+    {
+        // CSS 2.1 §10.3.2: an auto-width replaced box with a specified height is that height
+        // times its ratio, also for a percentage of a definite containing-block height (§10.5;
+        // §9.2.1.1 skips the anonymous block around the canvas). The inline-block's shrink-to-fit
+        // width (§10.3.9) measured the canvas at its 10px bitmap width instead of 100px
+        // (intrinsic-size-with-anonymous-block).
+        var root = LayoutPage("<!doctype html><body style='margin:0'>" +
+            "<div id='t' style='display:inline-block; height:100px'>" +
+            "<canvas width='10' height='10' style='height:100%'></canvas><p style='margin:0'></p></div></body>");
+        var box = FindNode(root, "DIV", "t")!;
+        True(Math.Abs(box.Box.ContentBox.Width - 100f) < 0.5f, $"the inline-block shrink-wraps to 100px, got {box.Box.ContentBox.Width}");
+    }
+
+    [Test]
     public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
     {
         // CSS 2.1 §10.3.3 with §9.5 (CSSWG issue 9174): 'margin: auto' on a 40px BFC beside a 20px

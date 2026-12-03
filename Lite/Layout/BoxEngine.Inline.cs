@@ -151,7 +151,7 @@ internal static partial class BoxEngine
     /// computes to 'auto', signalled by 0 (inline-replaced-height-008: 'height: 1%' resolved
     /// against the viewport and squashed the image to 24px). The root's containing block is the
     /// initial one, the viewport's height.</summary>
-    private static float InlineContainingHeight(LayoutNode node, float viewportHeight)
+    internal static float InlineContainingHeight(LayoutNode node, float viewportHeight)
     {
         for (var a = node.Parent; a is not null; a = a.Parent)
         {

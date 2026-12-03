@@ -47,11 +47,19 @@ internal static class IntrinsicSizer
         }
 
         // Replaced element (image / object with a decoded bitmap): intrinsic pixel width.
+        // §10.3.2: with 'width: auto' a specified height scales by the intrinsic ratio, also when
+        // the height is a percentage of a definite containing-block height (§10.5) — a
+        // 'height: 100%' 10x10 canvas in a 100px-tall inline-block is 100px wide, so the
+        // inline-block shrink-wraps to 100px (intrinsic-size-with-anonymous-block). A percentage
+        // width has no basis here and reads as auto, as before.
         if (BoxEngine.IsReplacedImage(node))
         {
             var iw = node.IntrinsicWidth > 0 ? node.IntrinsicWidth : node.Image?.Width ?? 0;
             var explicitImg = node.GetWidth(0);
             var w = explicitImg > 0 ? explicitImg : iw;
+            if (explicitImg <= 0f && BoxEngine.TryResolveReplacedSize(node, 0f,
+                    BoxEngine.InlineContainingHeight(node, viewportHeight), viewportHeight) is { Width: > 0f } sized)
+                w = sized.Width;
             return (w, w);
         }
 
