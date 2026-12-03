@@ -149,20 +149,25 @@ public class JsDocument
         return false;
     }
 
-    /// <summary>elementsFromPoint: the elements whose boxes cover the client-space point,
-    /// paint order (deepest first). This box model resolves paint order by tree order (last
-    /// child on top) — the same approximation the visual hit regions hit-test with.</summary>
+    /// <summary>elementsFromPoint: the hit element and its ancestors (deepest first). The hit
+    /// follows CSS 2.1 Appendix E paint order (<see cref="Lite.Layout.Viewport.HitTest"/>);
+    /// the ancestors are the DOM's, so a block broken out of an inline (§9.2.1.1) still lists
+    /// that inline (block-in-inline-hittest-002).</summary>
     public JsElement[] elementsFromPoint(double x, double y)
     {
         var engine = JsEngine.For(_engine);
         engine?.EnsureLayout();
-        var viewport = engine?.Viewport;
-        var cx = (float)x + (viewport?.ScrollX ?? 0);
-        var cy = (float)y + (viewport?.ScrollY ?? 0);
-        var target = NodeAtPoint(_root, cx, cy);
+        var viewport = engine?.Viewport ?? new Lite.Layout.Viewport();
+        var target = viewport.HitTest(_root, (float)x, (float)y);
         if (target is null) return [];
         var chain = new List<JsElement>();
-        for (var n = target; n != null; n = n.Parent)
+        if ((target.DomNode ?? target.SplitFrom?.DomNode) is IElement element && State is { } state)
+        {
+            for (var e = element; e is not null; e = e.ParentElement)
+                chain.Add(JsElement.For(_engine, state.ForDomNode(e)));
+            return chain.ToArray();
+        }
+        for (var n = target; n != null; n = n.SplitFrom ?? n.Parent)
             chain.Add(JsElement.For(_engine, n));
         return chain.ToArray();
     }
@@ -171,14 +176,6 @@ public class JsDocument
     {
         var chain = elementsFromPoint(x, y);
         return chain.Length > 0 ? chain[0] : null;
-    }
-
-    /// <summary>Deepest node whose border box contains the content-space point.</summary>
-    private static LayoutNode? NodeAtPoint(LayoutNode node, float x, float y)
-    {
-        for (var i = node.Children.Count - 1; i >= 0; i--)
-            if (NodeAtPoint(node.Children[i], x, y) is { } hit) return hit;
-        return Lite.Layout.BoxEngine.HitsBorderBox(node, x, y) ? node : null;
     }
 
     public JsElement? head => _document?.Head is { } head ? Wrap(head) :
