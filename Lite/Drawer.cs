@@ -812,6 +812,10 @@ internal static partial class Drawer
                 return;
 
             case "CANVAS":
+                // A canvas is a replaced box (§10.3.2): its own background and border paint
+                // under/around the bitmap like an IMG's (clear-on-replaced-element's green
+                // content-box background).
+                PaintBlockDecorations(canvas, node);
                 CanvasRenderer.Render(canvas, node);
                 return;
         }

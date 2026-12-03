@@ -210,4 +210,24 @@ public static class BackgroundPaintTests
         var (_, red) = Count(bitmap, node.Box.PaddingBox);
         Equal(0, red);
     }
+
+    [Test]
+    public static void Canvas_PaintsItsBackgroundAndAnUndrawnBitmapIsTransparent()
+    {
+        // HTML §4.12.5: a canvas bitmap starts transparent black; CSS 2.1 §14.2: the canvas
+        // element's own background paints under it like any replaced box's. An undrawn canvas
+        // used to paint opaque white with no background (clear-on-replaced-element).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0;background:red}" +
+            "#t{display:block;width:60px;height:40px;background:green}</style></head>" +
+            "<body><canvas id=t></canvas></body></html>",
+            isSrcdoc: true, "http://test/", 120, 120);
+        var node = FindById(page.Root, "t")!;
+
+        using var bitmap = Drawer.DrawToBitmap(120, 120, page.Root, new Viewport { ViewportHeight = 120 });
+        var (green, red) = Count(bitmap, node.Box.ContentBox);
+        True(green > 0, "the canvas's green background should show through its transparent bitmap");
+        Equal(0, red);
+    }
+
 }
