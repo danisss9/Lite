@@ -8,6 +8,23 @@ list and a set of files it owns. The integrator session merges lane branches int
 Base commit for wave 1: the partial-class split on `css21/phase6-engine-queue`. That split moved
 `BoxEngine`, `Drawer` and `Parser` into per-area partial files.
 
+## Batch 6 (from 3 December)
+
+Batch 6 keeps the failing-only scope. Its base is `main` after `8fa453d4` (390 failing in the check run).
+Branches are `css21/b6-<lane>` on the reused `b4-<lane>` worktrees.
+
+- **Routing.** F's list held 114 cases that other lanes' notes had already diagnosed as theirs (F's
+  "Bounced back" list). The splitter routed them back to F by directory, so F could not work them and the
+  owning lanes never saw them on their lists. `CASE_LANES` now sends them to J (32), P (30), Tb (26),
+  T (18), S (6) and G (2). The batch-5 hand-ins move too: `at-charset-034` to S,
+  `character-representation-001` to T, and the judge cases from Tb and Bd to J.
+- **Lane sizes:** T 80, P 65, F 52, J 51, S 46, Tb 42, G 33, Bd 21. No lane folds; Bd is near the line.
+- **Hit testing goes to P.** `elementFromPoint`/`getBoundingClientRect` cases follow the paint order P owns.
+- **Waves:**
+  - wave 1: T, F, P and J;
+  - wave 2: S, Tb, G and Bd.
+- **Merge order:** S → T → Bd → F → P → Tb → G → J.
+
 ## Batch 5 (from 27 November)
 
 Batch 5 keeps the failing-only scope. Its base is `main` after `01be3d90` (514 failing). Branches are

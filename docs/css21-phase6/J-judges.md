@@ -7,6 +7,17 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue: `J.txt` (51 failing). Route list: `J-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Routing (batch 6).** The splitter now routes the cases that F's notes list as "bounced back" to the lane whose notes hold them (`CASE_LANES` in `scripts/split-css21-lanes.py`). New on `J.txt`, already diagnosed in your notes: `margin-collapse-clear-000/004/006/010` (`BarsMatch`'s 14px threshold), `margin-collapse-145..148` (`LookSame`'s band splitter), `padding-top-applies-to-008/010`, `padding-bottom-applies-to-008` (`lines-spaced` wants vertical lines), and `margin-bottom-applies-to-012..015` (a shared reference that cannot match; a proposal).
+- **From lane Tb:** `basic-css-table-001` (the `bar-grid` judge), `table-sizing-with-adjacent-floats` (the reference follows browsers; a proposal), `table-anonymous-objects-211` (conflicts with `table-cell-002`; a proposal).
+- **From lane Bd:** `text-align-bidi-008/009/010` (the engine justifies them right).
+- **From lane F:** `floats-wrap-bfc-with-margin-006/007.tentative` (the hold proposal).
+- The hit-testing cases you diagnosed (`hit-test-floats-003/005`, the block-in-inline hittest family) went to P as engine work.
+- Fail closed, a unit test for every new check kind. Still waiting on the user's ruling: your batch-5 proposals, the four `inline-svg-*` cases.
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue: `J.txt` (43 failing). Route list: `J-route.txt` (run it, no new fail). Read "Handed in" first.

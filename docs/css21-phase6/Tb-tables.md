@@ -7,6 +7,14 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb` (reused). Queue: `Tb.txt` (42 failing). Route list: `Tb-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Routing (batch 6).** The splitter now routes the cases that F's notes list as "bounced back" to the lane whose notes hold them (`CASE_LANES` in `scripts/split-css21-lanes.py`). New on `Tb.txt`, already diagnosed under your "Handed in" (from F/6C/6B): `clear-applies-to-015`, `float-applies-to-005/006/015`, `floats-wrap-bfc-006`, `margin-collapse-134`, `blocks-025`, `margin-right-applies-to-015`, `max-width-applies-to-007/014/015`, `min-width-applies-to-007/015` (§8.3/§8.4 applicability to table-internal boxes, anonymous wrappers around floats).
+- Moved to J (your batch-5 hand-ins): `basic-css-table-001`, `table-sizing-with-adjacent-floats`, `table-anonymous-objects-211`.
+- Then: `css/CSS2/tables` (9 WPT).
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-tb`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb` (reused). Queue: `Tb.txt` (33 failing). Route list: `Tb-route.txt` (run it, no new fail). Read "Handed in" first.

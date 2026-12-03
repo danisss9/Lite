@@ -97,6 +97,37 @@ CASE_LANES = {
     "outline-applies-to-016": "Tb", "outline-applies-to-017": "Tb",
     "border-001": "T", "border-003": "T",       # Ahem word-spacing reference wrap
     "border-width-010": "S",                    # negative border shorthand
+    # batch 6: cases on F's list that other lanes' notes already hold (F-flow.md "Bounced back")
+    **{n: "T" for n in (                        # inline padding/margins, line box, fonts
+        "blocks-018", "blocks-019", "c42-ibx-ht-000", "c42-ibx-pad-000", "c5505-imrgn-000",
+        "c5506-padn-t-000", "margin-collapse-020", "margin-collapse-021", "margin-right-114",
+        "block-in-inline-align-last-001", "character-representation-001")},
+    **{n: "P" for n in (                        # offsets, display:none fixed, root float, hit testing
+        "display-none-002", "box-offsets-abs-pos-001", "box-offsets-rel-pos-001", "float-root",
+        "margin-collapse-clear-001", "margin-collapse-clear-002", "margin-collapse-clear-003",
+        "margin-collapse-clear-007", "margin-collapse-clear-008", "margin-collapse-clear-009",
+        "block-in-inline-relpos-002", "margin-percentage-inherit-001",
+        "hit-test-floats-003", "hit-test-floats-005", "block-in-inline-client-rects-001",
+        "block-in-inline-hittest-002", "block-in-inline-hittest-float-002",
+        "block-in-inline-hittest-margin", "block-in-inline-hittest-relpos-zindex")},
+    **{n: "Tb" for n in (                       # table applicability and anonymous wrappers
+        "clear-applies-to-015", "float-applies-to-005", "float-applies-to-006",
+        "float-applies-to-015", "floats-wrap-bfc-006", "margin-collapse-134", "blocks-025",
+        "margin-right-applies-to-015", "max-width-applies-to-007", "max-width-applies-to-014",
+        "max-width-applies-to-015", "min-width-applies-to-007", "min-width-applies-to-015")},
+    "padding-left-applies-to-010": "G",         # the outside marker (G-generated.md)
+    **{n: "S" for n in (                        # parse-time em inherit, nested blocks, @import order
+        "blocks-001", "margin-em-inherit-001", "padding-em-inherit-001", "at-charset-034")},
+    **{n: "J" for n in (                        # judge readings and reference proposals (J-judges.md)
+        "margin-collapse-clear-000", "margin-collapse-clear-004", "margin-collapse-clear-006",
+        "margin-collapse-clear-010", "margin-collapse-145", "margin-collapse-146",
+        "margin-collapse-147", "margin-collapse-148", "padding-top-applies-to-008",
+        "padding-bottom-applies-to-008", "padding-top-applies-to-010",
+        "margin-bottom-applies-to-012", "margin-bottom-applies-to-013",
+        "margin-bottom-applies-to-014", "margin-bottom-applies-to-015",
+        "table-anonymous-objects-211", "basic-css-table-001", "table-sizing-with-adjacent-floats",
+        "text-align-bidi-008", "text-align-bidi-009", "text-align-bidi-010",
+        "floats-wrap-bfc-with-margin-006.tentative", "floats-wrap-bfc-with-margin-007.tentative")},
 }
 
 # First match wins. Patterns run against the file-name stem (lower-cased, extension and

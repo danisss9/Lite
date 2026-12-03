@@ -7,6 +7,16 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f` (reused). Queue: `F.txt` (52 failing). Route list: `F-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Routing (batch 6).** The splitter now routes the cases that F's notes list as "bounced back" to the lane whose notes hold them (`CASE_LANES` in `scripts/split-css21-lanes.py`). 114 cases left `F.txt` (to J 32, P 30, Tb 26, T 18, S 6, G 2), so the queue is now F's own: `normal-flow` (22 WPT), `visudet` (9), `floats-clear` (6), `floats` (5).
+- `floats-wrap-bfc-with-margin-006/007.tentative` moved to J for your hold proposal.
+- `intrinsic-size-with-anonymous-block`: `<canvas>` is now an inline replaced element (lane S, `ead2225f`); re-diagnose it.
+- `blocks-026` (official + WPT): the author `background` of a `display: block` input does not paint over the native control face in `Drawer.cs`. Fix it as an edit outside owned files (its own commit, every lane's pass list), or leave it diagnosed.
+- `floats-line-wrap-shifted-001`: the break re-entry is in T's `BoxEngine.Inline.cs`; coordinate through T's notes if you take it.
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f` (reused). Queue: `F.txt` (177 failing). Route list: `F-route.txt` (run it, no new fail). Read "Handed in" first.

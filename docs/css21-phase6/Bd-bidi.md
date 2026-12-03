@@ -7,6 +7,14 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-bd`, worktree `C:\Repos\Lite\.claude\worktrees\b4-bd` (reused). Queue: `Bd.txt` (21 failing). Route list: `Bd-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- `text-align-bidi-008..010` moved to J (the judge; the engine justifies them right).
+- Start from your batch-5 "Still failing" diagnoses: the rtl `bidi-border-collapse-001..004` (coordinate with Tb), `bidi-text` (4 WPT), `css/CSS2/text` (3), `bidi-override-003/004`.
+- At 21 cases the lane is near the fold line; if it drains below about 10, say so in the report.
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-bd`, worktree `C:\Repos\Lite\.claude\worktrees\b4-bd` (reused). Queue: `Bd.txt` (36 failing). Route list: `Bd-route.txt` (run it, no new fail). Read "Handed in" first.

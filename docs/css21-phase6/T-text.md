@@ -7,6 +7,16 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t` (reused). Queue: `T.txt` (80 failing). Route list: `T-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Routing (batch 6).** The splitter now routes the cases that F's notes list as "bounced back" to the lane whose notes hold them (`CASE_LANES` in `scripts/split-css21-lanes.py`). New on `T.txt`, already diagnosed under your "Handed in" (from F): `blocks-018/019`, `c42-ibx-ht-000`, `c42-ibx-pad-000`, `c5505-imrgn-000`, `c5506-padn-t-000`, `margin-collapse-020/021`, `margin-right-114`, `block-in-inline-align-last-001`.
+- **From lane J:** `character-representation-001` (official + WPT): both U+611B runs paint with `face=Arial`, which has no CJK glyph, so the page shows two empty boxes. Font fallback for the run.
+- **From lane S:** the rest of `vertical-align-122` (WPT): the canvas is now an inline replaced box (`ead2225f`), but an inline-block whose replaced child has whitespace around it sits one line (20px) too low; `<img>` does the same.
+- `font-matching-rule-009` still waits on the user's serif-default ruling: leave it.
+- Then: `css1` (17 WPT), `linebox` (6), `fonts` (6).
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t` (reused). Queue: `T.txt` (87 failing). Route list: `T-route.txt` (run it, no new fail). Read "Handed in" first.

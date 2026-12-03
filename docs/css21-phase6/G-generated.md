@@ -7,6 +7,13 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-g`, worktree `C:\Repos\Lite\.claude\worktrees\b4-g` (reused). Queue: `G.txt` (33 failing). Route list: `G-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **New:** `padding-left-applies-to-010` (official + WPT, from F): the outside marker, which your notes already follow.
+- Then: `generated-content` (7 WPT), the `selectors` pseudo-element cases (6), `lists` (5).
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-g`, worktree `C:\Repos\Lite\.claude\worktrees\b4-g` (reused). Queue: `G.txt` (46 failing). Route list: `G-route.txt` (run it, no new fail). Read "Handed in" first.

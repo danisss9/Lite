@@ -7,6 +7,14 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-p`, worktree `C:\Repos\Lite\.claude\worktrees\b4-p` (reused). Queue: `P.txt` (65 failing). Route list: `P-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Routing (batch 6).** The splitter now routes the cases that F's notes list as "bounced back" to the lane whose notes hold them (`CASE_LANES` in `scripts/split-css21-lanes.py`). New on `P.txt`, already diagnosed under your "Handed in" (from F): `display-none-002`, `box-offsets-abs-pos-001`, `box-offsets-rel-pos-001`, `float-root`, `margin-collapse-clear-001/002/003/007/008/009`, `block-in-inline-relpos-002` (`PropagateRelativeOffsets` returns early for a non-static hoisted box), `margin-percentage-inherit-001`.
+- **Hit testing and DOM geometry (new to P):** `hit-test-floats-003/005` and `block-in-inline-client-rects-001`, `block-in-inline-hittest-002`, `-hittest-float-002`, `-hittest-margin`, `-hittest-relpos-zindex` (WPT). Lane J found the renders right: `elementFromPoint` over floats returns "error", `getBoundingClientRect` reads 0 for the block-in-inline pieces, and `elementsFromPoint` misses their margins. The hit-test walk should follow the paint order you own; script-side files are edits outside owned files (own commit; the HTML5 track shares them).
+- Then: `positioning` (10 WPT), `box-display` (8).
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-p`, worktree `C:\Repos\Lite\.claude\worktrees\b4-p` (reused). Queue: `P.txt` (51 failing). Route list: `P-route.txt` (run it, no new fail). Read "Handed in" first.

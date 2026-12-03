@@ -7,6 +7,15 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6 opens with (3 December)
+
+Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-s`, worktree `C:\Repos\Lite\.claude\worktrees\b4-s` (reused). Queue: `S.txt` (46 failing). Route list: `S-route.txt` (run it, no new fail). Read "Handed in" first.
+
+- **Routing (batch 6).** The splitter now routes the cases that F's notes list as "bounced back" to the lane whose notes hold them (`CASE_LANES` in `scripts/split-css21-lanes.py`). New on `S.txt`: `blocks-001` (official + WPT, from F) and the `margin-em-inherit-001`, `padding-em-inherit-001` pair (the parse-time AngleSharp fix).
+- **From lane J:** `at-charset-034` (official + WPT): both copies paint "Filler Text" black; the page's own green rule after the `@import` is lost.
+- `cascade-import-dynamic-control`: your batch-5 first item (recompute when a `<style>` is added or removed, with a cost guard).
+- Still waiting on the user's ruling, leave alone: `s-11-1-1b-002/003/004`, `first-child-selector-003`, `colors-007`, the encoding twin conflicts.
+
 ## Batch 5 opens with (27 November)
 
 Base: the batch-5 setup commit on `main` (after `01be3d90`). Branch `css21/b5-s`, worktree `C:\Repos\Lite\.claude\worktrees\b4-s` (reused). Queue: `S.txt` (41 failing). Route list: `S-route.txt` (run it, no new fail). Read "Handed in" first.
