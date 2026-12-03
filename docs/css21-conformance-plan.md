@@ -1019,7 +1019,49 @@ The phases, in order:
         - XML style sheets are not entity-decoded twice.
     - **Obligations:** 48 → **49** implemented (6.4.3). 8.5.4 and 10.5 move from failing to
       untested.
-    - **Not started:** wave 2 (S, Tb, Bd, J) has branches and lists at `09f649f8`.
+    - **Wave 2** (S, Tb, Bd, J) branched from `aee34c3c`, with lists regenerated from its baseline.
+  - **Batch 5, wave 2 (2–3 December): lanes S, Tb, Bd and J, 0 losses.**
+    - **Result.** 26 lane commits (S 5, Tb 12, Bd 4, J 5) merged in the order S → Tb → Bd → J.
+      The only conflicts were in lane notes, union-resolved. The merged pass conditions match a
+      fresh run of both generators byte for byte.
+      - A full upstream baseline at `aedb8b9e` against `aee34c3c`: official 8,296 → **8,329**,
+        WPT 7,962 → **8,000**, and failing 462 → **391** (the 462 includes the
+        `margin-collapse-through` load flake, which failed in both runs). That is 71 new passes
+        and **0 losses**.
+      - Units 952/952; curated gates 51/1 and 86/2.
+      - New passes by lane list: J 30, Tb 13, T 8, Bd 6, P 6, G 5, S 2, F 1.
+    - **What landed:**
+      - S:
+        - a script-set style reaches the element's inheritors (§6.2.1);
+        - fork patch 016: a negative border width invalidates its declaration (§8.5.1);
+        - `<canvas>` is an inline replaced element sized by its attributes and author CSS.
+      - Tb:
+        - border-spacing `ex` resolves against the table's own font;
+        - a spanning cell's width covers the gutters it spans;
+        - every caption box is laid out, stacked in document order;
+        - separated rows span the cell grid, not the outer spacing;
+        - a replaced table-column(-group) is used as `inline`;
+        - a cell's max-content keeps the spaces at its inline edges, in their own box's font.
+      - Bd:
+        - UAX #9 X10 level runs, landed in one commit with the `direction-unicode-bidi-007/008`
+          needles (per-level-run sos/eos);
+        - rtl `text-indent` indents from the right edge;
+        - a wrapped paragraph reorders line by line (UAX #9 §3.4).
+      - J:
+        - the harness lets a one-shot timer due within 50 ms of load run before the snapshot
+          (with a read-only `NextOneShotTimerMs` probe in the script engine);
+        - judge fixes for the batch-5 hand-ins (tiled cat, column borders, cell centring, the
+          tall first letter, the 3–4px green bar);
+        - scroll-down routes for the background cat pages, and a `twinDefect` route for
+          official `pseudo-007`.
+    - **Obligations:** 49 implemented (unchanged). 9.3.1, 14.2, 17.5.3, 17.5.4 and 17.6.1 move
+      from failing to untested.
+    - **Awaiting the user's ruling** (proposals in `J-judges.md`; nothing recorded in
+      `css21-applicability.json`): `border-width-011/012` and `outline-width-096` (official),
+      WPT `pseudo-007`, `first-letter-punctuation-184`, the four `inline-svg-*` cases,
+      `s-11-1-1b-002/003/004`, `font-matching-rule-009`, `first-child-selector-003`,
+      `colors-007`, the encoding twin conflicts and lane F's
+      `floats-wrap-bfc-with-margin-006/007`.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
