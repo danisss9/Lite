@@ -422,6 +422,11 @@ internal static class IntrinsicSizer
             atLineStart = false;
             toks.Add(new InlineTok(false, left, left));
         }
+        // §16.6.1: an inline element whose source text was only collapsible white space
+        // ('<span class="normal"> </span>') had its DisplayText trimmed by the parser, yet
+        // it still contributes one collapsible boundary space (white-space-mixed-002).
+        if (node.Children.Count == 0 && BoxEngine.HoldsOnlyCollapsibleSpace(node))
+            ArmBoundarySpace(ref pendingBoundarySpace, node);
         foreach (var child in node.Children)
             FlattenInline(child, viewportHeight, toks, ref pendingBoundarySpace, ref atLineStart);
         if (right > 0f)
@@ -450,8 +455,8 @@ internal static class IntrinsicSizer
             }
             else
             {
-                var startsWithWs = char.IsWhiteSpace(raw[0]);
-                var endsWithWs = char.IsWhiteSpace(raw[^1]);
+                var startsWithWs = char.IsWhiteSpace(raw[0]) || node.TrimmedLeadingSpace;
+                var endsWithWs = char.IsWhiteSpace(raw[^1]) || node.TrimmedTrailingSpace;
                 // A space joins rendered content on either side — at a LINE START (the run
                 // start, or right after a forced break) there is no rendered predecessor and a
                 // collapsible space collapses (§16.6.1): a float's max-content must not count
@@ -462,6 +467,18 @@ internal static class IntrinsicSizer
                 pendingBoundarySpace = endsWithWs ? SpaceWidth(node) : NoSpace;
                 atLineStart = false;
             }
+        }
+        else if (!collapses && max > 0f)
+        {
+            // CSS 2.1 §16.6.1: a collapsible space preceding preserved (pre/pre-wrap) content —
+            // including a preserved space — is NOT removed; flush any armed boundary space here
+            // (white-space-mixed-002: '[<normal> </normal><pre> </pre>...]').
+            if (!atLineStart && pendingBoundarySpace >= 0f)
+            {
+                max += pendingBoundarySpace;
+                pendingBoundarySpace = NoSpace;
+            }
+            atLineStart = false;
         }
         toks.Add(new InlineTok(false, min, max));
     }

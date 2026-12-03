@@ -1860,7 +1860,7 @@ internal static partial class BoxEngine
     /// <summary>Whether an element with no rendered children had source text made only of
     /// white space that 'white-space' collapses (§16.6.1): the parser trimmed it to nothing,
     /// but it is still one collapsible space in the inline formatting context.</summary>
-    private static bool HoldsOnlyCollapsibleSpace(LayoutNode node)
+    internal static bool HoldsOnlyCollapsibleSpace(LayoutNode node)
     {
         var ws = node.GetWhiteSpace();
         if (node.TextOverride is not null || node.DomNode is not AngleSharp.Dom.IElement element ||

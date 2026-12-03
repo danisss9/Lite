@@ -671,6 +671,23 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void ShrinkToFit_NormalSpacesAroundPreSpaces_CountEverySurvivingSpace()
+    {
+        // CSS 2.1 §16.6.1: a collapsible space adjacent to a preserved ('white-space: pre') space
+        // is not removed. A shrink-to-fit float holding '[<normal> </normal><pre> </pre>...]' must
+        // count all 5 interior spaces (7em = 140px total), matching '[     ]' (white-space-mixed-002).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .f { float: left } .n { white-space: normal } .p { white-space: pre }" +
+            "</style></head><body>" +
+            "<div id=d class='f n'>[<span class=n> </span><span class=p> </span><span class=n> </span><span class=p> </span><span class=n> </span>]</div>" +
+            "</body></html>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Width - 140f) < 0.5f, $"7em (140px) shrink-to-fit width, got {d.Width}");
+        True(Math.Abs(d.Height - 20f) < 0.5f, $"single 20px line without wrapping, got {d.Height}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,
