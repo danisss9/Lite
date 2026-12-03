@@ -2063,6 +2063,19 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void FloatedRootElement_ShrinksToFitAgainstTheIcbEdge()
+    {
+        // CSS 2.1 §9.5 / §9.7 / §10.3.5: a floated root element is a float in the initial
+        // containing block, so its width shrinks to fit and it sits at the ICB's right edge; it
+        // was laid out as a block filling the viewport (float-root).
+        var root = LayoutPage("<style>:root{float:right} body{margin:0}</style><body>" +
+            "<div style='width:50px;height:10px'></div></body>");
+        var box = root.Box.BorderBox;
+        True(Math.Abs(box.Width - 50f) < 0.5f, $"the floated root shrinks to its content (got {box.Width})");
+        True(Math.Abs(box.Right - 400f) < 0.5f, $"the floated root sits at the ICB's right edge (got {box.Right})");
+    }
+
+    [Test]
     public static void FixedPositionBox_WithDisplayNone_PaintsNothing()
     {
         // CSS 2.1 §9.2.4 / §9.7: 'display: none' generates no box, and 'position' applies only
