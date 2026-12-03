@@ -705,6 +705,25 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void InlineContentArea_KeepsPrimaryFontHeightWhenFallbackWidensNormalLine()
+    {
+        // CSS 2.1 §10.6.1 / §10.8.1: under 'line-height: normal', a line that falls back to a face
+        // with taller ascent/descent grows the line box, but the inline element's own content area
+        // (its background/border box) keeps its primary font's ascent and descent about the line's
+        // baseline (content-height-004).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }" +
+            " span { font: 50px Ahem, Arial, sans-serif }" +
+            "</style></head><body><span id=a>aa</span><span id=b>a\u611B</span></body></html>");
+        var a = FindNode(root, n => n.Id == "a")!;
+        var b = FindNode(root, n => n.Id == "b")!;
+        var areaA = BoxEngine.InlineContentArea(a, a.Box.ContentBox);
+        var areaB = BoxEngine.InlineContentArea(b, b.Box.ContentBox);
+        True(Math.Abs(areaA.Height - areaB.Height) < 0.5f,
+            $"primary-font content area height must not grow with fallback face: {areaA.Height} vs {areaB.Height}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,

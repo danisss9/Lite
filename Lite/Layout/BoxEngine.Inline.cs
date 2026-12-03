@@ -1244,10 +1244,27 @@ internal static partial class BoxEngine
     public static SKRect InlineContentArea(LayoutNode node, SKRect lineRect)
     {
         var lh = node.GetLineHeight(node.GetFontSize());
-        if (MathF.Abs(lineRect.Height - lh) > 0.5f) return lineRect;
-        var (ascent, descent) = ContentAreaMetrics(node);
-        var top = lineRect.Top + (lh - (ascent + descent)) / 2f;
-        return new SKRect(lineRect.Left, top, lineRect.Right, top + ascent + descent);
+        if (MathF.Abs(lineRect.Height - lh) <= 0.5f)
+        {
+            var (ascent, descent) = ContentAreaMetrics(node);
+            var top = lineRect.Top + (lh - (ascent + descent)) / 2f;
+            return new SKRect(lineRect.Left, top, lineRect.Right, top + ascent + descent);
+        }
+        // §10.6.1 / §10.8.1: under 'line-height: normal', a line that used fallback faces is
+        // taller than the primary font's own height, yet the inline box's content area stays
+        // the primary font's ascent and descent about the line's baseline (content-height-004).
+        if (node.IsNormalLineHeight() && !string.IsNullOrEmpty(node.DisplayText))
+        {
+            using var font = TextMeasure.CreateFont(node);
+            var (nh, na) = TextMeasure.NormalLineMetrics(node.RenderedText(), font, lh, node);
+            if (MathF.Abs(lineRect.Height - nh) <= 0.5f)
+            {
+                var baseline = lineRect.Top + na;
+                return new SKRect(lineRect.Left, baseline + font.Metrics.Ascent,
+                                  lineRect.Right, baseline + font.Metrics.Descent);
+            }
+        }
+        return lineRect;
     }
 
     /// <summary>Whether a point falls inside a node's border box for hit testing. An inline
@@ -2937,7 +2954,8 @@ internal static partial class BoxEngine
             if (node.DisplayText.Trim().Length == 0) return null; // whitespace-only: no line box
             using var font = TextMeasure.CreateFont(node);
             var lh = node.GetLineHeight(node.GetFontSize());
-            return node.Box.ContentBox.Top + TextMeasure.ComputeAscent(font, lh);
+            var (_, ascent) = TextMeasure.NormalLineMetrics(node.RenderedText(), font, lh, node);
+            return node.Box.ContentBox.Top + ascent;
         }
         // Replaced elements have no baseline of their own — bottom margin edge (§10.8 fallback).
         if (IsReplacedImage(node))
@@ -2971,12 +2989,12 @@ internal static partial class BoxEngine
             if (node.DisplayText.Trim().Length == 0) return null;
             using var font = TextMeasure.CreateFont(node);
             var lh = node.GetLineHeight(node.GetFontSize());
-            var ascent = TextMeasure.ComputeAscent(font, lh);
+            var (nh, ascent) = TextMeasure.NormalLineMetrics(node.RenderedText(), font, lh, node);
             if (node.InlineFragments is { Count: > 0 } fragments) return fragments[^1].Rect.Top + ascent;
             // A block's own wrapped text stacks its lines from the top: the last one ends the box.
             return node.GetDisplay() is DisplayType.Inline
                 ? node.Box.ContentBox.Top + ascent
-                : node.Box.ContentBox.Bottom - lh + ascent;
+                : node.Box.ContentBox.Bottom - nh + ascent;
         }
         if (IsReplacedImage(node)) return node.Box.ContentBox.Bottom;
 
