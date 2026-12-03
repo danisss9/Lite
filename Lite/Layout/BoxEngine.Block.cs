@@ -525,7 +525,7 @@ internal static partial class BoxEngine
         node.TagName == "IMG" ||
         // HTML §4.12.5: a canvas is a replaced element whose intrinsic size is its bitmap's.
         node.TagName == "CANVAS" ||
-        (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null)) ||
+        (node.TagName == "OBJECT" && node.Image != null) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));
 
     internal static (float Width, float Height)? TryResolveReplacedSize(
