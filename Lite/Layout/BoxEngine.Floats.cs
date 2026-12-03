@@ -468,8 +468,13 @@ internal static partial class BoxEngine
         if (replaced.HasValue) childContentH = replaced.Value.Height;
         // §10.7: a float's used height clamps to min/max-height like any block's — the float
         // path skipped it, so 'height: 200px; max-height: 100px' stayed 200px
-        // (max-height-applies-to-018).
-        else childContentH = ClampContentHeight(child, childContentH, parentContentHeight, border, padding, fontSize);
+        // (max-height-applies-to-018). A floated <iframe> with an auto height takes §10.6.2's
+        // 150px default first.
+        else
+        {
+            if (DefaultObjectHeight(child, parentContentHeight, viewportWidth) is { } frameH) childContentH = frameH;
+            childContentH = ClampContentHeight(child, childContentH, parentContentHeight, border, padding, fontSize);
+        }
 
         child.CollapseShiftApplied = chainOffset;
         child.Box = new BoxDimensions

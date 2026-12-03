@@ -389,6 +389,25 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void IframeWithUnresolvablePercentageHeight_TakesTheDefaultObjectHeight()
+    {
+        // CSS 2.1 §10.5: a percentage height whose containing block's height is not specified
+        // computes to 'auto'; §10.6.2's last rule then gives a replaced element with no intrinsic
+        // height or ratio (an iframe) a 150px height. The block and float paths read the empty
+        // nested document as 0px of content (block-/float-replaced-height-007).
+        var root = LayoutPage("<!doctype html><body style='margin:0'>" +
+            "<div><iframe id='b' height='50%' style='display:block; border:0'></iframe></div>" +
+            "<div><iframe id='f' height='50%' style='float:left; border:0'></iframe></div>" +
+            "<div style='height:100px'><iframe id='r' height='50%' style='display:block; border:0'></iframe></div>");
+        var block = FindNode(root, "IFRAME", "b")!;
+        var floated = FindNode(root, "IFRAME", "f")!;
+        var resolved = FindNode(root, "IFRAME", "r")!;
+        True(Math.Abs(block.Box.ContentBox.Height - 150f) < 0.5f, $"block iframe is 150px tall, got {block.Box.ContentBox.Height}");
+        True(Math.Abs(floated.Box.ContentBox.Height - 150f) < 0.5f, $"floated iframe is 150px tall, got {floated.Box.ContentBox.Height}");
+        True(Math.Abs(resolved.Box.ContentBox.Height - 50f) < 0.5f, $"a resolvable 50% stays 50px, got {resolved.Box.ContentBox.Height}");
+    }
+
+    [Test]
     public static void BfcBesideFloat_AutoMarginsUsedValuesReachTheContainingBlockEdges()
     {
         // CSS 2.1 §10.3.3 with §9.5 (CSSWG issue 9174): 'margin: auto' on a 40px BFC beside a 20px

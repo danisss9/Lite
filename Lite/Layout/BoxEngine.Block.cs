@@ -422,6 +422,7 @@ internal static partial class BoxEngine
         // A replaced box's height is the image's (or the ratio-derived) one — it has no in-flow
         // content to measure, so the child/text-derived height above does not apply to it.
         if (replaced.HasValue) contentH = replaced.Value.Height;
+        else if (DefaultObjectHeight(node, heightBasis, viewportWidth) is { } frameH) contentH = frameH;
 
         // CSS 2.1 §10.7: clamp the resolved height to min-height/max-height. Percentages resolve
         // against the containing block height; when that is auto (parentContentHeight == 0) an
@@ -555,6 +556,21 @@ internal static partial class BoxEngine
         else (w, h) = (iw, ih);
         return ConstrainReplaced(node, w, h, hasSpecW && hasSpecH, cbWidth, cbHeight,
                                  iw > 0 && ih > 0 ? ih / iw : 0f);
+    }
+
+    /// <summary>§10.6.2, last rule: a replaced element with no intrinsic height and no intrinsic
+    /// ratio whose 'height' computes to 'auto' is as tall as the largest 2:1 rectangle no taller
+    /// than 150px and no wider than the device. An <c>&lt;iframe&gt;</c> is such an element (its
+    /// nested document is not its content), and a percentage height whose containing block's
+    /// height is not specified computes to 'auto' (§10.5): <c>&lt;iframe height="50%"&gt;</c> in an
+    /// auto-height block is 150px tall, not the 0px of its absent in-flow content
+    /// (block-replaced-height-007, float-replaced-height-007). Null when the box is not such an
+    /// element or its height is specified.</summary>
+    internal static float? DefaultObjectHeight(LayoutNode node, float heightBasis, float viewportWidth)
+    {
+        if (node.TagName != "IFRAME") return null;
+        var auto = node.IsAutoHeight() || (IsPercentValue(node, "height") && heightBasis <= 0f);
+        return auto ? Math.Min(150f, viewportWidth > 0f ? viewportWidth / 2f : 150f) : null;
     }
 
     /// <summary>§10.4's table for replaced elements: min/max-width and min/max-height constrain
