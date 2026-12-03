@@ -464,6 +464,37 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void SvgRoot_TakesItsDisplayFromTheCascadeAndSitsOnItsLine()
+    {
+        // CSS 2.1 §9.2.2 / §10.3.2: the root <svg> is a replaced element whose 'display' is the
+        // cascade's, 'inline' by default. An inline-level one is an atomic inline box whose
+        // bottom margin edge sits on the baseline (§10.8), so the strut's descent follows it:
+        // the next block starts a few pixels below the svg's own bottom edge, as it does under
+        // an <img> (inline-block-replaced-width-002, inline-replaced-width-002). The parser
+        // forced 'display: block' through the override channel, which beat the author's
+        // 'inline-block' and removed that line box.
+        var root = LayoutPage("<!doctype html><body style='margin:0'>" +
+            "<svg id='d' width='200' height='50'></svg><div id='a' style='height:10px'></div>" +
+            "<svg id='ib' width='200' height='50' style='display:inline-block'></svg><div id='b' style='height:10px'></div>" +
+            "<svg id='bl' width='200' height='50' style='display:block'></svg><div id='c' style='height:10px'></div>" +
+            "</body></body>");
+        foreach (var (svgId, nextId) in new[] { ("d", "a"), ("ib", "b") })
+        {
+            var svg = FindNode(root, "SVG", svgId)!;
+            var next = FindNode(root, "DIV", nextId)!;
+            True(BoxEngine.IsReplacedImage(svg), $"{svgId} is a replaced element");
+            True(Math.Abs(svg.Box.ContentBox.Width - 200f) < 0.5f && Math.Abs(svg.Box.ContentBox.Height - 50f) < 0.5f,
+                $"{svgId} is sized from its attributes, got {svg.Box.ContentBox.Width}x{svg.Box.ContentBox.Height}");
+            var gap = next.Box.BorderBox.Top - svg.Box.BorderBox.Bottom;
+            True(gap > 0.5f && gap < 8f, $"{svgId}: the strut's descent follows an inline-level svg, gap {gap}");
+        }
+        True(FindNode(root, "SVG", "ib")!.GetDisplay() == DisplayType.InlineBlock, "the author's 'inline-block' wins");
+        True(FindNode(root, "SVG", "d")!.GetDisplay() == DisplayType.Inline, "an svg is inline by default");
+        var blockGap = FindNode(root, "DIV", "c")!.Box.BorderBox.Top - FindNode(root, "SVG", "bl")!.Box.BorderBox.Bottom;
+        True(Math.Abs(blockGap) < 0.5f, $"a block-level svg has no line box, gap {blockGap}");
+    }
+
+    [Test]
     public static void InlineBlock_AutoHorizontalMarginsAreZero()
     {
         // CSS 2.1 §10.3.9: 'auto' margin-left/right on an inline-block have a used value of 0,

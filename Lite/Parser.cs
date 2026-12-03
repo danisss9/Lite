@@ -1845,11 +1845,14 @@ internal static partial class Parser
             foreach (var attr in element.Attributes)
                 node.Attributes[attr.Name] = attr.Value;
 
-            // SVG is a replaced element — give it block display and explicit
-            // width/height so the layout engine creates a proper box for it.
+            // The root <svg> is a replaced element (CSS 2.1 §10.3.2): its 'display' is whatever
+            // the cascade says, 'inline' by default, and the layout engine sizes it from its
+            // width/height like an <img> (BoxEngine.IsReplacedImage). Forcing 'display: block'
+            // through the override channel beat the author's 'inline-block', and an inline-level
+            // svg lost its line box: the reference's 3px strut descent under the svg was gone
+            // (inline-block-replaced-width-002, inline-replaced-width-002).
             if (tag == "SVG")
             {
-                node.StyleOverrides["display"] = "block";
                 var svgW = element.GetAttribute("width");
                 var svgH = element.GetAttribute("height");
                 if (string.IsNullOrEmpty(svgW)) svgW = "300";
