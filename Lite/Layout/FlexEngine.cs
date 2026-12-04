@@ -30,6 +30,9 @@ internal static class FlexEngine
 
         var isRow = dir == FlexDirection.Row || dir == FlexDirection.RowReverse;
         var isReverse = dir == FlexDirection.RowReverse || dir == FlexDirection.ColumnReverse;
+        // CSS Writing Modes 3 §7.2: under 'direction: rtl' the inline axis starts at the right
+        // edge, and a row's main axis is the inline axis.
+        var rtl = isRow && container.GetDirection() == "rtl";
 
         var gapMain = isRow ? container.GetGapColumn(contentW, fontSize) : container.GetGapRow(containerH, fontSize);
         var gapCross = isRow ? container.GetGapRow(containerH, fontSize) : container.GetGapColumn(contentW, fontSize);
@@ -188,10 +191,12 @@ internal static class FlexEngine
 
             // ── Main-axis cursor ───────────────────────────────────────────
             // How far the outer main-START edge of the item about to be placed lies from the
-            // line's main-start edge. A reversed direction runs from the main-end edge instead,
-            // so the same distance counts back from there (an indefinite main size has no end
-            // edge to count from: column-reverse in an auto-height container packs from the top).
-            var mainFromEnd = isReverse && mainSize < float.PositiveInfinity;
+            // line's main-start edge. Flexbox 1 §5.1: a row is laid from the inline-start edge,
+            // which 'row-reverse' turns around — and so does 'direction: rtl' on its own; both
+            // together run left to right again. A line that runs backwards counts the same
+            // distance back from the main-end edge. (An indefinite main size has no end edge to
+            // count from: column-reverse in an auto-height container packs from the top.)
+            var mainFromEnd = isRow ? isReverse != rtl : isReverse && mainSize < float.PositiveInfinity;
             var mainOrigin = isRow ? contentX : contentY;
             var mainCursor = mainOffset2;
 

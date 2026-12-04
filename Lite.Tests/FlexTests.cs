@@ -84,4 +84,43 @@ public static class FlexTests
         True(Math.Abs(between.SecondLeft - 5f) < 0.5f && Math.Abs(between.SecondRight - 16f) < 0.5f,
             $"space-between: the second item takes the left edge and spans 5..16, got {between.SecondLeft}..{between.SecondRight}");
     }
+    [Test]
+    public static void RowFlowsFromTheDirectionsStartEdge()
+    {
+        // Flexbox 1 §5.1 with CSS Writing Modes 3 §7.2: a row's main axis is the container's
+        // inline axis, laid from its start edge — the right edge under 'direction: rtl'.
+        // 'row-reverse' turns the axis around, so under rtl the two cancel and the line runs left
+        // to right again. The engine started every row at the left edge unless it was reversed:
+        // an rtl container's items came out in mirror order, and an rtl row-reverse line ran the
+        // wrong way. The items are 14px and 16px wide outside (a 5px margin, a 1px border, 9px
+        // and 1px), and fill the 30px line.
+        const string first = "<div id='first' style='width:7px;height:8px;border:1px solid purple;margin:1px 3px 1px 2px'></div>";
+        const string second = "<div id='second' style='width:9px;height:15px;border:1px solid blue;margin-left:5px'></div>";
+        (float FirstLeft, float SecondLeft, float SecondRight) Lay(string direction, string flexDirection)
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><html><body style='margin:0'>" +
+                $"<div style='direction:{direction}'><div id='row' " +
+                $"style='display:inline-flex;flex-direction:{flexDirection};width:30px;height:40px;border:1px solid gray'>{first}{second}</div></div>" +
+                "</body></html>",
+                isSrcdoc: true, "http://test/", 800, 600);
+            BoxEngine.Layout(page.Root, 800, 600);
+            var box = FindById(page.Root, "row")!.Box.ContentBox;
+            var a = FindById(page.Root, "first")!.Box.BorderBox;
+            var b = FindById(page.Root, "second")!.Box.BorderBox;
+            return (a.Left - box.Left, b.Left - box.Left, b.Right - box.Left);
+        }
+        var ltr = Lay("ltr", "row");
+        True(Math.Abs(ltr.FirstLeft - 2f) < 0.5f && Math.Abs(ltr.SecondLeft - 19f) < 0.5f && Math.Abs(ltr.SecondRight - 30f) < 0.5f,
+            $"ltr row: 2..11 then 19..30, got {ltr.FirstLeft}, {ltr.SecondLeft}..{ltr.SecondRight}");
+        var rtl = Lay("rtl", "row");
+        True(Math.Abs(rtl.FirstLeft - 18f) < 0.5f && Math.Abs(rtl.SecondLeft - 5f) < 0.5f && Math.Abs(rtl.SecondRight - 16f) < 0.5f,
+            $"rtl row: 18..27 then 5..16, got {rtl.FirstLeft}, {rtl.SecondLeft}..{rtl.SecondRight}");
+        var ltrReverse = Lay("ltr", "row-reverse");
+        True(Math.Abs(ltrReverse.FirstLeft - 18f) < 0.5f && Math.Abs(ltrReverse.SecondLeft - 5f) < 0.5f,
+            $"ltr row-reverse: 18 then 5, got {ltrReverse.FirstLeft}, {ltrReverse.SecondLeft}");
+        var rtlReverse = Lay("rtl", "row-reverse");
+        True(Math.Abs(rtlReverse.FirstLeft - 2f) < 0.5f && Math.Abs(rtlReverse.SecondLeft - 19f) < 0.5f,
+            $"rtl row-reverse: 2 then 19, got {rtlReverse.FirstLeft}, {rtlReverse.SecondLeft}");
+    }
 }
