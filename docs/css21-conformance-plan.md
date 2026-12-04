@@ -1062,6 +1062,44 @@ The phases, in order:
       `s-11-1-1b-002/003/004`, `font-matching-rule-009`, `first-child-selector-003`,
       `colors-007`, the encoding twin conflicts and lane F's
       `floats-wrap-bfc-with-margin-006/007`.
+  - **Batch 6, wave 1 (3–4 December): lanes T, F, P and J, 0 losses.**
+    - **Setup** (`67ef22a8`). F's list held 114 cases that other lanes' notes already diagnosed as
+      theirs; the splitter routed them back to F by directory. `CASE_LANES` now sends them to J 32,
+      P 30, Tb 26, T 18, S 6 and G 2, with the batch-5 hand-ins. Hit testing goes to P. Lane sizes
+      at `8fa453d4`: T 80, P 65, F 52, J 51, S 46, Tb 42, G 33, Bd 21.
+    - **Result.** 41 lane commits (T 14, F 18, P 7, J 2) merged in the order T → F → P → J. The only
+      conflicts were in lane notes, union-resolved; the merged pass conditions match a fresh
+      generator run.
+      - Two integrator commits: `floats-wrap-bfc-with-margin-001` leaves expected-fail in the
+        curated css21 gate (now 52/0), and `VisualChecks.Matches` fails closed on a missing stated
+        colour. Without that fix, `first-letter-punctuation-184` crashed once T's per-character font
+        fallback painted its glyph.
+      - A full upstream baseline at `a3f32d5d` against `8fa453d4`: official 8,329 → **8,357**,
+        WPT 8,001 → **8,066**, and failing 390 → **294**. That is 93 new passes, **0 losses** and
+        no crashes. `containing-block-017` (both suites) and `-018` (WPT) lost their red and fall to
+        their reviewed manual-pending route (a viewport resize).
+      - Units 1004/1004; curated gates 52/0 and 86/2.
+      - New passes by lane list: F 33, J 30, T 13, P 13, G 2, Bd 2.
+    - **What landed:**
+      - T: per-character system font fallback; WOFF 1.0 `@font-face` sources; pre and preserved
+        spaces in breaking and intrinsic sizing; `text-align-last` for last lines and
+        block-in-inline pieces; inline wrapper fragments and split-inline edges; text-block
+        outlines in Appendix E step 10.
+      - F: an auto-width BFC beside floats takes the band between them; replaced elements (SVG in
+        `<img>`, the root `<svg>`, `<video>`, `<object>` attributes, iframe default height, canvas
+        background) sized per §10.3.2/§10.6.2; inline-block auto margins 0; a text input's author
+        background; linear-gradient length stops; and three flex fixes plus `align-content:
+        start/end` (edits outside owned files, needed by `floats-wrap-bfc-with-margin-001`'s
+        reference). Seven of F's commits came from an earlier session that stopped mid-batch;
+        their readings are in `F-flow.md`, not their messages.
+      - P: hit testing in Appendix E paint order (`elementFromPoint`, `getBoundingClientRect`);
+        a floated root; a float hoisted out of a relative inline keeps the inline's shift;
+        display-none fixed boxes skip painting; `style.cssText` serializes inline declarations only.
+      - J: judges read the batch-6 hand-ins (look-same columns, lines-spaced orientation,
+        bars-match, bar-grid, justify).
+    - **Obligations:** 49 implemented (unchanged). 9.2.1.1, 9.7, 10.3.3, 10.3.9 and 17.2 move from
+      failing to untested.
+    - **Not started:** wave 2 (S, Tb, G, Bd) has branches and lists at `67ef22a8`.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
