@@ -202,11 +202,10 @@ internal static partial class BoxEngine
         }
         // §9.4.2 as browsers apply it: an empty piece with no horizontal margin, border or
         // padding generates no line box worth keeping (a piece between two blocks never has one).
+        // A side counts when any one of its parts is non-zero, not their sum (margin-right-114's
+        // -200px margin cancels its 200px border, which still paints).
         foreach (var empty in emptyPieces)
-        {
-            var (lead, trail) = InlineBoxEdges(empty, 0f, 0f);
-            if (lead == 0f && trail == 0f) result.Remove(empty);
-        }
+            if (!HasNonZeroInlineEdge(empty)) result.Remove(empty);
         return result;
     }
 

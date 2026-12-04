@@ -1375,7 +1375,7 @@ internal static partial class Parser
                 {
                     var fontBytes = ResourceLoader.FetchBytes(resolved, _baseUrl, Session);
                     if (fontBytes != null && fontBytes.Length > 0)
-                        FontRegistry.Register(family, bold, italic, fontBytes);
+                        FontRegistry.Register(family, bold, italic, fontBytes, ffRule.Range);
                 }
                 catch (Exception ex)
                 {

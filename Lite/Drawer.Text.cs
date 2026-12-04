@@ -49,7 +49,7 @@ internal static partial class Drawer
         DrawBackgroundImage(canvas, node, box);
 
         DrawBorders(canvas, box, node);
-        DrawOutline(canvas, box, node);
+        PaintOutline(canvas, box, node);
 
         _hitRegions.Add(CursorRegion(box.MarginBox, node, node.Href, node.NodeKey));
 
@@ -371,6 +371,7 @@ internal static partial class Drawer
         var isFirstLine = true;
 
         var lastLineIndex = lines.Count - 1;
+        var lastLineAlign = BoxEngine.LastLineAlign(node, textAlign);
         var lineIndex = -1;
         foreach (var line in lines)
         {
@@ -416,7 +417,8 @@ internal static partial class Drawer
             // CSS 2.1 §16.2 / CSS Text 3 §7.1: a 'justify' line that is not stretched (the last
             // line, a single word, nowrap, or pre/pre-wrap text) aligns to the START edge — the
             // right edge under 'direction: rtl' (text-align-white-space-005..008).
-            var drawX = lineAligned ? lineX0 : textAlign switch
+            // CSS Text 3 §7.2: the block's last line takes 'text-align-last'.
+            var drawX = lineAligned ? lineX0 : (lineIndex == lastLineIndex ? lastLineAlign : textAlign) switch
             {
                 TextAlign.Center => lineX0 + (lineMaxW - lineWidth) / 2f,
                 TextAlign.Right => lineX0 + lineMaxW - lineWidth,

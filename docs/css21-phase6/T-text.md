@@ -142,6 +142,15 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   with a specified `width: 0` no longer shrinks to fit (§10.3.7: only `auto` does). Without it
   the float max-content commit lost inlines-013 (official + WPT). P-pass 1258/1258.
 
+- `Lite/Layout/BoxEngine.Normalize.cs` (batch 6, commit 04c84331, lane Tb): `SplitInlineByBlocks`
+  uses `HasNonZeroInlineEdge` (any non-zero horizontal margin, padding or border, not their net
+  sum) so an empty trailing piece whose 200px border-right cancels against a -200px margin-right
+  keeps its line box (§9.2.1.1 / §9.4.2, margin-right-114). Tb-pass 1860/1860.
+
+- `Lite/Parser.cs` (batch 6, commit 76de047b, lane S): 1-line edit in `CollectFontFacesFromRules`
+  passing `ffRule.Range` (`unicode-range`, CSS Fonts 3 §4.5) to `FontRegistry.Register`. Every
+  lane's pass list verified on tip `c4208570` (0 losses). **HTML5 gate not rerun (lane rules).**
+
 ## Progress
 
 ### 2026-11-22 — Batch 3: per-character font fallback, inline-block baselines, UAX #29 capitalize
@@ -348,3 +357,132 @@ Two more commits on `css21/b5-t`. Lane list 14/87 -> 16/87; 0 losses on every li
   T-route 205 (187 manual-pending, 18 unsupported, 0 fail); Bd-pass 296/296; Tb-pass 1847/1847;
   G-pass 1847/1847; F-pass 3601/3601; P-pass 1272/1272; S-pass 1213/1213; V-pass 3782/3782;
   J-pass 340/340.
+
+### 2026-12-03 — Batch 6 (wave 1): inline-block baselines, text-align-last, cancelling edges, CJK fallback, WOFF + unicode-range, nowrap overflow, mixed white-space
+Nine engine commits on `css21/b6-t` over `67ef22a8`. Lane list 0/80 -> 13/80 (plus cross-lane hand-in passes: `bidi-breaking-002` ×2, `content-174`, `content-height-005`); 0 losses on every pass list and the canary.
+
+- **`a80c39c7` §10.8.1 / §16.6.1 / §9.4.2** (`BoxEngine.Inline.cs`): collapsed white space around a
+  replaced child in an inline-block keeps an unplaced box top (0) and no longer sets the provisional
+  content top, stopping the 1em border from being added twice to the baseline. **Moved:**
+  vertical-align-122 (WPT).
+- **`538a5dbd` CSS Text 3 §7.2 / CSS 2.1 §9.2.1.1** (`BoxEngine.Inline.cs`, `Drawer.Text.cs`):
+  implement `text-align-last` (`LastLineAlign`) for the last line of each inline run, lines ended
+  by a forced break, and block-in-inline pieces. **Moved:** block-in-inline-align-last-001 (WPT).
+- **`04c84331` §9.2.1.1 / §9.4.2** (`BoxEngine.Inline.cs`, `BoxEngine.Normalize.cs` — lane Tb):
+  check each horizontal margin/padding/border component individually (`HasNonZeroInlineEdge` /
+  `NonZeroInlineEdgeSides`) so an empty trailing split-inline piece whose 200px `border-right`
+  cancels against `-200px` `margin-right` keeps its line box and edge item. **Moved:**
+  margin-right-114 (WPT).
+- **`a2246fec` §15.3 / CSS Fonts 3 §5.2 step 8** (`TextMeasure.cs`, `IntrinsicSizer.cs`,
+  `BoxEngine.Inline.cs`, `J-judges.md`): fall back to installed system fonts per character via
+  `SKFontManager.Default.MatchCharacter` (so CJK U+611B paints real glyphs in
+  character-representation-001 instead of Arial's `.notdef`), measure unspaced text through
+  `TextMeasure.MeasureRun` in `IntrinsicSizer.Advance` (keeps `word-spacing-characters-002` ×2 on
+  `T-pass`), and pass `node` in `BoxEngine.MeasureSlice` (keeps `bidi-breaking-001` ×2 on `Bd-pass`
+  and fixes lane Bd hand-in `bidi-breaking-002` official + WPT).
+- **`76de047b` WOFF 1.0 §3–§5 / CSS Fonts 3 §4.3, §4.5 / CSS 2.1 §10.8.1, §15.3** (`Woff.cs`,
+  `FontRegistry.cs`, `TextMeasure.cs`, `Parser.cs` — lane S): unwrap WOFF 1.0 `@font-face` sources
+  to sfnt, enforce `@font-face` `unicode-range` descriptors (clearing `s_charFaces` on document
+  reset), and union used fallback faces' ascent/descent under `line-height: normal`
+  (`NormalLineMetrics`). **Moved:** line-height-203 (WPT), line-height-206 (WPT); keeps
+  line-height-205 (and 201..206) passing.
+- **`019631fd` §10.6.1 / §11.1 / §16.6** (`BoxEngine.Inline.cs`): do not re-wrap or clamp
+  `ContentW` to `availW` for overflowing `white-space: nowrap`/`pre` or single-line unbreakable
+  inline runs. **Moved:** blocks-018 (official + WPT), blocks-019 (official + WPT), and lane G
+  hand-in content-174 (WPT).
+- **`b9c19f12` §16.6.1** (`IntrinsicSizer.cs`, `BoxEngine.Inline.cs`): arm boundary space for
+  whitespace-only inline spans (`HoldsOnlyCollapsibleSpace`) and flush armed boundary spaces when
+  preserved (`pre`/`pre-wrap`) text arrives in `AppendTextToken`. **Moved:**
+  white-space-mixed-002 (official + WPT).
+- **`8ad9b4dc` §9.4.2 / §16.6 / CSS Text 3 §5.1 / UAX #14 LB7** (`BoxEngine.Inline.cs`): do not
+  insert a soft wrap opportunity before a whitespace-only normal item or preserved (`pre`/`pre-wrap`)
+  spaces, skip `Strut` markers in `BreakAllowedBefore`/`LastOpportunity`, and ignore empty text
+  segments in `LineHasContent` so a trailing `\n` in `white-space: pre` adds no blank line.
+  **Moved:** white-space-mixed-001 (official + WPT).
+- **`c4208570` §10.6.1 / §10.8.1** (`BoxEngine.Inline.cs`): keep `InlineContentArea` at the
+  primary font's ascent/descent around the line's baseline when `NormalLineMetrics` widens a
+  `line-height: normal` line with fallback faces, and read `NormalLineMetrics` in
+  `FindFirstBaselineY`/`FindLastBaselineY`. Fixes canary regression `content-height-004` (WPT);
+  `content-height-001..005` all pass (including lane G hand-in `content-height-005`).
+- **Handed to other lanes:**
+  - J: `character-representation-001` (official + WPT) — both U+611B runs now paint identical real
+    CJK glyphs; judge fails because it counts 5 ink bands on one 16px glyph.
+  - J: `letter-spacing-080` (official + WPT) — test renders two crisp aligned boxes 120px apart
+    (`6em` at `20px`); linked WPT ref `letter-spacing-007-ref.xht` uses `margin-left: 96px`
+    (defective reftest link).
+  - S: `c5506-padn-t-000` (official + WPT, bounced from F) — parser drops `.five` and all
+    subsequent rules (including `.control { width: 100px }`) on `padding-top: -20px` (§4.2).
+- **Still failing on `T.txt` (67 of 80), honestly:**
+  - `c42-ibx-ht-000` ×2: inline background/border fragments paint all lines of `span` before
+    descending into child `<em>` instead of line-by-line (Appendix E in `Drawer.cs`); deferred to
+    next batch.
+  - `c42-ibx-pad-000` ×2: the inline diagram already matches `css1test42a.png`; the left `<td>`
+    is over-measured by `TableEngine.MeasureInlineIntrinsic` (explicit `width: 200px` child) —
+    handed to Tb.
+  - `c5505-imrgn-000` ×2 + the 26 css1 metric-snap twins (`c548-ln-ht-002`, `c5502..c5510`) +
+    `font-size-116`: unchanged, parked behind paint-side metric-snap alignment. (`c5505-imrgn-000`'s
+    two bars already match; diff is the 1px strut-descent shift against the image-swatch reference.)
+  - `margin-collapse-020/021` ×4: geometry matches; 12pt serif ink-metric residue.
+  - `first-line-pseudo-012/013` (official): optional `may` tests for `vertical-align` on
+    `:first-line`. `first-line-selector-001` ×2: antialiased green `#ff219021` judge read.
+  - `line-height-123` (WPT): the `<td>` line box is right (15px image + 2.44px strut descent);
+    `TableEngine` measures `<td><img/></td>` 0px wide so the lime background paints nothing —
+    handed to Tb.
+  - `text-indent-percent-001` (official): CSS 2.1 vs CSS Text 3 basis ruling needed.
+  - `font-matching-rule-009` ×2: still awaiting user's serif-default ruling (untouched).
+  - Already handed to other lanes: `c5506-padn-t-000` ×2 (S), `font-family-invalid-characters-002..004`
+    ×6 and `font-147` (S), `vertical-align-applies-to-007` ×2 and `vertical-align-baseline-003` ×2
+    (Tb), `character-representation-001` ×2 (J), `letter-spacing-080` ×2 (J),
+    `vertical-align-sub/super-001` ×4 (J), `text-align-white-space-007` (J).
+- **Checks (tip `c4208570`):** units 963/963; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2;
+  lane list 13 pass / 67 fail of 80 (base 0/80); T-pass 2037/2037; canary 963/963; T-route 205
+  (187 manual-pending, 18 unsupported, 0 fail); Bd-pass 305/305; Tb-pass 1860/1860; F-pass
+  3610/3610; P-pass 1288/1288; G-pass 1862/1862; S-pass 1216/1216; V-pass 3782/3782;
+  J-pass 370/370. **0 losses across all 17,293 regression cases.**
+
+### 2026-12-04 — Batch 6 (wave 1), continued: lane P's hand-ins in the inline files
+Three more engine commits on `css21/b6-t` over `d08e883a`. None is on `T.txt` (it stays 13/80); they close
+four of lane P's "Handed in" items that live in this lane's files. 0 losses on every pass list.
+
+- **`68d1000b` §8.3 / §8.4 / §10.1** (`BoxEngine.Inline.cs` `FlushWrapperFragments`): when a negative
+  horizontal margin makes an inline box's edge advance <= 0, the edge span is empty and was never folded
+  into the wrapper's union rect, so the content edge already sits at `rect.Left`/`rect.Right`. The
+  deflation by `margin + padding + border` ran unconditionally and subtracted the negative advance a
+  second time: `#tl-control`/`#br-control` in containing-block-017/018 came out 65px wide against the
+  30px green squares (2100 red pixels). The deflation is now floored at 0.
+  **Moved (lane P hand-ins):** containing-block-017 (official + WPT) and containing-block-018 (WPT) from
+  `fail` to `manualpending` with 0 red pixels. The official containing-block-018 twin is still `fail`
+  with 1800 red pixels: under `direction: rtl` the split box's START-side border and padding are
+  reserved on the wrong line (the first fragment's padding box must start at the right content edge).
+- **`398b0bed` §10.1 / §9.4.2** (`BoxEngine.Inline.cs`): a non-replaced inline whose only children are
+  white space and a float or an out-of-flow box took the general path, which folds fragments from text
+  only, so an inline with `padding-left: 100px` recorded no `InlineFragmentBoxes` and the abspos box in
+  its float resolved `left: 0; right: 0` against a 0-wide containing block. Such an inline now takes the
+  empty-inline strut path when it has a non-zero horizontal edge (`HasNoInFlowInlineContent`); an
+  edgeless one does not, so its zero-height line gets no strut (`EmptyRelativeInline_IsContaining-
+  BlockAtItsLinePoint`).
+  **Moved (lane P hand-in):** css/CSS2/positioning/abspos-float-with-inline-container.html (WPT).
+- **`88279737` Appendix E step 10** (`Drawer.Text.cs:52`): the P/H/LABEL text-block path called
+  `DrawOutline` directly; it now goes through `PaintOutline` like the seven call sites in `Drawer.cs`,
+  so an outline on a `<p>` or heading paints after the stacking context's content (lane P's one-line
+  request; no failing case was known for it).
+- **No longer failing, from this batch's earlier commits:** `content-counter-009` /
+  `content-counters-009` (WPT, lane G hand-in) pass since `a2246fec` (the `text.Length <= 20`
+  fallback limit is gone: every uncovered character takes its own face).
+- **Handed to other lanes:**
+  - Tb: `c42-ibx-pad-000` (official + WPT) — `TableEngine.MeasureInlineIntrinsic` takes
+    `Math.Max(cMax, w)` for a block child with an explicit `width: 200px`, so the cell measures ~580px.
+  - Tb: `line-height-123` (WPT) — `<td><img/></td>` measures 0px wide, so the lime `<td>` background
+    paints nothing under the image.
+- **Not fixed, honestly:** `abspos-inline-007.xht` (WPT, lane P hand-in). The test's three
+  `position: relative` spans lose their 1px borders and the first line wraps (a 120px bar drops to a
+  second line) where the reference keeps one line of three bordered boxes. The spans hold `display:
+  inline-block` children, so this is the relative-inline paint path in `Drawer.cs` (lane P's file), not
+  line layout; left with lane P. containing-block-018's official twin: see above.
+- **Checks (tip `88279737`):** units 966/966; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2;
+  lane list 13 pass / 67 fail of 80; T-pass 2037/2037; canary 963/963; T-route 205 (187
+  manual-pending, 18 unsupported, 0 fail); Bd-pass 305/305; P-pass 1288/1288; Tb-pass 1860/1860;
+  F-pass 3610/3610; G-pass 1862/1862; S-pass 1216/1216; V-pass 3782/3782; J-pass 370/370.
+  **0 losses across all 17,293 regression cases.** (The first run of V-pass and J-pass was
+  terminated from outside the test process, exit `0x40010004`, after the first four lists; both
+  lists were re-run on their own to completion.)

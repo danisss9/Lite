@@ -240,6 +240,11 @@ internal static partial class BoxEngine
         // 'justify' is handled at paint time by Drawer.DrawWrappedText and left alone here.
         var container = nodes.Count > 0 ? nodes[0].Parent : null;
         var lineAlign = (container ?? nodes[0]).GetTextAlign();
+        // CSS Text 3 §7.2: the last line of the run and a line ended by a forced break take
+        // 'text-align-last'. A §9.2.1.1 block-in-inline piece is a run of its own, so the line
+        // before the block is a last line too (block-in-inline-align-last-001).
+        var lastLineAlign = LastLineAlign(container ?? nodes[0], lineAlign);
+        var finalLine = false;
 
         // The band available to the line under construction, as offsets from originX. Recomputed
         // for every line: a float only shortens the lines it is actually beside (§9.5).
@@ -324,6 +329,10 @@ internal static partial class BoxEngine
             {
                 var it = placed[k].item;
                 if (it.Kind is InlineItemKind.OutOfFlow or InlineItemKind.Strut) continue;
+                // An empty text segment (e.g. after splitting a trailing '\n' in white-space: pre)
+                // carries no glyphs or spaces and does not give the line box height (§9.4.2;
+                // white-space-mixed-001's trailing newline before </div>).
+                if (it.Kind == InlineItemKind.Text && string.IsNullOrEmpty(it.Text)) continue;
                 // A no-break space is content (§16.6.1 collapses only CSS white space), and so
                 // is PRESERVED white space (§9.4.2): a 'white-space: pre' span holding one space
                 // makes a real line (white-space-processing-046).
@@ -496,9 +505,10 @@ internal static partial class BoxEngine
                 // line overflows to the left (text-align-white-space-005's underlay).
                 if (container?.GetDirection() == "rtl") dx = lineSlack;
             }
-            else if (lineAlign is TextAlign.Center or TextAlign.Right)
+            else if ((finalLine || lineEndsWithBreak ? lastLineAlign : lineAlign) is var align &&
+                     align is TextAlign.Center or TextAlign.Right)
             {
-                if (lineSlack > 0f) dx = lineAlign == TextAlign.Center ? lineSlack / 2f : lineSlack;
+                if (lineSlack > 0f) dx = align == TextAlign.Center ? lineSlack / 2f : lineSlack;
             }
 
             for (var k = lineStart; k < placed.Count; k++)
@@ -1005,7 +1015,8 @@ internal static partial class BoxEngine
                     effectiveItem = item;
                     item.Node.LineBands = null;
                 }
-                else if (availW > 0 && fitWidth > availW)
+                else if (availW > 0 && fitWidth > availW &&
+                         item.Node.GetWhiteSpace() is not (WhiteSpace.NoWrap or WhiteSpace.Pre))
                 {
                     using var font = TextMeasure.CreateFont(item.Node);
                     var ws = item.Node.GetWhiteSpace();
@@ -1028,7 +1039,7 @@ internal static partial class BoxEngine
                         };
                     }
                     var wrapLines = TextMeasure.WrapText(item.Text, Math.Max(availW, 1f), font, ws, lh,
-                                                         bands?.Select(b => b.Width).ToList());
+                                                         bands?.Select(b => b.Width).ToList(), node: item.Node);
                     var wrappedH = wrapLines.Sum(l => l.Height);
                     var usedW = wrapLines.Count > 0 ? wrapLines.Max(l => l.Width) : availW;
                     item.Node.LineBands = bands?.Select(b => (b.X - (originX + lineX), b.Width)).ToList();
@@ -1043,8 +1054,13 @@ internal static partial class BoxEngine
                             return (l.Text, b.X, Math.Min(b.Width, l.Width), l.Height);
                         }).ToList()
                         : null;
+                    // §10.6.1 / §11.1: a single unbreakable line that overflows its containing
+                    // block keeps its full text width so its inline background/border covers
+                    // the overflowing glyph run rather than clipping at availW (blocks-018/019,
+                    // content-174). Multi-line wrapped items keep availW as the wrap band.
+                    var contentW = wrapLines.Count <= 1 ? Math.Max(availW, usedW) : availW;
                     effectiveItem = item with { Width = Math.Max(availW, usedW), Height = wrappedH,
-                                                ContentW = availW, ContentH = wrappedH, WrappedLines = slices };
+                                                ContentW = contentW, ContentH = wrappedH, WrappedLines = slices };
                 }
                 else item.Node.LineBands = null;
             }
@@ -1088,6 +1104,7 @@ internal static partial class BoxEngine
             placedLine.Add(currentLine);
             lineX += effectiveItem.Width;
         }
+        finalLine = true;
         if (placed.Count > lineStart) CommitLine();
 
         // A node can end up with several fragments (a forced break inside it, or a run that wrapped);
@@ -1227,10 +1244,27 @@ internal static partial class BoxEngine
     public static SKRect InlineContentArea(LayoutNode node, SKRect lineRect)
     {
         var lh = node.GetLineHeight(node.GetFontSize());
-        if (MathF.Abs(lineRect.Height - lh) > 0.5f) return lineRect;
-        var (ascent, descent) = ContentAreaMetrics(node);
-        var top = lineRect.Top + (lh - (ascent + descent)) / 2f;
-        return new SKRect(lineRect.Left, top, lineRect.Right, top + ascent + descent);
+        if (MathF.Abs(lineRect.Height - lh) <= 0.5f)
+        {
+            var (ascent, descent) = ContentAreaMetrics(node);
+            var top = lineRect.Top + (lh - (ascent + descent)) / 2f;
+            return new SKRect(lineRect.Left, top, lineRect.Right, top + ascent + descent);
+        }
+        // §10.6.1 / §10.8.1: under 'line-height: normal', a line that used fallback faces is
+        // taller than the primary font's own height, yet the inline box's content area stays
+        // the primary font's ascent and descent about the line's baseline (content-height-004).
+        if (node.IsNormalLineHeight() && !string.IsNullOrEmpty(node.DisplayText))
+        {
+            using var font = TextMeasure.CreateFont(node);
+            var (nh, na) = TextMeasure.NormalLineMetrics(node.RenderedText(), font, lh, node);
+            if (MathF.Abs(lineRect.Height - nh) <= 0.5f)
+            {
+                var baseline = lineRect.Top + na;
+                return new SKRect(lineRect.Left, baseline + font.Metrics.Ascent,
+                                  lineRect.Right, baseline + font.Metrics.Descent);
+            }
+        }
+        return lineRect;
     }
 
     /// <summary>Whether a point falls inside a node's border box for hit testing. An inline
@@ -1301,15 +1335,17 @@ internal static partial class BoxEngine
                 var keepRight = hasTrailing || unsplit;
                 boxes.Add(new BoxDimensions
                 {
-                    // Horizontally a reserved side's zones sit INSIDE the union (deflate this
-                    // box's own margin/padding/border); a join side hugs the content; an
-                    // unsplit box's unreserved side hangs OUTWARD. Vertically nothing is
-                    // reserved, so the border box always extends OUTWARD past the content
-                    // area (BorderBox.Top = rect.Top - pad - border).
+                    // Horizontally a reserved side's zones sit INSIDE the union when its net
+                    // advance is positive (deflate this box's own margin/padding/border); when a
+                    // negative margin makes the net advance <= 0 the edge span was empty and not
+                    // folded into rect, so the content edge already sits at rect.Left/Right
+                    // (containing-block-017/018). A join side hugs the content; an unsplit box's
+                    // unreserved side hangs OUTWARD. Vertically nothing is reserved, so the
+                    // border box always extends OUTWARD past the content area.
                     ContentBox = new SKRect(
-                        hasLeading ? rect.Left + margin.Left + padding.Left + border.Left : rect.Left,
+                        hasLeading ? rect.Left + Math.Max(0f, margin.Left + padding.Left + border.Left) : rect.Left,
                         rect.Top,
-                        hasTrailing ? rect.Right - margin.Right - padding.Right - border.Right : rect.Right,
+                        hasTrailing ? rect.Right - Math.Max(0f, margin.Right + padding.Right + border.Right) : rect.Right,
                         rect.Bottom),
                     Padding = new EdgeSizes
                     {
@@ -1490,7 +1526,7 @@ internal static partial class BoxEngine
                 if (it.Node.TagName == "WBR") return true;
                 continue;
             }
-            if (it.Kind == InlineItemKind.OutOfFlow) continue;
+            if (it.Kind is InlineItemKind.OutOfFlow or InlineItemKind.Strut) continue;
             prev = it;
             break;
         }
@@ -1518,11 +1554,20 @@ internal static partial class BoxEngine
         // next to a normal element's breakable trailing space (float-nowrap-3: 'Some' plus a
         // nowrap span never wrapped, the whole line overflowed and its nested float vanished).
         if (next.Kind == InlineItemKind.Text && next.Text is { Length: > 0 } nt && IsBreakSpace(nt[0]) &&
-            WrapsLines(next.Node))
+            !nt.IsCssWhiteSpaceOnly() && WrapsLines(next.Node))
             return true;
         if (prev.Kind == InlineItemKind.Text && prev.Text is { Length: > 0 } pt && IsBreakSpace(pt[^1]) &&
             WrapsLines(prev.Node))
+        {
+            // UAX #14 LB7 (× SP) / CSS Text 3 §5.1: never break BEFORE a preserved space —
+            // moving preserved pre/pre-wrap spaces onto the next line splits a mixed-space run
+            // instead of keeping all adjacent spaces together (white-space-mixed-001).
+            if (next.Kind == InlineItemKind.Text && next.Text is { Length: > 0 } nextPreserved &&
+                IsBreakSpace(nextPreserved[0]) &&
+                next.Node.GetWhiteSpace() is WhiteSpace.Pre or WhiteSpace.PreWrap)
+                return false;
             return true;
+        }
         if (IsAtomicInline(next)) return WrapsLines(next.Node.Parent ?? next.Node) && (prev.Kind != InlineItemKind.Text || WrapsLines(prev.Node));
         if (IsAtomicInline(prev)) return WrapsLines(prev.Node.Parent ?? prev.Node) && (next.Kind != InlineItemKind.Text || WrapsLines(next.Node));
         return false;
@@ -1539,11 +1584,11 @@ internal static partial class BoxEngine
         for (var k = placed.Count - 1; k > lineStart; k--)
         {
             var it = placed[k].item;
-            if (it.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow) continue;
+            if (it.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Strut) continue;
             // Find the content before entry k and decide whether the boundary breaks.
             var j = k - 1;
             var wbr = false;
-            while (j >= lineStart && placed[j].item.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow)
+            while (j >= lineStart && placed[j].item.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Strut)
             {
                 if (placed[j].item.Node.TagName == "WBR") wbr = true;
                 j--;
@@ -1661,6 +1706,35 @@ internal static partial class BoxEngine
         item.Kind == InlineItemKind.Text && WrapsLines(item.Node) &&
         item.Node.GetWhiteSpace() == WhiteSpace.Normal &&
         lineAlign != TextAlign.Justify && item.Node.GetTextAlign() != TextAlign.Justify;
+
+    /// <summary>CSS Text 3 §7.2 'text-align-last': how the last line of a block container's
+    /// run, and a line ended by a forced break, is aligned. The property inherits; the vendored
+    /// parser does not flag it inherited, so the nearest ancestor-or-self that sets a value other
+    /// than 'auto' decides (a descendant re-declaring 'auto' cannot be told from no declaration).
+    /// 'auto' aligns the line by <paramref name="lineAlign"/>, the 'text-align' value — the
+    /// start-aligned last line of 'justify' text is the painter's, as before.</summary>
+    internal static TextAlign LastLineAlign(LayoutNode node, TextAlign lineAlign)
+    {
+        for (var n = node; n is not null; n = n.Parent)
+        {
+            var raw = (n.TryResolveStyle("text-align-last", out var ov)
+                ? ov
+                : n.Style.GetPropertyValueSafe("text-align-last"))?.Trim().ToLowerInvariant();
+            if (raw is null or "" or "auto" or "inherit" or "unset") continue;
+            var rtl = node.GetDirection() == "rtl";
+            return raw switch
+            {
+                "center" => TextAlign.Center,
+                "right" => TextAlign.Right,
+                "left" => TextAlign.Left,
+                "justify" => TextAlign.Justify,
+                "start" => rtl ? TextAlign.Right : TextAlign.Left,
+                "end" => rtl ? TextAlign.Left : TextAlign.Right,
+                _ => lineAlign,
+            };
+        }
+        return lineAlign;
+    }
 
     /// <summary>Breaks a text item at its last opportunity whose text (trailing spaces
     /// hanging, §16.6.1) fits <paramref name="availW"/>; when not even the first word fits, at
@@ -1805,6 +1879,16 @@ internal static partial class BoxEngine
         IsCollapsibleWhitespaceText(node) || node.TagName is "#comment" or "#pi" ||
         node.GetDisplay() == DisplayType.None;
 
+    /// <summary>True when <paramref name="node"/> contributes no in-flow inline content (adds
+    /// floats and out-of-flow boxes on top of <see cref="RendersNothingInline"/>). Used when the
+    /// enclosing inline has non-zero horizontal edges (§9.4.2) so its padding box still gets a
+    /// strut and fragment on its line (abspos-float-with-inline-container), without emitting a
+    /// strut on a zero-height line for an edgeless empty relative span.</summary>
+    private static bool HasNoInFlowInlineContent(LayoutNode node) =>
+        RendersNothingInline(node) ||
+        node.GetPosition() is PositionType.Absolute or PositionType.Fixed ||
+        (node.TagName != "#text" && node.GetFloat() != FloatType.None);
+
     /// <summary>CSS 2.1 §16.6.1 collapsible white-space characters (excludes U+00A0 NBSP and
     /// Unicode spaces such as U+2000 en quad).</summary>
     private static bool IsCssSpace(char c) => c is ' ' or '\t' or '\n' or '\r' or '\f';
@@ -1818,7 +1902,7 @@ internal static partial class BoxEngine
     /// <summary>Whether an element with no rendered children had source text made only of
     /// white space that 'white-space' collapses (§16.6.1): the parser trimmed it to nothing,
     /// but it is still one collapsible space in the inline formatting context.</summary>
-    private static bool HoldsOnlyCollapsibleSpace(LayoutNode node)
+    internal static bool HoldsOnlyCollapsibleSpace(LayoutNode node)
     {
         var ws = node.GetWhiteSpace();
         if (node.TextOverride is not null || node.DomNode is not AngleSharp.Dom.IElement element ||
@@ -1898,6 +1982,25 @@ internal static partial class BoxEngine
         var left = (node.IsAutoMarginLeft() ? 0f : margin.Left) + padding.Left + border.Left;
         var right = (node.IsAutoMarginRight() ? 0f : margin.Right) + padding.Right + border.Right;
         return (left, right);
+    }
+
+    /// <summary>CSS 2.1 §9.4.2: whether an inline box has a non-zero horizontal margin, padding
+    /// or border — any one of them, not their sum. Such a box keeps its line even when empty:
+    /// a 200px 'border-right' under a -200px 'margin-right' reserves no width, yet the border
+    /// paints (margin-right-114).</summary>
+    internal static bool HasNonZeroInlineEdge(LayoutNode node) => NonZeroInlineEdgeSides(node) is (true, _) or (_, true);
+
+    /// <summary>Per side, whether the inline box's margin, padding or border there is non-zero
+    /// (§9.4.2), whatever the side's net width.</summary>
+    private static (bool Left, bool Right) NonZeroInlineEdgeSides(LayoutNode node)
+    {
+        if (!HasOwnInlineEdges(node)) return (false, false);
+        var fontSize = node.GetFontSize();
+        var margin = node.GetMargin(0f, 0f, fontSize);
+        var padding = node.GetPadding(0f, 0f, fontSize);
+        var border = node.GetBorderWidth();
+        return ((!node.IsAutoMarginLeft() && margin.Left != 0f) || padding.Left != 0f || border.Left != 0f,
+                (!node.IsAutoMarginRight() && margin.Right != 0f) || padding.Right != 0f || border.Right != 0f);
     }
 
     /// <summary>Whether any inline box in <paramref name="root"/>'s subtree carries horizontal
@@ -2309,7 +2412,7 @@ internal static partial class BoxEngine
         if (source.Node is not { } node) return 0f;
         using var font = TextMeasure.CreateFont(node);
         var (ls, wsp) = TextMeasure.SpacingOf(node);
-        return TextMeasure.MeasureSingleLine(slice, font, -1f, ls, wsp).Width;
+        return TextMeasure.MeasureSingleLine(slice, font, -1f, ls, wsp, node).Width;
     }
 
     /// <summary>§16.6.1: the collapsible whitespace ending the run is removed at the line's
@@ -2645,7 +2748,13 @@ internal static partial class BoxEngine
                         if (hasExplicitH) MeasureBlockHeight(node, Math.Max(w, 0f), viewportWidth, viewportHeight);
                         if (FindLastBaselineY(node) is { } freshBaselineY)
                         {
+                            // §16.6.1 / §9.4.2: white space that collapses away generates no box,
+                            // so its node keeps a stale (unplaced) box top. Only children that
+                            // were laid out set the content top: the newline and indent around
+                            // `<canvas/>` put the top at 0 and lowered the box's baseline by its
+                            // 20px border (vertical-align-122's middle/bottom wrappers).
                             var firstTop = node.Children
+                                .Where(static c => !(c.TagName == "#text" && string.IsNullOrWhiteSpace(c.DisplayText)))
                                 .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(freshBaselineY).Min();
                             ascent = margin.Top + border.Top + padding.Top + (freshBaselineY - firstTop);
                         }
@@ -2751,7 +2860,8 @@ internal static partial class BoxEngine
                 if (trailing != 0f) items.Add(EdgeItem(node, trailing, trailing: true));
             }
             else if (display == DisplayType.Inline && IsEmptyNonReplacedInline(node) &&
-                     (node.Children.Count == 0 || node.Children.All(RendersNothingInline)))
+                     (node.Children.Count == 0 || node.Children.All(RendersNothingInline) ||
+                      (HasNonZeroInlineEdge(node) && node.Children.All(HasNoInFlowInlineContent))))
             {
                 // §10.8/§9.4.2: an EMPTY inline element is still an inline box — its horizontal
                 // edges are laid out, its line-height enters the line box (an empty
@@ -2759,7 +2869,11 @@ internal static partial class BoxEngine
                 // background and borders paint around its zero-width content area
                 // (empty-inline-002). It emitted nothing at all.
                 var (leading, trailing) = InlineBoxEdges(node, maxWidth, viewportHeight);
-                if (leading != 0f) items.Add(EdgeItem(node, leading, trailing: false));
+                // §9.4.2: a side whose margin, padding or border is non-zero keeps the line even
+                // when its parts cancel to no width (margin-right-114's 200px border under a
+                // -200px margin): its zero-width edge item is line content and folds the side.
+                var (leftSide, rightSide) = NonZeroInlineEdgeSides(node);
+                if (leading != 0f || leftSide) items.Add(EdgeItem(node, leading, trailing: false));
                 using var strutFont = TextMeasure.CreateFont(node);
                 var strutLh = node.GetLineHeight(node.GetFontSize());
                 items.Add(new InlineItem(InlineItemKind.Strut, node, null, 0f, strutLh,
@@ -2780,7 +2894,7 @@ internal static partial class BoxEngine
                     items.Add(new InlineItem(InlineItemKind.Text, node, " ", sw, sh,
                                default, default, default, sw, sh, sa));
                 }
-                if (trailing != 0f) items.Add(EdgeItem(node, trailing, trailing: true));
+                if (trailing != 0f || rightSide) items.Add(EdgeItem(node, trailing, trailing: true));
             }
             else if (node.Children.Count > 0)
             {
@@ -2853,7 +2967,8 @@ internal static partial class BoxEngine
             if (node.DisplayText.Trim().Length == 0) return null; // whitespace-only: no line box
             using var font = TextMeasure.CreateFont(node);
             var lh = node.GetLineHeight(node.GetFontSize());
-            return node.Box.ContentBox.Top + TextMeasure.ComputeAscent(font, lh);
+            var (_, ascent) = TextMeasure.NormalLineMetrics(node.RenderedText(), font, lh, node);
+            return node.Box.ContentBox.Top + ascent;
         }
         // Replaced elements have no baseline of their own — bottom margin edge (§10.8 fallback).
         if (IsReplacedImage(node))
@@ -2887,12 +3002,12 @@ internal static partial class BoxEngine
             if (node.DisplayText.Trim().Length == 0) return null;
             using var font = TextMeasure.CreateFont(node);
             var lh = node.GetLineHeight(node.GetFontSize());
-            var ascent = TextMeasure.ComputeAscent(font, lh);
+            var (nh, ascent) = TextMeasure.NormalLineMetrics(node.RenderedText(), font, lh, node);
             if (node.InlineFragments is { Count: > 0 } fragments) return fragments[^1].Rect.Top + ascent;
             // A block's own wrapped text stacks its lines from the top: the last one ends the box.
             return node.GetDisplay() is DisplayType.Inline
                 ? node.Box.ContentBox.Top + ascent
-                : node.Box.ContentBox.Bottom - lh + ascent;
+                : node.Box.ContentBox.Bottom - nh + ascent;
         }
         if (IsReplacedImage(node)) return node.Box.ContentBox.Bottom;
 

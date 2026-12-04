@@ -233,16 +233,18 @@ internal static class TextMeasure
         return true;
     }
 
-    /// <summary>Whether the face has a real glyph (not .notdef) for the character.</summary>
+    /// <summary>Whether the face has a real glyph (not .notdef) for the character and covers
+    /// it within any @font-face unicode-range restriction (CSS Fonts 3 §4.5).</summary>
     private static bool HasGlyph(SKTypeface typeface, char c) =>
+        FontRegistry.Covers(typeface, c) &&
         typeface.GetGlyphs(c.ToString()) is ushort[] glyphs && glyphs.Length > 0 && glyphs[0] != 0;
 
-    // Per-character faces, shared for the process (the run's primary face, the node's weight,
-    // style and family list, and the character decide the answer; matching is deterministic).
-    // The typefaces come from the process-wide caches and are never disposed.
+    // Per-character faces, cleared when per-document @font-face registrations are cleared.
     private static readonly
         System.Collections.Concurrent.ConcurrentDictionary<(SKTypeface Primary, int Weight, bool Italic, string Families, char Ch), SKTypeface>
         s_charFaces = new();
+
+    internal static void ClearCharFaceCache() => s_charFaces.Clear();
 
     /// <summary>The face that renders <paramref name="ch"/> in a run whose primary face is
     /// <c>font.Typeface</c>: the primary face when it has the glyph, else the node's remaining
@@ -271,6 +273,15 @@ internal static class TextMeasure
                 var fb = SystemTypeface(fallback, (SKFontStyleWeight)weight, Slant(italic));
                 if (fb != null && HasGlyph(fb, ch)) return fb;
             }
+            // Then the platform's own per-character fallback (CSS Fonts 3 §5.2 step 8: "the user
+            // agent may search the system fonts"): the symbol list holds no CJK face, so U+611B
+            // painted as the primary's .notdef box (character-representation-001), though SimSun
+            // and the other installed CJK faces have it. Surrogate halves cannot be matched alone.
+            if (!char.IsSurrogate(ch) &&
+                SKFontManager.Default.MatchCharacter(primaryFace.FamilyName, (SKFontStyleWeight)weight,
+                    SKFontStyleWidth.Normal, Slant(italic), null, ch) is { } system &&
+                HasGlyph(system, ch))
+                return system;
             return primaryFace;
         });
 
@@ -507,7 +518,36 @@ internal static class TextMeasure
         // Negative means "caller did not say"; a line-height of exactly 0 is a real value
         // ('line-height: 0' collapses the line box) and must not be replaced.
         if (lineHeight < 0f) lineHeight = font.Size * 1.4f;
-        return (MeasureWithSpacing(text, font, letterSpacing, wordSpacing, node: node), lineHeight, ComputeAscent(font, lineHeight));
+        var (h, asc) = NormalLineMetrics(text, font, lineHeight, node);
+        return (MeasureWithSpacing(text, font, letterSpacing, wordSpacing, node: node), h, asc);
+    }
+
+    /// <summary>
+    /// CSS 2.1 §10.8.1: when 'line-height' is 'normal' and a line uses fallback faces in addition
+    /// to the first available font, its content height is the union of the baseline-aligned
+    /// ascents and descents of every font used on that line (including the primary font's strut).
+    /// Non-'normal' line-height keeps the first available font's baseline (line-height-202/203).
+    /// </summary>
+    internal static (float Height, float Ascent) NormalLineMetrics(string text, SKFont font, float lineHeight, LayoutNode? node)
+    {
+        if (node is null || string.IsNullOrEmpty(text) || !node.IsNormalLineHeight())
+            return (lineHeight, ComputeAscent(font, lineHeight));
+        var visible = WithoutInvisibleMarks(text);
+        if (visible.Length == 0) return (lineHeight, ComputeAscent(font, lineHeight));
+        var runs = MixedRuns(visible, font, node);
+        if (runs.Count == 0 || (runs.Count == 1 && runs[0].Face == font.Typeface))
+            return (lineHeight, ComputeAscent(font, lineHeight));
+        var maxAscent = -font.Metrics.Ascent;
+        var maxDescent = font.Metrics.Descent;
+        var weight = ComputedFontWeight(node);
+        foreach (var (_, face) in runs)
+        {
+            if (face == font.Typeface) continue;
+            using var segFont = SegmentFont(face, font.Size, weight);
+            maxAscent = Math.Max(maxAscent, -segFont.Metrics.Ascent);
+            maxDescent = Math.Max(maxDescent, segFont.Metrics.Descent);
+        }
+        return (Math.Max(lineHeight, maxAscent + maxDescent), maxAscent);
     }
 
     /// <summary>
@@ -580,7 +620,8 @@ internal static class TextMeasure
         // spaces (significant in inline runs like " and ") are preserved.
         if (MeasureLaidOut(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
         {
-            lines.Add(new TextLine(text, MeasureLaidOut(text, font, node), lineHeight, ascent));
+            var (nh, na) = NormalLineMetrics(text, font, lineHeight, node);
+            lines.Add(new TextLine(text, MeasureLaidOut(text, font, node), nh, na));
             return lines;
         }
 
@@ -597,7 +638,8 @@ internal static class TextMeasure
             if (MeasureLaidOut(candidate, font, node) > limit && sb.Length > 0)
             {
                 var lineText = sb.ToString();
-                lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), lineHeight, ascent));
+                var (nh, na) = NormalLineMetrics(lineText, font, lineHeight, node);
+                lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), nh, na));
                 limit = LineWidthAt(lineWidths, lines.Count, maxWidth);
                 sb.Clear();
                 sb.Append(word);
@@ -612,7 +654,8 @@ internal static class TextMeasure
         if (sb.Length > 0)
         {
             var lineText = sb.ToString();
-            lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), lineHeight, ascent));
+            var (nh, na) = NormalLineMetrics(lineText, font, lineHeight, node);
+            lines.Add(new TextLine(lineText, MeasureLaidOut(lineText, font, node), nh, na));
         }
 
         return lines;
@@ -634,7 +677,8 @@ internal static class TextMeasure
             var rawW = MeasureLaidOut(raw, font, node);
             if (!wrap || rawW <= maxWidth)
             {
-                lines.Add(new TextLine(raw, rawW, lineHeight, ascent));
+                var (nh, na) = NormalLineMetrics(raw, font, lineHeight, node);
+                lines.Add(new TextLine(raw, rawW, nh, na));
             }
             else
             {
@@ -653,14 +697,16 @@ internal static class TextMeasure
                     if (line.Length > 0 && word.Length > 0 && MeasureLaidOut(line + word, font, node) > maxWidth)
                     {
                         var seg = line.ToString();
-                        lines.Add(new TextLine(seg, MeasureLaidOut(seg.TrimEnd(' '), font, node), lineHeight, ascent));
+                        var (nh, na) = NormalLineMetrics(seg, font, lineHeight, node);
+                        lines.Add(new TextLine(seg, MeasureLaidOut(seg.TrimEnd(' '), font, node), nh, na));
                         line.Clear();
                     }
                     line.Append(raw, i, spaceEnd - i);
                     i = spaceEnd;
                 }
                 var last = line.ToString();
-                lines.Add(new TextLine(last, MeasureLaidOut(last.TrimEnd(' '), font, node), lineHeight, ascent));
+                var (lnh, lna) = NormalLineMetrics(last, font, lineHeight, node);
+                lines.Add(new TextLine(last, MeasureLaidOut(last.TrimEnd(' '), font, node), lnh, lna));
             }
         }
 

@@ -8,13 +8,16 @@ namespace Lite.Layout;
 /// </summary>
 internal static class FontRegistry
 {
-    /// <summary>One face of a family: its typeface, OS/2 weight class and slant.</summary>
-    private sealed record Face(SKTypeface Typeface, int Weight, bool Italic, bool Persistent);
+    /// <summary>One face of a family: its typeface, OS/2 weight class, slant and optional
+    /// @font-face unicode-range restriction (CSS Fonts 3 §4.5).</summary>
+    private sealed record Face(SKTypeface Typeface, int Weight, bool Italic, bool Persistent,
+        (int Start, int End)[]? UnicodeRange = null);
 
     // Family name → its faces. Matching picks among them by style, then weight (CSS 2.1 §15.5,
     // refined by CSS Fonts 3 §5.2): one family can carry nine weights (the CSSTest Weights Full
     // fonts), which a (bold, italic) key could only hold two of.
     private static readonly Dictionary<string, List<Face>> _families = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<SKTypeface, (int Start, int End)[]> _ranges = new();
 
     internal static void Clear()
     {
@@ -24,26 +27,40 @@ internal static class FontRegistry
         foreach (var faces in _families.Values)
         {
             foreach (var face in faces)
-                if (!face.Persistent) face.Typeface.Dispose();
+            {
+                if (!face.Persistent)
+                {
+                    _ranges.Remove(face.Typeface);
+                    face.Typeface.Dispose();
+                }
+            }
             faces.RemoveAll(f => !f.Persistent);
         }
         foreach (var empty in _families.Where(kv => kv.Value.Count == 0).Select(kv => kv.Key).ToList())
             _families.Remove(empty);
+        TextMeasure.ClearCharFaceCache();
     }
 
-    internal static void Register(string family, bool bold, bool italic, byte[] fontData) =>
-        Register(family, bold ? TextMeasure.BoldWeight : TextMeasure.NormalWeight, italic, fontData);
+    internal static void Register(string family, bool bold, bool italic, byte[] fontData, string? unicodeRange = null) =>
+        Register(family, bold ? TextMeasure.BoldWeight : TextMeasure.NormalWeight, italic, fontData, unicodeRange);
 
-    /// <summary>Registers an @font-face source under its descriptor weight and style.</summary>
-    internal static void Register(string family, int weight, bool italic, byte[] fontData)
+    /// <summary>Registers an @font-face source under its descriptor weight, style and optional
+    /// unicode-range (CSS Fonts 3 §4.5).</summary>
+    internal static void Register(string family, int weight, bool italic, byte[] fontData, string? unicodeRange = null)
     {
         var faces = FacesOf(family);
-        if (faces.Any(f => f.Weight == weight && f.Italic == italic)) return;
+        var ranges = ParseUnicodeRange(unicodeRange);
+        if (ranges is null && faces.Any(f => f.Weight == weight && f.Italic == italic && f.UnicodeRange is null)) return;
+        // A WOFF source is unwrapped to the sfnt it carries: the platform rasterizer
+        // (DirectWrite) reads only TrueType/OpenType data, so the Revalia/AD web fonts of
+        // line-height-203 never registered and both boxes fell back to one default face.
+        if (Woff.IsWoff(fontData) && Woff.ToSfnt(fontData) is { } sfnt) fontData = sfnt;
         var data = SKData.Create(new MemoryStream(fontData));
         var tf = SKTypeface.FromData(data);
         if (tf != null)
         {
-            faces.Add(new Face(tf, weight, italic, Persistent: false));
+            faces.Add(new Face(tf, weight, italic, Persistent: false, UnicodeRange: ranges));
+            if (ranges is not null) _ranges[tf] = ranges;
             Console.WriteLine($"[FontRegistry] Registered '{family}' weight={weight} italic={italic}");
         }
     }
@@ -194,6 +211,54 @@ internal static class FontRegistry
     /// wrongly resolve to "CSSTest FamilyName".</summary>
     internal static bool HasFamily(string family) =>
         _families.TryGetValue(Normalize(family), out var faces) && faces.Count > 0;
+
+    /// <summary>Whether <paramref name="typeface"/>'s @font-face unicode-range covers
+    /// <paramref name="codePoint"/> (CSS Fonts 3 §4.5). Faces without a unicode-range cover
+    /// every code point.</summary>
+    internal static bool Covers(SKTypeface typeface, int codePoint)
+    {
+        if (!_ranges.TryGetValue(typeface, out var ranges)) return true;
+        foreach (var (start, end) in ranges)
+            if (codePoint >= start && codePoint <= end) return true;
+        return false;
+    }
+
+    /// <summary>Parses a CSS Fonts 3 §4.5 'unicode-range' descriptor into inclusive code-point
+    /// intervals, or null when omitted/invalid (meaning full coverage).</summary>
+    internal static (int Start, int End)[]? ParseUnicodeRange(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var list = new List<(int Start, int End)>();
+        foreach (var part in raw.Split(','))
+        {
+            var tok = part.Trim();
+            if (tok.Length < 3 || (tok[0] != 'U' && tok[0] != 'u') || tok[1] != '+') continue;
+            var spec = tok[2..];
+            var dash = spec.IndexOf('-');
+            if (dash >= 0)
+            {
+                if (int.TryParse(spec[..dash], System.Globalization.NumberStyles.HexNumber, null, out var lo) &&
+                    int.TryParse(spec[(dash + 1)..], System.Globalization.NumberStyles.HexNumber, null, out var hi) &&
+                    lo >= 0 && hi >= lo && hi <= 0x10FFFF)
+                    list.Add((lo, hi));
+            }
+            else if (spec.Contains('?'))
+            {
+                var loStr = spec.Replace('?', '0');
+                var hiStr = spec.Replace('?', 'F');
+                if (int.TryParse(loStr, System.Globalization.NumberStyles.HexNumber, null, out var lo) &&
+                    int.TryParse(hiStr, System.Globalization.NumberStyles.HexNumber, null, out var hi) &&
+                    lo >= 0 && hi >= lo && hi <= 0x10FFFF)
+                    list.Add((lo, hi));
+            }
+            else if (int.TryParse(spec, System.Globalization.NumberStyles.HexNumber, null, out var cp) &&
+                     cp >= 0 && cp <= 0x10FFFF)
+            {
+                list.Add((cp, cp));
+            }
+        }
+        return list.Count > 0 ? [.. list] : null;
+    }
 
     private static string Normalize(string family) => family.Trim().Trim('"', '\'');
 }

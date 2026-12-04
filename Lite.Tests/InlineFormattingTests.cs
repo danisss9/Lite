@@ -599,6 +599,189 @@ public static class InlineFormattingTests
     }
 
     [Test]
+    public static void InlineBlock_CollapsedWhitespaceAroundReplacedChild_DoesNotMoveBaseline()
+    {
+        // CSS 2.1 §10.8.1: an inline-block bases on its last line box; §16.6.1: the newline and
+        // indent around its only (replaced) child collapse away and generate no box. The 84px
+        // wrappers hold a 40px canvas under a 1em border, so the baseline one is 60px above its
+        // baseline and the 'middle' one centres 8px (half the Ahem x-height) above it: 10px
+        // lower. The collapsed text's unplaced box top read as the content top and gave the
+        // baseline wrapper a 20px-too-tall ascent, so the middle one sat 30px lower
+        // (vertical-align-122).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .w { display: inline-block; border: 1em solid } .w > canvas { width: 4em; height: 2em }" +
+            "</style></head><body><div><div class=w id=a>\n    <canvas></canvas>\n  </div>" +
+            "<div class=w id=b style='vertical-align: middle'>\n    <canvas></canvas>\n  </div></div></body></html>");
+        var a = FindNode(root, n => n.Id == "a")!.Box.BorderBox;
+        var b = FindNode(root, n => n.Id == "b")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 84f) < 0.5f, $"an 84px wrapper, got {a.Height}");
+        True(Math.Abs(b.Top - a.Top - 10f) < 0.5f, $"the middle wrapper 10px lower, got {b.Top - a.Top}");
+    }
+
+    [Test]
+    public static void TextAlignLast_AlignsTheLastLineOfEachBlockInInlinePiece()
+    {
+        // CSS Text 3 §7.2: 'text-align-last' (inherited) aligns a block container's last line;
+        // §9.2.1.1 splits the span around the block, so the line before the block ends a run
+        // and is a last line too. 'XX XX' wraps in 3em: line 1 'XX' starts at 0, line 2 'XX'
+        // sits flush right (x = 20px of the 60px band) — before, inside and after the block
+        // (block-in-inline-align-last-001).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " section { width: 3em; text-align-last: right }" +
+            "</style></head><body><section><span><b id=a>XX XX</b><div><b id=b>XX XX</b></div><b id=c>XX XX</b></span></section></body></html>");
+        foreach (var id in new[] { "a", "b", "c" })
+        {
+            var node = FindNode(root, n => n.Id == id)!;
+            var frags = node.InlineFragments;
+            True(frags is { Count: 2 }, $"#{id} wraps to two lines, got {frags?.Count}");
+            True(Math.Abs(frags![0].Rect.Left) < 0.5f, $"#{id} line 1 starts at 0, got {frags[0].Rect.Left}");
+            True(Math.Abs(frags[1].Rect.Left - 20f) < 0.5f, $"#{id} last line flush right at 20, got {frags[1].Rect.Left}");
+        }
+    }
+
+    [Test]
+    public static void SplitInline_EmptyLastPieceWithCancellingEdgeKeepsItsLine()
+    {
+        // CSS 2.1 §9.2.1.1 / §9.4.2: the piece of a broken inline after its block holds only
+        // white space, but its 200px 'border-right' is non-zero, so the piece keeps a line box
+        // (one 200px Ahem line) even though the -200px 'margin-right' cancels its width. The
+        // piece was dropped for a zero net edge, and its line had no height (margin-right-114).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }</style></head><body>" +
+            "<div id=d style='width: 200px'>\n  <span style='font: 200px/1 Ahem; border-right: 200px solid green; margin-right: -200px'>\n" +
+            "    <div></div>\n  </span>\n</div></body></html>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Height - 200f) < 0.5f, $"the last piece's 200px line, got {d.Height}");
+    }
+
+    [Test]
+    public static void OverflowingNoWrapInline_KeepsItsFullContentWidth()
+    {
+        // CSS 2.1 §10.6.1 / §11.1: an unbreakable inline run wider than its containing block
+        // overflows it rather than clamping its content box to the block's width (blocks-018/019's
+        // green span clipped at 10em, content-174's :before background clipped at 5em).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " div { width: 5em } span { white-space: nowrap; background: green }" +
+            "</style></head><body><div><span id=s>XXXXXXXXXX</span></div></body></html>");
+        var s = FindNode(root, n => n.Id == "s")!.Box.ContentBox;
+        True(Math.Abs(s.Width - 200f) < 0.5f, $"full 10em (200px) inline box, got {s.Width}");
+    }
+
+    [Test]
+    public static void ShrinkToFit_NormalSpacesAroundPreSpaces_CountEverySurvivingSpace()
+    {
+        // CSS 2.1 §16.6.1: a collapsible space adjacent to a preserved ('white-space: pre') space
+        // is not removed. A shrink-to-fit float holding '[<normal> </normal><pre> </pre>...]' must
+        // count all 5 interior spaces (7em = 140px total), matching '[     ]' (white-space-mixed-002).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .f { float: left } .n { white-space: normal } .p { white-space: pre }" +
+            "</style></head><body>" +
+            "<div id=d class='f n'>[<span class=n> </span><span class=p> </span><span class=n> </span><span class=p> </span><span class=n> </span>]</div>" +
+            "</body></html>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Width - 140f) < 0.5f, $"7em (140px) shrink-to-fit width, got {d.Width}");
+        True(Math.Abs(d.Height - 20f) < 0.5f, $"single 20px line without wrapping, got {d.Height}");
+    }
+
+    [Test]
+    public static void WhiteSpacePre_NoBreakBeforePreservedSpaceAndNoBlankTrailingNewlineLine()
+    {
+        // CSS 2.1 §9.4.2 / §16.6 / UAX #14 LB7 (× SP): a normal space followed by a preserved
+        // 'white-space: pre' space is not a wrap opportunity (no break before a preserved space),
+        // and a trailing newline at the end of a 'pre' block generates no extra line box
+        // (white-space-mixed-001).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 20px/1 Ahem }" +
+            " .pre { white-space: pre; width: 6em } .n { white-space: normal }" +
+            "</style></head><body>" +
+            "<div id=d class=pre>x<span class=n> </span>  xxxxxx\n</div>" +
+            "</body></html>");
+        var d = FindNode(root, n => n.Id == "d")!.Box.ContentBox;
+        True(Math.Abs(d.Height - 20f) < 0.5f, $"one 20px line (no wrap before pre space and no blank trailing line), got {d.Height}");
+    }
+
+    [Test]
+    public static void InlineContentArea_KeepsPrimaryFontHeightWhenFallbackWidensNormalLine()
+    {
+        // CSS 2.1 §10.6.1 / §10.8.1: under 'line-height: normal', a line that falls back to a face
+        // with taller ascent/descent grows the line box, but the inline element's own content area
+        // (its background/border box) keeps its primary font's ascent and descent about the line's
+        // baseline (content-height-004).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }" +
+            " span { font: 50px Ahem, Arial, sans-serif }" +
+            "</style></head><body><span id=a>aa</span><span id=b>a\u611B</span></body></html>");
+        var a = FindNode(root, n => n.Id == "a")!;
+        var b = FindNode(root, n => n.Id == "b")!;
+        var areaA = BoxEngine.InlineContentArea(a, a.Box.ContentBox);
+        var areaB = BoxEngine.InlineContentArea(b, b.Box.ContentBox);
+        True(Math.Abs(areaA.Height - areaB.Height) < 0.5f,
+            $"primary-font content area height must not grow with fallback face: {areaA.Height} vs {areaB.Height}");
+    }
+
+    [Test]
+    public static void InlineWrapperFragment_NegativeMarginDoesNotInflateBoxWidth()
+    {
+        // CSS 2.1 §8.3 / §8.4: an inline wrapper whose negative margin makes its edge advance <= 0
+        // does not fold an inverted edge span into its union rect; FlushWrapperFragments must not
+        // subtract that negative advance a second time (containing-block-017/018's #tl-control and
+        // #br-control were 65px wide instead of 30px).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0; font: 16px/1 Ahem }" +
+            " #tl { margin-left: -50px; margin-right: 20px; padding: 20px 15px; border-top: 30px solid red }" +
+            " #br { margin-left: 20px; margin-right: -50px; padding: 20px 15px; border-bottom: 30px solid red }" +
+            "</style></head><body><div style='padding-left: 100px'><span id=tl></span>XXXX<span id=br></span></div></body></html>");
+        var tl = FindNode(root, n => n.Id == "tl")!.InlineFragmentBoxes![0].BorderBox;
+        var br = FindNode(root, n => n.Id == "br")!.InlineFragmentBoxes![0].BorderBox;
+        True(Math.Abs(tl.Width - 30f) < 0.5f, $"#tl border box must be 30px wide, got {tl.Width}");
+        True(Math.Abs(br.Width - 30f) < 0.5f, $"#br border box must be 30px wide, got {br.Width}");
+    }
+
+    [Test]
+    public static void RelativeInlineWithOnlyFloatChild_RecordsItsPaddingBoxFragment()
+    {
+        // CSS 2.1 §10.1: a relatively positioned inline holding only white space and a float
+        // (containing an abspos box) still generates a fragment spanning its padding box so the
+        // abspos descendant resolves 'left: 0; right: 0' to 100px (abspos-float-with-inline-container).
+        var root = Layout(
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }" +
+            " span { position: relative; padding-left: 100px }" +
+            " #f { float: left } #a { position: absolute; top: 0; left: 0; right: 0; height: 100px }" +
+            "</style></head><body><div><span id=s>\n  <div id=f><div id=a></div></div>\n</span></div></body></html>");
+        var s = FindNode(root, n => n.Id == "s")!;
+        True(s.InlineFragmentBoxes is { Count: 1 }, $"span records one fragment, got {s.InlineFragmentBoxes?.Count}");
+        True(Math.Abs(s.InlineFragmentBoxes![0].PaddingBox.Width - 100f) < 0.5f,
+            $"span padding box is 100px wide, got {s.InlineFragmentBoxes[0].PaddingBox.Width}");
+        var a = FindNode(root, n => n.Id == "a")!.Box.BorderBox;
+        True(Math.Abs(a.Width - 100f) < 0.5f, $"abspos box stretches to 100px, got {a.Width}");
+    }
+
+    [Test]
+    public static void TextBlockOutline_PaintsAfterLaterSiblingContentInAppendixEStep10()
+    {
+        // CSS 2.1 Appendix E step 10: a <p> element's outline queues via PaintOutline and draws
+        // after later in-flow siblings in the same stacking context, matching <div> outlines
+        // (Drawer.Text.cs:52).
+        const string html =
+            "<!DOCTYPE html><html><head><style>body { margin: 0 }" +
+            " p { margin: 0; width: 40px; height: 20px; outline: 10px solid rgb(0, 128, 0) }" +
+            " div { width: 40px; height: 20px; background: rgb(255, 0, 0) }" +
+            "</style></head><body><p>A</p><div></div></body></html>";
+        var doc = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 100, 100);
+        BoxEngine.Layout(doc.Root, 100, 100);
+        using var bmp = Drawer.DrawToBitmap(100, 100, doc.Root, new Viewport { ViewportHeight = 100 });
+        // At (20, 25), the <p>'s 10px bottom outline overlaps the following red <div>; Appendix E
+        // step 10 paints the outline on top of the <div>'s background, so the pixel must be green.
+        var px = bmp.GetPixel(20, 25);
+        True(px.Green > 100 && px.Red < 50,
+            $"outline on <p> must paint over following sibling's background (green), got {px}");
+    }
+
+    [Test]
     public static void LeadingSpaceAfterACollapsibleSpace_DoesNotForceTheWrap()
     {
         // CSS 2.1 §16.6.1: a collapsible space following another one (across inline boundaries,
