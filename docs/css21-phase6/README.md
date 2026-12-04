@@ -170,7 +170,7 @@ live in the main checkout, `C:\Repos\Lite\Lite.Conformance\artifacts\lanes\`.
    ```
 
    - **Units:** all pass.
-   - **Curated gates:** css21 51 passes with 1 published expected-fail, wpt 86 with 2.
+   - **Curated gates:** css21 52 passes with no expected-fail (51 + 1 before batch 6), wpt 86 with 2.
    - **Lane list:** report what moved, case by case.
    - **Your pass list (`<lane>-pass.txt`) and the canary:** every case still passes. When a commit
      touches a file another lane owns, also run that lane's pass list. A loss on any pass list, the
