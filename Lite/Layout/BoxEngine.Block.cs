@@ -159,7 +159,13 @@ internal static partial class BoxEngine
         // anchors right; block-non-replaced-width-004's solved margin-left is -50px). The solve
         // must feed the margin itself: deriving only the content edge dropped the box's left
         // border and padding from the position.
-        if (widthIsKnown && !node.IsAutoMarginLeft() && !node.IsAutoMarginRight() &&
+        // An 'auto' width the space cannot hold is over-constrained the same way: it clamps at 0
+        // (§10.3.3) while the margins keep their values, and the difference goes to the ignored
+        // margin too. A 2px-bordered auto block with 'margin-left: 22px' in a 16px rtl band beside
+        // a right float anchors at the float's edge, margin-left solved to 14px (floats-wrap-bfc-
+        // with-margin-003); placed from its 22px margin it sat inside the float.
+        var autoWidthClamped = !hasUsedW && contentW <= 0f && boxWidth - border.Left - border.Right - padding.Left - padding.Right < 0f;
+        if ((widthIsKnown || autoWidthClamped) && !node.IsAutoMarginLeft() && !node.IsAutoMarginRight() &&
             (node.Parent ?? node).GetDirection() == "rtl")
         {
             var fillTarget = availableWidth - margin.Left - margin.Right
@@ -1489,7 +1495,7 @@ internal static partial class BoxEngine
                         var cannotFit = BfcCannotFitBesideFloats(child, bfc, contentW);
                         if (!cannotFit && floats.Count > 0)
                         {
-                            var (fitTop, _, _, _, _) = FitBfcBesideFloats(
+                            var (fitTop, _, _, _, _, _) = FitBfcBesideFloats(
                                 bfc, new List<ActiveFloat>(floats), chainBottom, contentX, contentW,
                                 parentContentHeight, viewportHeight, bfc.GetFontSize());
                             cannotFit = fitTop > chainBottom + 0.5f;
@@ -1597,6 +1603,7 @@ internal static partial class BoxEngine
                 var (effX, effW) = (contentX, contentW);
                 var avoidsFloats = floats.Count > 0 && AvoidsFloatsInBfc(child);
                 var (bfcWantedW, bfcProbeH) = (0f, 1f);
+                var bfcAutoWidthBand = false;
                 // §9.5.2 with §9.5.1 rule 4: a BFC whose top margin is still in the open chain a
                 // float sits in, and that cannot fit beside that float at the CHAIN position, must
                 // separate its margin from the float the way clearance does — otherwise the
@@ -1616,7 +1623,7 @@ internal static partial class BoxEngine
                     // (floats-wrap-bfc-with-margin-010).
                     // Probe on a COPY: FitBfcBesideFloats retires floats it moves past, and a probe
                     // must not change the real formatting context.
-                    var (fitTop, _, _, _, _) = FitBfcBesideFloats(
+                    var (fitTop, _, _, _, _, _) = FitBfcBesideFloats(
                         child, new List<ActiveFloat>(floats), chainBottom, contentX, contentW,
                         parentContentHeight, viewportHeight, childFontSize);
                     if (borderTop > fitTop + 0.5f && fitTop > chainBottom + 0.5f)
@@ -1631,7 +1638,7 @@ internal static partial class BoxEngine
                     }
                 }
                 if (avoidsFloats)
-                    (borderTop, effX, effW, bfcWantedW, bfcProbeH) = FitBfcBesideFloats(
+                    (borderTop, effX, effW, bfcWantedW, bfcProbeH, bfcAutoWidthBand) = FitBfcBesideFloats(
                         child, floats, borderTop, contentX, contentW, parentContentHeight, viewportHeight, childFontSize);
                 // The pre-layout state of the spent-chain flag: the ride gate below must know
                 // whether the CURRENT chain was opened by a re-anchored self-collapser (the box
@@ -1646,7 +1653,21 @@ internal static partial class BoxEngine
                 for (var reAttempt = 0; reAttempt < 8 && avoidsFloats && borderBoxH > bfcProbeH + 0.5f; reAttempt++)
                 {
                     bfcProbeH = borderBoxH;
-                    var (reFitY, reFitX, reFitW) = FitBandBelow(floats, borderTop, bfcProbeH, bfcWantedW, contentX, contentW);
+                    float reFitY, reFitX, reFitW;
+                    if (bfcAutoWidthBand)
+                    {
+                        // An 'auto'-width box's band comes from its margins and the floats together:
+                        // re-fit it by the same rule over the laid-out height, on a copy for the same
+                        // reason as the probes above.
+                        var (fitY, fitX, fitW, _, _, _) = FitBfcBesideFloats(
+                            child, new List<ActiveFloat>(floats), borderTop, contentX, contentW,
+                            parentContentHeight, viewportHeight, childFontSize, bfcProbeH);
+                        (reFitY, reFitX, reFitW) = (fitY, fitX, fitW);
+                    }
+                    else
+                    {
+                        (reFitY, reFitX, reFitW) = FitBandBelow(floats, borderTop, bfcProbeH, bfcWantedW, contentX, contentW);
+                    }
                     if (reFitY <= borderTop + 0.5f && MathF.Abs(reFitX - effX) <= 0.5f && MathF.Abs(reFitW - effW) <= 0.5f)
                         break;
                     if (reFitY > borderTop + 0.5f)

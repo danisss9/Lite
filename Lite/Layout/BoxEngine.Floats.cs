@@ -652,9 +652,16 @@ internal static partial class BoxEngine
     private static bool AvoidsFloatsInBfc(LayoutNode child) =>
         EstablishesBlockFormattingContext(child) || IsReplacedImage(child);
 
-    private static (float BorderTop, float EffX, float EffW, float WantedW, float ProbeH) FitBfcBesideFloats(
+    /// <returns>The top the box is placed at, the band (absolute left edge and width) its own layout
+    /// solves §10.3.3 in, the wanted border-box width (0 for an 'auto' width), the height the band
+    /// was measured over, and whether the band came from <see cref="FitAutoWidthBfcBesideFloats"/>
+    /// — such a band must be re-fitted there when the laid-out box outgrows the probe.
+    /// <paramref name="probeHeight"/>, when positive, replaces the height taken from the box's
+    /// style.</returns>
+    private static (float BorderTop, float EffX, float EffW, float WantedW, float ProbeH, bool AutoWidthBand) FitBfcBesideFloats(
         LayoutNode child, List<ActiveFloat> floats, float borderTop,
-        float contentX, float contentW, float parentContentHeight, float viewportHeight, float childFontSize)
+        float contentX, float contentW, float parentContentHeight, float viewportHeight, float childFontSize,
+        float probeHeight = 0f)
     {
         var childPad = child.GetPadding(contentW, viewportHeight, childFontSize);
         if (child.GetDisplay() is DisplayType.Table or DisplayType.InlineTable && TableEngine.IsBorderCollapse(child))
@@ -728,6 +735,28 @@ internal static partial class BoxEngine
             specContentH = ClampContentHeight(child, specContentH, parentContentHeight,
                                               childBorder, childPad, childFontSize);
             probeH = specContentH + vertBp;
+        }
+
+        if (probeHeight > 0f) probeH = probeHeight;
+
+        // An 'auto'-width block that is not a table is placed by that rule. A table keeps its
+        // shrink-wrapped width, and a fixed-width or replaced box its wanted width: both stay on
+        // the path below.
+        if (autoWidthBfc && child.GetDisplay() is not (DisplayType.Table or DisplayType.InlineTable))
+        {
+            var minBorderBox = minW > 0f && !(IsPercentValue(child, "min-width") && contentW <= 0f)
+                ? (isBB ? Math.Max(0f, minW) : minW + horizBp) : 0f;
+            var maxBorderBox = maxW < float.PositiveInfinity && !(IsPercentValue(child, "max-width") && contentW <= 0f)
+                ? (isBB ? Math.Max(0f, maxW) : maxW + horizBp) : float.PositiveInfinity;
+            var (autoY, autoX, autoW) = FitAutoWidthBfcBesideFloats(floats, borderTop, Math.Max(probeH, 1f), contentX, contentW,
+                marginLeft, marginRight, marginStart, marginEnd, (child.Parent ?? child).GetDirection() == "rtl",
+                horizBp, minBorderBox, maxBorderBox);
+            if (autoY > borderTop + 0.5f)
+            {
+                borderTop = autoY;
+                RetireFloats(floats, borderTop);
+            }
+            return (borderTop, autoX, autoW, 0f, probeH, true);
         }
 
         // §10.3.3: a negative total inline margin "props up" an auto-width BFC's border box to
@@ -812,6 +841,95 @@ internal static partial class BoxEngine
         // box's own (negative) margins lands its border edges on the band edges checked above.
         if (usedLeft != marginLeft) { fitX += usedLeft - marginLeft; fitW -= usedLeft - marginLeft; }
         if (usedRight != marginRight) fitW -= usedRight - marginRight;
-        return (borderTop, fitX, fitW, wantedW, probeH);
+        return (borderTop, fitX, fitW, wantedW, probeH, false);
+    }
+
+    /// <summary>
+    /// CSS 2.1 §9.5 with §10.3.3: the band an 'auto'-width block that establishes a new formatting
+    /// context is laid out in beside floats. Only the box's BORDER box has to keep clear of the
+    /// floats, so each of its inline edges is the further of the float's intrusion and the box's own
+    /// margin on that side (a margin may lie under a float), and its width is §10.3.3's answer for
+    /// the space between those edges. A negative total margin sets a lower bound on that border box
+    /// — margins plus border box make up the containing block's width, which cannot be negative —
+    /// and the box fits beside the floats only while the float intrusions plus that border box stay
+    /// within the containing block; past that it goes below them, where §10.3.3 has the full width.
+    /// floats-wrap-bfc-with-margin-001: beside a 14px float in a 30px block the 16px band takes
+    /// 'margin-left: -16px' and no more — at -16 the box is the band itself; at -17 the lower bound
+    /// is 17, 14 + 17 passes 30, and the box goes below the float, 30 + 17 wide. CSS 2 leaves it to
+    /// implementations "when a UA may put said element next to the float or by how much said element
+    /// may become narrower"; this is the rule browsers share.
+    /// </summary>
+    private static (float Y, float X, float W) FitAutoWidthBfcBesideFloats(
+        List<ActiveFloat> floats, float top, float height,
+        float contentX, float contentW, float marginLeft, float marginRight, float marginStart, float marginEnd,
+        bool rtl, float horizBp, float minBorderBox, float maxBorderBox)
+    {
+        var y = top;
+        for (var attempt = 0; ; attempt++)
+        {
+            var (bx, bw) = AvailableBand(floats, y, height, contentX, contentW);
+            // Is any float beside the box here, inside its containing block's width? One wholly
+            // outside it is not: the box's own layout never reaches it (zero-width-floats: two
+            // zero-width floats on the containing block's edges leave 'margin: 0 -50px' filling
+            // 200px, as with no float at all).
+            var besideFloats = false;
+            foreach (var f in floats)
+            {
+                if (f.Bottom <= y || f.Top >= y + height) continue;
+                if (f.Right <= contentX + 0.5f || f.Left >= contentX + contentW - 0.5f) continue;
+                besideFloats = true;
+                break;
+            }
+            var floatStart = rtl ? contentX + contentW - (bx + bw) : bx - contentX;
+            var floatEnd = rtl ? bx - contentX : contentX + contentW - (bx + bw);
+            // Where the border box's edges go, counted in from the containing block's edges, and
+            // the band the box's own layout is given: laid out there with its margins, its border
+            // box lands between them (§10.3.3).
+            var startEdge = floatStart;
+            var endEdge = floatEnd;
+            var startOffset = floatStart;
+            var endOffset = floatEnd;
+            if (besideFloats)
+            {
+                startEdge = Math.Max(floatStart, marginStart);
+                endEdge = Math.Max(floatEnd, marginEnd);
+                startOffset = Math.Max(0f, startEdge - marginStart);
+                endOffset = Math.Max(0f, endEdge - marginEnd);
+            }
+            var x = contentX + (rtl ? endOffset : startOffset);
+            var w = Math.Max(0f, contentW - startOffset - endOffset);
+            // §10.3.3 in that band, and the border box the box needs beside the floats: that
+            // width, or the lower bound a negative total margin sets.
+            var bandBox = Math.Min(Math.Max(Math.Max(0f, w - marginStart - marginEnd - horizBp) + horizBp, minBorderBox), maxBorderBox);
+            var fits = !besideFloats;
+            if (besideFloats)
+            {
+                var neededBox = marginStart + marginEnd < 0f ? Math.Max(bandBox, -(marginStart + marginEnd)) : bandBox;
+                fits = startEdge + neededBox + floatEnd <= contentW + 0.5f;
+            }
+            // The border rectangle the box's layout will produce in this band, to confirm against
+            // every float: the band only knows the containing block, and a float outside it can
+            // still be in the box's way. §10.3.3 measures from the band's right edge in an rtl
+            // containing block — the box ends 'margin-right' inside it whichever margin had to
+            // give (floats-wrap-bfc-with-margin-003: 'margin-left: 22px' in the 16px band beside
+            // a right float leaves the box flush against the float, not at 22px inside it).
+            var left = rtl ? x + w - marginRight - bandBox : x + marginLeft;
+            var overlaps = false;
+            if (fits)
+            {
+                foreach (var f in floats)
+                {
+                    if (f.Bottom <= y + 0.5f || f.Top >= y + height - 0.5f) continue;
+                    // §9.5 note: a float with zero outer width or height does not shorten lines and
+                    // cannot be overlapped — it blocks nothing (zero-width-floats).
+                    if (f.Right - f.Left <= 0.5f || f.Bottom - f.Top <= 0.5f) continue;
+                    if (left < f.Right - 0.5f && left + bandBox > f.Left + 0.5f) { overlaps = true; break; }
+                }
+            }
+            // Fitting here, or no float left to move past: the box stays. Otherwise down to the next
+            // float bottom, where the band can only be wider.
+            if (fits && !overlaps || attempt >= 512 || NextFloatBottom(floats, y) is not { } next) return (y, x, w);
+            y = next;
+        }
     }
 }
