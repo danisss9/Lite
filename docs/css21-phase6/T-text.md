@@ -413,16 +413,21 @@ Nine engine commits on `css21/b6-t` over `67ef22a8`. Lane list 0/80 -> 13/80 (pl
   - S: `c5506-padn-t-000` (official + WPT, bounced from F) — parser drops `.five` and all
     subsequent rules (including `.control { width: 100px }`) on `padding-top: -20px` (§4.2).
 - **Still failing on `T.txt` (67 of 80), honestly:**
-  - `c42-ibx-ht-000` ×2, `c42-ibx-pad-000` ×2: inline background/border fragments paint all lines
-    of `span` before descending into child `<em>` instead of line-by-line (Appendix E in
-    `Drawer.cs`); deferred to next batch.
+  - `c42-ibx-ht-000` ×2: inline background/border fragments paint all lines of `span` before
+    descending into child `<em>` instead of line-by-line (Appendix E in `Drawer.cs`); deferred to
+    next batch.
+  - `c42-ibx-pad-000` ×2: the inline diagram already matches `css1test42a.png`; the left `<td>`
+    is over-measured by `TableEngine.MeasureInlineIntrinsic` (explicit `width: 200px` child) —
+    handed to Tb.
   - `c5505-imrgn-000` ×2 + the 26 css1 metric-snap twins (`c548-ln-ht-002`, `c5502..c5510`) +
     `font-size-116`: unchanged, parked behind paint-side metric-snap alignment. (`c5505-imrgn-000`'s
     two bars already match; diff is the 1px strut-descent shift against the image-swatch reference.)
   - `margin-collapse-020/021` ×4: geometry matches; 12pt serif ink-metric residue.
   - `first-line-pseudo-012/013` (official): optional `may` tests for `vertical-align` on
     `:first-line`. `first-line-selector-001` ×2: antialiased green `#ff219021` judge read.
-  - `line-height-123` (WPT): thin ~2.4px lime strut descent below 15px image fails `line-below`.
+  - `line-height-123` (WPT): the `<td>` line box is right (15px image + 2.44px strut descent);
+    `TableEngine` measures `<td><img/></td>` 0px wide so the lime background paints nothing —
+    handed to Tb.
   - `text-indent-percent-001` (official): CSS 2.1 vs CSS Text 3 basis ruling needed.
   - `font-matching-rule-009` ×2: still awaiting user's serif-default ruling (untouched).
   - Already handed to other lanes: `c5506-padn-t-000` ×2 (S), `font-family-invalid-characters-002..004`
@@ -434,3 +439,50 @@ Nine engine commits on `css21/b6-t` over `67ef22a8`. Lane list 0/80 -> 13/80 (pl
   (187 manual-pending, 18 unsupported, 0 fail); Bd-pass 305/305; Tb-pass 1860/1860; F-pass
   3610/3610; P-pass 1288/1288; G-pass 1862/1862; S-pass 1216/1216; V-pass 3782/3782;
   J-pass 370/370. **0 losses across all 17,293 regression cases.**
+
+### 2026-12-04 — Batch 6 (wave 1), continued: lane P's hand-ins in the inline files
+Three more engine commits on `css21/b6-t` over `d08e883a`. None is on `T.txt` (it stays 13/80); they close
+four of lane P's "Handed in" items that live in this lane's files. 0 losses on every pass list.
+
+- **`68d1000b` §8.3 / §8.4 / §10.1** (`BoxEngine.Inline.cs` `FlushWrapperFragments`): when a negative
+  horizontal margin makes an inline box's edge advance <= 0, the edge span is empty and was never folded
+  into the wrapper's union rect, so the content edge already sits at `rect.Left`/`rect.Right`. The
+  deflation by `margin + padding + border` ran unconditionally and subtracted the negative advance a
+  second time: `#tl-control`/`#br-control` in containing-block-017/018 came out 65px wide against the
+  30px green squares (2100 red pixels). The deflation is now floored at 0.
+  **Moved (lane P hand-ins):** containing-block-017 (official + WPT) and containing-block-018 (WPT) from
+  `fail` to `manualpending` with 0 red pixels. The official containing-block-018 twin is still `fail`
+  with 1800 red pixels: under `direction: rtl` the split box's START-side border and padding are
+  reserved on the wrong line (the first fragment's padding box must start at the right content edge).
+- **`398b0bed` §10.1 / §9.4.2** (`BoxEngine.Inline.cs`): a non-replaced inline whose only children are
+  white space and a float or an out-of-flow box took the general path, which folds fragments from text
+  only, so an inline with `padding-left: 100px` recorded no `InlineFragmentBoxes` and the abspos box in
+  its float resolved `left: 0; right: 0` against a 0-wide containing block. Such an inline now takes the
+  empty-inline strut path when it has a non-zero horizontal edge (`HasNoInFlowInlineContent`); an
+  edgeless one does not, so its zero-height line gets no strut (`EmptyRelativeInline_IsContaining-
+  BlockAtItsLinePoint`).
+  **Moved (lane P hand-in):** css/CSS2/positioning/abspos-float-with-inline-container.html (WPT).
+- **`88279737` Appendix E step 10** (`Drawer.Text.cs:52`): the P/H/LABEL text-block path called
+  `DrawOutline` directly; it now goes through `PaintOutline` like the seven call sites in `Drawer.cs`,
+  so an outline on a `<p>` or heading paints after the stacking context's content (lane P's one-line
+  request; no failing case was known for it).
+- **No longer failing, from this batch's earlier commits:** `content-counter-009` /
+  `content-counters-009` (WPT, lane G hand-in) pass since `a2246fec` (the `text.Length <= 20`
+  fallback limit is gone: every uncovered character takes its own face).
+- **Handed to other lanes:**
+  - Tb: `c42-ibx-pad-000` (official + WPT) — `TableEngine.MeasureInlineIntrinsic` takes
+    `Math.Max(cMax, w)` for a block child with an explicit `width: 200px`, so the cell measures ~580px.
+  - Tb: `line-height-123` (WPT) — `<td><img/></td>` measures 0px wide, so the lime `<td>` background
+    paints nothing under the image.
+- **Not fixed, honestly:** `abspos-inline-007.xht` (WPT, lane P hand-in). The test's three
+  `position: relative` spans lose their 1px borders and the first line wraps (a 120px bar drops to a
+  second line) where the reference keeps one line of three bordered boxes. The spans hold `display:
+  inline-block` children, so this is the relative-inline paint path in `Drawer.cs` (lane P's file), not
+  line layout; left with lane P. containing-block-018's official twin: see above.
+- **Checks (tip `88279737`):** units 966/966; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2;
+  lane list 13 pass / 67 fail of 80; T-pass 2037/2037; canary 963/963; T-route 205 (187
+  manual-pending, 18 unsupported, 0 fail); Bd-pass 305/305; P-pass 1288/1288; Tb-pass 1860/1860;
+  F-pass 3610/3610; G-pass 1862/1862; S-pass 1216/1216; V-pass 3782/3782; J-pass 370/370.
+  **0 losses across all 17,293 regression cases.** (The first run of V-pass and J-pass was
+  terminated from outside the test process, exit `0x40010004`, after the first four lists; both
+  lists were re-run on their own to completion.)
