@@ -7,6 +7,182 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6, second sitting (4 December)
+
+"Continue" after the stop below. Same branch, worktree, queue and rules. The queue then held 23
+failing cases: the four `floats-wrap-bfc-with-margin` cases, the lane's own, and 19 that wait on
+another lane or a ruling. This sitting closes the four: **the lane has no failing case of its own
+left.** It took five commits, four of them outside CSS 2.1 (three flexbox fixes and one in the
+cascade), because three of the four cases fail on the reference's side as much as on the
+testcase's.
+
+Reports: `Lite.Conformance/artifacts/b6f/`, `a1` to `e1` (each commit's readings; the other
+lanes' pass lists were read in the `e1` run), `b1r` and `d2r` (a wpt gate re-run on its own,
+after a flake).
+
+### The four `floats-wrap-bfc-with-margin` cases: one picture, two layout modes
+
+Each is a dholbert reftest pair. The testcase is CSS 2.1: a 14px float and an auto-width
+`display: flow-root` BFC in a 30px inline-block, the BFC carrying one horizontal margin (−30 to
+14 in 001, −16 to −1 in 001a, 15 to 28 in 003). The reference is not: a flex mock-up, as its
+stylesheet says ("We use 'flex: 1' (on a flex item) to mock up the fill-available-space
+block-layout behavior in the testcase"), built by an `onload` script, with `row-reverse` standing
+in for a float on the inline-end side and `flex-wrap: wrap` for a BFC that goes below the float.
+A case passes only when the testcase's floats are placed right **and** the reference's flexbox
+lays out right. The first sitting read only the testcase's side.
+
+**The testcase's side: where an auto-width BFC goes beside floats** (commit D, `3e8d1638`). The
+first sitting left this alone for want of a principled threshold at −17. The rule is in Gecko's
+source (`nsBlockFrame::ISizeToClearPastFloats`,
+`BlockReflowState::ComputeFloatAvoidingOffsets`, `FloatAvoidingBlockFitsInAvailSpace`), and it is
+what the test author encoded:
+
+- each inline edge of the BFC's border box is the further of the floats' intrusion on that side
+  and the BFC's own margin there (a margin may lie under a float), and its width is §10.3.3's
+  answer for the space between those edges;
+- a negative total inline margin sets a lower bound on that border box, the "prop up" of §10.3.3:
+  margins plus border box make up the containing block's width, which cannot be negative;
+- the box stays beside the floats while the intrusions plus that border box stay within the
+  containing block, and goes below them past that, where §10.3.3 has the full width.
+
+Beside a 14px float in a 30px block the 16px band takes `margin-left: -16px` and no more: at
+−16 the box is the band; at −17 the lower bound is 17, 14 + 17 passes 30, and the box goes below
+the float, 47px wide. That is the threshold. CSS 2 leaves the choice open ("does not define when
+a UA may put said element next to the float or by how much said element may become narrower");
+the engine now does what Gecko, WebKit and Blink do, which is what the non-tentative 001 pins. The
+engine used to prop every such box up to the block's width less its margins first and ask about
+overlap after, so at −16 a 46px box met the float and dropped below it.
+
+D also closes a §10.3.3 gap it met on the way: an auto width the space cannot hold clamps at 0,
+the equation is over-constrained, and in an rtl containing block `margin-left` is the value
+ignored. `LayoutBlockCore` solved that margin only for a known width, so with `margin-left:
+22px` in the 16px band beside a right float the 2px border box sat at 22, inside the float (the
+seventh group of 003).
+
+**The reference's side: three flexbox gaps, and a cascade one.**
+
+| commit | what | spec |
+| --- | --- | --- |
+| A `959887c0` | `align-content: start` and `end` reach flex layout: AngleSharp.Css 1.0 drops the declaration, and `GetAlignContent` had no such keyword, so every wrapped line was stretched | Flexbox 1 §8.4, Box Alignment 3 §4.1 |
+| B `b8e94bf8` | a reversed line's cursor steps back by the item just placed; it now places each item after the previous item's outer box | Flexbox 1 §9.5 |
+| C `6b59e93b` | a row's main axis ran from the left edge unless reversed: an rtl row came out mirrored and an rtl `row-reverse` ran the wrong way | Flexbox 1 §5.1, CSS Writing Modes 3 §7.2 |
+| E `bba062c5` | the first commit's rescue reached the parse-time cascade only; an element the engine styles again (built by script at load, as this reference does; restyled by a class change) is styled from the engine's rule table, which is built from AngleSharp's declarations and had lost it | Flexbox 1 §8.4, Box Alignment 3 §4.1 |
+
+Each was found by rendering the pair and measuring. After B, C and D the testcase and the
+reference of 001 agreed on all 56 boxes' integer offsets and still differed in 2186 pixels per
+group of containers: the reference's aqua box on page rows 28–44, the testcase's on 22–38. That is
+the stretched second line (17.5) against the packed one (12). After E the pair renders with 0
+differing pixels, as do 001a, 002 and 003.
+
+### Per-commit readings
+
+| commit (reports) | units | css21 gate | wpt gate | lane list | F-pass | canary | F-route |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A (`a1`) | 964/0 | 51 + 1 | 86 + 2 | 29/52 | 3610/3610 | 963/963 | 187 + 8, no fail |
+| B (`b1`, `b1r`) | 965/0 | 51 + 1 | 85 + 1 + 2, then 86 + 2 on its own | 29/52 | 3610/3610 | 963/963 | 187 + 8, no fail |
+| C (`cc2`) | 966/0 | 51 + 1 | 86 + 2 | 29/52 | 3610/3610 | 963/963 | 187 + 8, no fail |
+| D (`d2`, `d2r`) | 970/0 | 51 + 1 | 85 + 1 + 2, then 86 + 2 on its own | **30/52** (002) | 3610/3610 | 963/963 | 187 + 8, no fail |
+| E (`e1`) | 971/0 | 51 + 0, 1 unexpected-pass | 86 + 2 | **33/52** (001, 001a, 003) | 3610/3610 | 963/963 | 187 + 8, no fail |
+
+D also read Bd-pass, 305/305. A, B and C move no case of the lane list by themselves: the
+references need all of them, and the testcases need D.
+
+Flakes, each re-run on its own before it was counted: the wpt gate lost
+`lite/html5/details-toggle.html` twice (B at 13:06, D at 14:34; `document parsing queues a
+toggle notification`, a toggle-event timing race; 86 + 2 both times on the re-run). The unit run
+for C (`cc1`) died with the native `AccessViolationException` in `sk_bitmap_get_pixel_color`
+(`VisualChecks_CenteredCatVariantMatchesTheCasesOwnTile`), the flake handed to J on 3 December;
+`cc2` read 966/0.
+
+### Every lane's pass list on the branch tip
+
+Rule 4's cross-lane check, on `bba062c5`. The second sitting changes the cascade
+(`Parser.Cascade.cs`, in A and E) and flex layout (`FlexEngine.cs`), so every lane's pass list
+was read once more, on the tip. Files changed since the base (`git diff --name-only
+67ef22a8..HEAD`): those of the first sitting plus `Lite/Parser.Cascade.cs`, `Lite/Layout/
+FlexEngine.cs` and the new unit file `Lite.Tests/FlexTests.cs`.
+
+| list | report | read (4 December) | result |
+| --- | --- | --- | --- |
+| `P-pass.txt` | `e1-P-pass` | 14:57–14:59 | 1288/1288 |
+| `T-pass.txt` | `e1-T-pass` | 14:59–15:02 | 2037/2037 |
+| `J-pass.txt` | `e1-J-pass` | 15:03–15:03 | 370/370 |
+| `S-pass.txt` | `e1-S-pass` | 15:03–15:05 | 1216/1216 |
+| `Tb-pass.txt` | `e1-Tb-pass` | 15:05–15:08 | 1860/1860 |
+| `G-pass.txt` | `e1-G-pass` | 15:08–15:10 | 1862/1862 |
+| `Bd-pass.txt` | `e1-Bd-pass` | 15:10–15:11 | 305/305 |
+| `V-pass.txt` | `e1-V-pass` | 15:11–15:36 | 3782/3782 |
+| the eight together | | | **12,720/12,720, 0 losses** |
+
+### Edits outside owned files, for the merge
+
+| file | commit | edit |
+| --- | --- | --- |
+| `Lite/Parser.cs` | `959887c0` | `ParseState.RawAlignContents`: the raw `align-content` declarations, by canonical selector |
+| `Lite/Parser.Cascade.cs` | `959887c0` | the collector scans `align-content` too; `ProcessRules` defers a dropped one and `ApplyRescuedAlignContents` stores it in cascade order unless shadowed |
+| | `bba062c5` | `CollectRulesFromSheet` merges the dropped declaration into the engine's rule table, where the rescued `background` shorthand already was |
+| `Lite/Extensions/DrawCommandExtensions.cs` | `959887c0` | `GetAlignContent` maps `start` and `end` to `flex-start` and `flex-end` |
+| `Lite/Layout/FlexEngine.cs` | `b8e94bf8` | the reversed-line cursor advances by each item's outer main size plus the gap and spacing |
+| | `6b59e93b` | a row's main cursor starts at the container's inline start edge; `row-reverse` under `rtl` runs left to right |
+
+All five are behavior corrections in their own right, each with a unit test that fails without
+it (`Lite.Tests/FlexTests.cs`). B and C change flex layout for every page, not only these
+references: `FlexEngine.cs` belongs to no CSS 2.1 lane, so they are recorded here for the
+integrator's review. Known limits of the `align-content` rescue, shared with the `background`
+and `list-style` ones it copies: only `<style>` text is scanned (a linked sheet is not), a
+selector that declares it in two rules is left alone, and `!important` is not carried.
+
+### Handed out (second sitting)
+
+Each has its line under "Handed in" in the receiving lane's notes.
+
+- **S:** the two `Parser.Cascade.cs` edits above, with their limits.
+- **J:** `floats-wrap-bfc-with-margin-001` passes, so the curated gate's expected-fail entry
+  goes stale (below).
+- **J:** the two flakes of 3 December seen again, each green on its own re-run (the wpt gate's
+  `lite/html5/details-toggle.html` twice, the unit `AccessViolationException` once).
+- **J:** `floats-wrap-bfc-with-margin-006/007.tentative` (still with J's hold proposal) do not
+  move under D: the −50px margin in a 50px block beside a 25px float sets a lower bound of 50
+  on the border box, and 0 + 50 + 25 passes 50, so the BFC goes below the float, which the
+  cases' own assertion forbids ("the BFC roots fit next to the floats"). Through `--render` they
+  differ from the green square by 11250 and 10000 pixels.
+
+### Still fails, honestly (batch 6, after the second sitting): 19 of 52
+
+- **Owned, open: none.** Every case left is blocked outside the lane.
+- **Waiting on a ruling (8: four cases, official + WPT):** `replaced-intrinsic-001`, `-003`
+  (also Tb), `-004`, `-005`.
+- **Render right, judge-blocked (4):** `block-replaced-width-003/004`,
+  `inline-block-replaced-width-004`, `inline-replaced-width-004` (the `same-width-corner` judge).
+- **Not runnable locally (1):** `cross-domain-iframe-paint-order.sub.html`.
+- **Needs a feature no lane owns (1):** `float-percentage-resolution-quirks-mode` (quirks mode).
+- **Outside CSS 2.1 (4):** `floats-clear-multicol-*`.
+- **Another lane's file (1):** `floats-line-wrap-shifted-001` (T).
+
+## Batch 6, second sitting: stop
+
+Five engine commits on `css21/b6-f`, then this notes commit. Lane list **33/52** (6/10 official
++ 27/42 WPT): 0/52 at the batch base `67ef22a8`, 29/52 at the first sitting's stop, 33/52 now;
+this sitting gained 4 (`floats-wrap-bfc-with-margin-001`, `-001a.tentative`, `-002.tentative`,
+`-003.tentative`) and gave back none. Losses: 0, in the final state, on `F-pass.txt`,
+`canary.txt`, `F-route.txt`, both curated gates and every other lane's pass list. Nothing was
+pushed or merged, and no history was rewritten: the branch is the twelve commits it was plus
+this sitting's five.
+
+**For the integrator:**
+
+- `Lite.Conformance/Css21/css21-manifest.txt` still gives `floats-wrap-bfc-with-margin-001` as the
+  curated gate's expected fail ("passed only while script-built boxes rendered unstyled on both
+  sides; the BFC negative-margin push-below rule and the rtl rows are not implemented yet"). It
+  passes now; the css21 gate reads 51 passed, 0 failed, 0 expected-fail, 1 unexpected-pass until
+  J's entry is retired. Not edited here.
+- The `--geom` probe and the reftest snapshot disagreed on this reference (identical integer
+  offsets against a 6px difference in the picture). The snapshot is the judged one; the unit test
+  of `bba062c5` reproduces its reading (a script-built container's second line at the stretched
+  17.5). Which style pass the probe's `offsetTop` reads was not traced.
+- The stash list is as it was: `stash@{0}` is the 3 December rollback, safe to drop; `stash@{1}`
+  is older and unrelated.
+
 ## Batch 6 opens with (3 December)
 
 Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f` (reused). Queue: `F.txt` (52 failing). Route list: `F-route.txt` (run it, no new fail). Read "Handed in" first.
@@ -176,6 +352,8 @@ Each has its line under "Handed in" in the receiving lane's notes.
   left this alone rather than guess at a rule that `F-pass` is protecting. `-001` is the curated
   gate's expected fail; its recorded reason ("the BFC negative-margin push-below rule and the rtl
   rows are not implemented yet") is stale, that rule landed in batches 4 and 5.
+  _Closed in the second sitting (above): the threshold follows from Gecko's placement rule, and
+  the references needed three flexbox fixes and one in the cascade._
 - **Waiting on a ruling (8: four cases, official + WPT):** `replaced-intrinsic-001`
   (fails in Edge too), `-003` (also Tb), `-004`, `-005`.
 - **Render right, judge-blocked (4):** the four `same-width-corner` self-tests above.
