@@ -994,7 +994,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "untested",
       "tests": []
     },
     {
@@ -1181,7 +1181,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "untested",
       "tests": []
     },
     {
@@ -1318,7 +1318,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "untested",
       "tests": []
     },
     {
@@ -1384,7 +1384,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "untested",
       "tests": []
     },
     {
@@ -2069,7 +2069,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "untested",
       "tests": []
     },
     {
