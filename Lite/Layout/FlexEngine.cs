@@ -30,6 +30,9 @@ internal static class FlexEngine
 
         var isRow = dir == FlexDirection.Row || dir == FlexDirection.RowReverse;
         var isReverse = dir == FlexDirection.RowReverse || dir == FlexDirection.ColumnReverse;
+        // CSS Writing Modes 3 §7.2: under 'direction: rtl' the inline axis starts at the right
+        // edge, and a row's main axis is the inline axis.
+        var rtl = isRow && container.GetDirection() == "rtl";
 
         var gapMain = isRow ? container.GetGapColumn(contentW, fontSize) : container.GetGapRow(containerH, fontSize);
         var gapCross = isRow ? container.GetGapRow(containerH, fontSize) : container.GetGapColumn(contentW, fontSize);
@@ -186,15 +189,16 @@ internal static class FlexEngine
                 ComputeJustify(justify, line.Count, Math.Max(0, freeMain), out mainOffset2, out mainSpacing);
             }
 
-            if (isReverse)
-            {
-                mainOffset2 = (isRow ? contentX : contentY) + mainSize - mainOffset2 - line[0].OuterMain;
-                mainSpacing = -mainSpacing;
-            }
-            else
-            {
-                mainOffset2 += isRow ? contentX : contentY;
-            }
+            // ── Main-axis cursor ───────────────────────────────────────────
+            // How far the outer main-START edge of the item about to be placed lies from the
+            // line's main-start edge. Flexbox 1 §5.1: a row is laid from the inline-start edge,
+            // which 'row-reverse' turns around — and so does 'direction: rtl' on its own; both
+            // together run left to right again. A line that runs backwards counts the same
+            // distance back from the main-end edge. (An indefinite main size has no end edge to
+            // count from: column-reverse in an auto-height container packs from the top.)
+            var mainFromEnd = isRow ? isReverse != rtl : isReverse && mainSize < float.PositiveInfinity;
+            var mainOrigin = isRow ? contentX : contentY;
+            var mainCursor = mainOffset2;
 
             // ── Compute baseline alignment for this line (row only) ────────
             float lineBaseline = 0;
@@ -306,9 +310,16 @@ internal static class FlexEngine
                 itemCrossSize = Math.Max(d.MinCross, Math.Min(d.MaxCross, itemCrossSize));
 
                 float absX, absY, w, h;
+                // The item's outer box begins where the cursor says, and its main-start margin,
+                // border and padding lead to its content edge. A reversed line used to derive the
+                // next item's edge from this item's size, which only holds while every item is as
+                // wide (floats-wrap-bfc-with-margin-001's row-reverse reference: the item after a
+                // 14px float landed 2px inside the float's margin box), and dropped justify-content's
+                // spacing instead of adding it.
+                var outerMainStart = mainFromEnd ? mainOrigin + mainSize - mainCursor - d.OuterMain : mainOrigin + mainCursor;
                 if (isRow)
                 {
-                    absX = mainOffset2 + d.Margin.MainStart + d.Border.MainStart + d.Padding.MainStart;
+                    absX = outerMainStart + d.Margin.MainStart + d.Border.MainStart + d.Padding.MainStart;
                     absY = itemCrossOffset;
                     w = d.ContentMain;
                     h = itemCrossSize;
@@ -316,7 +327,7 @@ internal static class FlexEngine
                 else
                 {
                     absX = itemCrossOffset;
-                    absY = mainOffset2 + d.Margin.MainStart + d.Border.MainStart + d.Padding.MainStart;
+                    absY = outerMainStart + d.Margin.MainStart + d.Border.MainStart + d.Padding.MainStart;
                     w = itemCrossSize;
                     h = d.ContentMain;
                 }
@@ -382,11 +393,8 @@ internal static class FlexEngine
                     Border = EdgeFromFlex(d.Border, isRow),
                 };
 
-                // Advance main-axis cursor
-                if (isReverse)
-                    mainOffset2 -= d.OuterMain + gapMain + mainSpacing;
-                else
-                    mainOffset2 += d.OuterMain + gapMain + mainSpacing;
+                // Advance main-axis cursor: past this item's outer box and the space that follows it
+                mainCursor += d.OuterMain + gapMain + mainSpacing;
             }
 
             crossCursor += lineCrossSize + gapCross + crossSpacing;

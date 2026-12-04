@@ -151,7 +151,7 @@ internal static partial class BoxEngine
     /// computes to 'auto', signalled by 0 (inline-replaced-height-008: 'height: 1%' resolved
     /// against the viewport and squashed the image to 24px). The root's containing block is the
     /// initial one, the viewport's height.</summary>
-    private static float InlineContainingHeight(LayoutNode node, float viewportHeight)
+    internal static float InlineContainingHeight(LayoutNode node, float viewportHeight)
     {
         for (var a = node.Parent; a is not null; a = a.Parent)
         {
@@ -2592,6 +2592,11 @@ internal static partial class BoxEngine
             {
                 var fontSize = node.GetFontSize();
                 var margin = node.GetMargin(0, viewportHeight, fontSize);
+                // §10.3.9: a computed 'auto' for 'margin-left' or 'margin-right' of an
+                // inline-block becomes a used value of 0 (the length reader resolved it against
+                // a zero basis, pulling the box 50px left of its line, inline-block-non-replaced-width-002).
+                if (node.IsAutoMarginLeft()) margin.Left = 0f;
+                if (node.IsAutoMarginRight()) margin.Right = 0f;
                 var padding = node.GetPadding(0, viewportHeight, fontSize);
                 var border = node.GetBorderWidth();
                 var explicitW = node.IsAutoWidth() ? 0f : node.GetWidth(maxWidth);

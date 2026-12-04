@@ -18,7 +18,9 @@ public record struct TextShadow(float OffsetX, float OffsetY, float Blur, SKColo
 public sealed class LinearGradient
 {
     public float AngleDeg { get; set; } = 180; // default: to bottom
-    public List<(SKColor Color, float? Position)> Stops { get; set; } = [];
+    /// <summary>Color stops: <c>Position</c> is a fraction of the gradient line (a percentage),
+    /// <c>Pixels</c> a length along it; both null when the stop has no position.</summary>
+    public List<(SKColor Color, float? Position, float? Pixels)> Stops { get; set; } = [];
 }
 
 public enum DisplayType { Block, Inline, InlineBlock, ListItem, Flex, InlineFlex, Table, InlineTable, TableRowGroup, TableRow, TableCell, None }
@@ -214,10 +216,15 @@ public static class StyleExtensions
     {
         var raw = node.TryResolveStyle("align-content", out var ov)
             ? ov : node.Style.GetPropertyValueSafe("align-content");
+        // CSS Box Alignment 3 §4.1: 'start' and 'end' are self-start/self-end aligned, which for a
+        // flex container's cross axis is its cross-start/cross-end edge — 'flex-start'/'flex-end'.
+        // Unrecognised, they fell through to 'stretch' and grew every wrapped line.
         return raw switch
         {
             "flex-start" => AlignContent.FlexStart,
+            "start" => AlignContent.FlexStart,
             "flex-end" => AlignContent.FlexEnd,
+            "end" => AlignContent.FlexEnd,
             "center" => AlignContent.Center,
             "space-between" => AlignContent.SpaceBetween,
             "space-around" => AlignContent.SpaceAround,
@@ -1362,6 +1369,7 @@ public static class StyleExtensions
 
             // Last token might be a percentage
             float? position = null;
+            float? pixels = null;
             var colorStr = stop;
             if (tokens.Length >= 2)
             {
@@ -1374,7 +1382,10 @@ public static class StyleExtensions
                 }
                 else if (last.EndsWith("px", StringComparison.OrdinalIgnoreCase))
                 {
-                    // px position — just store raw for now, resolve at render time
+                    // A length along the gradient line, resolved against its length when painted
+                    // (CSS Images 3 §3.4.3: "red 30px, green 30px" is a hard edge at 30px).
+                    if (float.TryParse(last[..^2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var px))
+                        pixels = px;
                     colorStr = stop[..stop.LastIndexOf(last, StringComparison.Ordinal)].Trim();
                 }
             }
@@ -1383,7 +1394,7 @@ public static class StyleExtensions
             // The colorStr might include function parens already since we split by commas within those
             var color = ParseCssColor(colorStr);
             if (color.HasValue)
-                grad.Stops.Add((color.Value, position));
+                grad.Stops.Add((color.Value, position, pixels));
         }
 
         return grad.Stops.Count >= 2 ? grad : null;

@@ -73,6 +73,7 @@ are not on P.txt.
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `cross-domain-iframe-paint-order.sub.html` (WPT, on F.txt): the test wants an iframe's CONTENT to paint above a later in-flow block's background while the iframe's own red background stays below it (reference: a lime 30px frame around a green 40x40 centre; Appendix E). Lite's test render is solid lime: the `#negative-margin` box (`margin-top: -100px`) covers the whole 100x100 iframe. `Drawer.PaintIframe` paints the child page in the iframe's own pass, before that box. The child page cannot be checked locally until the cross-origin src is substituted (see J's notes). From lane F (batch 6).
 - `content-177` (WPT): two absolutely positioned spans overlap and the later red box paints over
   the green control, against the reference's order (lane G).
 

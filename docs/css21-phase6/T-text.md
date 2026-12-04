@@ -61,6 +61,7 @@ Base `6c764fd3`, branch `css21/b4-t`, worktree `C:\Repos\Lite\.claude\worktrees\
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `floats-line-wrap-shifted-001` (WPT, on F.txt since batch 4): CSS 2.1 §9.5.1 rule 6 places the float after the line a wrapped `<nobr>` run was broken into; the break re-entry is in `BoxEngine.Inline.cs`, and the case also sizes its boxes in `ch`. F did not take it. From lane F (batch 6).
 - `escapes-001` (official + WPT): the failure diagnostic (green background) holds; the twin against `ref-green-background.xht` differs because the test's `font-family: "\"", '\'', serif` picks a different fallback face than the reference's default serif, so the white-on-green box metrics differ — font fallback, from lane S (batch 4).
 - `c25-pseudo-elmnt-000` (official + WPT): the invalid `p:first-line.two` is rejected by the selector validator; the remaining diff is the `:first-line` split painting (green background/white text on the first line) — from lane S (batch 4).
 - `escaped-newline-001` (official + WPT): the `:before` content's escaped newline and `\00000a` leave a real newline and indentation that normal white-space should collapse to one space (`Filler Text Filler Text` on one line); the render keeps two lines — generated-content whitespace, from lane S (batch 4). Also listed in G-generated.md.

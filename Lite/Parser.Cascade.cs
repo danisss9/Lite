@@ -1012,11 +1012,13 @@ internal static partial class Parser
         _staticMatches.Clear();
         _pendingLinkOverrides.Clear();
         _pendingBackgroundRescues.Clear();
+        _pendingAlignContentRescues.Clear();
         foreach (var sheet in element.Owner.StyleSheets.OfType<ICssStyleSheet>())
         {
             ProcessRules(sheet.Rules, element, node, mediaText: null);
         }
         ApplyRescuedBackgrounds(element, node);
+        ApplyRescuedAlignContents(element, node);
         ApplyCascadeToExtractedRules(element, node);
 
         // Pseudo-element rules were lifted out of the sheets before the cascade ran (see
@@ -1123,10 +1125,13 @@ internal static partial class Parser
     [ThreadStatic] private static List<CascadeEntry>? _staticMatchList;
     [ThreadStatic] private static List<PendingOverride>? _pendingLinkOverrideList;
     [ThreadStatic] private static List<(string Value, CascadeEntry Entry)>? _pendingBackgroundRescueList;
+    [ThreadStatic] private static List<(string Value, CascadeEntry Entry)>? _pendingAlignContentRescueList;
     private static List<CascadeEntry> _staticMatches => _staticMatchList ??= [];
     private static List<PendingOverride> _pendingLinkOverrides => _pendingLinkOverrideList ??= [];
     private static List<(string Value, CascadeEntry Entry)> _pendingBackgroundRescues =>
         _pendingBackgroundRescueList ??= [];
+    private static List<(string Value, CascadeEntry Entry)> _pendingAlignContentRescues =>
+        _pendingAlignContentRescueList ??= [];
 
     private static AngleSharp.Css.Priority SpecificityFor(ICssStyleRule rule, IElement element)
     {
@@ -1307,6 +1312,25 @@ internal static partial class Parser
         _pendingBackgroundRescues.Clear();
     }
 
+    /// <summary>Applies the deferred raw 'align-content' rescues in §6.4.1 cascade order
+    /// (specificity, then source order), skipping one that a higher-ranked matching rule or the
+    /// style attribute already declares — the rule the background rescue follows.</summary>
+    private static void ApplyRescuedAlignContents(IElement element, LayoutNode node)
+    {
+        if (_pendingAlignContentRescues.Count == 0) return;
+        var statics = _staticMatches.Select(entry => (Entry: entry, Names: DeclaredNames(entry.Style))).ToList();
+        ICssStyleDeclaration? inline = null;
+        try { if (element.HasAttribute("style")) inline = element.GetStyle(); }
+        catch { inline = null; }
+        var inlineNames = inline is null ? null : DeclaredNames(inline);
+
+        foreach (var (rawAlign, entry) in _pendingAlignContentRescues
+                     .OrderBy(r => r.Entry.Specificity).ThenBy(r => r.Entry.Order))
+            if (!IsShadowed("align-content", entry, statics, inline, inlineNames))
+                StoreProp(node, "align-content", rawAlign);
+        _pendingAlignContentRescues.Clear();
+    }
+
     /// <summary>
     /// Recursively processes a rule list, descending into @media blocks.
     /// <paramref name="mediaText"/> is non-null when inside a media rule.
@@ -1372,6 +1396,12 @@ internal static partial class Parser
                         StoreProp(node, prop, val);
                 }
                 ParseCssTextForFlexProps(styleRule.Style.CssText, node);
+                // AngleSharp drops a whole 'align-content' declaration written with a Box
+                // Alignment keyword ('align-content: start'): the raw source is the only record.
+                // Deferred like the background rescue, so it cannot stomp a more specific rule.
+                if (RescuedAlignContentFor(styleRule) is { } rawAc)
+                    _pendingAlignContentRescues.Add((rawAc,
+                        new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule))));
                 // The rule's DECLARED `background` shorthand expands like the rescue below —
                 // deferred to the cascade post-pass so the shorthand competes per longhand at
                 // the rule's own cascade position instead of stomping a more specific rule's
@@ -2464,10 +2494,13 @@ internal static partial class Parser
 
     private static Dictionary<string, (string Value, int Count)> s_rawListStyles => Current.RawListStyles;
 
+    private static Dictionary<string, (string Value, int Count)> s_rawAlignContents => Current.RawAlignContents;
+
     private static void CollectRawBackgrounds(AngleSharp.Dom.IDocument document)
     {
         s_rawBackgrounds.Clear();
         s_rawListStyles.Clear();
+        s_rawAlignContents.Clear();
         foreach (var styleEl in document.QuerySelectorAll("style"))
             ScanRawBackgrounds(StripCssComments(styleEl.TextContent ?? string.Empty));
     }
@@ -2506,6 +2539,13 @@ internal static partial class Parser
                 {
                     var seenLs = s_rawListStyles.TryGetValue(key, out var prevLs) ? prevLs.Count : 0;
                     s_rawListStyles[key] = (ls, seenLs + 1);
+                }
+                // Same for 'align-content' with a Box Alignment keyword: AngleSharp.Css 1.0 has no
+                // grammar for 'start'/'end' and drops the whole declaration.
+                if (LastRawDeclaration(body, "align-content") is { } ac)
+                {
+                    var seenAc = s_rawAlignContents.TryGetValue(key, out var prevAc) ? prevAc.Count : 0;
+                    s_rawAlignContents[key] = (ac, seenAc + 1);
                 }
             }
             i = close + 1;
@@ -2749,6 +2789,20 @@ internal static partial class Parser
         return raw.Value;
     }
 
+    /// <summary>The rule's raw 'align-content' declaration when AngleSharp's own view of the rule
+    /// no longer carries one — the whole declaration was dropped (Box Alignment 'start' or
+    /// 'end').</summary>
+    private static string? RescuedAlignContentFor(ICssStyleRule styleRule)
+    {
+        if (string.IsNullOrEmpty(styleRule.SelectorText)) return null;
+        if (!s_rawAlignContents.TryGetValue(CanonicalSelectorList(styleRule.SelectorText), out var raw)) return null;
+        if (raw.Count != 1) return null;
+        var cssText = styleRule.Style?.CssText;
+        if (!string.IsNullOrEmpty(cssText) &&
+            cssText.Contains("align-content", StringComparison.OrdinalIgnoreCase)) return null;
+        return raw.Value;
+    }
+
     private static string? RescuedBackgroundFor(ICssStyleRule styleRule)
     {
         if (string.IsNullOrEmpty(styleRule.SelectorText)) return null;
@@ -2849,6 +2903,14 @@ internal static partial class Parser
                 foreach (var (prop, val) in rawLonghands)
                     if (val is not null) props[prop] = val;
             }
+            // An 'align-content' written with a Box Alignment keyword ('align-content: start') is
+            // dropped whole by AngleSharp too, so it never reaches CssText either. This table is
+            // what StyleResolver.Apply reads when an element is resolved again — built by script,
+            // restyled by a class change — and a declaration missing here is retracted for good:
+            // a wrapping flex container's lines sprang back to 'stretch' as soon as a page's
+            // script created it.
+            if (RescuedAlignContentFor(styleRule) is { } rawAlign)
+                props["align-content"] = rawAlign;
             if (props.Count == 0) continue;
 
             // A selector list ("a, b") gets one entry per selector so each keeps its own specificity.

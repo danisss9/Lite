@@ -7,6 +7,182 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 6, second sitting (4 December)
+
+"Continue" after the stop below. Same branch, worktree, queue and rules. The queue then held 23
+failing cases: the four `floats-wrap-bfc-with-margin` cases, the lane's own, and 19 that wait on
+another lane or a ruling. This sitting closes the four: **the lane has no failing case of its own
+left.** It took five commits, four of them outside CSS 2.1 (three flexbox fixes and one in the
+cascade), because three of the four cases fail on the reference's side as much as on the
+testcase's.
+
+Reports: `Lite.Conformance/artifacts/b6f/`, `a1` to `e1` (each commit's readings; the other
+lanes' pass lists were read in the `e1` run), `b1r` and `d2r` (a wpt gate re-run on its own,
+after a flake).
+
+### The four `floats-wrap-bfc-with-margin` cases: one picture, two layout modes
+
+Each is a dholbert reftest pair. The testcase is CSS 2.1: a 14px float and an auto-width
+`display: flow-root` BFC in a 30px inline-block, the BFC carrying one horizontal margin (−30 to
+14 in 001, −16 to −1 in 001a, 15 to 28 in 003). The reference is not: a flex mock-up, as its
+stylesheet says ("We use 'flex: 1' (on a flex item) to mock up the fill-available-space
+block-layout behavior in the testcase"), built by an `onload` script, with `row-reverse` standing
+in for a float on the inline-end side and `flex-wrap: wrap` for a BFC that goes below the float.
+A case passes only when the testcase's floats are placed right **and** the reference's flexbox
+lays out right. The first sitting read only the testcase's side.
+
+**The testcase's side: where an auto-width BFC goes beside floats** (commit D, `3e8d1638`). The
+first sitting left this alone for want of a principled threshold at −17. The rule is in Gecko's
+source (`nsBlockFrame::ISizeToClearPastFloats`,
+`BlockReflowState::ComputeFloatAvoidingOffsets`, `FloatAvoidingBlockFitsInAvailSpace`), and it is
+what the test author encoded:
+
+- each inline edge of the BFC's border box is the further of the floats' intrusion on that side
+  and the BFC's own margin there (a margin may lie under a float), and its width is §10.3.3's
+  answer for the space between those edges;
+- a negative total inline margin sets a lower bound on that border box, the "prop up" of §10.3.3:
+  margins plus border box make up the containing block's width, which cannot be negative;
+- the box stays beside the floats while the intrusions plus that border box stay within the
+  containing block, and goes below them past that, where §10.3.3 has the full width.
+
+Beside a 14px float in a 30px block the 16px band takes `margin-left: -16px` and no more: at
+−16 the box is the band; at −17 the lower bound is 17, 14 + 17 passes 30, and the box goes below
+the float, 47px wide. That is the threshold. CSS 2 leaves the choice open ("does not define when
+a UA may put said element next to the float or by how much said element may become narrower");
+the engine now does what Gecko, WebKit and Blink do, which is what the non-tentative 001 pins. The
+engine used to prop every such box up to the block's width less its margins first and ask about
+overlap after, so at −16 a 46px box met the float and dropped below it.
+
+D also closes a §10.3.3 gap it met on the way: an auto width the space cannot hold clamps at 0,
+the equation is over-constrained, and in an rtl containing block `margin-left` is the value
+ignored. `LayoutBlockCore` solved that margin only for a known width, so with `margin-left:
+22px` in the 16px band beside a right float the 2px border box sat at 22, inside the float (the
+seventh group of 003).
+
+**The reference's side: three flexbox gaps, and a cascade one.**
+
+| commit | what | spec |
+| --- | --- | --- |
+| A `959887c0` | `align-content: start` and `end` reach flex layout: AngleSharp.Css 1.0 drops the declaration, and `GetAlignContent` had no such keyword, so every wrapped line was stretched | Flexbox 1 §8.4, Box Alignment 3 §4.1 |
+| B `b8e94bf8` | a reversed line's cursor steps back by the item just placed; it now places each item after the previous item's outer box | Flexbox 1 §9.5 |
+| C `6b59e93b` | a row's main axis ran from the left edge unless reversed: an rtl row came out mirrored and an rtl `row-reverse` ran the wrong way | Flexbox 1 §5.1, CSS Writing Modes 3 §7.2 |
+| E `bba062c5` | the first commit's rescue reached the parse-time cascade only; an element the engine styles again (built by script at load, as this reference does; restyled by a class change) is styled from the engine's rule table, which is built from AngleSharp's declarations and had lost it | Flexbox 1 §8.4, Box Alignment 3 §4.1 |
+
+Each was found by rendering the pair and measuring. After B, C and D the testcase and the
+reference of 001 agreed on all 56 boxes' integer offsets and still differed in 2186 pixels per
+group of containers: the reference's aqua box on page rows 28–44, the testcase's on 22–38. That is
+the stretched second line (17.5) against the packed one (12). After E the pair renders with 0
+differing pixels, as do 001a, 002 and 003.
+
+### Per-commit readings
+
+| commit (reports) | units | css21 gate | wpt gate | lane list | F-pass | canary | F-route |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A (`a1`) | 964/0 | 51 + 1 | 86 + 2 | 29/52 | 3610/3610 | 963/963 | 187 + 8, no fail |
+| B (`b1`, `b1r`) | 965/0 | 51 + 1 | 85 + 1 + 2, then 86 + 2 on its own | 29/52 | 3610/3610 | 963/963 | 187 + 8, no fail |
+| C (`cc2`) | 966/0 | 51 + 1 | 86 + 2 | 29/52 | 3610/3610 | 963/963 | 187 + 8, no fail |
+| D (`d2`, `d2r`) | 970/0 | 51 + 1 | 85 + 1 + 2, then 86 + 2 on its own | **30/52** (002) | 3610/3610 | 963/963 | 187 + 8, no fail |
+| E (`e1`) | 971/0 | 51 + 0, 1 unexpected-pass | 86 + 2 | **33/52** (001, 001a, 003) | 3610/3610 | 963/963 | 187 + 8, no fail |
+
+D also read Bd-pass, 305/305. A, B and C move no case of the lane list by themselves: the
+references need all of them, and the testcases need D.
+
+Flakes, each re-run on its own before it was counted: the wpt gate lost
+`lite/html5/details-toggle.html` twice (B at 13:06, D at 14:34; `document parsing queues a
+toggle notification`, a toggle-event timing race; 86 + 2 both times on the re-run). The unit run
+for C (`cc1`) died with the native `AccessViolationException` in `sk_bitmap_get_pixel_color`
+(`VisualChecks_CenteredCatVariantMatchesTheCasesOwnTile`), the flake handed to J on 3 December;
+`cc2` read 966/0.
+
+### Every lane's pass list on the branch tip
+
+Rule 4's cross-lane check, on `bba062c5`. The second sitting changes the cascade
+(`Parser.Cascade.cs`, in A and E) and flex layout (`FlexEngine.cs`), so every lane's pass list
+was read once more, on the tip. Files changed since the base (`git diff --name-only
+67ef22a8..HEAD`): those of the first sitting plus `Lite/Parser.Cascade.cs`, `Lite/Layout/
+FlexEngine.cs` and the new unit file `Lite.Tests/FlexTests.cs`.
+
+| list | report | read (4 December) | result |
+| --- | --- | --- | --- |
+| `P-pass.txt` | `e1-P-pass` | 14:57–14:59 | 1288/1288 |
+| `T-pass.txt` | `e1-T-pass` | 14:59–15:02 | 2037/2037 |
+| `J-pass.txt` | `e1-J-pass` | 15:03–15:03 | 370/370 |
+| `S-pass.txt` | `e1-S-pass` | 15:03–15:05 | 1216/1216 |
+| `Tb-pass.txt` | `e1-Tb-pass` | 15:05–15:08 | 1860/1860 |
+| `G-pass.txt` | `e1-G-pass` | 15:08–15:10 | 1862/1862 |
+| `Bd-pass.txt` | `e1-Bd-pass` | 15:10–15:11 | 305/305 |
+| `V-pass.txt` | `e1-V-pass` | 15:11–15:36 | 3782/3782 |
+| the eight together | | | **12,720/12,720, 0 losses** |
+
+### Edits outside owned files, for the merge
+
+| file | commit | edit |
+| --- | --- | --- |
+| `Lite/Parser.cs` | `959887c0` | `ParseState.RawAlignContents`: the raw `align-content` declarations, by canonical selector |
+| `Lite/Parser.Cascade.cs` | `959887c0` | the collector scans `align-content` too; `ProcessRules` defers a dropped one and `ApplyRescuedAlignContents` stores it in cascade order unless shadowed |
+| | `bba062c5` | `CollectRulesFromSheet` merges the dropped declaration into the engine's rule table, where the rescued `background` shorthand already was |
+| `Lite/Extensions/DrawCommandExtensions.cs` | `959887c0` | `GetAlignContent` maps `start` and `end` to `flex-start` and `flex-end` |
+| `Lite/Layout/FlexEngine.cs` | `b8e94bf8` | the reversed-line cursor advances by each item's outer main size plus the gap and spacing |
+| | `6b59e93b` | a row's main cursor starts at the container's inline start edge; `row-reverse` under `rtl` runs left to right |
+
+All five are behavior corrections in their own right, each with a unit test that fails without
+it (`Lite.Tests/FlexTests.cs`). B and C change flex layout for every page, not only these
+references: `FlexEngine.cs` belongs to no CSS 2.1 lane, so they are recorded here for the
+integrator's review. Known limits of the `align-content` rescue, shared with the `background`
+and `list-style` ones it copies: only `<style>` text is scanned (a linked sheet is not), a
+selector that declares it in two rules is left alone, and `!important` is not carried.
+
+### Handed out (second sitting)
+
+Each has its line under "Handed in" in the receiving lane's notes.
+
+- **S:** the two `Parser.Cascade.cs` edits above, with their limits.
+- **J:** `floats-wrap-bfc-with-margin-001` passes, so the curated gate's expected-fail entry
+  goes stale (below).
+- **J:** the two flakes of 3 December seen again, each green on its own re-run (the wpt gate's
+  `lite/html5/details-toggle.html` twice, the unit `AccessViolationException` once).
+- **J:** `floats-wrap-bfc-with-margin-006/007.tentative` (still with J's hold proposal) do not
+  move under D: the −50px margin in a 50px block beside a 25px float sets a lower bound of 50
+  on the border box, and 0 + 50 + 25 passes 50, so the BFC goes below the float, which the
+  cases' own assertion forbids ("the BFC roots fit next to the floats"). Through `--render` they
+  differ from the green square by 11250 and 10000 pixels.
+
+### Still fails, honestly (batch 6, after the second sitting): 19 of 52
+
+- **Owned, open: none.** Every case left is blocked outside the lane.
+- **Waiting on a ruling (8: four cases, official + WPT):** `replaced-intrinsic-001`, `-003`
+  (also Tb), `-004`, `-005`.
+- **Render right, judge-blocked (4):** `block-replaced-width-003/004`,
+  `inline-block-replaced-width-004`, `inline-replaced-width-004` (the `same-width-corner` judge).
+- **Not runnable locally (1):** `cross-domain-iframe-paint-order.sub.html`.
+- **Needs a feature no lane owns (1):** `float-percentage-resolution-quirks-mode` (quirks mode).
+- **Outside CSS 2.1 (4):** `floats-clear-multicol-*`.
+- **Another lane's file (1):** `floats-line-wrap-shifted-001` (T).
+
+## Batch 6, second sitting: stop
+
+Five engine commits on `css21/b6-f`, then this notes commit. Lane list **33/52** (6/10 official
++ 27/42 WPT): 0/52 at the batch base `67ef22a8`, 29/52 at the first sitting's stop, 33/52 now;
+this sitting gained 4 (`floats-wrap-bfc-with-margin-001`, `-001a.tentative`, `-002.tentative`,
+`-003.tentative`) and gave back none. Losses: 0, in the final state, on `F-pass.txt`,
+`canary.txt`, `F-route.txt`, both curated gates and every other lane's pass list. Nothing was
+pushed or merged, and no history was rewritten: the branch is the twelve commits it was plus
+this sitting's five.
+
+**For the integrator:**
+
+- `Lite.Conformance/Css21/css21-manifest.txt` still gives `floats-wrap-bfc-with-margin-001` as the
+  curated gate's expected fail ("passed only while script-built boxes rendered unstyled on both
+  sides; the BFC negative-margin push-below rule and the rtl rows are not implemented yet"). It
+  passes now; the css21 gate reads 51 passed, 0 failed, 0 expected-fail, 1 unexpected-pass until
+  J's entry is retired. Not edited here.
+- The `--geom` probe and the reftest snapshot disagreed on this reference (identical integer
+  offsets against a 6px difference in the picture). The snapshot is the judged one; the unit test
+  of `bba062c5` reproduces its reading (a script-built container's second line at the stretched
+  17.5). Which style pass the probe's `offsetTop` reads was not traced.
+- The stash list is as it was: `stash@{0}` is the 3 December rollback, safe to drop; `stash@{1}`
+  is older and unrelated.
+
 ## Batch 6 opens with (3 December)
 
 Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-f`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f` (reused). Queue: `F.txt` (52 failing). Route list: `F-route.txt` (run it, no new fail). Read "Handed in" first.
@@ -16,6 +192,248 @@ Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch
 - `intrinsic-size-with-anonymous-block`: `<canvas>` is now an inline replaced element (lane S, `ead2225f`); re-diagnose it.
 - `blocks-026` (official + WPT): the author `background` of a `display: block` input does not paint over the native control face in `Drawer.cs`. Fix it as an edit outside owned files (its own commit, every lane's pass list), or leave it diagnosed.
 - `floats-line-wrap-shifted-001`: the break re-entry is in T's `BoxEngine.Inline.cs`; coordinate through T's notes if you take it.
+
+## Batch 6 progress (3 December)
+
+**The lane did not start at the base.** When this session opened, `css21/b6-f` was seven commits
+past `67ef22a8`: an earlier lane F session (branch created 11:33, last write 12:49) had worked
+this queue, committed seven fixes with `WIP-CHECKS` where the readings belong, rolled the tree
+back to `e1911cb3` (uncommitted) and stopped without writing anything here. Nothing of it was
+deleted. The in-flight state is `stash@{0}` on purpose ("lane F b6 first attempt ..."; a patch
+copy sits beside this session's tools): an unused `SvgImage.PercentWidth` property and two
+hand-in lines, which are re-added below after being checked against the tip. The scratch
+tools and reports of this session live outside the repo, except the reports under
+`Lite.Conformance/artifacts/b6f/` (`h0` = the inherited tip, `c1`.. = each commit of this session,
+`x1`/`x2` = every other lane's pass list on the last commit).
+
+### Inherited commits (read together on their tip `bbf9886a`, not one by one)
+
+| commit | what | files outside F's own |
+| --- | --- | --- |
+| `2c1492bd` | an iframe whose height computes to auto takes §10.6.2's 150px (block-/float-replaced-height-007) | none |
+| `e1911cb3` | SVG images in `<img>` and `<object>` are replaced elements sized from optional intrinsics (10.3.2, 10.6.2, 10.4) | `Drawer.cs`, `DrawCommandExtensions.cs`, `SvgImage.cs`, `LayoutNode.cs`, `Parser.cs` |
+| `acfb3502` | a canvas paints its own background; an undrawn bitmap is transparent (clear-on-replaced-element) | `Drawer.cs`, `CanvasRenderer.cs` |
+| `bffa0372` | linear-gradient length stops and stop fixup (the reference of clear-on-replaced-element) | `Drawer.Backgrounds.cs`, `DrawCommandExtensions.cs` |
+| `64fc90b2` | a replaced child's shrink-to-fit width follows its specified height and ratio (intrinsic-size-with-anonymous-block) | `BoxEngine.Inline.cs`, `IntrinsicSizer.cs` |
+| `768bbb90` | an inline-block's auto horizontal margins are 0 (inline-block-non-replaced-width-002) | `BoxEngine.Inline.cs` |
+| `bbf9886a` | `object` width/height attributes map to the width/height properties (inline-block-replaced-height-008) | `Parser.cs` |
+
+Every commit, inherited and this session's, also adds its unit test to a shared unit file
+(`Lite.Tests/LayoutTests.cs` or `BackgroundPaintTests.cs`); the column leaves those out.
+
+Read on `bbf9886a` before any commit of this session: units 959/0; gates css21 51 + 1, wpt
+86 + 2; lane list 26/52 (7/10 + 19/42); canary 963/963; F-route 187 + 8, no fail; **F-pass
+3608/3610: `replaced-intrinsic-002` (official + WPT) lost.** The earlier session's own `c1`/`c2`
+reports agree: its `c2` run, on the rolled-back tree, shows the same two.
+
+### Commit 41dd2679 — an SVG document is a replaced image in an `<img>` only; an `<object>` keeps its fallback
+
+- **Losses cleared (2):** `replaced-intrinsic-002` (official + WPT) passes again.
+- **Given back (4):** `replaced-intrinsic-004` and `-005` (official + WPT) fail as at the base.
+- **What changed:** 002 passed at the base only because an `<object>` holding an SVG was not
+  rendered: its fallback text lay hidden under the page's green square. `e1911cb3` made that
+  object a replaced element at CSS 2.1 §10.3.2's default size, 300x150 (HTML §4.8.6: a resource
+  the user agent cannot display falls back to the element's content), and its red rectangle showed
+  beside the square. Browsers render it that way too (wpt.fyi `master`, Edge 158 of 2 December
+  2026: 001 and 002 fail, 003–005 pass; the Chrome, Firefox and Safari runs were still in flight
+  when read), and dbaron's `visudet/replaced-elements-all-auto` pins 300x150 for the same kind of
+  SVG in an `<img>`. Two cases cannot both pass, and the rule keeps the passing one (as lane Tb
+  kept `table-cell-002` over `table-anonymous-objects-211` in batch 5): the `<object>` path is
+  the base engine's again, a bitmap still loads as a replaced element with the attribute mapping
+  of `bbf9886a`. The ruling is proposed to J (below); 004/005 come back with it.
+- **Edits outside owned files:** `Parser.cs` (the `<object>` branch), `Drawer.cs` (the OBJECT
+  case), `DrawCommandExtensions.cs`.
+- **Checks:** units 960/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt
+  86 + 2; lane list 5/10 official + 17/42 WPT (22/52); F-pass 3610/3610; canary 963/963;
+  F-route 187 manual-pending + 8 unsupported, no fail.
+
+### Commit b4767c27 — the root `<svg>` is a replaced element that takes `display` from the cascade
+
+- **Moved (4):** WPT `inline-block-replaced-width-002`, `-003`, `inline-replaced-width-002`, `-003`.
+- **What changed:** the parser forced `display: block` on every `<svg>` through the override
+  channel, which beat the author's `inline-block` and `inline`. A block-level svg has no line box,
+  so the strut's descent that §10.8 puts under an atomic inline box (its bottom margin edge on
+  the baseline) was missing: the references show a 3px gap between the svg's blue rectangle and
+  the next block (the same gap as under their `<img>`s), the test pages none. The root svg is
+  now a replaced element (§9.2.2) whose width/height attributes stay presentational hints
+  (300x150 by default); an inline-level one is sized on its line like an `<img>` (§10.3.2) with
+  `auto` margins 0, and a block-level one exactly as before.
+- **Exposure read:** 44 passing WPT cases hold an `<svg>` (F-pass 15, P-pass 26, canary 6, T, V
+  and J 1 each, with overlaps). 34 give it no `display` rule: 27 are absolutely positioned and 3
+  floated (both blockify the root, so nothing changes for them), and the 4 in normal flow
+  (`css-e-notation-test-1` and three crashtests) are all on F-pass or the canary. The other 10
+  declare `block` (unchanged), `inline-block` or `inline` (the six `*-replaced-height-009` and
+  `*-width-007/008/009` cases, all on F-pass or the canary).
+- **Render right, still red (4):** `block-replaced-width-003/004`, `inline-block-replaced-width-004`
+  and `inline-replaced-width-004` now paint blue over orange at one width, but they are decided
+  by `same-width-corner`, a judge that cannot pass (handed to J).
+- **Edits outside owned files:** `Parser.cs` (the SVG branch).
+- **Checks:** units 961/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt
+  86 + 2; lane list 5/10 official + 21/42 WPT (26/52); F-pass 3610/3610; canary 963/963;
+  F-route 187 + 8, no fail.
+
+### Commit 25ce329f — a `<video>` is a replaced element sized by CSS from its width/height attributes
+
+- **Moved (1):** WPT `video-controls-paint-order`.
+- **What changed:** this is not a stacking case. The parser wrote a forced inline-block of
+  300x150 (or the attributes' pixels) into the override channel, which beat the author's
+  `video { width: 95px; height: 95px }`: the face painted 300x150 in the test and in the
+  reference alike, so the 100px green box that must cover the video landed beside it and only
+  the controls bar (present in the test alone) differed. The attributes are now the intrinsic
+  dimensions (HTML §4.8.9; the default object size 300x150) and the replaced sizing path reads
+  the cascade, as for a canvas (lane S's `ead2225f`): one specified dimension takes the 2:1
+  intrinsic ratio, and `display` is the cascade's.
+- **Exposure read:** five WPT css cases hold a `<video>`; two are passing (`video-paint-order`,
+  `video-needs-layout-crash`), both by the same accident and both still green.
+- **Edits outside owned files:** `Parser.cs` (the VIDEO branch).
+- **Checks:** units 962/0 on the re-run (1 new test, fails on the pre-fix engine). The first
+  units run of this commit stopped at its 202nd test with a native `AccessViolationException`
+  in `Css21CoverageTests.VisualChecks_CenteredCatVariantMatchesTheCasesOwnTile`
+  (`sk_bitmap_get_pixel_color`), a judge test that builds its own bitmaps and had passed in the
+  two runs before; the same build then ran 962/0. It is a flake under load that this lane did
+  not chase; it is worth a look by whoever owns that test. Gates css21 51 + 1, wpt 86 + 2;
+  lane list 5/10 official + 22/42 WPT (27/52); F-pass 3610/3610; canary 963/963; F-route
+  187 + 8, no fail.
+
+### Commit 33997262 — a text input's author background paints instead of its native white face
+
+- **Moved (2):** `blocks-026` (official html4 + WPT twin).
+- **What changed:** the case was diagnosed in batch 5 as a `Drawer.cs` matter and is fixed as
+  one. `PaintInput` filled a text control's content box with opaque white before anything else,
+  so `background: green` never showed: a white hole inside the input's 100px green border. The
+  fill now takes the author's background colour and covers the padding box (§8.1, §14.2: the
+  background extends to the padding edge), the way `PaintButton` already did; with no author
+  background declared the native white face stays. `PaintTextarea` still paints white
+  unconditionally; no case in this queue asks for more.
+- **Edits outside owned files:** `Drawer.cs` (`PaintInput`). Shared painting: every lane's pass
+  list was read on this commit as the branch tip (readings below).
+- **Checks:** units 963/0 (1 new test, fails on the pre-fix engine); gates css21 51 + 1, wpt
+  86 + 2; lane list 6/10 official + 23/42 WPT (29/52); F-pass 3610/3610; canary 963/963;
+  F-route 187 + 8, no fail.
+
+### Re-diagnosed: `intrinsic-size-with-anonymous-block` (passes, inherited)
+
+With `<canvas>` an inline replaced element, the test's `height: 100%` canvas resolves to the
+100px inline-block's height and takes 100px width by its 1:1 ratio (§10.3.2, §10.6.2; §9.2.1.1
+skips the anonymous block around it). It passes since the inherited `64fc90b2`: the
+inline-block's shrink-to-fit width (§10.3.9, `IntrinsicSizer`) used to measure the canvas at its
+10px bitmap width, so `#test` came out 10px wide and its green square did not cover the canvas.
+The batch-5 note ("canvas is not a replaced image to `IntrinsicSizer`") held at that base; lane
+S's `ead2225f` closed it, and the width was what remained.
+
+### Handed out (batch 6)
+
+Each has its line under "Handed in" in the receiving lane's notes.
+
+- **J:** `replaced-intrinsic-001` and `-002`, one applicability ruling (002 is on F-pass; 004
+  and 005 wait for it).
+- **J:** the `same-width-corner` judge cannot pass: `block-replaced-width-003/004`,
+  `inline-block-replaced-width-004`, `inline-replaced-width-004` render correctly and stay red.
+- **J:** `float-percentage-resolution-quirks-mode` (the engine has no quirks mode; exclusion
+  proposal) and `floats-clear-multicol-000/001/balancing-000/balancing-001` (multi-column, outside
+  CSS 2.1).
+- **J:** `cross-domain-iframe-paint-order.sub.html` is not runnable locally (its cross-origin src
+  template is not substituted), and a unit flake in a judge test.
+- **P:** `cross-domain-iframe-paint-order.sub.html`, the paint-order half (iframe content above a
+  later in-flow block's background).
+- **Tb:** `replaced-intrinsic-003`: its reference is a 2x2 table whose cells measure an `<img>`
+  without width attributes as 0.
+- **T:** `floats-line-wrap-shifted-001` (the break re-entry is in `BoxEngine.Inline.cs`).
+
+### Still fails, honestly (batch 6): 23 of 52
+
+- **Owned, open (4):** `floats-wrap-bfc-with-margin-001`, `-001a.tentative`, `-002.tentative`,
+  `-003.tentative`. The references are dholbert's flex mock-ups; their script states the rule:
+  a negative inline-axis margin of −17 or less on an auto-width BFC pushes it below the float
+  (its content width there is 28px plus the margin's absolute value, past the 30px container), −16
+  to −1 is non-interoperable, and 0 to 14 stays beside. The engine's batch-4 rule absorbs a
+  negative margin toward the float and keeps the box beside it, which is what keeps
+  `-004/005/008/009` green. I could not derive a principled threshold at 17 from §10.3.3, so I
+  left this alone rather than guess at a rule that `F-pass` is protecting. `-001` is the curated
+  gate's expected fail; its recorded reason ("the BFC negative-margin push-below rule and the rtl
+  rows are not implemented yet") is stale, that rule landed in batches 4 and 5.
+  _Closed in the second sitting (above): the threshold follows from Gecko's placement rule, and
+  the references needed three flexbox fixes and one in the cascade._
+- **Waiting on a ruling (8: four cases, official + WPT):** `replaced-intrinsic-001`
+  (fails in Edge too), `-003` (also Tb), `-004`, `-005`.
+- **Render right, judge-blocked (4):** the four `same-width-corner` self-tests above.
+- **Not runnable locally (1):** `cross-domain-iframe-paint-order.sub.html`.
+- **Needs a feature no lane owns (1):** `float-percentage-resolution-quirks-mode` (quirks mode).
+- **Outside CSS 2.1 (4):** `floats-clear-multicol-*`.
+- **Another lane's file (1):** `floats-line-wrap-shifted-001` (T).
+
+### Every lane's pass list on the branch tip
+
+Rule 4's cross-lane check, on `33997262`. The branch changes the parser (`Parser.cs`) and shared
+painting (`Drawer.cs`, `Drawer.Backgrounds.cs`, `DrawCommandExtensions.cs`, `CanvasRenderer.cs`),
+through this session's commits and the inherited ones alike, so every lane's pass list was read,
+once, on the tip. That reading covers the seven inherited commits too.
+
+Files changed since the base (`git diff --name-only 67ef22a8..HEAD`): `Lite/Parser.cs`,
+`Lite/Drawer.cs`, `Lite/Drawer.Backgrounds.cs`, `Lite/Extensions/DrawCommandExtensions.cs`,
+`Lite/Rendering/CanvasRenderer.cs`, `Lite/Media/SvgImage.cs`, `Lite/Models/LayoutNode.cs`,
+`Lite/Layout/BoxEngine.Block.cs` (F), `BoxEngine.Floats.cs` (F), `BoxEngine.Inline.cs` (T),
+`IntrinsicSizer.cs` (T), and the shared unit files `Lite.Tests/LayoutTests.cs` and
+`BackgroundPaintTests.cs`.
+
+| list | report | read (3–4 December) | result |
+| --- | --- | --- | --- |
+| `P-pass.txt` | `x2-P-pass` | 00:24–00:26 | 1288/1288 |
+| `T-pass.txt` | `x1-T-pass` | 23:32–23:37 | 2037/2037 |
+| `J-pass.txt` | `x1-J-pass` | 23:37–23:38 | 370/370 |
+| `S-pass.txt` | `x1-S-pass` | 23:38–23:40 | 1216/1216 |
+| `Tb-pass.txt` | `x1-Tb-pass` | 23:40–23:43 | 1860/1860 |
+| `G-pass.txt` | `x1-G-pass` | 23:43–23:46 | 1862/1862 |
+| `Bd-pass.txt` | `x1-Bd-pass` | 23:46–23:47 | 305/305 |
+| `V-pass.txt` | `x1-V-pass` | 23:47–00:23 | 3782/3782 |
+| the eight together | | | **12,720/12,720, 0 losses** |
+
+`F-pass.txt` (3610/3610), `canary.txt` (963/963) and `F-route.txt` (187 + 8, no fail) were read per
+commit; their last readings are the ones under commit 33997262. With them these are all nine pass
+lists there are. The first P-pass reading (`x1-P-pass`, 23:30–23:32, 1288/1288) lies on disk marked
+`completed: false`: this session was still writing these notes while it ran, and the runner marks a
+report incomplete whenever any file in the worktree changes during a run. Nothing else changed;
+P-pass was read again with the tree untouched, as `x2-P-pass` above.
+
+## Batch 6 stop
+
+Four engine commits on `css21/b6-f`, then this notes commit. Lane list **29/52** (6/10 official +
+23/42 WPT): 0/52 at the batch base `67ef22a8`, 26/52 on the inherited tip `bbf9886a`, 29/52 now.
+Against the inherited tip that is 7 gained (`inline-block-replaced-width-002/003`,
+`inline-replaced-width-002/003`, `video-controls-paint-order`, `blocks-026` official + WPT) and 4
+given back (`replaced-intrinsic-004/005`, official + WPT, pending J's ruling), plus the two the tip
+had lost on `F-pass.txt` (`replaced-intrinsic-002`, official + WPT) restored.
+Losses: 0, in the final state, on `F-pass.txt`, `canary.txt`, `F-route.txt`, both curated gates and
+every other lane's pass list. Nothing was pushed or merged, and no history was rewritten: the branch
+is the seven inherited commits plus this session's four.
+
+**Edits outside owned files, for the merge** (each in the commit that needed it; the first three
+commits also touch `BoxEngine.Block.cs`):
+
+| file | commit | edit |
+| --- | --- | --- |
+| `Lite/Parser.cs` | `41dd2679` | the `<object>` branch loads bitmaps only |
+| | `b4767c27` | the SVG branch stops forcing `display: block` |
+| | `25ce329f` | the VIDEO branch writes an intrinsic size, not a forced box |
+| `Lite/Drawer.cs` | `41dd2679` | the OBJECT case paints an image, not a vector |
+| | `33997262` | `PaintInput` fills the padding box with the author's background |
+| `Lite/Extensions/DrawCommandExtensions.cs` | `41dd2679` | the `<object>` replaced-image test follows `IsReplacedImage` |
+
+**For the integrator:**
+
+- The seven inherited commits' messages say `WIP-CHECKS` where the readings belong. Their readings,
+  taken together on their tip before this session's first commit, are above ("Inherited commits"),
+  and the cross-lane reading at the end of this batch covers them as well.
+- `stash@{0}` ("lane F b6 first attempt ...") belongs to this worktree, not to the branch: the
+  earlier session's rollback of the tree to `e1911cb3`, an unused `SvgImage.PercentWidth` property
+  and two hand-in lines. Nothing in it is needed by the branch (the rollback was not taken, and the
+  two lines are re-added above in fuller form), so it is safe to drop when the batch is integrated.
+  `stash@{1}` is older and unrelated; leave it.
+- `Lite.Conformance/Css21/css21-manifest.txt` still gives `floats-wrap-bfc-with-margin-001` as the
+  curated gate's expected fail with the reason "the BFC negative-margin push-below rule and the rtl
+  rows are not implemented yet". That rule landed in batches 4 and 5; the case fails for the
+  threshold described under "Still fails". Not edited here (not F's file).
+- `PaintTextarea` still paints its white face unconditionally; `blocks-026` asks for `<input>` only.
 
 ## Batch 5 opens with (27 November)
 

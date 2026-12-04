@@ -63,6 +63,7 @@ Base `6c764fd3`, branch `css21/b4-tb`, worktree `C:\Repos\Lite\.claude\worktrees
 ## Handed in
 
 _(Other lanes add cases here that belong to this lane, one line each: case, cause, from lane.)_
+- `replaced-intrinsic-003` (official + WPT, on F.txt): two blockers, the second yours. (1) The test page needs SVG in an `<object>`; that is parked with J's `replaced-intrinsic-002` ruling. With it (`e1911cb3`..`bbf9886a` on F's branch) the page lays out right: object content 100x200, div 200x200. (2) The reference is a 2x2 table (`border-spacing: 0`, `td { padding: 0 }`) of four 100x100 `<img>` (`vertical-align: top`), and every TD lays out 0px wide, so the four quadrants overlap: `TableEngine.MeasureInlineIntrinsic` has no replaced-element branch, so an `<img>` without width attributes measures 0 (the image itself is 100x100). From lane F (batch 6; first written by lane F's earlier session, checked against the branch tip).
 - `table-visual-layout-012` (official + WPT): fixed on lane S — the raw-`background` expansion
   in `Parser.Cascade.cs` is deferred into the cascade post-pass, so the td rule's shorthand
   no longer stomps the higher-specificity `#cell { background-color: blue }`. Both copies pass

@@ -210,4 +210,66 @@ public static class BackgroundPaintTests
         var (_, red) = Count(bitmap, node.Box.PaddingBox);
         Equal(0, red);
     }
+
+    [Test]
+    public static void Canvas_PaintsItsBackgroundAndAnUndrawnBitmapIsTransparent()
+    {
+        // HTML §4.12.5: a canvas bitmap starts transparent black; CSS 2.1 §14.2: the canvas
+        // element's own background paints under it like any replaced box's. An undrawn canvas
+        // used to paint opaque white with no background (clear-on-replaced-element).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0;background:red}" +
+            "#t{display:block;width:60px;height:40px;background:green}</style></head>" +
+            "<body><canvas id=t></canvas></body></html>",
+            isSrcdoc: true, "http://test/", 120, 120);
+        var node = FindById(page.Root, "t")!;
+
+        using var bitmap = Drawer.DrawToBitmap(120, 120, page.Root, new Viewport { ViewportHeight = 120 });
+        var (green, red) = Count(bitmap, node.Box.ContentBox);
+        True(green > 0, "the canvas's green background should show through its transparent bitmap");
+        Equal(0, red);
+    }
+
+    [Test]
+    public static void InputAuthorBackground_PaintsOverTheNativeFace()
+    {
+        // CSS 2.1 §8.1 / §14.2: an input's author background paints to its padding edge like any
+        // box's. The text control's native white face was painted over it unconditionally, so
+        // blocks-026's `border: 100px solid green; background: green` input showed a white hole
+        // inside its green border.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0}" +
+            "#t{display:block;width:60px;height:40px;padding:10px;border:10px solid green;background:green}" +
+            "#n{display:block;width:60px;height:40px;padding:10px;border:10px solid green}</style></head>" +
+            "<body><input id=t type=text><input id=n type=text></body></html>",
+            isSrcdoc: true, "http://test/", 160, 160);
+        var authored = FindById(page.Root, "t")!;
+        var native = FindById(page.Root, "n")!;
+
+        using var bitmap = Drawer.DrawToBitmap(160, 160, page.Root, new Viewport { ViewportHeight = 160 });
+        var box = authored.Box.PaddingBox;
+        var (green, red) = Count(bitmap, box);
+        True(green == ((int)box.Width - 2) * ((int)box.Height - 2),
+            $"the author background should fill the input's padding box ({box}), got {green} green pixels");
+        Equal(0, red);
+        var (nativeGreen, _) = Count(bitmap, native.Box.ContentBox);
+        Equal(0, nativeGreen);
+    }
+
+    [Test]
+    public static void LinearGradient_LengthStopsAndFixupMakeHardEdges()
+    {
+        // CSS Images 3 §3.4.3: a length position is a fraction of the gradient line, a stop
+        // below an earlier one is raised to it, and unpositioned stops spread between their
+        // positioned neighbours. Lengths were dropped and every stop spread evenly over the line.
+        var node = new LayoutNode(null, "DIV", "", Parser.ParseFragment("<div></div>")[0].Style);
+        node.StyleOverrides["background-image"] =
+            "linear-gradient(to bottom, red 30px, green 30px, green 50px, red 10px, blue, green)";
+        var gradient = node.GetLinearGradient()!;
+        var positions = Drawer.ResolveStopPositions(gradient, 100f);
+        float[] expected = [0.3f, 0.3f, 0.5f, 0.5f, 0.75f, 1f];
+        Equal(expected.Length, positions.Length);
+        for (var i = 0; i < expected.Length; i++)
+            True(Math.Abs(positions[i] - expected[i]) < 1e-4f, $"stop {i} should sit at {expected[i]}, got {positions[i]}");
+    }
 }
