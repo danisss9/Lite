@@ -216,10 +216,15 @@ public static class StyleExtensions
     {
         var raw = node.TryResolveStyle("align-content", out var ov)
             ? ov : node.Style.GetPropertyValueSafe("align-content");
+        // CSS Box Alignment 3 §4.1: 'start' and 'end' are self-start/self-end aligned, which for a
+        // flex container's cross axis is its cross-start/cross-end edge — 'flex-start'/'flex-end'.
+        // Unrecognised, they fell through to 'stretch' and grew every wrapped line.
         return raw switch
         {
             "flex-start" => AlignContent.FlexStart,
+            "start" => AlignContent.FlexStart,
             "flex-end" => AlignContent.FlexEnd,
+            "end" => AlignContent.FlexEnd,
             "center" => AlignContent.Center,
             "space-between" => AlignContent.SpaceBetween,
             "space-around" => AlignContent.SpaceAround,

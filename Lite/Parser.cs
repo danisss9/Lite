@@ -588,6 +588,7 @@ internal static partial class Parser
         internal readonly List<CssRule> CssRules = [];
         internal readonly Dictionary<string, (string Value, int Count)> RawBackgrounds = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, (string Value, int Count)> RawListStyles = new(StringComparer.Ordinal);
+        internal readonly Dictionary<string, (string Value, int Count)> RawAlignContents = new(StringComparer.Ordinal);
         internal readonly List<(string Selector, ICssStyleDeclaration Style)> PseudoElementRules = [];
         /// <summary>The style rules already lifted into <see cref="PseudoElementRules"/>, with the
         /// selector they had before it was rewritten: a later lift pass re-reads them from here

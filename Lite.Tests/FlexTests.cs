@@ -1,0 +1,54 @@
+using Lite;
+using Lite.Layout;
+using Lite.Models;
+using static Lite.Tests.TestRunner;
+
+namespace Lite.Tests;
+
+/// <summary>Flex layout (CSS Flexible Box Layout Module Level 1, with the Box Alignment keywords
+/// its longhands take): line packing along the cross axis and item placement along the main
+/// axis.</summary>
+public static class FlexTests
+{
+    private static LayoutNode? FindById(LayoutNode node, string id)
+    {
+        if (node.Attributes.TryGetValue("id", out var value) && value == id) return node;
+        foreach (var child in node.Children)
+        {
+            var found = FindById(child, id);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    [Test]
+    public static void AlignContentStart_PacksWrappedLinesAtTheCrossStart()
+    {
+        // Flexbox 1 §8.4 with Box Alignment 3 §4.1: 'align-content: start' packs a wrapping flex
+        // container's lines against its cross-start edge and leaves each line its own size; the
+        // initial 'stretch' grows them to fill the container instead. A 30px-wide container holds
+        // an item 14px wide and 12px tall and a second one too wide for that line: the second line
+        // starts 12px down, not at a stretched 17.5. The declaration comes from a stylesheet rule:
+        // AngleSharp.Css 1.0 has no grammar for the keyword and drops the whole declaration, so
+        // the cascade reads it from the rule's source.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>" +
+            ".wrap { display: inline-flex; flex-wrap: wrap; align-content: start; width: 30px; height: 40px; border: 1px solid gray }" +
+            ".a { width: 7px; height: 8px; border: 1px solid purple; margin: 1px 3px 1px 2px }" +
+            ".b { width: 58px; height: 15px; border: 1px solid blue; margin-left: -30px; flex: 1 auto }" +
+            "</style></head><body style='margin:0'>" +
+            "<div class='wrap' id='wrap'><div class='a' id='a'></div><div class='b' id='b'></div></div></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var wrap = FindById(page.Root, "wrap")!;
+        var a = FindById(page.Root, "a")!;
+        var b = FindById(page.Root, "b")!;
+        var top = wrap.Box.ContentBox.Top;
+        True(Math.Abs(a.Box.BorderBox.Top - top - 1f) < 0.5f,
+            $"the first item sits on the first line, behind its 1px top margin: expected 1, got {a.Box.BorderBox.Top - top}");
+        True(Math.Abs(b.Box.BorderBox.Top - top - 12f) < 0.5f,
+            $"the second line follows the first item's 12px margin box: expected 12, got {b.Box.BorderBox.Top - top}");
+        True(Math.Abs(b.Box.BorderBox.Left - wrap.Box.ContentBox.Left + 30f) < 0.5f && Math.Abs(b.Box.BorderBox.Width - 60f) < 0.5f,
+            $"the second item keeps its 60px border box and -30px margin, got {b.Box.BorderBox.Width} at {b.Box.BorderBox.Left - wrap.Box.ContentBox.Left}");
+    }
+}
