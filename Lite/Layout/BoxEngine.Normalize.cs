@@ -161,7 +161,12 @@ internal static partial class BoxEngine
             // to place a float, so one left inside a piece would simply be dropped. Hoist it to
             // sibling position (it does not break the surrounding inline content, so the piece is
             // left open to keep leading/trailing text on one line).
-            PropagateRelativeOffsets(inline, f);
+            // §9.2.1.1: the inline's relative translation also moves the float, and adds to a
+            // float's own relative offset (block-in-inline-relpos-002: 'right: 4em' on the float
+            // plus the span's 'left: 2em'). Like a hoisted block, the float takes the inline's
+            // position when it is static and finds the shift through SplitFrom.
+            PropagateRelativePosition(inline, f);
+            f.SplitFrom ??= inline;
             result.Add(f);
         }
 
@@ -300,24 +305,6 @@ internal static partial class BoxEngine
         var z = RawStyle(inline, "z-index");
         if (!string.IsNullOrEmpty(z)) block.StyleOverrides["z-index"] = z;
         block.PositionFromSplitInline = true;
-    }
-
-    /// <summary>Applies a relatively-positioned inline's translation to a float hoisted out of it
-    /// (§9.2.1.1). Only length/percentage offsets on an otherwise-static float are handled.</summary>
-    private static void PropagateRelativeOffsets(LayoutNode inline, LayoutNode block)
-    {
-        if (inline.GetPosition() != PositionType.Relative) return;
-        if (block.GetPosition() != PositionType.Static) return;
-
-        var copied = false;
-        foreach (var side in new[] { "left", "top", "right", "bottom" })
-        {
-            var v = RawStyle(inline, side);
-            if (string.IsNullOrEmpty(v) || v == "auto") continue;
-            block.StyleOverrides[side] = v;
-            copied = true;
-        }
-        if (copied) block.StyleOverrides["position"] = "relative";
     }
 
     /// <summary>

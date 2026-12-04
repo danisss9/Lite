@@ -26,7 +26,14 @@ internal static partial class BoxEngine
         NormalizeInteractive(root);
         NormalizeTableBoxes(root);
 
-        LayoutBlock(root, 0, 0, viewportWidth, viewportWidth, viewportHeight, viewportHeight); // root: margin-box discarded
+        // §9.5 / §9.7: a floated root element is a float in the initial containing block — its
+        // width shrinks to fit (§10.3.5) and it sits against the ICB's left or right edge — not a
+        // block that fills the viewport (float-root: ':root { float: right }').
+        if (root.TagName == "HTML" && root.GetFloat() is var rootFloat and not FloatType.None
+            && root.GetPosition() is not (PositionType.Absolute or PositionType.Fixed))
+            LayoutFloat(root, rootFloat, [], 0f, 0f, viewportWidth, viewportWidth, viewportHeight, viewportHeight);
+        else
+            LayoutBlock(root, 0, 0, viewportWidth, viewportWidth, viewportHeight, viewportHeight); // root: margin-box discarded
         // Second pass: lay out all absolute/fixed nodes now that normal-flow boxes are finalised.
         // With no positioned ancestor, an absolutely positioned box is contained by the initial
         // containing block (CSS 2.1 §10.1), which is the viewport, not the root element's box.

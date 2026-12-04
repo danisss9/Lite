@@ -347,6 +347,10 @@ internal static partial class Drawer
         {
             var node = stack.Pop();
             if (!visited.Add(node)) continue;
+            // §9.2.4: 'display: none' generates no box for the element or its descendants, and
+            // §9.7 applies 'position' only when 'display' is not 'none' — a fixed box there, or
+            // under such an ancestor, paints nothing (display-none-002).
+            if (node.GetDisplay() == DisplayType.None) continue;
             if (node.GetPosition() == PositionType.Fixed && !_paintedFixed.Contains(node))
                 PaintFixedItem(canvas, node, viewportWidth);
             // §10.1: a fixed box is NOT the containing block of its own position:fixed

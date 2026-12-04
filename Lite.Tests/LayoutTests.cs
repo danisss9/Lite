@@ -2416,6 +2416,57 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void FloatedRootElement_ShrinksToFitAgainstTheIcbEdge()
+    {
+        // CSS 2.1 §9.5 / §9.7 / §10.3.5: a floated root element is a float in the initial
+        // containing block, so its width shrinks to fit and it sits at the ICB's right edge; it
+        // was laid out as a block filling the viewport (float-root).
+        var root = LayoutPage("<style>:root{float:right} body{margin:0}</style><body>" +
+            "<div style='width:50px;height:10px'></div></body>");
+        var box = root.Box.BorderBox;
+        True(Math.Abs(box.Width - 50f) < 0.5f, $"the floated root shrinks to its content (got {box.Width})");
+        True(Math.Abs(box.Right - 400f) < 0.5f, $"the floated root sits at the ICB's right edge (got {box.Right})");
+    }
+
+    [Test]
+    public static void FixedPositionBox_WithDisplayNone_PaintsNothing()
+    {
+        // CSS 2.1 §9.2.4 / §9.7: 'display: none' generates no box, and 'position' applies only
+        // when 'display' is not 'none'. The fixed-box pass walked the whole tree and painted a
+        // 'display: none; position: fixed' box (display-none-002), and a fixed box under a
+        // 'display: none' ancestor.
+        var hiddenFixed = Block(new()
+        {
+            ["display"] = "none",
+            ["position"] = "fixed",
+            ["top"] = "0",
+            ["left"] = "0",
+            ["width"] = "40px",
+            ["height"] = "40px",
+            ["background-color"] = "#ff0000",
+        });
+        var fixedUnderHidden = Block(new()
+        {
+            ["position"] = "fixed",
+            ["top"] = "0",
+            ["left"] = "100px",
+            ["width"] = "40px",
+            ["height"] = "40px",
+            ["background-color"] = "#ff0000",
+        });
+        var hiddenParent = Block(new() { ["display"] = "none" }, fixedUnderHidden);
+        var root = LayoutTree(Block(new() { ["width"] = "200px" }, hiddenFixed, hiddenParent));
+
+        using var bmp = Drawer.DrawToBitmap(800, 600, root, new Viewport { ViewportHeight = 600 });
+        foreach (var (x, y) in new[] { (20, 20), (120, 20) })
+        {
+            var px = bmp.GetPixel(x, y);
+            True(px.Red < 200 || px.Green > 120,
+                $"a fixed box with no generated box must not paint (red at {x},{y}), got {px}");
+        }
+    }
+
+    [Test]
     public static void FirstLetter_BecomesARealInlineBoxThatSizesTheLine()
     {
         // CSS 2.1 §5.12.1 + §10.8: ::first-letter is a real inline box, so its font and

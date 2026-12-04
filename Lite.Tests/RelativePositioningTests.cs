@@ -76,6 +76,27 @@ public static class RelativePositioningTests
     }
 
     [Test]
+    public static void PositionedFloatInRelativeInline_AddsBothOffsets()
+    {
+        // block-in-inline-relpos-002, §9.2.1.1 with §9.4.3: relative positioning of
+        // the broken inline also translates its hoisted floats. A float with its own
+        // 'position: relative; right: 4em' gets that offset AND the inline's 'left: 2em'.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}</style>" +
+            "<div style=\"width:200px\"><span style=\"position:relative;left:40px\">" +
+            "<div style=\"height:10px\"></div>" +
+            "<div id=\"left\" style=\"float:left;width:40px;height:10px\"></div>" +
+            "<div id=\"right\" style=\"float:right;position:relative;right:80px;width:40px;height:10px\"></div>" +
+            "</span></div>");
+        var left = Find(root, "left");
+        var right = Find(root, "right");
+        True(left is not null && right is not null, "floats missing");
+        True(BoxEngine.RelativeOffset(left!).Dx == 40f,
+            $"the static float takes the inline's 40px shift, got {BoxEngine.RelativeOffset(left!).Dx}");
+        True(BoxEngine.RelativeOffset(right!).Dx == -40f,
+            $"own right:-80 plus inline left:40 must be -40, got {BoxEngine.RelativeOffset(right!).Dx}");
+    }
+
+    [Test]
     public static void OverConstrainedLeftRight_ContainingBlockDirectionPicksWinner()
     {
         // position-relative-010/032/035, relpos-calcs-006: with both offsets set the position

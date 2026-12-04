@@ -110,6 +110,19 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Edits outside owned files
 
+- Batch 6, dbf915b4: `Lite/Layout/BoxEngine.Normalize.cs` (lane Tb): `HoistFloat` gives the hoisted float
+  `PropagateRelativePosition` and `SplitFrom` like a hoisted block, so its own relative offset and the
+  inline's add (`RelativeOffset` sums the split-inline chain); `PropagateRelativeOffsets` is gone.
+  `Tb-pass.txt` 1860/1860.
+- Batch 6, 1dc479c1 and b2fa3677: script side, shared with the HTML5 track (the HTML5 gate was not run,
+  per the lane rules): `Lite/Scripting/Dom/JsDocument.cs` (`elementsFromPoint` calls
+  `Viewport.HitTest`; `NodeAtPoint` removed), `JsElement.cs` (`getBoundingClientRect` uses
+  `Viewport.BorderBoxForClientRects`), `JsStyle.cs` (`cssText` serializes inline declarations only,
+  tracking `removeProperty`). Known gap: a `setAttribute('style', …)` after `removeProperty(p)` keeps
+  `p` hidden through the cached `JsStyle`.
+- Batch 6, 8de56f69: `Lite/Layout/BoxEngine.cs` (no lane): `Layout()` lays a floated root element out
+  with `LayoutFloat` in the initial containing block. Every lane's pass list ran.
+
 - Batch 5, ed1e16f9: `Lite/Layout/TableEngine.cs` (lane Tb): the §17.5.3 row stretch subtracts the
   table's border and padding from 'height' only for an HTML `TABLE` (or `box-sizing: border-box`); a
   generic `display: table` box is content-box sized, the same tag rule as the width paths. `Tb-pass.txt`
@@ -125,6 +138,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   3586/3586.
 
 ## Remaining after this batch (65 fail, 3 manual-pending)
+
+_Batch 6: 53 of 65 still fail; the current list with causes is under the 3 December Progress entry. The groups below are the batch-4 reading._
 
 Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
 
@@ -159,6 +174,55 @@ Grouped by cause; the ones handed elsewhere are also in the other lane's notes.
   (official + WPT).
 
 ## Progress
+
+### 3 December 2026 — commits 27bae73b, dbf915b4, 876235d5, 1dc479c1, b2fa3677, 8de56f69 (batch 6)
+
+Base `67ef22a8`: lane list 0/65 (24 official, 41 WPT).
+
+- **27bae73b — §9.2.4 / §9.7, a `display: none` box is not painted by the fixed pass** (`Drawer.cs`).
+  `PaintFixedNodes` walked the whole tree and painted a `display: none; position: fixed` div (and a
+  fixed box under a `display: none` ancestor). Moved (2): `display-none-002`, official + WPT.
+- **dbf915b4 — §9.2.1.1 / §9.4.3, a float hoisted out of a relative inline adds the inline's shift to
+  its own** (lane Tb's `BoxEngine.Normalize.cs`). The hoisted float now gets `SplitFrom` and
+  `PropagateRelativePosition` like a hoisted block; `PropagateRelativeOffsets`, which returned early
+  for a non-static float, is gone. Moved (2): `block-in-inline-relpos-002`, official + WPT.
+- **876235d5 — CSSOM View §5, hit testing in Appendix E paint order** (`Viewport.cs`).
+  `Viewport.HitTest` walks the tree as the painter stacks it: negative z-index contexts under in-flow
+  blocks, floats over blocks, inline content, positioned boxes by z-order, fixed boxes last; relative
+  offsets, 'clip', overflow clips and scroll offsets apply. A block broken out of an inline sits in an
+  anonymous wrapper owned by the inline (§9.2.1.1), so its margin area hits the inline, also when the
+  block paints at step 2. `Viewport.BorderBoxForClientRects` unions a split inline's non-empty fragments
+  (CSSOM View §6).
+- **1dc479c1, b2fa3677 — script wiring** (outside owned files, own commits): `elementsFromPoint` uses
+  the walk and lists DOM ancestors; `getBoundingClientRect` uses the fragment union; `style.cssText`
+  serializes inline declarations only (CSSOM §6.6.1; `-hittest-relpos-zindex` rewrites it).
+  Moved (7, WPT): `hit-test-floats-003/005`, `block-in-inline-client-rects-001`,
+  `block-in-inline-hittest-002`, `-hittest-float-002`, `-hittest-margin`, `-hittest-relpos-zindex`.
+- **8de56f69 — §9.5 / §9.7, a floated root element is a float in the initial containing block**
+  (`BoxEngine.cs`, no lane). Moved (1): `float-root` (WPT).
+- Readings on 8de56f69 (the hit-testing commits were read together first, with the same lists green):
+  units 965/0 (each new test fails on the pre-fix code); css21 51 + 1 expected-fail; wpt 86 + 2
+  expected-fail; lane list 0 → 12 pass of 65, 0 losses; `P-pass.txt` 1288/1288; `canary.txt` 963/963;
+  `P-route.txt` 78/78 still manual-pending (no new fail). `Drawer.cs`, `BoxEngine.cs` and the
+  normalizer are shared, so every lane's pass list ran on 27bae73b, on the hit-testing commits and on
+  8de56f69: F 3610, T 2037, Tb 1860, G 1862, Bd 305, S 1216, V 3782, J 370, all passing.
+- Not run, per the lane rules: the HTML5 gate (the script-side commits touch files it shares).
+
+Still failing (53), with causes:
+- Handed in this batch: `margin-collapse-clear-001/002/003/007/008/009` (12 entries) to Tb — the test
+  renders are right, the table references need the UA sheet's `vertical-align: middle` rows (lane F's
+  abs-pos snapping reading was wrong); `box-offsets-abs-pos-001`, `box-offsets-rel-pos-001` (4) to J —
+  the render is right, the `corners` judge counts the glyph-split squares; `margin-percentage-inherit-001`
+  (2) to T — the strut's half-leading below the baseline is missing from a line raised by an image
+  (103.39px line box where browsers give 104).
+- Unchanged and already handed (batch 3-5 diagnoses stand): `absolute-non-replaced-width-028` (T),
+  `overflow-propagation-001b/c` (WebIDL `[PutForwards=cssText]`, script side, needs the HTML5 gate),
+  `containing-block-017/018` (T, Bd), `root-box-002` (Tb, G), `z-index-020` (F + T),
+  `abspos-float-with-inline-container`, `abspos-inline-007` (T), `abspos-024` (Bd/S, the `dir`
+  attribute), `position-relative-035`, `z-index-abspos-009`, `absolute-non-replaced-height-013`,
+  `abspos-001`, `abspos-*-width-margin-000`, `viewport-002/003` (J),
+  `absolute-replaced-width-030/031/032` and `root-canvas-001` (unsupported: inline SVG, embedded
+  documents).
 
 ### 27 November 2026 — commits ed1e16f9, 836968f3 (batch 5)
 

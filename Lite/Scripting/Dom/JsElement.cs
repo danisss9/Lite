@@ -3611,10 +3611,13 @@ public class JsBoundingClientRect
 {
     public JsBoundingClientRect(LayoutNode node)
     {
-        top = node.Box.BorderBox.Top;
-        left = node.Box.BorderBox.Left;
-        width = node.Box.BorderBox.Width;
-        height = node.Box.BorderBox.Height;
+        // CSSOM View §6: an inline's rect unions its non-empty fragments, including the blocks
+        // a §9.2.1.1 split hoisted out of it (block-in-inline-client-rects-001).
+        var box = Lite.Layout.Viewport.BorderBoxForClientRects(node);
+        top = box.Top;
+        left = box.Left;
+        width = box.Width;
+        height = box.Height;
         right = left + width;
         bottom = top + height;
         x = left;

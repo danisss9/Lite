@@ -6,6 +6,9 @@ namespace Lite.Scripting.Dom;
 public class JsStyle
 {
     private readonly LayoutNode _node;
+    /// <summary>Inline properties a script removed (removeProperty, or set to ''): the
+    /// <c>style</c> attribute still declares them, but they are no longer in cssText.</summary>
+    private readonly HashSet<string> _removedInline = new(StringComparer.OrdinalIgnoreCase);
     public JsStyle(LayoutNode node) => _node = node;
 
     // ---- colour ----
@@ -101,11 +104,14 @@ public class JsStyle
     // ---- cssText ----
     public string cssText
     {
-        get => string.Join("; ", _node.StyleOverrides.Select(kv => $"{kv.Key}: {kv.Value}"));
+        get => string.Join("; ", InlineDeclarations().Select(kv => $"{kv.Key}: {kv.Value}"));
         set
         {
             _node.StyleOverrides.Clear();
             _node.CascadeAppliedProps.Clear();
+            // The new text replaces every inline declaration; the ones it sets again un-remove.
+            if (_node.DomNode is AngleSharp.Dom.IElement element)
+                _removedInline.UnionWith(Parser.ParseDeclarations(element.GetAttribute("style") ?? "").Props.Keys);
             foreach (var declaration in value.Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
                 var parts = declaration.Split(':', 2);
@@ -113,6 +119,32 @@ public class JsStyle
                     Set(parts[0].Trim(), parts[1].Trim());
             }
         }
+    }
+
+    /// <summary>CSSOM §6.6.1: cssText serializes the element's inline style declarations, not
+    /// every value in <see cref="LayoutNode.StyleOverrides"/>: that store also holds what the
+    /// stylesheet cascade and the presentational hints stamped onto the element (a class rule's
+    /// background is not part of style.cssText; block-in-inline-hittest-relpos-zindex names its
+    /// subtests by it). The declarations are the <c>style</c> attribute's, at their current
+    /// value (a script write replaces one, removeProperty drops it), then the properties a
+    /// script added. An element with no DOM element keeps the whole store.</summary>
+    private List<KeyValuePair<string, string>> InlineDeclarations()
+    {
+        if (_node.DomNode is not AngleSharp.Dom.IElement element)
+            return _node.StyleOverrides.ToList();
+        var result = new List<KeyValuePair<string, string>>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var (declared, _) = Parser.ParseDeclarations(element.GetAttribute("style") ?? "");
+        foreach (var (property, value) in declared)
+        {
+            if (_removedInline.Contains(property)) continue;
+            result.Add(new(property, _node.StyleOverrides.GetValueOrDefault(property, value)));
+            seen.Add(property);
+        }
+        foreach (var (property, value) in _node.StyleOverrides)
+            if (_node.JsInlineStyleProps.Contains(property) && seen.Add(property))
+                result.Add(new(property, value));
+        return result;
     }
 
     /// <summary>A script changed the element's <c>style</c> attribute where nothing keeps the
@@ -144,6 +176,7 @@ public class JsStyle
 
     public string removeProperty(string property)
     {
+        _removedInline.Add(property);
         var old = Get(property);
         _node.StyleOverrides.Remove(property);
         foreach (var (longhand, _) in Expand(property, Get(property)))
@@ -158,6 +191,7 @@ public class JsStyle
     {
         if (string.IsNullOrEmpty(value))
         {
+            _removedInline.Add(property);
             _node.StyleOverrides.Remove(property);
             _node.JsInlineStyleProps.Remove(property);
             foreach (var (longhand, _) in Expand(property, Get(property)))
@@ -168,6 +202,7 @@ public class JsStyle
         }
         else
         {
+            _removedInline.Remove(property);
             _node.StyleOverrides[property] = value;
             _node.JsInlineStyleProps.Add(property);
             // The cascade store keeps shorthands expanded into longhands; every reader (border
