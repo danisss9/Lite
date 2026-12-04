@@ -2496,7 +2496,8 @@ internal static partial class Parser
 
     private static Dictionary<string, (string Value, int Count)> s_rawAlignContents => Current.RawAlignContents;
 
-    private static void CollectRawBackgrounds(AngleSharp.Dom.IDocument document)    {
+    private static void CollectRawBackgrounds(AngleSharp.Dom.IDocument document)
+    {
         s_rawBackgrounds.Clear();
         s_rawListStyles.Clear();
         s_rawAlignContents.Clear();
@@ -2902,6 +2903,14 @@ internal static partial class Parser
                 foreach (var (prop, val) in rawLonghands)
                     if (val is not null) props[prop] = val;
             }
+            // An 'align-content' written with a Box Alignment keyword ('align-content: start') is
+            // dropped whole by AngleSharp too, so it never reaches CssText either. This table is
+            // what StyleResolver.Apply reads when an element is resolved again — built by script,
+            // restyled by a class change — and a declaration missing here is retracted for good:
+            // a wrapping flex container's lines sprang back to 'stretch' as soon as a page's
+            // script created it.
+            if (RescuedAlignContentFor(styleRule) is { } rawAlign)
+                props["align-content"] = rawAlign;
             if (props.Count == 0) continue;
 
             // A selector list ("a, b") gets one entry per selector so each keeps its own specificity.

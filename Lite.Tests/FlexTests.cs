@@ -52,6 +52,47 @@ public static class FlexTests
             $"the second item keeps its 60px border box and -30px margin, got {b.Box.BorderBox.Width} at {b.Box.BorderBox.Left - wrap.Box.ContentBox.Left}");
     }
     [Test]
+    public static void AlignContentStart_ReachesAnElementStylingResolvesAgain()
+    {
+        // The same declaration, for an element the parse-time cascade never styled, or does not
+        // keep styling. A node script creates is styled when it is inserted, and a class change
+        // restyles a parsed one, from the engine's rule table — built from AngleSharp's serialized
+        // declarations, which had dropped 'align-content: start'. The retraction of the previous
+        // pass then found nothing to put back and the container fell to the initial 'stretch': its
+        // second line started at the stretched 17.5 instead of 12. The reference of
+        // floats-wrap-bfc-with-margin-001 builds its flex mock-ups from an onload script, so every
+        // wrapped row of it moved.
+        const string sheet = "<style>" +
+            ".wrap { display: inline-flex; flex-wrap: wrap; align-content: start; width: 30px; height: 40px; border: 1px solid gray }" +
+            ".a { width: 7px; height: 8px; border: 1px solid purple; margin: 1px 3px 1px 2px }" +
+            ".b { width: 58px; height: 15px; border: 1px solid blue; margin-left: -30px; flex: 1 auto }" +
+            "</style>";
+        float SecondLineTop(string script, string body)
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><html><head>" + sheet + script + "</head><body style='margin:0' onload='go()'>" + body +
+                "</body></html>", isSrcdoc: true, "http://test/", 800, 600);
+            BoxEngine.Layout(page.Root, 800, 600);
+            var wrap = FindById(page.Root, "wrap") ?? throw new InvalidOperationException("no #wrap");
+            var b = FindById(page.Root, "b") ?? throw new InvalidOperationException("no #b");
+            return b.Box.BorderBox.Top - wrap.Box.ContentBox.Top;
+        }
+        // Built by script at load, as the reference page does.
+        var built = SecondLineTop(
+            "<script>function go() {" +
+            "var w = document.createElement('div'); w.className = 'wrap'; w.id = 'wrap'; document.body.appendChild(w);" +
+            "var a = document.createElement('div'); a.className = 'a'; w.appendChild(a);" +
+            "var b = document.createElement('div'); b.className = 'b'; b.id = 'b'; w.appendChild(b); }</script>", "");
+        True(Math.Abs(built - 12f) < 0.5f,
+            $"a script-built container packs its lines at the cross-start edge (second line at 12), got {built}");
+        // Parsed, then resolved again by a class change.
+        var restyled = SecondLineTop(
+            "<script>function go() { var w = document.getElementById('wrap'); w.classList.add('x'); w.classList.remove('x'); }</script>",
+            "<div class='wrap' id='wrap'><div class='a'></div><div class='b' id='b'></div></div>");
+        True(Math.Abs(restyled - 12f) < 0.5f,
+            $"a class change re-resolves the container and keeps 'align-content: start' (second line at 12), got {restyled}");
+    }
+    [Test]
     public static void ReversedLine_PlacesEachItemAfterThePreviousOuterBox()
     {
         // Flexbox 1 §9.5: a reversed line's items are laid from the main-end edge, each after the
