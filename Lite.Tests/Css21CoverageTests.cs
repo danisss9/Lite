@@ -1986,6 +1986,152 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_LookSameColumnsCompareSideBySideColumns()
+    {
+        // margin-collapse-145..148: "the following two columns should look the same" — two
+        // table cells side by side, each a stack of touching aqua/fuchsia/purple bands, so no
+        // row split exists; the columns split on the 2px gap between them.
+        void Column(SkiaSharp.SKCanvas c, int x, SkiaSharp.SKColor bottom)
+        {
+            c.DrawRect(new SkiaSharp.SKRect(x, 20, x + 48, 36), Fill(new SkiaSharp.SKColor(0, 255, 255)));
+            c.DrawRect(new SkiaSharp.SKRect(x, 36, x + 48, 52), Fill(new SkiaSharp.SKColor(255, 0, 255)));
+            c.DrawRect(new SkiaSharp.SKRect(x, 52, x + 48, 68), Fill(bottom));
+        }
+        var purple = new SkiaSharp.SKColor(128, 0, 128);
+        var columns = new VisualCheck("look-same", Variant: "columns");
+        var same = Render(c => { Column(c, 10, purple); Column(c, 60, purple); });
+        var read = Judge(same, columns, same);
+        True(read.Passed, read.Detail);
+        var different = Render(c => { Column(c, 10, purple); Column(c, 60, SkiaSharp.SKColors.Red); });
+        True(!Judge(different, columns, different).Passed, "a red band is not the control's purple");
+        var three = Render(c => { Column(c, 10, purple); Column(c, 60, purple); Column(c, 110, purple); });
+        True(!Judge(three, columns, three).Passed, "three columns are not the stated two");
+        // Without the stated columns the line reading is unchanged: one band, not two lines.
+        True(!Judge(same, new VisualCheck("look-same"), same).Passed, "two lines are not two columns");
+    }
+
+    [Test]
+    public static void VisualChecks_LinesSpacedReadsHorizontalLines()
+    {
+        // padding-top/bottom-applies-to-008/010: the blue and orange lines are border-top
+        // strips, horizontal; the stated space is read across them (§8.4).
+        var blue = new SkiaSharp.SKColor(0, 0, 255);
+        var orange = new SkiaSharp.SKColor(255, 165, 0);
+        var check = new VisualCheck("lines-spaced", ColorA: "blue", ColorB: "orange");
+        var spaced = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 20, 240, 30), Fill(blue));
+            c.DrawRect(new SkiaSharp.SKRect(40, 80, 240, 90), Fill(orange));
+        });
+        var read = Judge(spaced, check, spaced);
+        True(read.Passed, read.Detail);
+        var flush = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 20, 240, 30), Fill(blue));
+            c.DrawRect(new SkiaSharp.SKRect(40, 31, 240, 41), Fill(orange));
+        });
+        True(!Judge(flush, check, flush).Passed, "lines 1px apart have no space between them");
+        var bulleted = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 20, 240, 30), Fill(blue));
+            c.DrawRect(new SkiaSharp.SKRect(40, 80, 240, 90), Fill(orange));
+            c.DrawCircle(28, 86, 3, Fill(SkiaSharp.SKColors.Black));
+        });
+        var marker = check with { Marker = true };
+        read = Judge(bulleted, marker, bulleted);
+        True(read.Passed, read.Detail);
+        True(!Judge(spaced, marker, spaced).Passed, "no marker bullet left of the lines");
+        // A vertical line of one colour and a horizontal one of the other are not a pair.
+        var crossed = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 20, 50, 120), Fill(blue));
+            c.DrawRect(new SkiaSharp.SKRect(80, 80, 280, 90), Fill(orange));
+        });
+        True(!Judge(crossed, check, crossed).Passed, "a vertical blue line and a horizontal orange one");
+    }
+
+    [Test]
+    public static void VisualChecks_BarsMatchAcceptsANarrowLevelStripInTheBox()
+    {
+        // margin-collapse-clear-000: the silver box is the parent's 10px padding-right strip
+        // beside its orange child, inside the black box, level with the 5px silver bar.
+        var yellow = new SkiaSharp.SKColor(255, 255, 0);
+        var silver = new SkiaSharp.SKColor(192, 192, 192);
+        var orange = new SkiaSharp.SKColor(255, 165, 0);
+        SkiaSharp.SKBitmap Page(int stripTop) => Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(14, 20, 24, 70), Fill(yellow));                // yellow bar
+            c.DrawRect(new SkiaSharp.SKRect(14, 120, 19, 170), Fill(orange));              // orange bar
+            c.DrawRect(new SkiaSharp.SKRect(19, 120, 24, 170), Fill(silver));              // silver bar
+            using var ring = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 1 };
+            c.DrawRect(new SkiaSharp.SKRect(28.5f, 19.5f, 180.5f, 171.5f), ring);         // the black box
+            c.DrawRect(new SkiaSharp.SKRect(29, 20, 180, 70), Fill(yellow));               // yellow box
+            c.DrawRect(new SkiaSharp.SKRect(29, 120, 170, 170), Fill(orange));             // orange box
+            c.DrawRect(new SkiaSharp.SKRect(170, stripTop, 180, stripTop + 50), Fill(silver)); // silver strip
+        });
+        var check = new VisualCheck("bars-match");
+        var level = Page(120);
+        var read = Judge(level, check, level);
+        True(read.Passed, read.Detail);
+        var shifted = Page(70);
+        True(!Judge(shifted, check, shifted).Passed, "a narrow strip 50px above its bar does not match it");
+    }
+
+    [Test]
+    public static void VisualChecks_BarGridReadsTheCellsOfOneBorderLattice()
+    {
+        // basic-css-table-001: touching 1px gray cell borders inside the table's gray border
+        // make one lattice; its nine black holes are the grid's boxes.
+        var gray = new SkiaSharp.SKColor(128, 128, 128);
+        SkiaSharp.SKBitmap Page(int cells) => Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 178, 38), Fill(SkiaSharp.SKColors.Black)); // caption bar
+            c.DrawRect(new SkiaSharp.SKRect(10, 38, 178, 98), Fill(gray));                     // lattice
+            for (var k = 0; k < cells; k++)
+            {
+                int r = k / 3, col = k % 3;
+                c.DrawRect(new SkiaSharp.SKRect(12 + col * 56, 40 + r * 20, 12 + col * 56 + 52, 40 + r * 20 + 16),
+                    Fill(SkiaSharp.SKColors.Black));
+            }
+        });
+        var check = new VisualCheck("bar-grid", Rows: 3, Cols: 3);
+        var grid = Page(9);
+        var read = Judge(grid, check, grid);
+        True(read.Passed, read.Detail);
+        var missing = Page(8);
+        True(!Judge(missing, check, missing).Passed, "eight cells are not a three-by-three grid");
+    }
+
+    [Test]
+    public static void VisualChecks_JustifyReadsEachPaintedLineInTheBox()
+    {
+        // text-align-bidi-008/009/010: each painted line is read inside the justified box,
+        // whole (a 'T' whose 1px strokes split into thin pieces, Arabic dots, uneven letter
+        // tops all belong to their line).
+        const string sentence = "The text in the box below should be justified: the text should line up with the box edges on both the left and right sides.";
+        var body = $"<p>{sentence}</p><div>The text in this box should be justified. The text in this box should be justified. The text in this box should be justified.</div>";
+        (SkiaSharp.SKBitmap Bitmap, LayoutNode Root, List<Lite.Rendering.PaintLog.Entry> Paint) Page(string css)
+        {
+            Lite.Rendering.PaintLog.Begin();
+            var (bitmap, root) = RenderPage("div { width: 10em; border: 1px solid black } " + css, body);
+            return (bitmap, root, Lite.Rendering.PaintLog.End());
+        }
+        var check = new VisualCheck("justify");
+        foreach (var css in new[] { "div { text-align: justify }", "body { direction: rtl } div { text-align: justify }" })
+        {
+            var justified = Page(css);
+            var read = VisualChecks.Evaluate(check, new RenderSet(justified.Bitmap, null, null, justified.Paint), justified.Root, sentence, "x");
+            True(read.Passed, $"{css}: {read.Detail}");
+        }
+        var ragged = Page("div { text-align: left }");
+        True(!VisualChecks.Evaluate(check, new RenderSet(ragged.Bitmap, null, null, ragged.Paint), ragged.Root, sentence, "x").Passed,
+            "left-aligned lines do not share the right edge");
+        var centered = Page("div { text-align: center }");
+        True(!VisualChecks.Evaluate(check, new RenderSet(centered.Bitmap, null, null, centered.Paint), centered.Root, sentence, "x").Passed,
+            "centred lines do not share either edge");
+    }
+
+    [Test]
     public static void SelfTestOracle_ManualPendingIsASupportedVerdictRoute()
     {
         const string path = "css21-official/html4/example.htm";
