@@ -51,4 +51,37 @@ public static class FlexTests
         True(Math.Abs(b.Box.BorderBox.Left - wrap.Box.ContentBox.Left + 30f) < 0.5f && Math.Abs(b.Box.BorderBox.Width - 60f) < 0.5f,
             $"the second item keeps its 60px border box and -30px margin, got {b.Box.BorderBox.Width} at {b.Box.BorderBox.Left - wrap.Box.ContentBox.Left}");
     }
+    [Test]
+    public static void ReversedLine_PlacesEachItemAfterThePreviousOuterBox()
+    {
+        // Flexbox 1 §9.5: a reversed line's items are laid from the main-end edge, each after the
+        // previous item's outer box (14px, then 16px: a 5px margin, a 1px border, 9px and 1px).
+        // The cursor used to step back by the item just placed, which only works while every item
+        // is as wide — the item after the 14px box landed 2px inside where that box's margin box
+        // ended — and justify-content's spacing was subtracted from the step instead of added.
+        const string first = "<div id='first' style='width:7px;height:8px;border:1px solid purple;margin:1px 3px 1px 2px'></div>";
+        const string second = "<div id='second' style='width:9px;height:15px;border:1px solid blue;margin-left:5px'></div>";
+        (float FirstLeft, float SecondLeft, float SecondRight) Lay(int containerWidth, string extra)
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><html><head><style>.row { display: inline-flex; flex-direction: row-reverse; height: 40px; border: 1px solid gray }</style></head>" +
+                $"<body style='margin:0'><div class='row' id='row' style='width:{containerWidth}px;{extra}'>{first}{second}</div></body></html>",
+                isSrcdoc: true, "http://test/", 800, 600);
+            BoxEngine.Layout(page.Root, 800, 600);
+            var box = FindById(page.Root, "row")!.Box.ContentBox;
+            var a = FindById(page.Root, "first")!.Box.BorderBox;
+            var b = FindById(page.Root, "second")!.Box.BorderBox;
+            return (a.Left - box.Left, b.Left - box.Left, b.Right - box.Left);
+        }
+        var exact = Lay(30, "");
+        True(Math.Abs(exact.FirstLeft - 18f) < 0.5f,
+            $"the first item's margin box is flush with the right edge (border box from 18), got {exact.FirstLeft}");
+        True(Math.Abs(exact.SecondLeft - 5f) < 0.5f && Math.Abs(exact.SecondRight - 16f) < 0.5f,
+            $"a 14px box and a 16px one fill 30px from the right: the second spans 5..16, got {exact.SecondLeft}..{exact.SecondRight}");
+        var between = Lay(50, "justify-content: space-between");
+        True(Math.Abs(between.FirstLeft - 38f) < 0.5f,
+            $"space-between: the first item keeps the right edge (border box from 38), got {between.FirstLeft}");
+        True(Math.Abs(between.SecondLeft - 5f) < 0.5f && Math.Abs(between.SecondRight - 16f) < 0.5f,
+            $"space-between: the second item takes the left edge and spans 5..16, got {between.SecondLeft}..{between.SecondRight}");
+    }
 }
