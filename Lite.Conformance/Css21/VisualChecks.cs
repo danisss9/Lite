@@ -2802,9 +2802,12 @@ internal static class VisualChecks
     /// <summary>A stated color names the CSS keyword, except that the suite's prose calls
     /// both <c>green</c> (#008000) and <c>lime</c> (#00ff00) "green" (the character-encoding
     /// support sheets paint #00FF00 under "there is a green rectangle"). Unknown names never
-    /// match — the dispatcher has already routed them to unsupported.</summary>
-    private static bool Matches(string name, SKColor color) =>
-        Named.TryGetValue(name, out var want) && (want == color || name == "green" && Named["lime"] == color);
+    /// match — the dispatcher has already routed them to unsupported. A missing name (a
+    /// sentence whose colour the generator did not capture) never matches either, so the
+    /// check fails closed instead of throwing.</summary>
+    private static bool Matches(string? name, SKColor color) =>
+        name is not null && Named.TryGetValue(name, out var want) &&
+        (want == color || name == "green" && Named["lime"] == color);
 
     private static string? SameDimension(VisualCheck check, IReadOnlyList<Component> shapes)
     {

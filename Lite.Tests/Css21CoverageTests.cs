@@ -955,6 +955,20 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_TextColorWithoutAStatedColorFailsClosed()
+    {
+        // first-letter-punctuation-184: "all the characters below are green" reached the judge
+        // with no captured colour. Once its glyph painted ink, Matches(null) threw and the case
+        // crashed; it must fail instead.
+        const string sentence = "Test passes if all the characters below are green.";
+        var (bmp, root) = RenderPage("div{color:green;font-size:40px}",
+            "<p>" + sentence + "</p><div>Filler Text</div>");
+        var check = new VisualCheck("text-color", Scope: "following");
+        var result = VisualChecks.Evaluate(check, new RenderSet(bmp, null, null), root, sentence, "x");
+        True(!result.Passed, result.Detail);
+    }
+
+    [Test]
     public static void VisualChecks_RoundDotReadsCornerEmptiness()
     {
         // list-style-type-001: the engine's 7px disc has a 5x5 solid core whose bbox every edge
