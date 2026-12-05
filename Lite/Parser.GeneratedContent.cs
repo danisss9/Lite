@@ -705,6 +705,14 @@ internal static partial class Parser
         if (node.GetFloat() != FloatType.None) return false;
         if (node.GetPosition() is PositionType.Absolute or PositionType.Fixed) return false;
         if (!string.IsNullOrEmpty(node.DisplayText)) return true;
+        // An in-flow block-level box is content of the item even when it holds no text: the
+        // marker sits beside its top (§12.5.1 places an outside marker relative to the
+        // principal box, not on a line of its own), so the item gets no extra marker line
+        // that would push the block down (padding-left-applies-to-010's reference).
+        if (node.TagName is { Length: > 0 } tag && tag[0] != '#' &&
+            node.GetDisplay() is DisplayType.Block or DisplayType.ListItem or DisplayType.Table
+                or DisplayType.Flex)
+            return true;
         return node.Children.Any(HasInFlowContent);
     }
 

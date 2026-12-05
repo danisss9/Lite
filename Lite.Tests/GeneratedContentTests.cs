@@ -283,6 +283,23 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void OutsideMarker_OfAnItemWithAnEmptyBlockChild_AddsNoLineAboveIt()
+    {
+        // §12.5.1 places an outside marker outside the principal box; an in-flow block child is
+        // content of the item even with no text, so the item gets no marker line of its own that
+        // would push the block down (padding-left-applies-to-010's reference).
+        var item = Find(Parse("<div id=item><div id=inner></div></div>",
+            "#item { display: list-item; } #inner { height: 50px; }"), "DIV")!;
+        True(item is not null, "no DIV");
+        True(!item.Children.Any(c => c.TagName == "#pseudo-marker"),
+            string.Join(",", item.Children.Select(c => c.TagName)));
+        var inner = FindById(item, "inner")!;
+        True(Math.Abs(inner.Box.BorderBox.Top - item.Box.ContentBox.Top) < 0.5f,
+            $"inner block at {inner.Box.BorderBox.Top}, item content at {item.Box.ContentBox.Top}");
+        True(Math.Abs(item.Box.ContentBox.Height - 50f) < 0.5f, $"item height {item.Box.ContentBox.Height}");
+    }
+
+    [Test]
     public static void FirstLetter_SkipsAnOutOfFlowBox()
     {
         // §5.12.2: an absolutely positioned box is not on the first line, so the first letter is
