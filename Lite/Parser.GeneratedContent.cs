@@ -209,10 +209,19 @@ internal static partial class Parser
         try
         {
             var dirty = new HashSet<LayoutNode>();
+            var restyledLetter = new List<LayoutNode>();
             foreach (var node in restyled)
-                if (node.DomNode is IElement element && IsConnected(element) &&
-                    (RematchPseudoStyles(element, node) | (rebuildInheriting && InheritsIntoGeneratedBox(node))))
-                    dirty.Add(node);
+                if (node.DomNode is IElement element && IsConnected(element))
+                {
+                    var changes = RematchPseudoStyles(element, node);
+                    if ((changes & PseudoChanges.Generated) != 0 ||
+                        (rebuildInheriting && InheritsIntoGeneratedBox(node)))
+                        dirty.Add(node);
+                    if ((changes & PseudoChanges.FirstLetter) != 0) restyledLetter.Add(node);
+                }
+            // §5.12.2: every element is re-matched before any split is rebuilt — a block's first
+            // letter can sit in a descendant (§5.12.1), whose declarations may have changed too.
+            RebuildFirstLetterSplits(restyledLetter);
 
             if (replayWalk || UsesCounterContent())
             {
@@ -328,25 +337,71 @@ internal static partial class Parser
         new[] { node.BeforeStyles, node.AfterStyles }.Any(styles => styles is not null &&
             styles.Any(kv => kv.Key != "content" && kv.Value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>Re-matches the element's ::before/::after rules (§12.1) and reports whether
-    /// either set of styles changed. The ::first-letter/::first-line styles of an element that
-    /// was already styled are kept: their split boxes are rebuilt by their own refresh.</summary>
-    private static bool RematchPseudoStyles(IElement element, LayoutNode node)
+    /// <summary>What re-matching an element's pseudo-element rules changed: its ::before/::after
+    /// declarations, so its generated boxes are rebuilt, or its ::first-letter declarations, so a
+    /// split made from the earlier ones no longer describes the block's first letter.</summary>
+    [Flags]
+    private enum PseudoChanges { None = 0, Generated = 1, FirstLetter = 2 }
+
+    /// <summary>Re-matches the element's pseudo-element rules (§12.1, §5.12.1, §5.12.2) and
+    /// reports which sets of declarations changed. The ::first-letter/::first-line declarations
+    /// are taken as they match now, like the ::before/::after ones: an element that was styled at
+    /// the parse kept its parse-time ::first-letter declarations whatever happened to them later,
+    /// so after `div.id = "y"` the element still carried `div#x:first-letter`'s declarations and
+    /// re-split its new text into a blue floated letter (first-letter-dynamic-003a/003b), and a
+    /// sheet that arrived after the parse gave an element its declarations but no split
+    /// (first-letter-dynamic-001).</summary>
+    private static PseudoChanges RematchPseudoStyles(IElement element, LayoutNode node)
     {
         var (before, after) = (node.BeforeStyles, node.AfterStyles);
-        var (firstLetter, firstLine) = (node.FirstLetterStyles, node.FirstLineStyles);
-        var alreadyStyled = before is not null || after is not null || firstLetter is not null || firstLine is not null;
+        var firstLetter = node.FirstLetterStyles;
         node.BeforeStyles = node.AfterStyles = null;
         node.FirstLetterStyles = node.FirstLineStyles = null;
         ApplyPseudoElementRules(element, node);
-        if (alreadyStyled)
-            (node.FirstLetterStyles, node.FirstLineStyles) = (firstLetter, firstLine);
-        return !SameStyles(before, node.BeforeStyles) || !SameStyles(after, node.AfterStyles);
+        var changes = PseudoChanges.None;
+        if (!SameStyles(before, node.BeforeStyles) || !SameStyles(after, node.AfterStyles))
+            changes |= PseudoChanges.Generated;
+        if (!SameStyles(firstLetter, node.FirstLetterStyles))
+            changes |= PseudoChanges.FirstLetter;
+        return changes;
 
         static bool SameStyles(Dictionary<string, string>? a, Dictionary<string, string>? b) =>
             (a is null || a.Count == 0) && (b is null || b.Count == 0) ||
             a is not null && b is not null && a.Count == b.Count &&
             a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
+    }
+
+    /// <summary>Rebuilds the ::first-letter splits of the blocks in <paramref name="changed"/>,
+    /// whose ::first-letter declarations changed (§5.12.2). An element with an ancestor in the
+    /// list is covered by that ancestor's rebuild. Every split under the block goes back into its
+    /// hosts and is made again, and so is the split of an ancestor whose letter lived down there
+    /// (§5.12.1: a block's first formatted line can be its first block child's).</summary>
+    private static void RebuildFirstLetterSplits(List<LayoutNode> changed)
+    {
+        if (changed.Count == 0) return;
+        var outermost = new HashSet<LayoutNode>(changed);
+        foreach (var node in changed)
+            for (var up = node.Parent; up is not null; up = up.Parent)
+                if (outermost.Contains(up)) { outermost.Remove(node); break; }
+
+        foreach (var node in outermost)
+        {
+            UndoFirstLetterSplits(node);
+            RecreateFirstLetterSplits(node);
+            for (var block = node.Parent; block is not null && !HasFirstLetterSplit(block); block = block.Parent)
+                CreateFirstLetterChild(block);
+        }
+    }
+
+    /// <summary>Creates the ::first-letter split of every block under <paramref name="node"/>,
+    /// innermost blocks first — the order of the parse (<see cref="Traverse"/>): a block child
+    /// that has its own ::first-letter keeps it, and its parent's first letter is not sought
+    /// there.</summary>
+    private static void RecreateFirstLetterSplits(LayoutNode node)
+    {
+        foreach (var child in node.Children)
+            RecreateFirstLetterSplits(child);
+        CreateFirstLetterChild(node);
     }
 
     /// <summary>Replays the parse's counter walk (<see cref="Traverse"/>) over a connected
@@ -375,13 +430,18 @@ internal static partial class Parser
     }
 
     /// <summary>Drops the element's ::before/::after boxes and generates them again from its
-    /// current pseudo styles and counter snapshot.</summary>
+    /// current pseudo styles and counter snapshot. A ::first-letter split inside one of the old
+    /// boxes would go with it (§5.12.2: the first letter can be the first character of a
+    /// ::before's content), so the splits under the element are put back first and made again.</summary>
     private static void RebuildGeneratedChildren(LayoutNode node, GeneratedSnapshot snapshot)
     {
+        var split = HasFirstLetterSplit(node);
+        if (split) UndoFirstLetterSplits(node);
         foreach (var tag in new[] { "#pseudo-before", "#pseudo-after" })
             if (FindGeneratedChild(node, tag) is { Parent: { } parent } stale)
                 parent.Children.Remove(stale);
         CreatePseudoElementChildren(node, "", snapshot.Before, snapshot.After, snapshot.BeforeDepth, snapshot.AfterDepth);
+        if (split) RebuildFirstLetterSplits([node]);
     }
 
     /// <summary>Re-evaluates a text-only generated box whose 'content' reads a counter.</summary>
@@ -847,6 +907,27 @@ internal static partial class Parser
         if (tail is not null) node.Children.Remove(tail);
         node.TextOverride = current;
         return true;
+    }
+
+    /// <summary>Puts the text of every ::first-letter split under <paramref name="node"/> back
+    /// into its host: the document's text for a DOM host, the pieces' own text for a generated
+    /// one. The splits are then made again by <see cref="RecreateFirstLetterSplits"/>.</summary>
+    private static void UndoFirstLetterSplits(LayoutNode node)
+    {
+        foreach (var child in node.Children)
+            UndoFirstLetterSplits(child);
+
+        var idx = node.Children.FindIndex(c => c.TagName == "#pseudo-first-letter");
+        if (idx < 0) return;
+        var letter = node.Children[idx];
+        var tail = idx + 1 < node.Children.Count && node.Children[idx + 1].TagName == "#text" &&
+                   node.Children[idx + 1].DomNode is null
+            ? node.Children[idx + 1] : null;
+        node.TextOverride = node.DomNode is IText or IElement
+            ? CollapseWhitespace(node.DomNode.TextContent ?? "")
+            : letter.DisplayText + (tail?.DisplayText ?? "");
+        node.Children.Remove(letter);
+        if (tail is not null) node.Children.Remove(tail);
     }
 
     /// <summary>The nearest node in document order whose own text would start

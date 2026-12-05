@@ -330,6 +330,99 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void FirstLetter_WhoseRuleStopsMatching_IsUndone()
+    {
+        // §5.12.2: the first letter is a function of the block's ::first-letter declarations as
+        // well as of its text. An element styled at the parse kept those declarations after
+        // `div.id = "y"` stopped matching `div#x:first-letter`, and re-split its new text into a
+        // blue letter (first-letter-dynamic-003a floats it, -003b does not). The document is
+        // served as XHTML, as those tests are: its script runs on the finished tree.
+        foreach (var declarations in new[] { "color: blue; float: left;", "color: blue; float: none;" })
+            WithXhtmlPage(
+                $"<style>div#x:first-letter {{ {declarations} }}</style>",
+                "<body><div id=\"x\">Need at least two letters here</div>" +
+                "<script>document.body.offsetWidth; var d = document.getElementById('x'); d.id = 'y';" +
+                "d.firstChild.data = 'Text';</script></body>",
+                page =>
+                {
+                    var div = ById(page.Root, "y") ?? throw new Exception("no #y");
+                    var letter = Find(div, "#pseudo-first-letter");
+                    True(letter is null, $"a letter box '{letter?.DisplayText}' survived its rule");
+                    True(div.FirstLetterStyles is not { Count: > 0 }, "the element kept its ::first-letter declarations");
+                    Equal("Text", TextUnder(div));
+                });
+    }
+
+    private static LayoutNode? ById(LayoutNode node, string id) =>
+        node.Id == id ? node : node.Children.Select(c => ById(c, id)).FirstOrDefault(found => found is not null);
+
+    [Test]
+    public static void FirstLetter_FromASheetAddedAfterTheParse_IsSplitAndFollowsTheSheet()
+    {
+        // §6.4 / §5.12.2: a <style> filled by script after the parse is part of the cascade. Its
+        // ::first-letter declarations reached the elements, but no split was built from them
+        // (first-letter-dynamic-001's `:first-letter { color: green; }`).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head></head><body><p><span>Foo</span></p><p>Bar</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        var engine = page.Engine!.RawEngine;
+        engine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                       "sheet.textContent = 'p:first-letter { color: green; }';");
+        var letters = LettersInTree(page.Root);
+        True(letters.Count == 2 && letters.All(l => l.GetColor() == new SkiaSharp.SKColor(0, 128, 0)),
+            string.Join(",", letters.Select(l => $"{l.DisplayText}:{l.GetColor()}")));
+        Equal("FB", string.Concat(letters.Select(l => l.DisplayText)));
+
+        // A later change to the sheet reaches the letter, and dropping the rule removes the splits.
+        engine.Execute("sheet.textContent = 'p:first-letter { color: red; }';");
+        letters = LettersInTree(page.Root);
+        True(letters.Count == 2 && letters.All(l => l.GetColor() == new SkiaSharp.SKColor(255, 0, 0)),
+            string.Join(",", letters.Select(l => $"{l.DisplayText}:{l.GetColor()}")));
+        engine.Execute("sheet.textContent = '';");
+        letters = LettersInTree(page.Root);
+        True(letters.Count == 0, $"{letters.Count} letter boxes without a rule");
+        Equal("FooBar", TextUnder(Body(page.Root)));
+    }
+
+    [Test]
+    public static void FirstLetter_InsideARebuiltGeneratedBox_IsMadeAgain()
+    {
+        // §5.12.2: the first letter may be the first character of a ::before's content. A sheet
+        // that changes the ::before's declarations rebuilds that box, and the split that lived
+        // in the old one is made again in the new one.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>div:before { content: 'Alpha'; } div:first-letter { color: green; }</style>" +
+            "</head><body><div id='d'></div></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        var div = FindById(page.Root, "d")!;
+        Equal("A", LettersIn(page.Root));
+        page.Engine!.RawEngine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                                       "sheet.textContent = 'div:before { color: red; }';");
+        var before = Find(div, "#pseudo-before") ?? throw new Exception("no ::before");
+        True(before.GetColor() == new SkiaSharp.SKColor(255, 0, 0), $"::before {before.GetColor()}");
+        var letter = Find(div, "#pseudo-first-letter");
+        True(letter is { DisplayText: "A" } && letter.Parent == before, $"letter '{letter?.DisplayText}' under {letter?.Parent?.TagName}");
+        True(letter!.GetColor() == new SkiaSharp.SKColor(0, 128, 0), $"letter {letter!.GetColor()}");
+        Equal("Alpha", TextUnder(div));
+    }
+
+    private static List<LayoutNode> LettersInTree(LayoutNode root)
+    {
+        var letters = new List<LayoutNode>();
+        void Walk(LayoutNode node)
+        {
+            if (node.TagName == "#pseudo-first-letter") letters.Add(node);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(root);
+        return letters;
+    }
+
+    private static string TextUnder(LayoutNode node) =>
+        node.DisplayText + string.Concat(node.Children.Select(TextUnder));
+
+    private static LayoutNode Body(LayoutNode root) => Find(root, "BODY")!;
+
+    [Test]
     public static void PseudoElementRules_OfAStyleElementParsedAfterAMidParseLayoutRead_Apply()
     {
         // §6.4: every sheet of the document cascades, whenever it arrived. A script that reads
