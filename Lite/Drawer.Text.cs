@@ -110,6 +110,16 @@ internal static partial class Drawer
         var listStylePos = node.GetListStylePosition();
         float insideMarkerWidth = 0f; // track width consumed by inside marker
 
+        // §12.5.1: the marker belongs to the item's first line box, and a line box takes the band
+        // the floats of its formatting context leave it (§9.5). Beside a float the first line
+        // starts at the float's edge and the marker goes with it. Measured from the item's own
+        // box, an outside marker landed off the left edge under the float and an inside marker
+        // was drawn under it too (list-style-applies-to-017 and its image/type/position twins).
+        // The generated marker slot, once layout has given it its line box.
+        var markerSlot = node.Children.FirstOrDefault(c => c.TagName == "#pseudo-marker") is { } found &&
+                         found.Box.ContentBox.Height > 0f ? found : null;
+        var (lineShift, lineTop) = FirstLineStart(node, box, markerSlot);
+
         // list-style-image: when set and loadable, the image replaces the bullet/number marker.
         var listImageUrl = node.GetListStyleImage();
         SKBitmap? listImage = listImageUrl is null ? null : ResourceLoader.FetchImage(listImageUrl,
@@ -119,9 +129,15 @@ internal static partial class Drawer
         {
             var lineH = node.GetLineHeight(node.GetFontSize());
             float imgW = listImage.Width, imgH = listImage.Height;
+            // An inside image is the marker box, the first inline box of the first line (§12.5.1):
+            // it sits where layout put the marker slot.
+            var (insideLeft, insideTop) = markerSlot is not null
+                ? (markerSlot.Box.ContentBox.Left, markerSlot.Box.ContentBox.Top)
+                : (box.ContentBox.Left, box.ContentBox.Top);
             var dest = listStylePos == ListStylePosition.Inside
-                ? new SKRect(box.ContentBox.Left, box.ContentBox.Top, box.ContentBox.Left + imgW, box.ContentBox.Top + imgH)
-                : new SKRect(box.BorderBox.Left - imgW - 4f, box.ContentBox.Top, box.BorderBox.Left - 4f, box.ContentBox.Top + imgH);
+                ? new SKRect(insideLeft, insideTop, insideLeft + imgW, insideTop + imgH)
+                : new SKRect(box.BorderBox.Left - imgW - 4f + lineShift, lineTop,
+                             box.BorderBox.Left - 4f + lineShift, lineTop + imgH);
             using var imgPaint = new SKPaint { IsAntialias = true };
             canvas.DrawBitmap(listImage, dest, imgPaint);
             if (listStylePos == ListStylePosition.Inside) insideMarkerWidth = imgW + 4f;
@@ -161,12 +177,13 @@ internal static partial class Drawer
             {
                 // An inside marker that is a generated child lays out (and supplies the line and
                 // hanging indent), but §12.6.2's disc/circle/square are drawn as figures, not
-                // text: paint the figure over the child's transparent glyph slot.
-                if (node.Children.Any(c => c.TagName == "#pseudo-marker") &&
-                    !CssCounterStyles.HasTextMarker(CssCounterStyles.Keyword(listStyleType)))
+                // text: paint the figure over the child's transparent glyph slot, wherever the
+                // line put it.
+                if (!CssCounterStyles.HasTextMarker(CssCounterStyles.Keyword(listStyleType)))
                 {
-                    DrawBulletMarker(canvas, listStyleType, box.ContentBox.Left + markerFont.Size * 0.3f,
-                                     box.ContentBox.Top + markerFont.Size * 0.55f, markerFont.Size, markerPaint);
+                    var slotBox = markerSlot?.Box.ContentBox ?? box.ContentBox;
+                    DrawBulletMarker(canvas, listStyleType, slotBox.Left + markerFont.Size * 0.3f,
+                                     slotBox.Top + markerFont.Size * 0.55f, markerFont.Size, markerPaint);
                 }
             }
             else
@@ -175,9 +192,10 @@ internal static partial class Drawer
                 // placed against the box's left BORDER edge, as browsers place it — measured from
                 // the content edge, a 1in left border (or wide padding) covered it, and an empty
                 // item with 'border-left: 1in solid' showed no marker at all
-                // (border-left-width-applies-to-010).
-                var markerX = box.BorderBox.Left - 6f;
-                var markerY = box.ContentBox.Top;
+                // (border-left-width-applies-to-010). The first line's float shift moves it with
+                // the line it belongs to.
+                var markerX = box.BorderBox.Left - 6f + lineShift;
+                var markerY = lineTop;
 
                 if (!string.IsNullOrEmpty(markerText))
                 {
@@ -204,6 +222,28 @@ internal static partial class Drawer
         }
 
         PaintChildrenSorted(canvas, node, viewportWidth);
+    }
+
+    /// <summary>Where the list item's first line box starts, for an 'outside' marker (§12.5.1):
+    /// how far the floats of its formatting context pushed the line's left edge in from the
+    /// content edge (§9.5), and the top of the line's content. The item's own text records the
+    /// band of each line (<see cref="LayoutNode.LineBands"/>). Otherwise the generated marker slot
+    /// is the first inline box of the first line, and layout has put it where that line starts.
+    /// Nothing is shifted when that is not known: the slot only begins the line box itself where
+    /// the line's content is aligned to the start edge (§16.2), rtl text is placed from the right
+    /// edge, and 'text-indent' (§16.1) moves the first line's start without moving an outside
+    /// marker.</summary>
+    private static (float Shift, float Top) FirstLineStart(LayoutNode node, BoxDimensions box, LayoutNode? markerSlot)
+    {
+        if (!string.IsNullOrEmpty(node.DisplayText) && node.LineBands is { Count: > 0 } bands)
+            return (Math.Max(0f, bands[0].X), box.ContentBox.Top);
+        if (markerSlot is null) return (0f, box.ContentBox.Top);
+
+        var top = Math.Max(box.ContentBox.Top, markerSlot.Box.ContentBox.Top);
+        if (node.GetTextAlign() is TextAlign.Center or TextAlign.Right || node.GetDirection() == "rtl")
+            return (0f, top);
+        var indent = node.GetTextIndent(box.ContentBox.Width, node.GetFontSize());
+        return (Math.Max(0f, markerSlot.Box.ContentBox.Left - box.ContentBox.Left - indent), top);
     }
 
     private static string? GetMarkerText(ListStyleType type, LayoutNode node)

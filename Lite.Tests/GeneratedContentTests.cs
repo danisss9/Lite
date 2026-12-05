@@ -481,6 +481,40 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void ListMarker_BesideASiblingFloat_FollowsTheFirstLine()
+    {
+        // §12.5.1 / §9.5: the marker belongs to the item's first line box, and a line box takes
+        // the band the floats of its formatting context leave. Measured from the item's own box,
+        // an outside marker landed off the left edge, under the float, and an inside marker was
+        // drawn under it too (list-style-applies-to-017 and its image/type/position twins).
+        foreach (var (position, markerFrom, markerTo) in new[] { ("outside", 60, 100), ("inside", 100, 112) })
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><style>body{margin:0}</style>" +
+                "<div style='float:left;width:100px;height:100px'></div>" +
+                $"<div style='display:list-item;list-style:square;list-style-position:{position}'></div>",
+                isSrcdoc: true, "http://test/", 300, 200);
+            BoxEngine.Layout(page.Root, 300, 200);
+            using var bitmap = Drawer.DrawToBitmap(300, 200, page.Root, new Viewport { ViewportHeight = 200 });
+            var marker = DarkIn(bitmap, markerFrom, markerTo, 0, 24);
+            var under = DarkIn(bitmap, 0, 60, 0, 24);
+            True(marker > 0 && under == 0, $"{position}: {marker} dark px where the marker belongs, {under} under the float");
+        }
+    }
+
+    private static int DarkIn(SkiaSharp.SKBitmap bitmap, int x0, int x1, int y0, int y1)
+    {
+        var dark = 0;
+        for (var y = y0; y < y1; y++)
+            for (var x = x0; x < x1; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Red < 128 && c.Green < 128 && c.Blue < 128) dark++;
+            }
+        return dark;
+    }
+
+    [Test]
     public static void XhtmlScriptStyleAttribute_ReachesTheElementAndItsInheritingPseudo()
     {
         // §6.4.3: a script's setAttribute('style', …) is an inline declaration. A generic element
