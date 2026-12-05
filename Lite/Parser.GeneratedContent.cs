@@ -146,12 +146,11 @@ internal static partial class Parser
         // §5.8/§12.1: a class/id or selector-read attribute change can change which ::before /
         // ::after rules match, and a 'style' change can change the element's counter
         // properties (counter-increment-002's `style="counter-increment: c"`).
-        // A 'style' change can also change what an 'inherit' in the ::before/::after rules
-        // copies from the element (§6.2.1): the boxes take the value when they are built
-        // (before-after-dynamic-restyle-001's `body:before { border: inherit }`).
+        // Either can also change what a box copies from the element: an 'inherit' in the
+        // ::before/::after rules (§6.2.1; before-after-dynamic-restyle-001's
+        // `body:before { border: inherit }`) or the characters of its quotes (§12.3.2).
         if (attributeName is not null && AttributeCanChangeGeneratedContent(node, attributeName))
-            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node],
-                rebuildInheriting: attributeName.Equals("style", StringComparison.OrdinalIgnoreCase));
+            RefreshGeneratedContentAfterMutation(node.OwningDocument, [node]);
         var previous = Current;
         if (node.DocumentState?.ParserContext is { } context) Current = context;
         try
@@ -188,8 +187,10 @@ internal static partial class Parser
     /// "1-2-new-3-4-"). After a mutation:
     /// <list type="bullet">
     /// <item>each <paramref name="restyled"/> element (newly inserted, or one whose matching
-    /// attribute changed) has its ::before/::after styles re-matched and, when they changed,
-    /// its generated boxes rebuilt;</item>
+    /// attribute changed, or — after a sheet arrived — any element) has its ::before/::after
+    /// styles re-matched and, when they changed, its generated boxes rebuilt. A box that copies
+    /// from its element (<see cref="CopiesFromElement"/>) is rebuilt as well, since the
+    /// element's computed values may have changed;</item>
     /// <item>when the document's generated content reads counters, the counter walk of the
     /// parse (<see cref="Traverse"/>'s order: the element's counter properties, ::before's, the
     /// children, ::after's) is replayed over the whole document, and every generated box whose
@@ -197,7 +198,7 @@ internal static partial class Parser
     /// </list>
     /// </summary>
     internal static void RefreshGeneratedContentAfterMutation(DocumentState? owner, IEnumerable<LayoutNode> restyled,
-        bool replayWalk = false, bool rebuildInheriting = false)
+        bool replayWalk = false)
     {
         if (owner?.ParserContext is not { } context || context.PseudoElementRules.Count == 0) return;
         if (owner.Document?.DocumentElement is not { } root) return;
@@ -214,8 +215,7 @@ internal static partial class Parser
                 if (node.DomNode is IElement element && IsConnected(element))
                 {
                     var changes = RematchPseudoStyles(element, node);
-                    if ((changes & PseudoChanges.Generated) != 0 ||
-                        (rebuildInheriting && InheritsIntoGeneratedBox(node)))
+                    if ((changes & PseudoChanges.Generated) != 0 || CopiesFromElement(node))
                         dirty.Add(node);
                     if ((changes & PseudoChanges.FirstLetter) != 0) restyledLetter.Add(node);
                 }
@@ -223,7 +223,9 @@ internal static partial class Parser
             // letter can sit in a descendant (§5.12.1), whose declarations may have changed too.
             RebuildFirstLetterSplits(restyledLetter);
 
-            if (replayWalk || UsesCounterContent())
+            // A rebuilt box that names a quote needs the walk too: it reads the quote depth of
+            // its place in the document, and at depth 0 a close-quote emits nothing (§12.3.2).
+            if (replayWalk || UsesCounterContent() || dirty.Any(ReadsQuotes))
             {
                 _counters.Clear();
                 Current.CounterScopes.Clear();
@@ -240,7 +242,7 @@ internal static partial class Parser
                     }
                 }
             }
-            // No counters in play: the restyled boxes read the counters they already hold.
+            // Nothing to walk for: the restyled boxes read the counters they already hold.
             foreach (var node in dirty)
                 RebuildGeneratedChildren(node, new GeneratedSnapshot(
                     (node.CounterValues, node.CounterStacks), (node.CounterValues, node.CounterStacks), 0, 0));
@@ -336,6 +338,20 @@ internal static partial class Parser
     private static bool InheritsIntoGeneratedBox(LayoutNode node) =>
         new[] { node.BeforeStyles, node.AfterStyles }.Any(styles => styles is not null &&
             styles.Any(kv => kv.Key != "content" && kv.Value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Whether the element's ::before/::after content names a quote (§12.3.2): its text
+    /// takes the characters of the element's computed 'quotes'.</summary>
+    private static bool ReadsQuotes(LayoutNode node) =>
+        new[] { node.BeforeStyles, node.AfterStyles }.Any(styles => styles is not null &&
+            styles.TryGetValue("content", out var content) && ContentTokens(content!).Any(token => QuoteKeyword(token) is not null));
+
+    /// <summary>Whether a ::before/::after box is a function of its element's computed values
+    /// beyond the pseudo-element declarations: the boxes are built once, so when the element is
+    /// restyled (a class, id or 'style' change, or a sheet that arrived) such a box is built
+    /// again. A class that sets `quotes: '<' '>'` reached the element and not its open-quote
+    /// box (first-letter-dynamic-002's `#q2 { quotes: … }`).</summary>
+    private static bool CopiesFromElement(LayoutNode node) =>
+        InheritsIntoGeneratedBox(node) || ReadsQuotes(node);
 
     /// <summary>What re-matching an element's pseudo-element rules changed: its ::before/::after
     /// declarations, so its generated boxes are rebuilt, or its ::first-letter declarations, so a
@@ -638,7 +654,10 @@ internal static partial class Parser
             PopulatePseudoContent(pseudoNode, beforeRuns);
             NormalizeGeneratedWhitespace(pseudoNode);
             pseudoNode.Parent = node;
-            node.Children.Insert(0, pseudoNode);
+            // §12.5.1: the list marker precedes ::before. A rebuilt box finds the marker already
+            // in place, so it lands after it rather than in front of it.
+            var at = node.Children.Count > 0 && node.Children[0].TagName == "#pseudo-marker" ? 1 : 0;
+            node.Children.Insert(at, pseudoNode);
         }
 
         if (hasAfter)

@@ -493,6 +493,48 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void GeneratedBoxes_ThatCopyFromTheirElement_FollowAClassChange()
+    {
+        // §6.2.1 / §12.3.2: a ::before/::after box that copies from its element — 'inherit' takes
+        // the element's computed value, and open-quote/close-quote take the characters of its
+        // 'quotes' — is a function of that value. Such a box was rebuilt for a 'style' change
+        // only: a class that changes the value reached the element and not its boxes.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>span:before { content: open-quote; border: inherit; }" +
+            "span:after { content: close-quote; } span.marked { quotes: '<' '>'; border: 2px solid green; }</style>" +
+            "</head><body><p><span id='s'>Foo</span></p></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        var span = FindById(page.Root, "s")!;
+        var initial = Find(span, "#pseudo-before")!;
+        Equal("\u201C", initial.DisplayText);
+        True(initial.GetBorderWidth().Top == 0f, $"no border before the class change, got {initial.GetBorderWidth().Top}");
+        page.Engine!.RawEngine.Execute("document.getElementById('s').setAttribute('class', 'marked');");
+        var before = Find(span, "#pseudo-before")!;
+        Equal("<", before.DisplayText);
+        // The closing quote keeps its depth: the ::before's open-quote was counted.
+        Equal(">", Find(span, "#pseudo-after")!.DisplayText);
+        var border = before.GetBorderWidth();
+        True(border.Top == 2f && border.Left == 2f, $"'border: inherit' must copy the class's border, got {border.Top},{border.Left}");
+    }
+
+    [Test]
+    public static void RebuiltBefore_StaysAfterTheInsideListMarker()
+    {
+        // §12.5.1: the inside list marker is the first inline box of the line, ahead of ::before.
+        // A sheet that changes the ::before's declarations rebuilds that box; inserted at index 0
+        // it landed in front of the marker.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>li { list-style-position: inside; } li:before { content: 'B'; }</style>" +
+            "</head><body><ul><li id='li'>text</li></ul></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        var item = FindById(page.Root, "li")!;
+        Equal("#pseudo-marker,#pseudo-before,#text", string.Join(",", item.Children.Select(c => c.TagName)));
+        page.Engine!.RawEngine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                                       "sheet.textContent = 'li:before { color: red; }';");
+        var before = Find(item, "#pseudo-before")!;
+        True(before.GetColor() == new SkiaSharp.SKColor(255, 0, 0), $"the new sheet must reach the rebuilt ::before, got {before.GetColor()}");
+        Equal("#pseudo-marker,#pseudo-before,#text", string.Join(",", item.Children.Select(c => c.TagName)));
+    }
+
+    [Test]
     public static void OutsideMarker_SitsLeftOfTheBorderBox()
     {
         // §12.5.1 'outside': the marker box is outside the principal block box. Placed against the
