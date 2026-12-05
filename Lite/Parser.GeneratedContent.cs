@@ -795,14 +795,25 @@ internal static partial class Parser
 
         // The first letter comes from the first in-flow text in the block: the node's own text, or
         // the first descendant that has some (a leading ::before box, or an inline child).
-        var host = FindFirstTextHost(node);
-        if (host is null) return;
+        // §5.12.2: punctuation that precedes the letter belongs to ::first-letter even when it
+        // sits in an earlier box — a ::before open-quote or an enclosing inline's own text
+        // (first-letter-quote-002/005) — so a run of punctuation-only hosts carries on to the
+        // next one, and every piece is split into a first-letter box of its own.
+        var punctuationHosts = new List<LayoutNode>();
+        LayoutNode? letterHost = null;
+        var letterLength = 0;
+        foreach (var host in FirstLineTextHosts(node, new FirstLineWalk()))
+        {
+            var len = FirstLetterLength(host.DisplayText);
+            if (len > 0) { letterHost = host; letterLength = len; break; }
+            if (!IsFirstLetterPunctuationOnly(host.DisplayText)) break;
+            punctuationHosts.Add(host);
+        }
+        if (letterHost is null) return;
 
-        var text = host.DisplayText;
-        var len = FirstLetterLength(text);
-        if (len <= 0) return;
-
-        SplitFirstLetter(node, host, len, styles);
+        foreach (var host in punctuationHosts)
+            SplitFirstLetter(node, host, host.DisplayText.Length, styles);
+        SplitFirstLetter(node, letterHost, letterLength, styles);
     }
 
     /// <summary>Splits the first <paramref name="len"/> characters of <paramref name="host"/>'s
@@ -840,7 +851,8 @@ internal static partial class Parser
         host.TextOverride = "";
         letter.Parent = host;
         rest.Parent = host;
-        host.Children.Insert(0, rest);
+        // A host that is all leading punctuation hands its whole text to the letter box.
+        if (rest.DisplayText.Length > 0) host.Children.Insert(0, rest);
         host.Children.Insert(0, letter);
     }
 
@@ -863,8 +875,15 @@ internal static partial class Parser
     internal static void RefreshFirstLetter(LayoutNode block)
     {
         if (block.FirstLetterStyles is not { Count: > 0 }) return;
-        if (!HasFirstLetterSplit(block) || UndoStaleFirstLetterSplit(block))
+        if (!HasFirstLetterSplit(block))
             CreateFirstLetterChild(block);
+        else if (UndoStaleFirstLetterSplit(block))
+        {
+            // A letter spread over several boxes (leading punctuation in an earlier one) is
+            // rebuilt whole: the pieces still in place go back to their hosts first.
+            UndoFirstLetterSplits(block);
+            CreateFirstLetterChild(block);
+        }
     }
 
     /// <summary>Re-runs ::first-letter generation for <paramref name="node"/> and the blocks that
@@ -930,15 +949,28 @@ internal static partial class Parser
         if (tail is not null) node.Children.Remove(tail);
     }
 
-    /// <summary>The nearest node in document order whose own text would start
-    /// <paramref name="node"/>'s first line: the node itself, or its first inline descendant with
-    /// text. Stops at anything that is not inline-level — a block child starts its own first line
-    /// and gets its own ::first-letter.</summary>
-    private static LayoutNode? FindFirstTextHost(LayoutNode node)
+    /// <summary>Walk state shared by the nested <see cref="FirstLineTextHosts"/> iterators.</summary>
+    private sealed class FirstLineWalk { public bool Stopped; }
+
+    /// <summary>The nodes, in document order, whose own text starts <paramref name="node"/>'s
+    /// first line: the node itself, or its inline descendants with text. The walk ends at
+    /// anything that is not inline-level — a block child starts its own first line and gets its
+    /// own ::first-letter — and at content that precedes any letter (a replaced box, a break).
+    /// The first host is the one the letter normally comes from; the later ones are only read
+    /// when the earlier ones are all punctuation.</summary>
+    private static IEnumerable<LayoutNode> FirstLineTextHosts(LayoutNode node, FirstLineWalk walk)
     {
-        if (!string.IsNullOrEmpty(node.DisplayText)) return node;
+        if (!string.IsNullOrEmpty(node.DisplayText))
+        {
+            yield return node;
+            // A host whose own text comes with boxes of its own: where its text sits among them
+            // is not known here, so the walk goes no further.
+            if (node.Children.Count > 0) walk.Stopped = true;
+            yield break;
+        }
         foreach (var child in node.Children)
         {
+            if (walk.Stopped) yield break;
             // The list marker is not part of the item's first letter (§12.5.1 places it before
             // the content): `li::first-letter` styles the content, not the bullet.
             if (child.TagName == "#pseudo-marker") continue;
@@ -951,20 +983,58 @@ internal static partial class Parser
             // Replaced content and a forced break are CONTENT on the line: the first letter
             // matches only when nothing precedes it (§5.12.2 — an <img> or <br> before the text
             // stops the match entirely; first-letter-selector-002/005/016's red first letter).
-            if (child.TagName is "BR" || BoxEngine.IsReplacedImage(child)) return null;
+            if (child.TagName == "BR" || BoxEngine.IsReplacedImage(child)) { walk.Stopped = true; yield break; }
             // §5.12.1: the first formatted line of a block container is the first line of its
             // first in-flow block-level child when nothing precedes it, so the letter comes from
             // there (first-letter-selector-028's `div#test:first-letter` over an inner div).
             // A child that already carries its own ::first-letter keeps it.
             if (child.TagName != "#text" && child.GetDisplay() is DisplayType.Block)
-                return HasFirstLetterSplit(child) ? null : FindFirstTextHost(child);
+            {
+                if (!HasFirstLetterSplit(child))
+                    foreach (var inner in FirstLineTextHosts(child, walk))
+                        yield return inner;
+                walk.Stopped = true;
+                yield break;
+            }
             if (child.TagName != "#text" && child.GetDisplay() != DisplayType.Inline)
-                return null;
-            if (!string.IsNullOrWhiteSpace(child.DisplayText)) return child;
-            if (child.Children.Count > 0 && FindFirstTextHost(child) is { } inner) return inner;
+            {
+                walk.Stopped = true;
+                yield break;
+            }
+            if (!string.IsNullOrWhiteSpace(child.DisplayText))
+            {
+                yield return child;
+                if (child.Children.Count > 0) { walk.Stopped = true; yield break; }
+                continue;
+            }
+            if (child.Children.Count > 0)
+                foreach (var inner in FirstLineTextHosts(child, walk))
+                    yield return inner;
         }
-        return null;
     }
+
+    /// <summary>True when <paramref name="text"/> is nothing but Ps/Pe/Pi/Pf/Po punctuation, the
+    /// characters that may precede the first letter (§5.12.2).</summary>
+    private static bool IsFirstLetterPunctuationOnly(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var cp = char.IsSurrogatePair(text[i], i + 1 < text.Length ? text[i + 1] : ' ')
+                ? char.ConvertToUtf32(text, i) : text[i];
+            if (cp > 0xFFFF) i++;
+            if (!IsFirstLetterPunctuation(cp)) return false;
+        }
+        return true;
+    }
+
+    private static bool IsFirstLetterPunctuation(int codePoint) =>
+        System.Globalization.CharUnicodeInfo.GetUnicodeCategory(codePoint) is
+            System.Globalization.UnicodeCategory.OpenPunctuation or
+            System.Globalization.UnicodeCategory.ClosePunctuation or
+            System.Globalization.UnicodeCategory.InitialQuotePunctuation or
+            System.Globalization.UnicodeCategory.FinalQuotePunctuation or
+            System.Globalization.UnicodeCategory.OtherPunctuation;
 
     /// <summary>Length of the ::first-letter run at the start of <paramref name="text"/>: any
     /// leading Ps/Pe/Pi/Pf/Po punctuation, the letter itself, and any punctuation directly after
@@ -973,13 +1043,6 @@ internal static partial class Parser
     /// surrogate pair, and a code-unit walk split half a pair, corrupting the text.</summary>
     internal static int FirstLetterLength(string text)
     {
-        static bool IsFirstLetterPunctuation(int codePoint) =>
-            System.Globalization.CharUnicodeInfo.GetUnicodeCategory(codePoint) is
-                System.Globalization.UnicodeCategory.OpenPunctuation or
-                System.Globalization.UnicodeCategory.ClosePunctuation or
-                System.Globalization.UnicodeCategory.InitialQuotePunctuation or
-                System.Globalization.UnicodeCategory.FinalQuotePunctuation or
-                System.Globalization.UnicodeCategory.OtherPunctuation;
         static int LengthOf(char high, char next) => char.IsHighSurrogate(high) && char.IsLowSurrogate(next) ? 2 : 1;
         static int CodePointAt(string s, int i) => char.IsSurrogatePair(s[i], i + 1 < s.Length ? s[i + 1] : ' ')
             ? char.ConvertToUtf32(s, i) : s[i];

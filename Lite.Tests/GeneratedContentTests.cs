@@ -300,6 +300,42 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void FirstLetter_TakesItsLeadingPunctuationFromAnEarlierBox()
+    {
+        // §5.12.2: punctuation that precedes the first letter is part of ::first-letter, even when
+        // it sits in another inline box: a ::before open-quote (first-letter-quote-002) or the
+        // text of an enclosing inline (first-letter-quote-005).
+        var quoted = Parse("<div><span>This is text</span></div>",
+            "div:first-letter { color: green; } span:before { content: open-quote; } " +
+            "span:after { content: close-quote; } span { quotes: '\"' '\"'; }");
+        Equal("\"T", LettersIn(quoted));
+
+        var nested = Parse("<div><a>\"<span>This is text</span>\"</a></div>",
+            "div:first-letter { color: green; }");
+        Equal("\"T", LettersIn(nested));
+    }
+
+    [Test]
+    public static void FirstLetter_OfABeforesQuote_IsMadeAgainInARebuiltBefore()
+    {
+        // §5.12.2 / §6.4: first-letter-dynamic-001. The sheet that arrives after the parse brings
+        // `:first-letter { color: green }`. The first letter is the quote of a ::before, and the
+        // same sheet changes that ::before's ::after twin, so the element's boxes are rebuilt:
+        // the letter must be made again, in the new box.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>span:before { content: '\"'; } span:after { content: '\"'; }</style>" +
+            "</head><body><p><span>Foo</span></p></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                                       "sheet.textContent = ':after { border: 3px solid green; } :first-letter { color: green; }';");
+        var p = Find(page.Root, "P")!;
+        var letters = LettersInTree(p);
+        Equal("\"F", string.Concat(letters.Select(l => l.DisplayText)));
+        True(letters.All(l => l.GetColor() == new SkiaSharp.SKColor(0, 128, 0)),
+            string.Join(",", letters.Select(l => $"{l.DisplayText}:{l.GetColor()}")));
+        Equal("\"Foo\"", TextUnder(p));
+    }
+
+    [Test]
     public static void FirstLetter_SkipsAnOutOfFlowBox()
     {
         // §5.12.2: an absolutely positioned box is not on the first line, so the first letter is
