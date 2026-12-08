@@ -1937,7 +1937,20 @@ internal static class TableEngine
                 var marg = ch.GetMargin(0f, viewportH, fs);
                 boxExtra = pad.Left + pad.Right + bord.Left + bord.Right + marg.Left + marg.Right;
             }
-            var w = ch.TagName == "#text" ? 0f : ch.GetWidth(0f);  // explicit px/em width (0 for auto/percent)
+            // §10.3.2 / §17.5.2.2: a replaced element contributes its used width (intrinsic,
+            // or scaled from a specified height); a non-replaced box with a fixed 'width'
+            // contributes exactly that width, whatever its content (CSS Sizing 3 §5.2: a
+            // definite size is its min- and max-content contribution). The leaf walk measured
+            // an <img> as 0 — line-height-123's lime cell painted 0px wide — and let a
+            // 'width: 200px' block's unwrapped text widen the column (c42-ibx-pad-000's
+            // 580px cell pushed the control column off-screen).
+            // A table's specified width stays a floor: its columns can widen it (§17.5.2). A
+            // generated image ('content: url()') is replaced content too (§12.2), so the test
+            // and its <img> reference measure alike (before-after-display-types-001).
+            var isTable = d is DisplayType.Table or DisplayType.InlineTable;
+            if (!isTable && (BoxEngine.IsReplacedImage(ch) || (!anonymous && ch.GetWidth(0f) > 0f)))
+                (cMin, cMax) = IntrinsicSizer.ContentMinMax(ch, viewportH);
+            var w = !isTable || anonymous ? 0f : ch.GetWidth(0f);
             if (w > 0f) { cMin = Math.Max(cMin, w); cMax = Math.Max(cMax, w); }
             var inline = ch.TagName == "#text" || d is DisplayType.Inline or DisplayType.InlineBlock
                 or DisplayType.InlineTable or DisplayType.InlineFlex;

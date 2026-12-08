@@ -840,6 +840,26 @@ public static class TableSizingTests
         True(Math.Abs(c.Width - 140f) < 0.5f, $"the cell is 'X X X X' = 140px wide, got {c.Width}");
     }
 
+    [Test]
+    public static void CellIntrinsicWidth_CountsReplacedAndFixedWidthChildren()
+    {
+        // §10.3.2 / §17.5.2.2: an <img> without width attributes contributes its intrinsic
+        // width (line-height-123's cell measured 0px), and a block with a fixed 'width'
+        // contributes that width, not its unwrapped text (c42-ibx-pad-000's 200px div).
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>body{margin:0} td{padding:0}" +
+            " table{border-spacing:0} #d{width:60px;font-family:Ahem;font-size:20px}</style>" +
+            "<table><tr><td id='a'><img id='i'></td><td id='b'><div id='d'>X X X X X X X X</div></td></tr></table>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        var img = Find(page.Root, "IMG", "i")!;
+        img.IntrinsicWidth = 30;
+        img.IntrinsicHeight = 15;
+        BoxEngine.Layout(page.Root, 800, 600);
+        var a = Find(page.Root, "TD", "a")!.Box.ContentBox;
+        var b = Find(page.Root, "TD", "b")!.Box.ContentBox;
+        True(Math.Abs(a.Width - 30f) < 0.5f, $"the image cell is 30px wide, got {a.Width}");
+        True(Math.Abs(b.Width - 60f) < 0.5f, $"the fixed-width block's cell is 60px wide, got {b.Width}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
