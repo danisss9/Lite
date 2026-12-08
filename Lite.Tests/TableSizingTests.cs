@@ -926,6 +926,19 @@ public static class TableSizingTests
             $"the caption sits beside the float at (300, 0), got ({cap.Box.BorderBox.Left}, {cap.Box.BorderBox.Top})");
     }
 
+    [Test]
+    public static void ShrinkToFit_CountsTheCaptionMinimum()
+    {
+        // §17.4 / CSS Tables 3 CAPMIN: a float around an empty-celled table whose caption has a
+        // 10px border and a 50px right margin is 60px wide (margin-right-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} #w{float:left}" +
+            " #cap{display:table-caption;border-right:10px solid blue;margin-right:50px;height:20px}</style>" +
+            "<div id='w'><div style='display:table'><div id='cap'></div><div style='display:table-row'>" +
+            "<div style='display:table-cell'></div></div></div></div>");
+        var w = Find(root, "DIV", "w")!.Box.BorderBox.Width;
+        True(Math.Abs(w - 60f) < 0.5f, $"the float is 60px wide, got {w}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

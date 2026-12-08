@@ -1481,7 +1481,7 @@ internal static class TableEngine
     /// <summary>The content width the table box needs under its widest caption's minimum. A
     /// caption spans the table's BORDER box, so the floor excludes the table's own horizontal
     /// border and (separated model) padding. 0 without a rendered caption.</summary>
-    private static float CaptionContentFloor(LayoutNode table, float availW, float viewportH)
+    internal static float CaptionContentFloor(LayoutNode table, float availW, float viewportH)
     {
         var captionMin = 0f;
         foreach (var caption in table.Children)
