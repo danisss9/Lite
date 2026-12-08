@@ -185,7 +185,20 @@ public class JsStyle
         return old;
     }
 
-    private string Get(string property) => _node.StyleOverrides.GetValueOrDefault(property, string.Empty);
+    /// <summary>CSSOM §6.6.1: the declaration block reflects the element's <c>style</c>
+    /// attribute. Properties the parser leaves to AngleSharp's own cascade ('display') never
+    /// reach the override channel, so <c>style="display: none"</c> read back as "" and a
+    /// script's `r.style.display == 'none'` toggle inverted every step
+    /// (table-anonymous-objects-008 ended with its row hidden). A value in the channel (a
+    /// script write) still wins; a removed declaration stays removed.</summary>
+    private string Get(string property)
+    {
+        if (_node.StyleOverrides.TryGetValue(property, out var value)) return value;
+        if (_removedInline.Contains(property) || _node.DomNode is not AngleSharp.Dom.IElement element)
+            return string.Empty;
+        var (declared, _) = Parser.ParseDeclarations(element.GetAttribute("style") ?? "");
+        return declared.GetValueOrDefault(property, string.Empty);
+    }
 
     private void Set(string property, string value)
     {

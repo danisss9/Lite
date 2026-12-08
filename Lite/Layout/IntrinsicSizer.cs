@@ -204,7 +204,18 @@ internal static class IntrinsicSizer
         if (display is DisplayType.Table or DisplayType.InlineTable or DisplayType.TableRowGroup)
         {
             var (sumMin, sumMax, cols) = TableEngine.MeasureTableContentWidths(node, 0f, viewportHeight);
-            return cols == 0 ? (0f, 0f) : (sumMin, sumMax);
+            if (cols == 0) sumMin = sumMax = 0f;
+            // §17.4: the captions sit in the wrapper across the table box, and the table is never
+            // narrower than its widest caption's minimum (TableEngine.MeasureTableWidth's floor,
+            // CSS Tables 3 CAPMIN) — a float around a table whose caption has 'margin-right:
+            // 50px' shrank to the empty grid's 0px (margin-right-applies-to-015).
+            if (display != DisplayType.TableRowGroup)
+            {
+                var captionFloor = TableEngine.CaptionContentFloor(node, 0f, viewportHeight);
+                sumMin = Math.Max(sumMin, captionFloor);
+                sumMax = Math.Max(sumMax, captionFloor);
+            }
+            return (sumMin, sumMax);
         }
 
         var sumsChildren = display == DisplayType.TableRow;

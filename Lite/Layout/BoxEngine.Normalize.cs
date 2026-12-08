@@ -436,7 +436,7 @@ internal static partial class BoxEngine
         // and without them the run would break around the invisible block.
         var anyMisparented = false;
         foreach (var c in node.Children)
-            if (IsMisparentedTableBox(c) || (IsCssTableCaption(c) && WhitespaceOnlyInterior(c)))
+            if (IsMisparentedTableBox(c) || IsCssTableCaption(c))
                 { anyMisparented = true; break; }
         if (!anyMisparented) return;
 
@@ -474,18 +474,8 @@ internal static partial class BoxEngine
         // group or cell — joins the consecutive run wrapped in one anonymous table. Only rows
         // and cells did, so caption-position-001's caption beside its 'table-cell' sibling
         // laid out as a plain block below the cell instead of as the table's caption. A lone
-        // caption with no internal table box beside it is left as it was.
-        bool AnotherInternalBoxFollows(int fromIndex)
-        {
-            for (var k = fromIndex + 1; k < node.Children.Count; k++)
-            {
-                var later = node.Children[k];
-                if (later.TagName == "#text" && string.IsNullOrWhiteSpace(later.DisplayText)) continue;
-                if (later.GetDisplay() == DisplayType.None || IsMisparentedCaption(later)) continue;
-                return IsMisparentedTableBox(later);
-            }
-            return false;
-        }
+        // caption gets its anonymous table too: that table is the block-level box (a BFC)
+        // beside a float, and the caption's 'clear' acts only inside it (clear-applies-to-015).
 
         static bool IsMisparentedCaption(LayoutNode c) =>
             IsCssTableCaption(c) && c.GetFloat() == FloatType.None &&
@@ -548,9 +538,7 @@ internal static partial class BoxEngine
                 if (!tableInternal) { deferred.Add(child); continue; }
             }
             if (IsMisparentedTableBox(child)) { run.Add(child); continue; }
-            if (IsMisparentedCaption(child) &&
-                (run.Any(IsMisparentedTableBox) || AnotherInternalBoxFollows(i)))
-            { run.Add(child); continue; }
+            if (IsMisparentedCaption(child)) { run.Add(child); continue; }
             // Whitespace strictly BETWEEN two misparented table boxes is table-internal and is
             // not content (§17.2.1) — it must not split one table into several. Whitespace at the
             // run's END precedes ordinary inline content, so it belongs to the OUTER inline flow
@@ -802,6 +790,11 @@ internal static partial class BoxEngine
     /// group / caption / column(-group) at the table level, or a cell at the row level.</summary>
     private static bool IsProperTableChild(LayoutNode child, bool atTableLevel)
     {
+        // §9.7: a floated box's 'display' computes to 'block', so a floated caption, column
+        // group or row is not a proper table child: §17.2.1 wraps it in an anonymous row and
+        // cell like any other block. Kept as a 'column group' it generated no box at all
+        // (float-applies-to-005/006/015's blue square painted nothing).
+        if (child.GetFloat() != FloatType.None && !child.TagName.StartsWith('#')) return false;
         if (atTableLevel)
         {
             if (child.GetDisplay() is DisplayType.TableRow or DisplayType.TableRowGroup) return true;

@@ -840,6 +840,138 @@ public static class TableSizingTests
         True(Math.Abs(c.Width - 140f) < 0.5f, $"the cell is 'X X X X' = 140px wide, got {c.Width}");
     }
 
+    [Test]
+    public static void CellIntrinsicWidth_CountsReplacedAndFixedWidthChildren()
+    {
+        // §10.3.2 / §17.5.2.2: an <img> without width attributes contributes its intrinsic
+        // width (line-height-123's cell measured 0px), and a block with a fixed 'width'
+        // contributes that width, not its unwrapped text (c42-ibx-pad-000's 200px div).
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>body{margin:0} td{padding:0}" +
+            " table{border-spacing:0} #d{width:60px;font-family:Ahem;font-size:20px}</style>" +
+            "<table><tr><td id='a'><img id='i'></td><td id='b'><div id='d'>X X X X X X X X</div></td></tr></table>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        var img = Find(page.Root, "IMG", "i")!;
+        img.IntrinsicWidth = 30;
+        img.IntrinsicHeight = 15;
+        BoxEngine.Layout(page.Root, 800, 600);
+        var a = Find(page.Root, "TD", "a")!.Box.ContentBox;
+        var b = Find(page.Root, "TD", "b")!.Box.ContentBox;
+        True(Math.Abs(a.Width - 30f) < 0.5f, $"the image cell is 30px wide, got {a.Width}");
+        True(Math.Abs(b.Width - 60f) < 0.5f, $"the fixed-width block's cell is 60px wide, got {b.Width}");
+    }
+
+    [Test]
+    public static void Caption_HonoursMinAndMaxWidth()
+    {
+        // §10.4: min-width and max-width apply to a table caption (max/min-width-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .t{display:table} .r{display:table-row}" +
+            " .c{display:table-cell} .cap{display:table-caption;height:10px}</style>" +
+            "<div class='t'><div class='cap' id='max' style='width:300px;max-width:96px'></div><div class='r'><div class='c'></div></div></div>" +
+            "<div class='t'><div class='cap' id='min' style='width:0;min-width:96px'></div><div class='r'><div class='c'></div></div></div>");
+        foreach (var id in new[] { "max", "min" })
+        {
+            var w = Find(root, "DIV", id)!.Box.ContentBox.Width;
+            True(Math.Abs(w - 96f) < 0.5f, $"the {id}-width caption is 96px wide, got {w}");
+        }
+    }
+
+    [Test]
+    public static void CellAndInlineTable_HonourMinAndMaxWidth()
+    {
+        // CSS Tables 3 §3.10 / §10.4: a cell's 'width: 3in; max-width: 1in' sizes a 1in column
+        // and an empty cell's 'min-width: 1in' a 1in one (max/min-width-applies-to-007); an
+        // inline-table's 'width: 3in; max-width: 1in' is 1in (max-width-applies-to-014).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .t{display:table} .r{display:table-row}" +
+            " .c{display:table-cell;height:10px}</style>" +
+            "<div class='t'><div class='r'><div class='c' id='max' style='width:288px;max-width:96px'></div></div></div>" +
+            "<div class='t'><div class='r'><div class='c' id='min' style='min-width:96px'></div></div></div>" +
+            "<div class='t' id='it' style='display:inline-table;width:288px;max-width:96px'><div class='r'><div class='c'></div></div></div>");
+        foreach (var id in new[] { "max", "min", "it" })
+        {
+            var w = Find(root, "DIV", id)!.Box.BorderBox.Width;
+            True(Math.Abs(w - 96f) < 0.5f, $"the {id} box is 96px wide, got {w}");
+        }
+    }
+
+    [Test]
+    public static void FloatedTableInternalBox_IsWrappedInAnAnonymousCell()
+    {
+        // §9.7 + §17.2.1: a floated 'table-column-group' or 'table-caption' child of a table is a
+        // block, so it is wrapped in an anonymous row and cell and floats inside it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .t{display:table;width:400px}" +
+            " .r{display:table-row} .c{display:table-cell} .f{float:right;width:50px;height:20px}</style>" +
+            "<div class='t'><div class='f' id='g' style='display:table-column-group'></div><div class='r'><div class='c'></div></div></div>" +
+            "<div class='t'><div class='f' id='k' style='display:table-caption'></div><div class='r'><div class='c'></div></div></div>");
+        foreach (var id in new[] { "g", "k" })
+        {
+            var node = Find(root, "DIV", id)!;
+            var box = node.Box.BorderBox;
+            True(node.Parent?.TagName == "#anon-cell", $"the floated {id} sits in an anonymous cell, got {node.Parent?.TagName}");
+            True(Math.Abs(box.Width - 50f) < 0.5f && Math.Abs(box.Right - 400f) < 0.5f,
+                $"the floated {id} is 50px at the table's right edge, got {box.Left}..{box.Right}");
+        }
+    }
+
+    [Test]
+    public static void LoneCaption_GetsAnAnonymousTableBesideAFloat()
+    {
+        // §17.2.1 3.2: a 'table-caption' outside a table gets an anonymous table; that table is
+        // the block-level box beside the float, so the caption's 'clear' acts only inside it
+        // (clear-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} p{float:left;width:300px;height:50px;margin:0}" +
+            " #cap{display:table-caption;clear:both;width:96px;height:96px}</style><p></p><div id='cap'></div>");
+        var cap = Find(root, "DIV", "cap")!;
+        True(cap.Parent?.TagName == "#anon-table", $"the caption is wrapped, parent {cap.Parent?.TagName}");
+        True(Math.Abs(cap.Box.BorderBox.Left - 300f) < 0.5f && Math.Abs(cap.Box.BorderBox.Top) < 0.5f,
+            $"the caption sits beside the float at (300, 0), got ({cap.Box.BorderBox.Left}, {cap.Box.BorderBox.Top})");
+    }
+
+    [Test]
+    public static void ShrinkToFit_CountsTheCaptionMinimum()
+    {
+        // §17.4 / CSS Tables 3 CAPMIN: a float around an empty-celled table whose caption has a
+        // 10px border and a 50px right margin is 60px wide (margin-right-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} #w{float:left}" +
+            " #cap{display:table-caption;border-right:10px solid blue;margin-right:50px;height:20px}</style>" +
+            "<div id='w'><div style='display:table'><div id='cap'></div><div style='display:table-row'>" +
+            "<div style='display:table-cell'></div></div></div></div>");
+        var w = Find(root, "DIV", "w")!.Box.BorderBox.Width;
+        True(Math.Abs(w - 60f) < 0.5f, $"the float is 60px wide, got {w}");
+    }
+
+    [Test]
+    public static void AutoHeightCell_LeavesPercentageHeightsAuto()
+    {
+        // §10.5: in an auto-height cell (auto row, auto table) a child's 'height: 20%' computes
+        // to 'auto' (blocks-025); a cell with a specified height is a basis for it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0}" +
+            " .a{width:80px;height:80px} .p{width:10px;height:20%}</style>" +
+            "<table><tr><td><div class='a'></div><div class='p' id='auto'></div></td></tr></table>" +
+            "<table><tr><td style='height:100px'><div class='p' id='def'></div></td></tr></table>");
+        var auto = Find(root, "DIV", "auto")!.Box.BorderBox.Height;
+        True(Math.Abs(auto) < 0.5f, $"the percentage height in an auto cell is auto (0), got {auto}");
+        var def = Find(root, "DIV", "def")!.Box.BorderBox.Height;
+        True(Math.Abs(def - 20f) < 0.5f, $"the percentage height in a 100px cell is 20px, got {def}");
+    }
+
+    [Test]
+    public static void EmptyCellInlineTable_BaselineIsTheCellsContentBottom()
+    {
+        // §17.5.3: a cell with no line box has its baseline at the bottom of its content edge,
+        // so an inline-table of empty cells sits on the first row's cell bottom and the strut's
+        // descent stays inside the table: two stacked 54px tables with a 16px top margin are
+        // 70px apart (margin-collapse-134-ref), not 70 + the strut descent.
+        const string t = "<table style='display:inline-table;border:3px solid;border-spacing:0;margin:16px 0 0 16px'>" +
+            "<tr><td style='height:16px;width:128px;padding:0'></td></tr><tr><td style='height:16px;padding:0'></td></tr>" +
+            "<tr><td style='height:16px;padding:0'></td></tr></table>";
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}</style><div style='width:160px'>" +
+            t.Replace("<table ", "<table id='a' ") + t.Replace("<table ", "<table id='b' ") + "</div>");
+        var a = Find(root, "TABLE", "a")!.Box.BorderBox;
+        var b = Find(root, "TABLE", "b")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 54f) < 0.5f, $"each table is 54px tall, got {a.Height}");
+        True(Math.Abs(b.Top - a.Top - 70f) < 0.5f, $"the second line's table is 70px lower, got {b.Top - a.Top}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

@@ -159,6 +159,11 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   accepts a zero override (`>= 0` instead of `> 0`), so anonymous table boxes' stamped 0 wins (§17.2.1).
 - (batch 4) `Lite/Layout/IntrinsicSizer.cs` (lane T, commit `784ed889`): a `BoxPadding` helper drops a
   collapsing-model table's padding from the intrinsic widths (§17.6.2).
+- (batch 6) `Lite/Layout/IntrinsicSizer.cs` (lane T, commit `7572c624`): `TableMinMax` floors a table's
+  intrinsic widths at its widest caption's minimum (`TableEngine.CaptionContentFloor`) (§17.4).
+- (batch 6) `Lite/Scripting/Dom/JsStyle.cs` (unowned, commit `3fa87d6a`): `Get` falls back to the `style`
+  attribute's declaration when the override channel has no value (CSSOM §6.6.1); unit in `CssomViewTests.cs`.
+- (batch 6) `docs/css21-phase6/S-cascade.md`: one "Handed in" line (UA `vertical-align: middle` rows).
 
 ## Progress
 
@@ -442,3 +447,29 @@ Queue `Tb.txt`: 33 failing (10 official, 23 WPT), plus `white-space-normal-004` 
 Checks on `ef54e03b`: units 936/936; css21 gate 51 + 1 expected-fail; wpt gate 86 + 2; lane list **11/33 pass** + white-space-normal-004 ×2; each commit builds alone (net8.0, prebuilt QuickJs bridge). Every lane's pass list + canary (16,258) on the pre-narrowing tree: 16,256 pass, lost only `table-cell-002` ×2, which the narrowing restores (re-checked on the lane list run). On the final tree (`ef54e03b`): every lane's pass list + canary **16,258/16,258** (8,296 official + 7,962 WPT); every route list (1,149) **no fail** (1,105 manual-pending, 44 unsupported). Losses: 0.
 
 Still failing (21): judge side `border-conflict-example-001` ×2, `table-anonymous-block-015` ×2, `basic-css-table-001` ×2 (render right: the bar-grid judge reads the touching cells as one shape, handed to J); parked rulings `border-collapse-offset-001/002`, `border-conflict-element-001d`; collapsed columns `column-visibility-004`, `border-collapse-visibility-collapse-001/002`; `border-collapse-006`; `table-anonymous-objects-211` (J, conflicts with table-cell-002); `table-anonymous-text-indent` (S); `table-anonymous-objects-008` ×2 (not diagnosed); `table-sizing-with-adjacent-floats` (reference shrinks the table below its §17.5.2.2 minimum, handed to J); `c5525-fltwidth-003` ×2 (the `float: right` paragraph is placed left, handed to F).
+
+### Batch 6 (wave 2, base `a717a79d`)
+
+Queue `Tb.txt`: 42 failing (19 official, 23 WPT), plus the hand-ins `line-height-123`, `c42-ibx-pad-000`, `margin-collapse-clear-001/002/003/007/008/009`, `replaced-intrinsic-003`.
+
+- `091aaf10` (§10.3.2, §17.5.2.2): a cell's intrinsic width counts its replaced children (an `<img>` and a generated `content: url()` image) at their used width, and a fixed-`width` non-replaced child at exactly that width, through `IntrinsicSizer.ContentMinMax`; a nested table's width stays a floor. **Moved: line-height-123 (hand-in from T).** c42-ibx-pad-000's cells are now 210px each (were 580px + off-screen); what remains is the UA `vertical-align: middle` below. The first version skipped `#pseudo-image` and lost `before-after-display-types-001` (canary) until the generated image counted too.
+- `4e4f77b8` (§10.4; CSS Tables 3 §3.10 for cells): min/max-width bound a caption's width, a cell's specified width (max, then min) and its intrinsic widths, and an inline-table's specified width (content-box tables only). **Moved: max-width-applies-to-007/014/015, min-width-applies-to-007/015 (official + WPT, 10).**
+- `8f166add` (§9.7, §17.2.1): a floated box is not a proper table child (its display computes to block), so a floated `table-column-group`/`table-caption` in a table gets an anonymous row and cell; a lone `table-caption` gets its anonymous table even with no row beside it (the table is the BFC beside a float; the caption's `clear` acts inside it). **Moved: float-applies-to-005/006/015, clear-applies-to-015 (official + WPT, 8).**
+- `7572c624` (§17.4, outside: `IntrinsicSizer.cs`, lane T): shrink-to-fit floors a table at its widest caption's minimum (`TableEngine.CaptionContentFloor`, now internal). **Moved: margin-right-applies-to-015 (official + WPT).**
+- `62a3dc24` (§10.5): an auto-height cell is no percentage basis for its content on the second layout pass; the cell height is one only when the cell, its row or the table specifies a height. **Moved: blocks-025 (official + WPT).**
+- `d1cae20a` (§17.5.3): a cell with no line box has its baseline at its content bottom, so an inline-table of empty cells no longer falls back to its bottom margin edge (the strut descent grew the line 3.4px in `margin-collapse-134-ref`; the test side was right). **Moved: margin-collapse-134 (official + WPT).**
+- `3fa87d6a` (CSSOM §6.6.1, outside: `Lite/Scripting/Dom/JsStyle.cs`, unowned): `element.style.X` falls back to the `style` attribute's declaration when the override channel has no value. `display` never enters that channel, so `style="display:none"` read back as "" and the test's `== 'none'` toggle inverted every step (nine toggles ended hidden). Diagnosed by reproducing the toggle at 1, 2 and 3 steps: the layout always showed the n−1 state. **Moved: table-anonymous-objects-008 (official + WPT).**
+
+Checks: each commit builds alone (net8.0) and was checked before it was made (units, css21 gate, wpt gate, lane list, Tb-pass/canary/Tb-route, plus the pass list of each lane whose file it touched). On the final tree (`3fa87d6a`): units **1013/1013**; css21 gate 52 passed, 0 expected-fail; wpt gate 86 + 2; lane list **26/42** (was 0/42) + hand-in `line-height-123` ×2; every lane's pass list + canary as one union list **16,423/16,423** (Bd 307, F 3643, G 1864, J 400, P 1301, S 1216, T 2050, Tb 1860, V 3782, canary 963); every route list (1,152) **no fail** (1,108 manual-pending, 44 unsupported). Losses: 0.
+
+Not done, handed on:
+- **UA `vertical-align: middle` for table parts → lane S** (`S-cascade.md`, "Handed in"): `c42-ibx-pad-000` and the six `margin-collapse-clear` references need the HTML UA rows. Tried in `Parser.cs` and reverted: `vertical-align` is in `s_extraProps`, so the UA value lands in the override channel, blocks the `valign` hint and outranks an inline `style` declaration; and the first layout still aligned at baseline while a relayout centred. Both are cascade defects.
+- `replaced-intrinsic-003`: the reference is now right (four 100x100 cells after `091aaf10`, checked with `--geom`); the test still fails on its first blocker, the SVG in an `<object>` (J's ruling).
+
+Still failing on `Tb.txt` (16 of 42), with causes:
+- **Judge side (J), unchanged:** `border-conflict-example-001` ×2 (red legitimately survives in the spec's figure), `table-anonymous-block-015` ×2 ("stated pass condition holds").
+- **Parked, need a ruling:** `border-collapse-offset-001/002` (official) and `-002` (WPT): the collapsed explicit-height rule; `border-conflict-element-001d` (pre-half-border pattern test).
+- **Collapsed columns (§17.5.5), not done:** `column-visibility-004`, `border-collapse-visibility-collapse-001/002`: the table width is fixed before `LayoutTable`, so the measure path must learn about collapsed columns.
+- **`border-collapse-006`:** column widths must hold the widest half-border at each grid line; not started.
+- **`floats-wrap-bfc-006`** ×2: a nested table (caption + 230px cell) beside 30 stacked shrinking floats inside a 300px table cell; BFC placement against the float staircase. Not diagnosed this batch.
+- **`c5525-fltwidth-003`** ×2: float placement (the `float: right` paragraph sits left), lane F's area, as in batch 5.
