@@ -101,8 +101,10 @@ internal static class Bidi
         {
             if (closing[i] is { } closes)
                 // Innermost first (start desc): an outer scope's frame only pops once the
-                // scopes opened inside it have closed.
-                foreach (var span in closes.OrderByDescending(s => s.Start))
+                // scopes opened inside it have closed. Spans with the same start close in the
+                // reverse of their opening order (the list holds them outer first), so a scope
+                // that shares its whole range with its ancestor pops before that ancestor.
+                foreach (var span in Enumerable.Reverse(closes).OrderByDescending(s => s.Start))
                     while (stack.Count > 1 && ReferenceEquals(stack.Peek().Owner, span)) stack.Pop();
             if (opening[i] is { } opens)
                 foreach (var span in opens)
