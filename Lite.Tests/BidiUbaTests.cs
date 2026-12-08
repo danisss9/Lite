@@ -327,6 +327,55 @@ div { direction: rtl; font-size: 28px; }
         Equal("abcde", visual);
     }
 
+    /// <summary>The paragraph's text fragments, left to right, as one string.</summary>
+    private static string VisualLine(LayoutNode block)
+    {
+        var ordered = new List<(float Left, string Text)>();
+        void Walk(LayoutNode n)
+        {
+            foreach (var (rect, text) in n.InlineFragments ?? [])
+                ordered.Add((rect.Left, text));
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(block);
+        return string.Concat(ordered.OrderBy(f => f.Left).Select(f => f.Text));
+    }
+
+    [Test]
+    public static void InlineRun_NestedOverrideScopesNestTheirLevels()
+    {
+        // CSS 2.1 §16.2 / UAX #9 X1-X8: an override inside an override opens its level ABOVE
+        // the outer one (2 -> 3), so the outer ltr scope keeps 'A' first and 'D' last and only
+        // the inner rtl run reverses. Emitting only each item's innermost scope resolved A/D
+        // at 2 beside BC at 1, and L2 reversed the whole line to 'DCBA'
+        // (white-space-bidirectionality-001 painted 'C B A').
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'><div style='font:20px/1 monospace'>" +
+            "<span style='direction:ltr;unicode-bidi:bidi-override'>A" +
+            "<span style='direction:rtl;unicode-bidi:bidi-override'>BC</span>D</span>" +
+            "</div></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        Equal("ACBD", VisualLine(Find(page.Root, "DIV")!));
+    }
+
+    [Test]
+    public static void Reorder_ScopeSharingItsAncestorsRangeClosesFirst()
+    {
+        // UAX #9 X7: a scope that opens and closes at the same positions as its ancestor nests
+        // inside it and pops before it. Closing the outer span first left it on the stack, so
+        // 'c' after both scopes kept level 2 instead of the paragraph's 0.
+        var (levels, visual) = Bidi.Reorder("abc", baseLtr: true,
+        [
+            new Bidi.Span(0, 2, Rtl: false, Override: true),
+            new Bidi.Span(0, 2, Rtl: true, Override: true),
+        ]);
+        Equal(3, levels[0]);
+        Equal(3, levels[1]);
+        Equal(0, levels[2]);
+        Equal("bac", visual);
+    }
+
     [Test]
     public static void ImplicitMarks_NeitherAdvanceNorPaint()
     {

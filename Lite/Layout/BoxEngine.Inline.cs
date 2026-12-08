@@ -2141,14 +2141,6 @@ internal static partial class BoxEngine
         // (the item's node is that element); a synthesized #text node carries no declaration
         // of its own — its shared parent style object must not double-count the container's
         // scope, which the paragraph base already accounts for.
-        bool ChainEquals(LayoutNode? node, List<LayoutNode> chain)
-        {
-            var own = ScopeChain(node);
-            if (own.Count != chain.Count) return false;
-            for (var i = 0; i < chain.Count; i++)
-                if (!ReferenceEquals(own[i], chain[i])) return false;
-            return true;
-        }
         List<LayoutNode> ScopeChain(LayoutNode? node)
         {
             var chain = new List<LayoutNode>();
@@ -2197,24 +2189,34 @@ internal static partial class BoxEngine
         }
         if (ranges.Count == 0) return null;
 
-        // Spans from scope chains: consecutive text items sharing one chain form one span over
-        // their combined range (a span per scope, not per item, keeps the X rules' nesting).
-        var chainCache = new List<(List<LayoutNode> Chain, int Start, int Length)>();
+        // Spans from scope chains: one span per SCOPE ELEMENT, over the combined range of every
+        // text item that element's scope contains (a scope's items are contiguous - collection
+        // walks depth-first). Each element in a chain opens its own span, so a nested scope's
+        // span sits inside its ancestor's and X2-X5 push the inner level on top of the outer
+        // one (§16.2: an embed/override opens an additional level relative to the enclosing
+        // one; UAX #9 X1-X8). Emitting only each item's innermost scope flattened the nesting:
+        // <bdo dir=ltr>A <bdo dir=rtl> B </bdo> C</bdo> resolved A/C at level 2 and B at 1
+        // beside them instead of 2 / 3 / 2, and L2 reversed the whole line
+        // (white-space-bidirectionality-001). Outer scopes are added first, so a scope that
+        // shares its exact range with an ancestor still nests beneath it.
+        var scopeSpans = new List<(LayoutNode Scope, int Start, int End)>();
+        var scopeIndex = new Dictionary<LayoutNode, int>(ReferenceEqualityComparer.Instance);
         foreach (var (itemIndex, start, length) in ranges)
         {
-            var chain = ScopeChain(items[itemIndex].Node);
-            if (chainCache.Count > 0 && ChainEquals(items[itemIndex].Node, chainCache[^1].Chain))
-                chainCache[^1] = (chainCache[^1].Chain, chainCache[^1].Start, chainCache[^1].Length + length);
-            else
-                chainCache.Add((chain, start, length));
+            foreach (var scope in ScopeChain(items[itemIndex].Node))
+            {
+                if (scopeIndex.TryGetValue(scope, out var si))
+                    scopeSpans[si] = (scope, scopeSpans[si].Start, start + length);
+                else
+                {
+                    scopeIndex[scope] = scopeSpans.Count;
+                    scopeSpans.Add((scope, start, start + length));
+                }
+            }
         }
-        foreach (var (chain, start, length) in chainCache)
-        {
-            if (chain.Count == 0) continue;
-            var innermost = chain[^1];
-            spans.Add(new Bidi.Span(start, length, innermost.GetDirection() == "rtl",
-                innermost.GetUnicodeBidi() == "bidi-override"));
-        }
+        foreach (var (scope, start, end) in scopeSpans)
+            spans.Add(new Bidi.Span(start, end - start, scope.GetDirection() == "rtl",
+                scope.GetUnicodeBidi() == "bidi-override"));
         // The establishing block's own declaration boxes the WHOLE paragraph (§16.2: an
         // override/embed on the block applies to its inline content) — the chain walk stops at
         // the container, so this scope never appears in the per-item chains. It comes first so
