@@ -490,6 +490,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   above the block child, so its blue and orange lines start about 21px lower than the test's. The
   test's list item, which has padding and a border, gets no such line. §12.5.1 gives an outside
   marker no line box of its own when the first child is a block (lane G, batch 5).
+- Both G lines above are closed in G (batch 6, wave 2); neither was flow. `02d66909` removes the
+  marker line an item added above an empty in-flow block child (`padding-left-applies-to-010`), and
+  `51c21394` makes the list-item painter read where layout had already put the first line beside
+  the float (the four `-017` cases). One painter gap is left, recorded in `G-generated.md`: beside a
+  float, an outside marker of an item with start-aligned inline children, and any marker of a
+  centred or rtl item, are still measured from the item's box. From lane G.
 
 - `float-nowrap-7` (WPT, 1): a right float inside nowrap text paints over the line instead of
   shortening it — the same float-in-nowrap bug as `float-nowrap-3/4/8/9` from the reverted `ch`

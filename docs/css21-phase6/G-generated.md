@@ -117,6 +117,35 @@ Recorded here in addition to the target lane's own notes; each line says what th
   6.X XML path.
 - `border-left-width-applies-to-010` (official + WPT): the render paints the 96x96 black `border-left` box but NO list marker at all (the ink starts at the box's own left edge, x=58; nothing at the expected marker position left of it). The check is right to fail; the missing marker is the list-item painting. From J.
 
+## Handed out (batch 6, wave 2)
+
+Recorded here in addition to the target lane's own notes; each line says what the target needs to know.
+
+- **S (cascade/selectors):** `first-letter-dynamic-002` (WPT) — the script replaces the text of an
+  existing `<style>` with `#q2 { quotes: … }` after the parse, and nothing recomputes an element's
+  computed style then. That is the `cascade-import-dynamic-control` recascade, and it has to run
+  before `RefreshPseudoElementRulesAfterSheetChange` (the `STYLE` branch of `ReProjectChildren`). G's
+  half is in `67a2c2bf`: a probe on this tree shows the boxes follow once the element's `quotes` is
+  current. `content-type-000/001` (official + WPT), `content-159` (official + WPT) and
+  `first-letter-selector-000` (official + WPT) — as already handed out (a `text/plain` sheet must be
+  ignored; `div:lang(en)` on an XHTML-served page; the empty CDATA box of the XML path).
+- **F (flow):** closed, not handed. `padding-left-applies-to-010` (official + WPT) and the four
+  `list-style-*-applies-to-017` (WPT) were F's hand-offs from batch 5 and are resolved here
+  (`02d66909`, `51c21394`); neither was flow. One painter gap remains (the third section below):
+  beside a float, an outside marker of an item with start-aligned inline children, and any marker
+  of a centred or rtl item, are still measured from the item's box.
+- **T (text):** `c542-letter-sp-001` (official + WPT) — as already handed out. If the remaining
+  marker shapes above are wanted, the line box's own left edge would have to be recorded for a
+  container with inline children (one or two lines in `LayoutInlineRun`).
+- **Tb (tables):** `before-after-table-parts-001` (official + WPT), `content-173` (WPT) — as
+  already handed out; re-checked on the renders, unchanged.
+- **Bd (bidi):** `list-style-position-024` (official + WPT) — as already handed out.
+- **J (judges/evidence):** `content-counter-004` (official + WPT) — a ruling on the `square` glyph:
+  the WPT twin's reference draws twelve `li` square markers, the page twelve `counter(c, square)`,
+  and the engine paints the first as a figure and the second as the font's U+25AA. No other case
+  compares the two renderings. `content-counters-018` (official), `content-inherit-002` (WPT) and
+  `content-177` (WPT, antialiasing residue) — as already handed out.
+
 ## Edits outside owned files
 
 - `Lite/Parser.Cascade.cs`: the `list-style` shorthand decomposition/validation (§12.5.1) and the
@@ -158,6 +187,8 @@ Recorded here in addition to the target lane's own notes; each line says what th
 - `Lite/Layout/BoxEngine.Normalize.cs` is unchanged, but its `SharedBorderSuppressed` copy onto
   anonymous table wrappers is now inert for generated boxes, which no longer set the flag. The
   wrappers zero their own border widths, so nothing reappears (every lane's pass list held).
+- Batch 6, wave 2: none outside the owned files. `Lite/Drawer.Text.cs` changed in the list-marker
+  members only (`51c21394`; `FirstLineStart` is new and sits with them).
 
 ## Progress
 
@@ -362,3 +393,133 @@ Still failing (36), and why:
   match a page with the green text alone at the edge pixels; a fuzz allowance is J's call.
 - **This lane, not reached:** `first-letter-dynamic-002/003a/003b`, `first-letter-quote-002/005`,
   and `content-counter-004` (parked in batch 3: bullet glyph vs drawn marker).
+
+### Batch 6: an outside list marker adds no line above an in-flow block child (§12.5.1)
+
+- **Landed:** `02d66909` (`HasInFlowContent`). The outside marker is painted by the list-item
+  painter; its zero-width line was only meant for an item with nothing else in flow. An item whose
+  one in-flow child was an empty block counted as empty, grew a marker line and pushed the block
+  down. An in-flow block-level box is now content of the item even without text.
+- **Moved (2):** `padding-left-applies-to-010` (official + WPT; it came to G from F's list).
+- **Checks:** units 1005, 0 fail (1 new); css21 52 + 0; wpt 86 + 2; G.txt 0/31 → 2/31; G-pass
+  1864/1864; canary 963/963; G-route 107 + 2, 0 fail.
+
+### Batch 6: a ::first-letter split follows its rule's match (§5.12.2, §6.4)
+
+- **Landed:** `368682af`. Three gaps, one cause: the split did not follow the block's ::first-letter
+  declarations.
+  - An element styled at the parse kept its parse-time declarations for good (`RematchPseudoStyles`
+    restored them). After `div.id = "y"` stopped matching `div#x:first-letter`, the element re-split
+    its new text into the old blue letter.
+  - A sheet filled in after the parse gave elements their declarations but no split.
+  - A rebuilt ::before took a split inside it with the old box.
+  The re-match now takes the ::first-letter/::first-line declarations as they match now; after
+  every element is re-matched, the splits of the outermost changed blocks are rebuilt, innermost
+  blocks first, then an ancestor whose letter lived below. A rebuilt box puts its splits back first.
+- **Moved (2):** `first-letter-dynamic-003a` and `-003b` (WPT).
+- **A unit test that proved nothing:** my first version of the `div.id` test ran on an HTML parse and
+  passed without the fix. An in-body script there runs before the final projection, which is rebuilt
+  from the DOM. The XHTML-served cases run their script on the finished tree. The test now uses
+  `WithXhtmlPage`, and fails without the fix ("a letter box 'T' survived its rule"). Every new unit
+  test of this batch was read failing on the fix's parent and passing with it.
+- **Checks:** units 1008, 0 fail (3 new); css21 52 + 0; wpt 86 + 2; G.txt 2/31 → 4/31; G-pass
+  1864/1864; canary 963/963; G-route 107 + 2, 0 fail.
+
+### Batch 6: a list marker follows its item's first line past a float (§12.5.1, §9.5)
+
+- **Landed:** `51c21394` (`Drawer.Text.cs`: `PaintListItem` and the new `FirstLineStart`; the
+  list-marker members, which this lane owns). Not a flow bug, although batch 3 handed it to F as
+  one: layout already put the item's first line and its marker slot at the float's edge (probed:
+  slot at x=104 beside a 96px float). The painter measured the marker from the item's own box, so
+  an outside marker landed off the left edge under the float and an inside figure at the item's
+  left edge.
+  The painter now reads what layout left: the item's own text records each line's band
+  (`LineBands`); the `#pseudo-marker` slot is the first inline box of the first line, and an inside
+  marker's figure or image is painted over that slot. An outside marker takes only the float's
+  shift: the slot begins the line box itself only where the line's content is start-aligned (§16.2),
+  rtl lines are placed from the right edge, and `text-indent` (§16.1) does not move it. In the
+  other shapes probed (no float, `text-indent`, an inside marker before text or a block child) the
+  slot sits where the painter drew before.
+- **Known gap:** an outside marker of an item with start-aligned *inline children* (not own text,
+  no marker slot), and any marker of a centred or rtl item beside a float, is still measured from
+  the item's box: the line box's own left edge is not recorded for a container with inline
+  children. One or two lines in lane T's `LayoutInlineRun` would record it.
+- **Moved (4):** `list-style-applies-to-017`, `list-style-image-applies-to-017`,
+  `list-style-position-applies-to-017`, `list-style-type-applies-to-017` (WPT).
+- **Checks:** units 1009, 0 fail (1 new); css21 52 + 0; wpt 86 + 2; G.txt 4/31 → 8/31; G-pass
+  1864/1864; canary 963/963; G-route 107 + 2, 0 fail; T-pass 2050/2050 (`Drawer.Text.cs` is lane
+  T's file).
+
+### Batch 6: the first letter takes its leading punctuation from an earlier box (§5.12.2)
+
+- **Landed:** `df549581`. The punctuation had to share the letter's box. A ::before open-quote and
+  an enclosing inline's own text are boxes of their own. The walk for the first line's text now
+  yields its hosts in order; a punctuation-only host carries on to the next, and each piece
+  becomes a ::first-letter box.
+- **Where it came from:** an earlier G sitting (4 December, about 21:45) left this walk, the
+  `HasInFlowContent` change and two unit tests uncommitted in the worktree, with no notes. Both
+  were taken in. The walk was **not** lossless as found: read on its own it lost WPT
+  `first-letter-dynamic-001` (G-pass 1863/1864). Its reference has `:first-letter { color: green }`
+  as a static sheet and turned green; the test page gets the same sheet by script, and nothing
+  rebuilt the split. So it lands after `368682af`, and a new unit test pins that mechanism
+  (`FirstLetter_OfABeforesQuote_IsMadeAgainInARebuiltBefore`).
+- **Moved (2):** `first-letter-quote-002` and `-005` (WPT).
+- **Checks:** units 1011, 0 fail (2 new); css21 52 + 0; wpt 86 + 2; G.txt 8/31 → 10/31; G-pass
+  1864/1864 (`first-letter-dynamic-001` among them); canary 963/963; G-route 107 + 2, 0 fail.
+
+### Batch 6: a generated box that copies from its element follows a restyle (§6.2.1, §12.3.2)
+
+- **Landed:** `67a2c2bf`. A ::before/::after box with `inherit` or with a quote keyword is a
+  function of its element's computed values. It was rebuilt only when its own declarations
+  changed, or for a `style` attribute change: a class that gives the element another `quotes` or
+  border reached the element and not the box. Every restyled element now has such boxes rebuilt,
+  and the counter and quote walk runs for them, so a rebuilt `close-quote` keeps its depth (at
+  depth 0 it emits nothing). A rebuilt ::before also lands after the list marker again (§12.5.1);
+  inserted at index 0 it came out in front of it.
+- **Moved: none.** `first-letter-dynamic-002` was the trigger: the page now differs from its
+  reference only in `<q id="q2">` (curly quotes against `<1>0</1>`). Its `#q2 { quotes }` sits in
+  a sheet whose text the script replaces after the parse, and nothing recomputes an element's
+  computed style then. That is lane S's `cascade-import-dynamic-control`; handed in. This commit
+  is G's half. A scratch probe on this tree (not committed) ran what S names as its fix by hand —
+  `Parser.OnStyleSheetToggled` on the `<style>`, then `StyleResolver.Apply` on `#q2` — and the
+  existing `RefreshPseudoElementRulesAfterSheetChange` rebuilt both boxes to `<1>` and `</1>`
+  while the other `<q>` kept its quotes. So only the order is binding: S's recompute has to run
+  before that refresh (the `STYLE` branch of `ReProjectChildren`), or call it after itself.
+- **Checks:** units 1013, 0 fail (2 new); css21 52 + 0; wpt 86 + 2; G.txt 10/31, unchanged; G-pass
+  1864/1864; canary 963/963; G-route 107 + 2, 0 fail.
+
+### Batch 6 reading
+
+Wave 2 opened at `a717a79d` with `G.txt` at 31 failing (10 official, 21 WPT). Wave 1's sitting
+(3–4 December) left no notes; its uncommitted work is described in the fourth section above.
+
+Lane list 0/31 → **10 of 31** (official 1/10, WPT 9/21), 0 losses; five fix commits. The branch
+changed `Parser.GeneratedContent.cs` and `Drawer.Text.cs` (list-marker members), so on the last
+code commit `67a2c2bf` every other lane's pass list was read: S 1216/1216, T 2050/2050, Bd
+307/307, F 3643/3643, P 1301/1301, Tb 1860/1860, V 3782/3782, J 400/400 — 14,559/14,559, every
+report `completed` on source `6f37097d`; with G-pass and the canary from the same tree, every lane's
+pass list and the canary read 17,386/17,386. The notes commit after it changes docs only.
+
+The readings were taken with the runner's own guard in view: a report is `completed: false` when
+any tracked or untracked source file changes during its run, which happened once (a painter edit
+made while a chain was running; that chain was re-run untouched). Units were read on the build's
+own binaries, run from a copy of `Lite.Tests/bin/Release/net8.0` so that `bin` stayed free.
+
+Still failing (21), and where each goes:
+- **Another lane's layout or matching, re-checked on the renders this batch:**
+  `before-after-table-parts-001` (official + WPT) and `content-173` (WPT) — the two cats are
+  identical, the Test column is too wide (Tb); `c542-letter-sp-001` (official + WPT) — the Ahem
+  stripes break at line ends (T); `list-style-position-024` (official + WPT) — the `dir="rtl"`
+  document lays its markers and lines out from the left (Bd).
+- **Lane S / the XML path:** `content-159` (official + WPT) — served as XHTML, the page keeps the
+  curly quotes where the reference has `div:lang(en) { quotes: '"' "'" }`'s straight ones;
+  `content-type-000/001` (official + WPT) — a sheet fetched as `text/plain` must be ignored;
+  `first-letter-selector-000` (official + WPT) — the empty CDATA box (6.X);
+  `first-letter-dynamic-002` (WPT) — the sheet-change recompute, as above.
+- **Lane J:** `content-counters-018` (official), `content-inherit-002` (WPT), `content-177` (WPT,
+  antialiasing residue), and a ruling on `content-counter-004` (official + WPT). Both copies hinge
+  on the WPT twin's reftest (the official copy's own self-describing check passes). Its reference
+  draws twelve `li` squares, its page twelve `counter(c, square)`; the engine paints a list marker
+  as a figure (6×7 px at 16px) and the counter symbol as the font's U+25AA (3×4 px), and nothing
+  else differs. No other case in the corpus compares the two renderings. Which one governs is J's
+  call; the alignment is a list-marker paint calibration for a later sitting.

@@ -283,6 +283,59 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void OutsideMarker_OfAnItemWithAnEmptyBlockChild_AddsNoLineAboveIt()
+    {
+        // §12.5.1 places an outside marker outside the principal box; an in-flow block child is
+        // content of the item even with no text, so the item gets no marker line of its own that
+        // would push the block down (padding-left-applies-to-010's reference).
+        var item = Find(Parse("<div id=item><div id=inner></div></div>",
+            "#item { display: list-item; } #inner { height: 50px; }"), "DIV")!;
+        True(item is not null, "no DIV");
+        True(!item.Children.Any(c => c.TagName == "#pseudo-marker"),
+            string.Join(",", item.Children.Select(c => c.TagName)));
+        var inner = FindById(item, "inner")!;
+        True(Math.Abs(inner.Box.BorderBox.Top - item.Box.ContentBox.Top) < 0.5f,
+            $"inner block at {inner.Box.BorderBox.Top}, item content at {item.Box.ContentBox.Top}");
+        True(Math.Abs(item.Box.ContentBox.Height - 50f) < 0.5f, $"item height {item.Box.ContentBox.Height}");
+    }
+
+    [Test]
+    public static void FirstLetter_TakesItsLeadingPunctuationFromAnEarlierBox()
+    {
+        // §5.12.2: punctuation that precedes the first letter is part of ::first-letter, even when
+        // it sits in another inline box: a ::before open-quote (first-letter-quote-002) or the
+        // text of an enclosing inline (first-letter-quote-005).
+        var quoted = Parse("<div><span>This is text</span></div>",
+            "div:first-letter { color: green; } span:before { content: open-quote; } " +
+            "span:after { content: close-quote; } span { quotes: '\"' '\"'; }");
+        Equal("\"T", LettersIn(quoted));
+
+        var nested = Parse("<div><a>\"<span>This is text</span>\"</a></div>",
+            "div:first-letter { color: green; }");
+        Equal("\"T", LettersIn(nested));
+    }
+
+    [Test]
+    public static void FirstLetter_OfABeforesQuote_IsMadeAgainInARebuiltBefore()
+    {
+        // §5.12.2 / §6.4: first-letter-dynamic-001. The sheet that arrives after the parse brings
+        // `:first-letter { color: green }`. The first letter is the quote of a ::before, and the
+        // same sheet changes that ::before's ::after twin, so the element's boxes are rebuilt:
+        // the letter must be made again, in the new box.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>span:before { content: '\"'; } span:after { content: '\"'; }</style>" +
+            "</head><body><p><span>Foo</span></p></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                                       "sheet.textContent = ':after { border: 3px solid green; } :first-letter { color: green; }';");
+        var p = Find(page.Root, "P")!;
+        var letters = LettersInTree(p);
+        Equal("\"F", string.Concat(letters.Select(l => l.DisplayText)));
+        True(letters.All(l => l.GetColor() == new SkiaSharp.SKColor(0, 128, 0)),
+            string.Join(",", letters.Select(l => $"{l.DisplayText}:{l.GetColor()}")));
+        Equal("\"Foo\"", TextUnder(p));
+    }
+
+    [Test]
     public static void FirstLetter_SkipsAnOutOfFlowBox()
     {
         // §5.12.2: an absolutely positioned box is not on the first line, so the first letter is
@@ -311,6 +364,99 @@ public static class GeneratedContentTests
             "div { color: black; } div:first-letter { color: green; }");
         Equal("T", LettersIn(cleared));
     }
+
+    [Test]
+    public static void FirstLetter_WhoseRuleStopsMatching_IsUndone()
+    {
+        // §5.12.2: the first letter is a function of the block's ::first-letter declarations as
+        // well as of its text. An element styled at the parse kept those declarations after
+        // `div.id = "y"` stopped matching `div#x:first-letter`, and re-split its new text into a
+        // blue letter (first-letter-dynamic-003a floats it, -003b does not). The document is
+        // served as XHTML, as those tests are: its script runs on the finished tree.
+        foreach (var declarations in new[] { "color: blue; float: left;", "color: blue; float: none;" })
+            WithXhtmlPage(
+                $"<style>div#x:first-letter {{ {declarations} }}</style>",
+                "<body><div id=\"x\">Need at least two letters here</div>" +
+                "<script>document.body.offsetWidth; var d = document.getElementById('x'); d.id = 'y';" +
+                "d.firstChild.data = 'Text';</script></body>",
+                page =>
+                {
+                    var div = ById(page.Root, "y") ?? throw new Exception("no #y");
+                    var letter = Find(div, "#pseudo-first-letter");
+                    True(letter is null, $"a letter box '{letter?.DisplayText}' survived its rule");
+                    True(div.FirstLetterStyles is not { Count: > 0 }, "the element kept its ::first-letter declarations");
+                    Equal("Text", TextUnder(div));
+                });
+    }
+
+    private static LayoutNode? ById(LayoutNode node, string id) =>
+        node.Id == id ? node : node.Children.Select(c => ById(c, id)).FirstOrDefault(found => found is not null);
+
+    [Test]
+    public static void FirstLetter_FromASheetAddedAfterTheParse_IsSplitAndFollowsTheSheet()
+    {
+        // §6.4 / §5.12.2: a <style> filled by script after the parse is part of the cascade. Its
+        // ::first-letter declarations reached the elements, but no split was built from them
+        // (first-letter-dynamic-001's `:first-letter { color: green; }`).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head></head><body><p><span>Foo</span></p><p>Bar</p></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        var engine = page.Engine!.RawEngine;
+        engine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                       "sheet.textContent = 'p:first-letter { color: green; }';");
+        var letters = LettersInTree(page.Root);
+        True(letters.Count == 2 && letters.All(l => l.GetColor() == new SkiaSharp.SKColor(0, 128, 0)),
+            string.Join(",", letters.Select(l => $"{l.DisplayText}:{l.GetColor()}")));
+        Equal("FB", string.Concat(letters.Select(l => l.DisplayText)));
+
+        // A later change to the sheet reaches the letter, and dropping the rule removes the splits.
+        engine.Execute("sheet.textContent = 'p:first-letter { color: red; }';");
+        letters = LettersInTree(page.Root);
+        True(letters.Count == 2 && letters.All(l => l.GetColor() == new SkiaSharp.SKColor(255, 0, 0)),
+            string.Join(",", letters.Select(l => $"{l.DisplayText}:{l.GetColor()}")));
+        engine.Execute("sheet.textContent = '';");
+        letters = LettersInTree(page.Root);
+        True(letters.Count == 0, $"{letters.Count} letter boxes without a rule");
+        Equal("FooBar", TextUnder(Body(page.Root)));
+    }
+
+    [Test]
+    public static void FirstLetter_InsideARebuiltGeneratedBox_IsMadeAgain()
+    {
+        // §5.12.2: the first letter may be the first character of a ::before's content. A sheet
+        // that changes the ::before's declarations rebuilds that box, and the split that lived
+        // in the old one is made again in the new one.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>div:before { content: 'Alpha'; } div:first-letter { color: green; }</style>" +
+            "</head><body><div id='d'></div></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        var div = FindById(page.Root, "d")!;
+        Equal("A", LettersIn(page.Root));
+        page.Engine!.RawEngine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                                       "sheet.textContent = 'div:before { color: red; }';");
+        var before = Find(div, "#pseudo-before") ?? throw new Exception("no ::before");
+        True(before.GetColor() == new SkiaSharp.SKColor(255, 0, 0), $"::before {before.GetColor()}");
+        var letter = Find(div, "#pseudo-first-letter");
+        True(letter is { DisplayText: "A" } && letter.Parent == before, $"letter '{letter?.DisplayText}' under {letter?.Parent?.TagName}");
+        True(letter!.GetColor() == new SkiaSharp.SKColor(0, 128, 0), $"letter {letter!.GetColor()}");
+        Equal("Alpha", TextUnder(div));
+    }
+
+    private static List<LayoutNode> LettersInTree(LayoutNode root)
+    {
+        var letters = new List<LayoutNode>();
+        void Walk(LayoutNode node)
+        {
+            if (node.TagName == "#pseudo-first-letter") letters.Add(node);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(root);
+        return letters;
+    }
+
+    private static string TextUnder(LayoutNode node) =>
+        node.DisplayText + string.Concat(node.Children.Select(TextUnder));
+
+    private static LayoutNode Body(LayoutNode root) => Find(root, "BODY")!;
 
     [Test]
     public static void PseudoElementRules_OfAStyleElementParsedAfterAMidParseLayoutRead_Apply()
@@ -347,6 +493,48 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void GeneratedBoxes_ThatCopyFromTheirElement_FollowAClassChange()
+    {
+        // §6.2.1 / §12.3.2: a ::before/::after box that copies from its element — 'inherit' takes
+        // the element's computed value, and open-quote/close-quote take the characters of its
+        // 'quotes' — is a function of that value. Such a box was rebuilt for a 'style' change
+        // only: a class that changes the value reached the element and not its boxes.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>span:before { content: open-quote; border: inherit; }" +
+            "span:after { content: close-quote; } span.marked { quotes: '<' '>'; border: 2px solid green; }</style>" +
+            "</head><body><p><span id='s'>Foo</span></p></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        var span = FindById(page.Root, "s")!;
+        var initial = Find(span, "#pseudo-before")!;
+        Equal("\u201C", initial.DisplayText);
+        True(initial.GetBorderWidth().Top == 0f, $"no border before the class change, got {initial.GetBorderWidth().Top}");
+        page.Engine!.RawEngine.Execute("document.getElementById('s').setAttribute('class', 'marked');");
+        var before = Find(span, "#pseudo-before")!;
+        Equal("<", before.DisplayText);
+        // The closing quote keeps its depth: the ::before's open-quote was counted.
+        Equal(">", Find(span, "#pseudo-after")!.DisplayText);
+        var border = before.GetBorderWidth();
+        True(border.Top == 2f && border.Left == 2f, $"'border: inherit' must copy the class's border, got {border.Top},{border.Left}");
+    }
+
+    [Test]
+    public static void RebuiltBefore_StaysAfterTheInsideListMarker()
+    {
+        // §12.5.1: the inside list marker is the first inline box of the line, ahead of ::before.
+        // A sheet that changes the ::before's declarations rebuilds that box; inserted at index 0
+        // it landed in front of the marker.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>li { list-style-position: inside; } li:before { content: 'B'; }</style>" +
+            "</head><body><ul><li id='li'>text</li></ul></body></html>", isSrcdoc: true, "http://test/", 800, 600);
+        var item = FindById(page.Root, "li")!;
+        Equal("#pseudo-marker,#pseudo-before,#text", string.Join(",", item.Children.Select(c => c.TagName)));
+        page.Engine!.RawEngine.Execute("var sheet = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(sheet);" +
+                                       "sheet.textContent = 'li:before { color: red; }';");
+        var before = Find(item, "#pseudo-before")!;
+        True(before.GetColor() == new SkiaSharp.SKColor(255, 0, 0), $"the new sheet must reach the rebuilt ::before, got {before.GetColor()}");
+        Equal("#pseudo-marker,#pseudo-before,#text", string.Join(",", item.Children.Select(c => c.TagName)));
+    }
+
+    [Test]
     public static void OutsideMarker_SitsLeftOfTheBorderBox()
     {
         // §12.5.1 'outside': the marker box is outside the principal block box. Placed against the
@@ -368,6 +556,40 @@ public static class GeneratedContentTests
                 if (c.Red < 128 && c.Green < 128 && c.Blue < 128) ink++;
             }
         True(ink > 0, "the disc must paint left of the item's border box");
+    }
+
+    [Test]
+    public static void ListMarker_BesideASiblingFloat_FollowsTheFirstLine()
+    {
+        // §12.5.1 / §9.5: the marker belongs to the item's first line box, and a line box takes
+        // the band the floats of its formatting context leave. Measured from the item's own box,
+        // an outside marker landed off the left edge, under the float, and an inside marker was
+        // drawn under it too (list-style-applies-to-017 and its image/type/position twins).
+        foreach (var (position, markerFrom, markerTo) in new[] { ("outside", 60, 100), ("inside", 100, 112) })
+        {
+            var page = Parser.ParseChildPage(
+                "<!DOCTYPE html><style>body{margin:0}</style>" +
+                "<div style='float:left;width:100px;height:100px'></div>" +
+                $"<div style='display:list-item;list-style:square;list-style-position:{position}'></div>",
+                isSrcdoc: true, "http://test/", 300, 200);
+            BoxEngine.Layout(page.Root, 300, 200);
+            using var bitmap = Drawer.DrawToBitmap(300, 200, page.Root, new Viewport { ViewportHeight = 200 });
+            var marker = DarkIn(bitmap, markerFrom, markerTo, 0, 24);
+            var under = DarkIn(bitmap, 0, 60, 0, 24);
+            True(marker > 0 && under == 0, $"{position}: {marker} dark px where the marker belongs, {under} under the float");
+        }
+    }
+
+    private static int DarkIn(SkiaSharp.SKBitmap bitmap, int x0, int x1, int y0, int y1)
+    {
+        var dark = 0;
+        for (var y = y0; y < y1; y++)
+            for (var x = x0; x < x1; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Red < 128 && c.Green < 128 && c.Blue < 128) dark++;
+            }
+        return dark;
     }
 
     [Test]

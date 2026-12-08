@@ -256,6 +256,19 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `letter-spacing-080` (official + WPT): the test itself renders two crisp, aligned 20px Ahem boxes 120px apart (`font: 20px/1em Ahem; margin-left: 6em; letter-spacing: 6em` — both control and test rows match). Its linked WPT reference `letter-spacing-007-ref.xht` sets `margin-left: 96px` instead of `120px`, so the pair cannot match in any conforming engine. Defective WPT reftest link; needs applicability/defect review. Render: `--render css/CSS2/text/letter-spacing-080.xht x`. (from T, batch 6)
 
 - `box-offsets-abs-pos-001`, `box-offsets-rel-pos-001` (official html4 + WPT, from F via P): the render is right. The four 25px blue squares sit on the four corners of the yellow padding box (158..182 / 333..357, x and y). The `corners` judge (`VisualChecks.Corners`) counts connected blue components, and the white `TL`/`TR`/`BL`/`BR` text inside each square cuts it into several (the T's bar reaches the square's left edge at 158), so it reads 10 squares where there are 4. Browsers draw the same glyphs in the same place. Proposal: count the squares as the blue components' bounding boxes merged per corner (or ignore components under about 5px), or fill the glyph holes before counting. (from P, batch 6)
+- `content-counter-004` (official + WPT): a ruling on the `square` glyph. Both copies hinge on the
+  WPT twin's reftest; the official copy's own self-describing check passes. The reference draws
+  twelve `li { list-style-type: square; list-style-position: inside }` markers, the page twelve
+  `span:before { content: counter(c, square) }` (its spans are `display: block`), so the test takes
+  the UA's `square` marker and its `square` counter symbol for the same glyph. The engine paints a
+  list marker as a figure (`DrawBulletMarker`, 6×7 px at 16px) and the counter symbol as the font's
+  U+25AA (3×4 px); nothing else differs (twelve rows, the same lines and left edge). No other case
+  compares the two: 14 pages use `counter(…, square)` (`content-008`, `content-024`,
+  `content-counters-004`, their copies and two chapter pages) and none carries a literal ▪. Aligning
+  them is a list-marker paint calibration: the `square` marker as the font glyph (then it differs
+  from the `disc`/`circle` figures and follows the page's font), or the counter symbol as a figure
+  inside generated content. Which rendering governs is J's call; G takes the calibration as a
+  follow-up once it is ruled. From lane G (batch 6, wave 2).
 
 ## Edits outside owned files
 
