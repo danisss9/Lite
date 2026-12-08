@@ -108,6 +108,11 @@ internal static partial class Drawer
 
         var listStyleType = node.GetListStyleType();
         var listStylePos = node.GetListStylePosition();
+        // §12.5.1 / §9.10: an 'outside' marker sits outside the principal box on the side its
+        // lines START from: the left under 'ltr', the right under 'rtl'. The item's own
+        // 'direction' decides (inherited, so an rtl list puts every item's marker on the right;
+        // bidi-override-003/004).
+        var markerOnRight = node.GetDirection() == "rtl";
         float insideMarkerWidth = 0f; // track width consumed by inside marker
 
         // list-style-image: when set and loadable, the image replaces the bullet/number marker.
@@ -121,7 +126,9 @@ internal static partial class Drawer
             float imgW = listImage.Width, imgH = listImage.Height;
             var dest = listStylePos == ListStylePosition.Inside
                 ? new SKRect(box.ContentBox.Left, box.ContentBox.Top, box.ContentBox.Left + imgW, box.ContentBox.Top + imgH)
-                : new SKRect(box.BorderBox.Left - imgW - 4f, box.ContentBox.Top, box.BorderBox.Left - 4f, box.ContentBox.Top + imgH);
+                : markerOnRight
+                    ? new SKRect(box.BorderBox.Right + 4f, box.ContentBox.Top, box.BorderBox.Right + 4f + imgW, box.ContentBox.Top + imgH)
+                    : new SKRect(box.BorderBox.Left - imgW - 4f, box.ContentBox.Top, box.BorderBox.Left - 4f, box.ContentBox.Top + imgH);
             using var imgPaint = new SKPaint { IsAntialias = true };
             canvas.DrawBitmap(listImage, dest, imgPaint);
             if (listStylePos == ListStylePosition.Inside) insideMarkerWidth = imgW + 4f;
@@ -176,18 +183,21 @@ internal static partial class Drawer
                 // the content edge, a 1in left border (or wide padding) covered it, and an empty
                 // item with 'border-left: 1in solid' showed no marker at all
                 // (border-left-width-applies-to-010).
-                var markerX = box.BorderBox.Left - 6f;
+                // Under 'rtl' the same placement mirrors against the RIGHT border edge.
+                var markerX = markerOnRight ? box.BorderBox.Right + 6f : box.BorderBox.Left - 6f;
                 var markerY = box.ContentBox.Top;
+                var markerAlign = markerOnRight ? SKTextAlign.Left : SKTextAlign.Right;
 
                 if (!string.IsNullOrEmpty(markerText))
                 {
                     canvas.DrawText(markerText, markerX, markerY + ascent,
-                                    SKTextAlign.Right, markerFont, markerPaint);
-                    Rendering.PaintLog.Record(markerText, markerX, markerY + ascent, markerFont, SKTextAlign.Right);
+                                    markerAlign, markerFont, markerPaint);
+                    Rendering.PaintLog.Record(markerText, markerX, markerY + ascent, markerFont, markerAlign);
                 }
                 else
                 {
-                    DrawBulletMarker(canvas, listStyleType, markerX - markerFont.Size * 0.2f * 2,
+                    var bulletOffset = markerFont.Size * 0.2f * 2;
+                    DrawBulletMarker(canvas, listStyleType, markerOnRight ? markerX + bulletOffset : markerX - bulletOffset,
                                      markerY + markerFont.Size * 0.55f, markerFont.Size, markerPaint);
                 }
             }

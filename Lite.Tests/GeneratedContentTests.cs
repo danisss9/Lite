@@ -435,6 +435,37 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void OutsideMarker_SitsRightOfTheBorderBoxUnderRtl()
+    {
+        // §12.5.1 / §9.10: an 'outside' marker sits outside the principal box on the start side
+        // of its lines, which is the right under 'direction: rtl' (bidi-override-003/004: "PASS
+        // followed by a bullet on the right"). The disc painted left of the item whatever the
+        // direction.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0} div{display:list-item;direction:rtl;height:40px;" +
+            "margin:0 100px;color:black}</style><div></div>", isSrcdoc: true, "http://test/", 300, 100);
+        BoxEngine.Layout(page.Root, 300, 100);
+        var item = Find(page.Root, "DIV")!;
+        var left = (int)item.Box.BorderBox.Left;
+        var right = (int)Math.Ceiling(item.Box.BorderBox.Right);
+        Equal(100, left);
+        using var bitmap = Drawer.DrawToBitmap(300, 100, page.Root, new Viewport { ViewportHeight = 100 });
+        int Ink(int x0, int x1)
+        {
+            var ink = 0;
+            for (var y = 0; y < 40; y++)
+                for (var x = x0; x < x1; x++)
+                {
+                    var c = bitmap.GetPixel(x, y);
+                    if (c.Red < 128 && c.Green < 128 && c.Blue < 128) ink++;
+                }
+            return ink;
+        }
+        True(Ink(right, 300) > 0, "the rtl item's disc must paint right of its border box");
+        Equal(0, Ink(0, left));
+    }
+
+    [Test]
     public static void ListStyleShorthand_UrlAndNone_SetsTheImageAndNoType()
     {
         // §12.5.1: "A value of 'none' within the 'list-style' property sets whichever of
