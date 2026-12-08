@@ -954,6 +954,24 @@ public static class TableSizingTests
         True(Math.Abs(def - 20f) < 0.5f, $"the percentage height in a 100px cell is 20px, got {def}");
     }
 
+    [Test]
+    public static void EmptyCellInlineTable_BaselineIsTheCellsContentBottom()
+    {
+        // §17.5.3: a cell with no line box has its baseline at the bottom of its content edge,
+        // so an inline-table of empty cells sits on the first row's cell bottom and the strut's
+        // descent stays inside the table: two stacked 54px tables with a 16px top margin are
+        // 70px apart (margin-collapse-134-ref), not 70 + the strut descent.
+        const string t = "<table style='display:inline-table;border:3px solid;border-spacing:0;margin:16px 0 0 16px'>" +
+            "<tr><td style='height:16px;width:128px;padding:0'></td></tr><tr><td style='height:16px;padding:0'></td></tr>" +
+            "<tr><td style='height:16px;padding:0'></td></tr></table>";
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}</style><div style='width:160px'>" +
+            t.Replace("<table ", "<table id='a' ") + t.Replace("<table ", "<table id='b' ") + "</div>");
+        var a = Find(root, "TABLE", "a")!.Box.BorderBox;
+        var b = Find(root, "TABLE", "b")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 54f) < 0.5f, $"each table is 54px tall, got {a.Height}");
+        True(Math.Abs(b.Top - a.Top - 70f) < 0.5f, $"the second line's table is 70px lower, got {b.Top - a.Top}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

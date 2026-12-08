@@ -1190,10 +1190,13 @@ internal static class TableEngine
 
         // A row's baseline is the lowest baseline among its cells (CSS 2.1 §17.5.3: the cell
         // whose content needs the most room above the shared baseline sets it).
+        // "If there is no such line box or table-row, the baseline is the bottom of content edge
+        // of the cell box": an inline-table of empty cells fell back to its bottom margin edge,
+        // so the strut's descent hung below it and the line grew 3px (margin-collapse-134-ref).
         float? best = null;
         foreach (var cell in rows[0].Cells)
         {
-            var y = BoxEngine.FindFirstBaselineY(cell);
+            float? y = BoxEngine.FindFirstBaselineY(cell) ?? cell.Box.ContentBox.Bottom;
             if (y.HasValue && (!best.HasValue || y.Value > best.Value)) best = y.Value;
         }
         return best;
