@@ -80,6 +80,40 @@ passing cases (`R<n>-pass.txt`).
 - **After each wave:** a full upstream baseline with the 0-loss rule, `scripts/gen_css21_obligation_status.py`,
   and regenerated lists.
 
+### Batch 7 judge-file split
+
+Step 0 split the judge code into one file per lane, with no change in behaviour. The members moved
+verbatim, and the regenerated `css21-pass-conditions.json` and `css21-pass-condition-reviews.json` are
+byte-identical to `main`. A lane edits only its own files. A helper that a second family starts to use
+moves to core, and lane J makes that move.
+
+| File | Lane |
+| --- | --- |
+| `Lite.Conformance/Css21/VisualChecks.Core.cs` | J: `Evaluate`, `Judge`, `ComponentCheck` and `Describe` dispatch; the interaction and scroll protocol entry points; the generic shape judges (one shape, same dimension, look-same, shape relations, box counts); the shared ink, segmentation, geometry and layout-tree helpers |
+| `Lite.Conformance/Css21/VisualChecks.Tables.cs` | R1: tables, border conflict (`BorderSample`), cell borders, bar gap and grid, text baseline |
+| `Lite.Conformance/Css21/VisualChecks.Text.cs` | R2: text decoration and alignment, letter/word checks, line box, fonts and glyph order (`PaintedFont`, `PaintedOrder`), bidi `TextInk`, first-line |
+| `Lite.Conformance/Css21/VisualChecks.Visual.cs` | R3: border rings and sides, line styles, outline, backgrounds and tiling, the box-scroll cat judges, cursor (ui) |
+| `Lite.Conformance/Css21/VisualChecks.Flow.cs` | R4: block flow and spacing, stacking order, page scroll, scrollbars, viewport |
+| `Lite.Conformance/Css21/VisualChecks.Generated.cs` | R5: text colour (selectors and cascade), markers and bullets, counters, first-letter, painted text |
+| `scripts/gen_css21_pass_conditions.py` | J: the driver (reads the cases, writes the JSON) |
+| `scripts/css21_pass_conditions/core.py`, `__init__.py` | J: shared vocabulary, `pass_sentence`/`classify`, the rule registry, `visual_check`, the generic shape templates |
+| `scripts/css21_pass_conditions/tables.py` | R1 |
+| `scripts/css21_pass_conditions/text.py` | R2, including the paint-log templates (`painted_check`) |
+| `scripts/css21_pass_conditions/visual.py` | R3, including the box-scroll (`scroll_check`), border-sides and cursor readers |
+| `scripts/css21_pass_conditions/flow.py` | R4, including the scroll-box, scrollbar and resize readers |
+| `scripts/css21_pass_conditions/generated.py` | R5, including the counter-number and interaction (`:hover`/`:active`/`:focus`) readers |
+
+- **How a file was chosen.** Each judge goes to the lane whose cases it mostly decides. A helper goes to
+  the only family that calls it, and to core when two families call it. Two placements follow the split
+  plan's family names rather than case counts, and a lane that needs one of them coordinates with its
+  owner. `TextInk` sits in Text (bidi), while 124 of its 152 cases route to R5. `CursorCheck` sits in Visual
+  (ui), while its 78 cases route to R5. `TextColor` follows the counts and sits in Generated: 744 of its
+  763 cases route to R5.
+- **Template order.** Each template is a `@rule(phase, order)` function in its family's module.
+  `visual_check` runs the rules of each phase in ascending `order`, and the first match wins. The numbers
+  reproduce the original if-chain. A new template takes an unused number between the neighbours it must
+  run after and before, so it never touches core. Core fails on duplicate numbers.
+
 ## Batch 6 (from 3 December)
 
 Batch 6 keeps the failing-only scope. Its base is `main` after `8fa453d4` (390 failing in the check run).
