@@ -7,7 +7,9 @@ baseline CSV and writes, under Lite.Conformance/artifacts/lanes/:
   <lane>.txt      the lane's non-passing engine cases (fail/crash/timeout/empty), one path
                   per line -- directly usable as `--filter @<file>` for `--suite css21-full`
   <lane>.tsv      the same cases with suite, cluster, outcome and the runner's detail
-  judges.txt/.tsv the unsupported and manual-pending cases (lane 6.M's route queue)
+  judges.txt/.tsv the unsupported and manual-pending cases (the whole route queue)
+  R<n>.txt/.tsv   batch 7: the route queue split by family for the route lanes (ROUTE_LANES),
+  R<n>-pass.txt   with the family's passing cases as each route lane's regression list
   <lane>-route.txt the lane's own unsupported and manual-pending cases: a lane change must
                   not turn any of them into a fail (batch 3 missed margin-collapse-164 going red)
   <lane>-pass.txt the lane's own passing cases, its pre-merge regression list
@@ -36,17 +38,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = ROOT / "Lite.Conformance" / "artifacts"
 
-# Batch-3 lanes (22 November): lanes whose files collided in batches 1-2 are merged.
+# Batch-7 engine lanes (8 December). Batch 3 merged the batch-1/2 areas into nine lanes;
+# batch 7 folds the lanes left without cases of their own (FOLD below): Bd into T, F and P
+# into FP, Tb and G into TbG.
 LANES = {
-    "T": "text: inline, line box and fonts",
-    "F": "flow: block, margins, floats and clear",
-    "P": "positioning and viewport",
-    "Tb": "tables",
-    "G": "generated content and lists",
-    "Bd": "bidi",
-    "V": "visual: borders, outline and backgrounds",
+    "T": "text: inline, line box, fonts and bidi",
     "S": "selectors, cascade and syntax",
-    "J": "judges and evidence (no engine)",
+    "FP": "flow and positioning: block, margins, floats, clear, abspos and viewport",
+    "TbG": "tables, generated content and lists",
+    "V": "visual: borders, outline, backgrounds and inline SVG",
+    "J": "judges, evidence and rulings (no engine)",
+}
+
+# Batch-6 lane names (still used by CASE_LANES and MERGED) -> batch-7 lane.
+FOLD = {"Bd": "T", "F": "FP", "P": "FP", "Tb": "TbG", "G": "TbG"}
+
+# Batch-7 route lanes: the unsupported and manual-pending queue, split by routing area. They
+# write machine checks only (no engine changes); see docs/css21-phase6/README.md, batch 7.
+ROUTE_LANES = {
+    "R1": ("tables", {"E"}),
+    "R2": ("text, fonts, line box and bidi", {"A", "J", "G"}),
+    "R3": ("visual: borders, outline, backgrounds and effects", {"H", "I"}),
+    "R4": ("flow and positioning: block, margins, floats and abspos", {"B", "C", "D"}),
+    "R5": ("generated content, lists, selectors, cascade and the rest", {"F", "K", "L"}),
 }
 
 # The batch-1/2 routing areas (the keys STEM_RULES and WPT_DIRS use) -> batch-3 lane.
@@ -117,7 +131,47 @@ CASE_LANES = {
         "max-width-applies-to-015", "min-width-applies-to-007", "min-width-applies-to-015")},
     "padding-left-applies-to-010": "G",         # the outside marker (G-generated.md)
     **{n: "S" for n in (                        # parse-time em inherit, nested blocks, @import order
-        "blocks-001", "margin-em-inherit-001", "padding-em-inherit-001", "at-charset-034")},
+        "blocks-001", "at-charset-034")},
+    # batch 7: the batch-6 notes' hand-ins and bounces, each given one owner
+    **{n: "T" for n in (                        # T's engine work on other lanes' lists (T-text.md)
+        "margin-em-inherit-001", "padding-em-inherit-001", "margin-percentage-inherit-001",
+        "absolute-non-replaced-width-028", "floats-line-wrap-shifted-001", "c542-letter-sp-001",
+        "escapes-001", "c25-pseudo-elmnt-000", "escaped-newline-001", "abspos-inline-007",
+        "containing-block-018", "list-style-position-024")},
+    **{n: "S" for n in (                        # font-family parsing and the XML style path
+        "font-family-invalid-characters-002", "font-family-invalid-characters-003",
+        "font-family-invalid-characters-004", "font-147", "content-159", "content-type-000",
+        "content-type-001", "first-letter-selector-000", "first-letter-dynamic-002")},
+    **{n: "Tb" for n in ("vertical-align-applies-to-007", "vertical-align-baseline-003")},
+    **{n: "F" for n in ("c5525-fltwidth-003", "inherit-static-offset-003")},
+    **{n: "V" for n in (                        # inline SVG, if the ruling keeps it applicable
+        "absolute-replaced-width-030", "absolute-replaced-width-031", "absolute-replaced-width-032",
+        "inline-svg-100-percent-in-body", "inline-svg-intrinsic-size-100-percent-1",
+        "inline-svg-intrinsic-size-100-percent-2", "inline-svg-margin-padding-border")},
+    **{n: "J" for n in (                        # judge misreads and ruling items (batch-6 notes)
+        "character-representation-001", "letter-spacing-080", "vertical-align-sub-001",
+        "vertical-align-super-001", "text-align-white-space-007", "first-line-selector-001",
+        "font-matching-rule-009", "text-indent-percent-001", "first-line-pseudo-012",
+        "first-line-pseudo-013",
+        "replaced-intrinsic-001", "replaced-intrinsic-002", "replaced-intrinsic-003",
+        "replaced-intrinsic-004", "replaced-intrinsic-005", "block-replaced-width-003",
+        "block-replaced-width-004", "inline-block-replaced-width-004", "inline-replaced-width-004",
+        "float-percentage-resolution-quirks-mode", "cross-domain-iframe-paint-order.sub",
+        "box-offsets-abs-pos-001", "box-offsets-rel-pos-001", "viewport-002", "viewport-003",
+        "z-index-abspos-009", "position-relative-035", "absolute-non-replaced-height-013",
+        "abspos-001", "abspos-non-replaced-width-margin-000", "abspos-replaced-width-margin-000",
+        "border-conflict-example-001", "table-anonymous-block-015", "border-collapse-offset-001",
+        "border-collapse-offset-002", "border-conflict-element-001d",
+        "content-counters-018", "content-inherit-002", "content-177", "content-counter-004",
+        "white-space-bidirectionality-001", "white-space-collapsing-bidi-001",
+        "white-space-collapsing-bidi-002", "bidi-override-003", "bidi-override-004",
+        "bidi-first-letter-005", "bidi-alt-001",
+        "s-11-1-1b-002", "s-11-1-1b-003", "s-11-1-1b-004", "first-child-selector-003", "colors-006",
+        "colors-007", "at-charset-001", "character-encoding-018", "character-encoding-028",
+        "character-encoding-041", "dom-hover-001", "c64-uri-000", "cascade-001", "cascade-004",
+        "cascade-006", "cascade-010", "cascade-011", "html-precedence-004", "html-precedence-005")},
+    **{f"floats-clear-multicol-{s}": "J" for s in (
+        "000", "001", "002", "003", "balancing-000", "balancing-001", "balancing-002", "balancing-003")},
     **{n: "J" for n in (                        # judge readings and reference proposals (J-judges.md)
         "margin-collapse-clear-000", "margin-collapse-clear-004", "margin-collapse-clear-006",
         "margin-collapse-clear-010", "margin-collapse-145", "margin-collapse-146",
@@ -202,13 +256,24 @@ def area_of(path: str) -> str:
     return "L"
 
 
+def name_of(path: str) -> str:
+    return re.sub(r"\.(htm|html|xht|xhtml|xml|svg)$", "", path.rsplit("/", 1)[-1].lower())
+
+
 def lane_of(path: str) -> str:
-    name = re.sub(r"\.(htm|html|xht|xhtml|xml|svg)$", "", path.rsplit("/", 1)[-1].lower())
+    name = name_of(path)
     if name in CASE_LANES:
-        return CASE_LANES[name]
-    if JUDGE_NAMES.match(name):
-        return "J"
-    return MERGED[area_of(path)]
+        lane = CASE_LANES[name]
+    elif JUDGE_NAMES.match(name):
+        lane = "J"
+    else:
+        lane = MERGED[area_of(path)]
+    return FOLD.get(lane, lane)
+
+
+def route_lane_of(path: str) -> str:
+    area = area_of(path)
+    return next(lane for lane, (_, areas) in ROUTE_LANES.items() if area in areas)
 
 
 def cluster_of(suite: str, path: str) -> str:
@@ -241,7 +306,7 @@ def main() -> int:
     parser.add_argument("sources", nargs="*",
                         help="shard JSON reports or a baseline CSV (default: the newest complete shard set)")
     parser.add_argument("--out", default=str(ARTIFACTS / "lanes"))
-    parser.add_argument("--canary-per-lane", type=int, default=107)
+    parser.add_argument("--canary-per-lane", type=int, default=160)   # 6 lanes x 160 ~ the batch-3..6 canary of ~960
     args = parser.parse_args()
 
     sources = args.sources or sorted(glob.glob(str(ARTIFACTS / "css21-full-screen-*-of-*.json")))
@@ -255,17 +320,29 @@ def main() -> int:
     routes: list[dict] = []
     passing: dict[str, list[str]] = defaultdict(list)
     route_by_lane: dict[str, list[str]] = defaultdict(list)
+    route_queue: dict[str, list[dict]] = defaultdict(list)
+    route_passing: dict[str, list[str]] = defaultdict(list)
     counts: dict[str, Counter] = defaultdict(Counter)
+    seen_names = set()
     for case in cases:
+        seen_names.add(name_of(case["path"]))
         lane = lane_of(case["path"])
+        rlane = route_lane_of(case["path"])
         counts[lane][(case["suite"], case["outcome"])] += 1
         if case["outcome"] in ENGINE_OUTCOMES:
             engine[lane].append(case)
         elif case["outcome"] in ROUTE_OUTCOMES:
             routes.append(case)
             route_by_lane[lane].append(case["path"])
+            route_queue[rlane].append(case)
         elif case["outcome"] == "pass":
             passing[lane].append(case["path"])
+            route_passing[rlane].append(case["path"])
+
+    # A reroute that names no case is a typo or a renamed test: say so rather than drop it.
+    stale = sorted(n for n in CASE_LANES if n not in seen_names)
+    if stale:
+        print("warning: CASE_LANES names matching no case: " + ", ".join(stale), file=sys.stderr)
 
     def write(name: str, rows: list[dict]) -> None:
         rows = sorted(rows, key=lambda c: (c["suite"], c["path"]))
@@ -286,6 +363,12 @@ def main() -> int:
         (out / f"{lane}-route.txt").write_text(
             "".join(p + "\n" for p in sorted(route_by_lane.get(lane, []))), encoding="utf-8")
     write("judges", routes)
+    # Route lanes: their queue, and the passing cases of their family as their regression list
+    # (a new check must not turn a passing case of its family into a fail).
+    for rlane in ROUTE_LANES:
+        write(rlane, route_queue.get(rlane, []))
+        (out / f"{rlane}-pass.txt").write_text(
+            "".join(p + "\n" for p in sorted(route_passing.get(rlane, []))), encoding="utf-8")
 
     # Canary: a deterministic stratified sample of passing cases (hash order, so the sample is
     # stable across runs while the pass set is), plus the official curated-sensitive families.
@@ -304,7 +387,12 @@ def main() -> int:
         orr = sum(c[("css21-official", o)] for o in ROUTE_OUTCOMES)
         wr = sum(c[("css21-wpt", o)] for o in ROUTE_OUTCOMES)
         lines.append(f"| {lane} | {scope} | {of} | {wf} | {orr} | {wr} |")
-    lines += ["", f"Routes queue (unsupported + manual-pending, out of batch-3 scope): {len(routes)} cases. Canary: {len(canary)} passing cases."]
+    lines += ["", f"Routes queue (unsupported + manual-pending): {len(routes)} cases. Canary: {len(canary)} passing cases.",
+              "", "| route lane | scope | official | WPT | family pass list |", "|---|---|---|---|---|"]
+    for rlane, (scope, _) in ROUTE_LANES.items():
+        q = route_queue.get(rlane, [])
+        lines.append(f"| {rlane} | {scope} | {sum(c['suite'] == 'css21-official' for c in q)} | "
+                     f"{sum(c['suite'] == 'css21-wpt' for c in q)} | {len(route_passing.get(rlane, []))} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0

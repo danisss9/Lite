@@ -8,6 +8,78 @@ list and a set of files it owns. The integrator session merges lane branches int
 Base commit for wave 1: the partial-class split on `css21/phase6-engine-queue`. That split moved
 `BoxEngine`, `Drawer` and `Parser` into per-area partial files.
 
+## Batch 7 (from 8 December)
+
+Batch 7 is the first batch that takes on the route queue as well as the failing cases. Its base is `main` after
+`9201a778`. The lists come from the wave-2 baseline at `e5b48342`: 244 failing and 1,152 in the route queue
+(1,108 manual-pending, 44 unsupported). Branches are `css21/b7-<lane>`.
+
+- **Goal.** `css21ProfileReady`: every applicable case passes or holds a ruled exclusion, and every
+  screen obligation is `implemented`.
+- **Route queue: machine judges only** (the user's decision, 8 December).
+  - No render is approved by eye or by a model. Model review failed calibration
+    ([css21-model-review-calibration.md](../css21-model-review-calibration.md)), and the approved-render
+    ledger stays empty.
+  - A case that no machine check can read becomes an exclusion proposal for the user's ruling.
+- **Rulings come first.** Lane J writes `rulings-batch7.md` before any lane opens. The user rules on it in
+  one sitting, J records the outcomes in `css21-applicability.json`, and the integrator re-splits.
+
+### Engine lanes (the failing queue)
+
+The lanes left without cases of their own fold into neighbours (`FOLD` in `scripts/split-css21-lanes.py`).
+Each lane owns the union of its batch-6 lanes' files.
+
+| Lane | Folds | Failing (official/WPT) | Opens with |
+| --- | --- | --- | --- |
+| T | T + Bd | 26/30 | metric-snap (css1 `c55xx` twins); the §10.8.1 strut below the baseline (`margin-*-inherit-001`); `bidi-002/004` per line; `escapes-001`/`escaped-newline-001`/`c25-pseudo-elmnt-000`; a line-edge record for TbG's marker beside a float |
+| S | – | 12/15 | **first** the UA `vertical-align: middle` table rows (Tb's hand-in: the `s_extraProps` channel and first-pass `inherit`), which unblocks 12 FP and 2 T cases; then `font-family-invalid-characters-*`, `font-147`, and the XML path (`content-159`, `content-type-*`, `first-letter-*`) |
+| FP | F + P | 11/15 | `c5525-fltwidth-003`, `z-index-020`, `abspos-024`, `root-box-002`, `inherit-static-offset-003`; `margin-collapse-clear-*` once S lands |
+| TbG | Tb + G | 4/9 | collapsed columns, `border-collapse-006`, `before-after-table-parts-001`, `content-173`, `vertical-align-applies-to-007`/`-baseline-003` |
+| V | – | 0/7 | inline SVG, **only if** the ruling keeps `inline-svg-*` applicable |
+| J | – | 50/65 | the ruling sheet and its recording; the judge misreads the batch-6 notes found on other lanes' lists; the two calibration-found oracle bugs (`padding-top-applies-to-008/010`'s line detector, the red scan counting `c5525-fltmult-000`'s labelled red); the residue exclusion kind |
+
+### Route lanes (the route queue, no engine changes)
+
+`judges.txt` is split by routing area into `R1.txt`–`R5.txt`. Each lane's regression list is its family's
+passing cases (`R<n>-pass.txt`).
+
+| Lane | Family | Queue (official/WPT) | Pass list |
+| --- | --- | --- | --- |
+| R1 | tables | 101/121 | 1,880 |
+| R2 | text, fonts, line box and bidi | 117/151 | 2,382 |
+| R3 | borders, outline, backgrounds and effects | 84/111 | 3,899 |
+| R4 | block flow, margins, floats and positioning | 132/144 | 5,008 |
+| R5 | generated content, lists, selectors, cascade and the rest | 98/93 | 3,304 |
+
+**Per case**, read the stated sentence and give the case exactly one outcome:
+1. **Machine check.** An existing check kind fits, or the lane writes a new one: a strict template, an
+   engine-fact side channel (like `CollapsedEdgeBorders`), or the interaction route (`InteractionSpec`).
+2. **Engine failure.** The check reads the case honestly and it fails. Hand it to the owning engine lane
+   under "Handed in".
+3. **Residue.** No check can read it. Write an exclusion proposal in the lane notes with the sentence, why
+   no check can read it, and the checks tried. J collects the proposals into the next ruling sheet.
+
+**Rules on top of rule 4:**
+- **Fail closed.** Every new check kind gets a unit test.
+- **No false passes.** A new check must not pass any known-fail or deliberately broken render of its
+  family. The corpus is in `Lite.Conformance/artifacts/css21-llm-calibration/`, and
+  `scripts/review-css21-renders-llm.py prepare` rebuilds it.
+- **Cross-family checks.** A check that decides a case outside the lane's family must also hold the
+  owning lane's pass list.
+- **Generated JSON.** Commit the generator and the check code, never the regenerated pass-condition
+  JSON. The integrator regenerates it after each merge.
+
+### Waves and merge
+
+- **Step 0** (integrator): the judge-file split (`VisualChecks.cs` and `gen_css21_pass_conditions.py`, one
+  file per route lane plus J's core, proved byte-identical) and the ruling sheet.
+- **Wave 1:** S, T, R1, R2, then J as soon as the rulings are in.
+- **Wave 2:** FP, TbG, R3, R4, R5, plus V if it is ruled in.
+- **Merge order:** S → T → FP → TbG → V → J → R1 → R2 → R3 → R4 → R5. Judges go last because they read
+  the engine's renders.
+- **After each wave:** a full upstream baseline with the 0-loss rule, `scripts/gen_css21_obligation_status.py`,
+  and regenerated lists.
+
 ## Batch 6 (from 3 December)
 
 Batch 6 keeps the failing-only scope. Its base is `main` after `8fa453d4` (390 failing in the check run).
