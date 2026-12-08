@@ -315,7 +315,15 @@ internal static class TableEngine
                 var bordR = Math.Min(p.Bord.Right, rightInset);
                 var padR = Math.Max(0f, rightInset - bordR);
 
-                BoxEngine.LayoutChildrenPublic(cell.Children, cx, cy, cw, viewportW, viewportH, finalH);
+                // §10.5: a percentage height computes to 'auto' when the containing block's
+                // height depends on its content. A cell's height is only a basis when the cell,
+                // its row or the table specifies one (as in browsers); the content-derived
+                // height of an auto cell resolved blocks-025's 'height: 20%' child to 16px.
+                var rowNode = p.Row < rows.Count ? rows[p.Row].Row : null;
+                var definiteHeight = !cell.IsAutoHeight() || rowNode is { } rn && !rn.IsAutoHeight()
+                    || !table.IsAutoHeight();
+                BoxEngine.LayoutChildrenPublic(cell.Children, cx, cy, cw, viewportW, viewportH,
+                    definiteHeight ? finalH : 0f);
 
                 // §17.5.1 dynamic effects: a cell SPANNING a collapsed column paints only the
                 // visible columns' slices — the intersecting slice is clipped. The stored

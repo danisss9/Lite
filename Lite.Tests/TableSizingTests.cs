@@ -939,6 +939,21 @@ public static class TableSizingTests
         True(Math.Abs(w - 60f) < 0.5f, $"the float is 60px wide, got {w}");
     }
 
+    [Test]
+    public static void AutoHeightCell_LeavesPercentageHeightsAuto()
+    {
+        // §10.5: in an auto-height cell (auto row, auto table) a child's 'height: 20%' computes
+        // to 'auto' (blocks-025); a cell with a specified height is a basis for it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0}" +
+            " .a{width:80px;height:80px} .p{width:10px;height:20%}</style>" +
+            "<table><tr><td><div class='a'></div><div class='p' id='auto'></div></td></tr></table>" +
+            "<table><tr><td style='height:100px'><div class='p' id='def'></div></td></tr></table>");
+        var auto = Find(root, "DIV", "auto")!.Box.BorderBox.Height;
+        True(Math.Abs(auto) < 0.5f, $"the percentage height in an auto cell is auto (0), got {auto}");
+        var def = Find(root, "DIV", "def")!.Box.BorderBox.Height;
+        True(Math.Abs(def - 20f) < 0.5f, $"the percentage height in a 100px cell is 20px, got {def}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
