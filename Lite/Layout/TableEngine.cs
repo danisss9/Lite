@@ -627,6 +627,17 @@ internal static class TableEngine
         var cw = caption.IsAutoWidth()
             ? Math.Max(0f, width - marg.Left - marg.Right - bord.Left - bord.Right - pad.Left - pad.Right)
             : caption.GetWidth(width, fs);
+        // §10.4: min-width and max-width apply to a caption (CSS 2.1 leaves them undefined only
+        // for tables, rows, row groups and cells): 'width: 3in; max-width: 1in' is 1in and
+        // 'width: 0; min-width: 1in' is 1in (max/min-width-applies-to-015). Under
+        // 'box-sizing: border-box' the limits bound the border box.
+        var edgesW = caption.Style.GetPropertyValueSafe("box-sizing") == "border-box"
+            ? bord.Left + bord.Right + pad.Left + pad.Right
+            : 0f;
+        var maxW = caption.GetMaxWidth(width, fs);
+        if (maxW < float.PositiveInfinity) cw = Math.Min(cw, Math.Max(0f, maxW - edgesW));
+        var minW = caption.GetMinWidth(width, fs);
+        if (minW > 0f) cw = Math.Max(cw, Math.Max(0f, minW - edgesW));
         var cx = x + marg.Left + bord.Left + pad.Left;
         var cy = y + marg.Top + bord.Top + pad.Top;
 
@@ -1401,7 +1412,18 @@ internal static class TableEngine
             var pad = IsBorderCollapse(table) ? default : table.GetPadding(percentBase, viewportH, table.GetFontSize());
             explicitTableW = Math.Max(0f, explicitTableW - bord.Left - bord.Right - pad.Left - pad.Right);
         }
-        // §17.5.2.1 / §17.5.2.2: a 'width' below what the columns (and captions) need yields to it.
+        // §10.4 then §17.5.2.1 / §17.5.2.2: 'max-width' caps a specified width and 'min-width'
+        // (which wins) floors it, as on the shrink-wrapped path below (an inline-table's
+        // 'width: 3in; max-width: 1in' is 1in, max-width-applies-to-014); a width below what
+        // the columns (and captions) need still yields to them. Only a content-box table: the
+        // border-box TABLE element's limits would bound its border box.
+        if (explicitTableW > 0f && table.TagName != "TABLE" &&
+            table.Style.GetPropertyValueSafe("box-sizing") != "border-box")
+        {
+            var tfs = table.GetFontSize();
+            explicitTableW = Math.Max(Math.Min(explicitTableW, table.GetMaxWidth(percentBase, tfs)),
+                table.GetMinWidth(percentBase, tfs));
+        }
         if (explicitTableW > 0f) return Math.Max(explicitTableW, MinimumContentWidth(table, availW, viewportH));
         var (sumMin, sumMax, colCount) = MeasureTableContentWidths(table, availW, viewportH);
         // §17.2.1: a table whose content is only its own text wraps it in an anonymous row and
@@ -1671,7 +1693,7 @@ internal static class TableEngine
             if (cols.Count == 0) continue;
             var pad = p.Cell.GetPadding(availableW, viewportH, p.Cell.GetFontSize());
             var bord = p.Cell.GetBorderWidth();
-            var total = p.Cell.GetWidth(availableW) + pad.Left + pad.Right + bord.Left + bord.Right;
+            var total = CellSpecifiedWidth(p.Cell, availableW) + pad.Left + pad.Right + bord.Left + bord.Right;
             foreach (var c in cols) { widths[c] = total / cols.Count; known[c] = true; }
         }
 
@@ -1704,7 +1726,7 @@ internal static class TableEngine
             if (p.ColSpan != 1) continue;
             // A cell's 'width' is its content width: the column also holds the cell's
             // padding and borders (§17.5.2.2) — a td { width: 200px; border: 3px } is 206px.
-            var w = p.Cell.GetWidth(availableW);
+            var w = CellSpecifiedWidth(p.Cell, availableW);
             if (w > 0f)
             {
                 var pad = p.Cell.GetPadding(availableW, viewportH, p.Cell.GetFontSize());
@@ -1803,7 +1825,27 @@ internal static class TableEngine
         var bord = cell.GetBorderWidth();
         var extra = pad.Left + pad.Right + bord.Left + bord.Right;
         var (min, max) = MeasureIntrinsic(cell, viewportH);
+        // CSS 2.1 §10.4 leaves min/max-width on cells undefined; CSS Tables 3 §3.10 (cell
+        // inline-size contributions) floors both widths at 'min-width' and caps the
+        // max-content at 'max-width', never below the minimum. An empty cell with 'min-width:
+        // 1in' laid out 0px wide (min-width-applies-to-007).
+        var minW = cell.GetMinWidth(availableW, fs);
+        var maxW = cell.GetMaxWidth(availableW, fs);
+        if (maxW < float.PositiveInfinity) max = Math.Max(min, Math.Min(max, maxW));
+        if (minW > 0f) { min = Math.Max(min, minW); max = Math.Max(max, minW); }
         return (min + extra, max + extra);
+    }
+
+    /// <summary>A cell's specified content width clamped by 'max-width', then 'min-width'
+    /// (CSS Tables 3 §3.10; CSS 2.1 §10.4 leaves it undefined for cells): 'width: 3in;
+    /// max-width: 1in' sizes a 1in column (max-width-applies-to-007). 0 for 'auto'.</summary>
+    private static float CellSpecifiedWidth(LayoutNode cell, float availableW)
+    {
+        if (cell.IsAutoWidth()) return 0f;
+        var w = cell.GetWidth(availableW);
+        if (w <= 0f) return w;
+        var fs = cell.GetFontSize();
+        return Math.Max(Math.Min(w, cell.GetMaxWidth(availableW, fs)), cell.GetMinWidth(availableW, fs));
     }
 
     /// <summary>Recursively measures intrinsic content widths (excluding the node's own box model).

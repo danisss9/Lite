@@ -860,6 +860,39 @@ public static class TableSizingTests
         True(Math.Abs(b.Width - 60f) < 0.5f, $"the fixed-width block's cell is 60px wide, got {b.Width}");
     }
 
+    [Test]
+    public static void Caption_HonoursMinAndMaxWidth()
+    {
+        // §10.4: min-width and max-width apply to a table caption (max/min-width-applies-to-015).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .t{display:table} .r{display:table-row}" +
+            " .c{display:table-cell} .cap{display:table-caption;height:10px}</style>" +
+            "<div class='t'><div class='cap' id='max' style='width:300px;max-width:96px'></div><div class='r'><div class='c'></div></div></div>" +
+            "<div class='t'><div class='cap' id='min' style='width:0;min-width:96px'></div><div class='r'><div class='c'></div></div></div>");
+        foreach (var id in new[] { "max", "min" })
+        {
+            var w = Find(root, "DIV", id)!.Box.ContentBox.Width;
+            True(Math.Abs(w - 96f) < 0.5f, $"the {id}-width caption is 96px wide, got {w}");
+        }
+    }
+
+    [Test]
+    public static void CellAndInlineTable_HonourMinAndMaxWidth()
+    {
+        // CSS Tables 3 §3.10 / §10.4: a cell's 'width: 3in; max-width: 1in' sizes a 1in column
+        // and an empty cell's 'min-width: 1in' a 1in one (max/min-width-applies-to-007); an
+        // inline-table's 'width: 3in; max-width: 1in' is 1in (max-width-applies-to-014).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} .t{display:table} .r{display:table-row}" +
+            " .c{display:table-cell;height:10px}</style>" +
+            "<div class='t'><div class='r'><div class='c' id='max' style='width:288px;max-width:96px'></div></div></div>" +
+            "<div class='t'><div class='r'><div class='c' id='min' style='min-width:96px'></div></div></div>" +
+            "<div class='t' id='it' style='display:inline-table;width:288px;max-width:96px'><div class='r'><div class='c'></div></div></div>");
+        foreach (var id in new[] { "max", "min", "it" })
+        {
+            var w = Find(root, "DIV", id)!.Box.BorderBox.Width;
+            True(Math.Abs(w - 96f) < 0.5f, $"the {id} box is 96px wide, got {w}");
+        }
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
