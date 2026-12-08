@@ -65,6 +65,32 @@ public static class XhtmlTests
     }
 
     [Test]
+    public static void XhtmlDirAttribute_SetsDirectionAndUnicodeBidi()
+    {
+        // CSS 2.1 Appendix D / §9.10: the UA sheet maps 'dir' to 'direction' plus 'unicode-bidi'
+        // (embed, and bidi-override on <bdo>). XML parsing keeps names case-sensitive, so the
+        // sheet's upper-case BDO[DIR=..] / *[DIR=..] never matched an XHTML document's
+        // lower-case 'dir' (bidi-border-collapse-001..004 and white-space-bidirectionality-001
+        // in their .xht form laid out ltr). HTML parsing is case-insensitive either way.
+        using var server = new XmlTestServer();
+        using var session = new BrowserSession();
+        var page = Parser.TraversePage(new NavigationRequest(server.BaseUrl + "/dir.xht"), 800, 600, session);
+        var p = Find(page.Root, "P");
+        var bdo = Find(page.Root, "BDO");
+        True(p != null && bdo != null, "expected the p and bdo elements in the layout tree");
+        Equal("rtl", p!.GetDirection());
+        Equal("embed", p.GetUnicodeBidi());
+        Equal("ltr", bdo!.GetDirection());
+        Equal("bidi-override", bdo.GetUnicodeBidi());
+
+        var html = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body><P DIR='rtl'>x <BDO DIR='ltr'>y</BDO></P></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        Equal("rtl", Find(html.Root, "P")!.GetDirection());
+        Equal("bidi-override", Find(html.Root, "BDO")!.GetUnicodeBidi());
+    }
+
+    [Test]
     public static void XhtmlDoctype_ResolvesHtmlNamedCharacterReferences()
     {
         // HTML5 REC 9.2: an XHTML public identifier makes the XML parser act as if the DTD
@@ -148,6 +174,13 @@ public static class XhtmlTests
                         "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title>" +
                         "<style>#t:before { content: attr(Title); }</style></head>" +
                         "<body><div id=\"t\" title=\"FAIL\"></div></body></html>");
+                    return;
+                }
+                if (ctx.Request.Path == "/dir.xht")
+                {
+                    await ctx.Response.WriteAsync(
+                        "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title></head>" +
+                        "<body><p id=\"p\" dir=\"rtl\">x <bdo id=\"b\" dir=\"ltr\">y</bdo></p></body></html>");
                     return;
                 }
                 if (ctx.Request.Path == "/malformed.xht")
