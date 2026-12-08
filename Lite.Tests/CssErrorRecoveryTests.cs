@@ -305,6 +305,28 @@ public static class CssErrorRecoveryTests
         Equal("0", d.Style.GetPropertyValue("border-left-width"));
     }
 
+    [Test]
+    public static void MatchingPairs_CloseOnlyWithTheirOwnCloser()
+    {
+        // Patch 017, CSS 2.1 §4.2 ("observing the rules for matching pairs of (), [], {}") and
+        // CSS Syntax 3 §5.4.7: inside '(' a ']' or '}' is an ordinary token. One counter for ()
+        // and [] closed `[ ( ] )` at the ']', so the '}' after it ended the div rule and
+        // `#div4{color: red}` became a rule of its own (blocks-001).
+        var sheet = Parse("div { \\} \"string}\\\" }\" #div1{color:red} {}#div5{color: red}\n" +
+                          "( } #div2{color: red} ) [ } #div3{color: red} ] [ ( ] ) } #div4{color: red} ] }\n" +
+                          "#ok { color: green }");
+        foreach (var id in new[] { "#div1", "#div2", "#div3", "#div4", "#div5" })
+            Equal(null, Declared(sheet, id, "color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#ok", "color"));
+        // An unknown at-rule's prelude: the ';' inside '[' does not end it.
+        sheet = Parse("@foo [ ( ] ) ; #x { color: red } ] ;\n#y { color: green }");
+        Equal(null, Declared(sheet, "#x", "color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#y", "color"));
+        // A malformed declaration-block item: the '}' inside '[' does not close the block.
+        sheet = Parse("#p { 12 [ ( ] ) } color: red ] ; color: green }");
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#p", "color"));
+    }
+
     private static string? DeclaredIn(ICssRuleList rules, string selector, string property)
     {
         string? value = null;

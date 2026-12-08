@@ -860,38 +860,20 @@ namespace AngleSharp.Css.Parser
         private CssUnknownRule CreateUnknownAtRule(ICssStyleSheet sheet, CssToken current)
         {
             var token = NextToken();
-            var nesting = 0;
+            var pairs = new Stack<CssTokenType>();
 
-            // Lite patch 001: the prelude observes the matching pairs () and [] (CSS 2.1 4.2).
+            // Lite patch 001: the prelude observes the matching pairs () and [] (CSS 2.1 4.2);
+            // patch 017: each pair closes only with its own closer.
             while (token.Type != CssTokenType.EndOfFile &&
-                   (nesting > 0 || token.IsNot(CssTokenType.CurlyBracketOpen, CssTokenType.Semicolon)))
+                   (pairs.Count > 0 || token.IsNot(CssTokenType.CurlyBracketOpen, CssTokenType.Semicolon)))
             {
-                nesting = Nest(nesting, token);
+                Nest(pairs, token);
                 token = NextToken();
             }
 
             if (token.Type == CssTokenType.CurlyBracketOpen)
             {
-                var curly = 1;
-
-                do
-                {
-                    token = NextToken();
-
-                    switch (token.Type)
-                    {
-                        case CssTokenType.CurlyBracketOpen:
-                            curly++;
-                            break;
-                        case CssTokenType.CurlyBracketClose:
-                            curly--;
-                            break;
-                        case CssTokenType.EndOfFile:
-                            curly = 0;
-                            break;
-                    }
-                }
-                while (curly != 0);
+                SkipBlock(ref token, pairs);
             }
 
             var range = new TextRange(current.Position, token.Position);
@@ -1107,16 +1089,11 @@ namespace AngleSharp.Css.Parser
         /// </summary>
         private void JumpToRuleEnd(ref CssToken current, Boolean semicolonEnds)
         {
-            var scopes = 0;
-            var nesting = 0;
+            var pairs = new Stack<CssTokenType>();
 
             while (current.Type != CssTokenType.EndOfFile)
             {
-                if (nesting == 0 && current.Type == CssTokenType.CurlyBracketOpen)
-                {
-                    scopes++;
-                }
-                else if (nesting == 0 && current.Type == CssTokenType.CurlyBracketClose)
+                if (pairs.Count == 0 && current.Type == CssTokenType.CurlyBracketClose)
                 {
                     // Lite patch 014 (CSS 2.1 4.2, CSS Syntax 3 5.4): a '}' outside any block
                     // of this statement closes the GROUP the statement sits in - the statement
@@ -1124,45 +1101,84 @@ namespace AngleSharp.Css.Parser
                     // an ordinary token of the malformed statement, which runs on to its block
                     // or ';' (matching-brackets-001's `@foo ] } ) …;` ended at the stray '}'
                     // and the rest of its prelude swallowed `#semicolon { color: green }`).
-                    if (scopes == 0)
+                    if (_groupDepth > 0)
                     {
-                        if (_groupDepth > 0)
-                        {
-                            _closedByBrace = true;
-                            break;
-                        }
-                    }
-                    else if (--scopes == 0)
-                    {
+                        _closedByBrace = true;
                         break;
                     }
                 }
-                else if (nesting == 0 && scopes <= 0 && semicolonEnds && current.Type == CssTokenType.Semicolon)
+                else if (pairs.Count == 0 && semicolonEnds && current.Type == CssTokenType.Semicolon)
                 {
+                    break;
+                }
+                else if (pairs.Count == 1 && current.Type == CssTokenType.CurlyBracketClose &&
+                         pairs.Peek() == CssTokenType.CurlyBracketClose)
+                {
+                    // The statement's own block is complete.
                     break;
                 }
                 else
                 {
-                    nesting = Nest(nesting, current);
+                    Nest(pairs, current);
                 }
 
                 current = NextToken();
             }
         }
 
-        private static Int32 Nest(Int32 nesting, CssToken token)
+        /// <summary>
+        /// Lite patch 017 (CSS 2.1 4.2 "observing the rules for matching pairs of (), [], {}",
+        /// CSS Syntax 3 5.4.7 "consume a simple block"): an opener pushes its own closer, and only
+        /// that closer pops it - inside '(' a ']' or '}' is an ordinary token. Upstream (and patch
+        /// 001's first cut) kept one counter for () and [], so `[ ( ] ) }` closed the bracket at
+        /// the ']' and the '}' ended the enclosing rule early (blocks-001's #div4).
+        /// </summary>
+        private static void Nest(Stack<CssTokenType> pairs, CssToken token)
         {
             switch (token.Type)
             {
                 case CssTokenType.RoundBracketOpen:
-                case CssTokenType.SquareBracketOpen:
                 case CssTokenType.Function:
-                    return nesting + 1;
+                    pairs.Push(CssTokenType.RoundBracketClose);
+                    break;
+                case CssTokenType.SquareBracketOpen:
+                    pairs.Push(CssTokenType.SquareBracketClose);
+                    break;
+                case CssTokenType.CurlyBracketOpen:
+                    pairs.Push(CssTokenType.CurlyBracketClose);
+                    break;
                 case CssTokenType.RoundBracketClose:
                 case CssTokenType.SquareBracketClose:
-                    return nesting > 0 ? nesting - 1 : 0;
-                default:
-                    return nesting;
+                case CssTokenType.CurlyBracketClose:
+                    if (pairs.Count > 0 && pairs.Peek() == token.Type)
+                    {
+                        pairs.Pop();
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Lite patch 017: with <paramref name="current"/> on a '{', reads through the matching
+        /// '}' observing the nested pairs and leaves <paramref name="current"/> on that '}' (or on
+        /// the end of the sheet).
+        /// </summary>
+        private void SkipBlock(ref CssToken current, Stack<CssTokenType> pairs)
+        {
+            var depth = pairs.Count;
+            Nest(pairs, current);
+
+            while (pairs.Count > depth)
+            {
+                current = NextToken();
+
+                if (current.Type == CssTokenType.EndOfFile)
+                {
+                    pairs.Clear();
+                    return;
+                }
+
+                Nest(pairs, current);
             }
         }
 
@@ -1191,29 +1207,18 @@ namespace AngleSharp.Css.Parser
 
         private void JumpToDeclEnd(ref CssToken current)
         {
-            var scopes = 0;
-            var nesting = 0;
+            var pairs = new Stack<CssTokenType>();
 
-            // Lite patch 001: a ';' or '}' inside () or [] does not end the declaration.
+            // Lite patch 001: a ';' or '}' inside (), [] or {} does not end the declaration
+            // (patch 017: each pair closes only with its own closer).
             while (current.Type != CssTokenType.EndOfFile)
             {
-                if (nesting == 0 && current.Type == CssTokenType.CurlyBracketOpen)
-                {
-                    scopes++;
-                }
-                else if (nesting == 0 && scopes <= 0 && (current.Is(CssTokenType.CurlyBracketClose, CssTokenType.Semicolon)))
+                if (pairs.Count == 0 && current.Is(CssTokenType.CurlyBracketClose, CssTokenType.Semicolon))
                 {
                     break;
                 }
-                else if (nesting == 0 && current.Type == CssTokenType.CurlyBracketClose)
-                {
-                    scopes--;
-                }
-                else
-                {
-                    nesting = Nest(nesting, current);
-                }
 
+                Nest(pairs, current);
                 current = NextToken();
             }
         }
@@ -1233,13 +1238,13 @@ namespace AngleSharp.Css.Parser
         /// </summary>
         private void JumpToBlockItemEnd(ref CssToken current)
         {
-            var nesting = 0;
+            var pairs = new Stack<CssTokenType>();
             var knownAtStart = current.Type == CssTokenType.AtKeyword && AtRuleMap.ContainsKey(current.Data);
             var sawToken = false;
 
             while (current.Type != CssTokenType.EndOfFile)
             {
-                if (nesting == 0)
+                if (pairs.Count == 0)
                 {
                     if (current.Is(CssTokenType.Semicolon, CssTokenType.CurlyBracketClose))
                     {
@@ -1248,25 +1253,11 @@ namespace AngleSharp.Css.Parser
 
                     if (current.Type == CssTokenType.CurlyBracketOpen)
                     {
-                        var depth = 1;
+                        SkipBlock(ref current, pairs);
 
-                        while (depth > 0)
+                        if (current.Type == CssTokenType.EndOfFile)
                         {
-                            current = NextToken();
-
-                            if (current.Type == CssTokenType.EndOfFile)
-                            {
-                                return;
-                            }
-
-                            if (current.Type == CssTokenType.CurlyBracketOpen)
-                            {
-                                depth++;
-                            }
-                            else if (current.Type == CssTokenType.CurlyBracketClose)
-                            {
-                                depth--;
-                            }
+                            return;
                         }
 
                         current = NextToken();
@@ -1286,7 +1277,7 @@ namespace AngleSharp.Css.Parser
                 }
 
                 sawToken = true;
-                nesting = Nest(nesting, current);
+                Nest(pairs, current);
                 current = NextToken();
             }
         }
