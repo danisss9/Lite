@@ -969,8 +969,12 @@ internal static partial class Parser
                 }
                 // Remove the whole "prop: value" declaration — including the separator that
                 // preceded it so no doubled ';' remains — from both copies (they stay in
-                // lockstep), then rescan from the cut point.
-                var start = match.Groups[1].Length > 0 ? match.Groups[1].Index : match.Groups[2].Index;
+                // lockstep), then rescan from the cut point. A '{' before it opens the rule's
+                // declaration block and stays: removing it ran the selector on into the next
+                // rule's block, so `.five {padding-top: -20px; color: lime}` lost `.five` AND
+                // the rule after it (c5506-padn-t-000, §4.2 drops only the declaration).
+                var start = match.Groups[1].Length > 0 && match.Groups[1].Value != "{"
+                    ? match.Groups[1].Index : match.Groups[2].Index;
                 var end = match.Index + match.Length;
                 result = result.Remove(start, end - start);
                 masked = masked.Remove(start, end - start);
