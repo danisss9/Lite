@@ -42,6 +42,24 @@ public static class CssomViewTests
     }
 
     [Test]
+    public static void StyleProperty_ReadsTheStyleAttributesDeclaration()
+    {
+        // CSSOM §6.6.1: style.display reflects style="display: none" (it read "", so a
+        // `== 'none'` toggle inverted every step: table-anonymous-objects-008); a script write
+        // and a removal still win.
+        var engine = Load("<table><tr id='r' style='display: none'><td>x</td></tr></table>");
+        engine.Execute("""
+            var r = document.getElementById('r');
+            var a = r.style.display;
+            r.style.display = r.style.display == 'none' ? 'inline' : 'none';
+            var b = r.style.display;
+            r.style.removeProperty('display');
+            globalThis.__reads = a + ',' + b + ',' + r.style.display;
+            """);
+        Equal("none,inline,", engine.RawEngine.GetValue("__reads").ToString());
+    }
+
+    [Test]
     public static void BoundingClientRect_SplitInline_UnionsNonemptyChildBoxes()
     {
         var engine = Load("""
