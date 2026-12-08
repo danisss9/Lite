@@ -133,6 +133,78 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 ## Progress
 
+### Batch 6 (wave 2), commit 1 - matching pairs close only with their own closer (§4.2, fork patch 017)
+
+- **Spec:** CSS 2.1 §4.2 (malformed statements and declarations are skipped "observing the rules for
+  matching pairs of (), [], {}, "", and ''"); CSS Syntax 3 §5.4.7 (a simple block ends only at the
+  mirror of its opener).
+- **Root cause:** `CssBuilder`'s skips (`JumpToRuleEnd`, `JumpToDeclEnd`, `JumpToBlockItemEnd`, the
+  unknown at-rule prelude and block) counted `()` and `[]` with one integer and `{}` only outside
+  them. `[ ( ] ) }` closed the bracket at the `]`, and the `}` ended the enclosing `div` rule, so
+  blocks-001's `#div4{color: red}` became a rule of its own.
+- **Fix (`1884ad0f`, owned fork):** a stack of expected closers (`Nest(Stack<CssTokenType>, …)`,
+  `SkipBlock`); any other closer inside a pair is an ordinary token. README patch row 017.
+- **Moved (2):** `css21-official/html4/blocks-001.htm`, `css/CSS2/syntax/blocks-001.xht`.
+- **Units:** `CssErrorRecoveryTests.MatchingPairs_CloseOnlyWithTheirOwnCloser` (fails on the
+  patch-016 source); 1005/0.
+- **Checks:** css21 gate 52/0/0; wpt gate 86/0/2 xfail; lane S 1/20 + 1/26; `S-pass` 629/629 +
+  587/587; canary 486/486 + 477/477; `S-route` 53 MANUALPENDING, 0 FAIL. The HTML5 gate, which
+  the fork's README asks for, was not run (lane rules).
+
+### Batch 6 (wave 2), commit 2 - an imported sheet closes its own open constructs (§4.2, §6.3)
+
+- **Spec:** §4.2 "Unexpected end of style sheet" (close all open constructs at the end of the
+  style sheet); §6.3 (an imported sheet is a sheet of its own).
+- **Root cause:** `@import` is inlined into the importing sheet's text. at-charset-034's imported
+  sheet (UTF-8 bytes behind a UTF-16BE BOM, FE FF) decodes to one run of non-ASCII identifier
+  characters with no `{`. That rule-set prelude ran into the page's own `div { color: green }`,
+  whose selector became `<run> div`, and "Filler Text" stayed black. (J's batch-5 hand-in.)
+- **Fix (`d698b0c2`, owned `Parser.Cascade.cs`):** `CloseOpenConstructs` closes an open comment,
+  string, unquoted `url(`, the open pairs, and a statement whose block never started (an empty
+  block for a rule set, `;` for an at-rule) at the end of each inlined sheet. A complete sheet
+  passes through unchanged.
+- **Moved (2):** `css21-official/html4/at-charset-034.htm`, `css/CSS2/syntax/at-charset-034.xht`.
+- **Units:** `CssErrorRecoveryTests.AtImport_ImportedSheetClosesItsOwnConstructs` (fails without
+  the call); 1006/0.
+- **Checks:** css21 52/0/0; wpt 86/0/2 xfail; lane S 2/20 + 2/26; `S-pass` 629/629 + 587/587;
+  canary 486/486 + 477/477; `S-route` 53 MANUALPENDING, 0 FAIL.
+
+### Batch 6 (wave 2), commit 3 - dropping an illegal declaration keeps the rule's `{` (§4.2, §8.4)
+
+- **Spec:** §8.4 (negative padding is illegal); §4.2 (the illegal declaration is ignored, not its
+  rule).
+- **Root cause:** `DropIllegalDeclarations` cuts a negative non-negative-property declaration out
+  of the sheet text "including the separator that preceded it". Right after a block's `{` (no
+  space: `.five {padding-top: -20px; …}`) that separator was the `{`, so `.five`'s prelude ran
+  on to `.control`'s block and both rules were lost: `.five` painted black and the control column
+  collapsed to 0 width.
+- **Fix (`15d28521`, owned `Parser.Cascade.cs`):** a preceding `{` stays; `;` or whitespace is
+  still removed.
+- **Moved (2, T's list, hand-in):** `css21-official/html4/c5506-padn-t-000.htm`,
+  `css/CSS2/css1/c5506-padn-t-000.xht`. Line added to T's "Handed in".
+- **Units:** `CascadeTests.IllegalDeclarationRightAfterTheBrace_DropsOnlyItself` (fails without
+  the fix); 1007/0.
+- **Checks:** css21 52/0/0; wpt 86/0/2 xfail; lane S 2/20 + 2/26; hand-in 1/1 + 1/1; `S-pass`
+  629/629 + 587/587; canary 486/486 + 477/477; `S-route` 53 MANUALPENDING, 0 FAIL.
+
+### Batch 6 (wave 2), not landed - `<style>` insertion/removal recascade (cascade-import-dynamic-control)
+
+- **Tried:** `Parser.ReProjectChildren` (unowned `Parser.cs`) asks `StyleElementsChanged` (a
+  collected `<style>` left the document, or the mutated subtree holds one never collected) and
+  then recollects the rules and runs `JsEngine.RecascadeAll`. The control case passed, with a unit
+  test that fails without the hook.
+- **Why not landed:** it lost `cascade-import-dynamic-001` and `-005` on `S-pass`. Both are XHTML
+  pages, whose parser-inserted scripts Lite runs after the whole parse:
+  - `-001`: a head script's `appendChild(style)` lands AFTER the later `<style>` in the parsed
+    tree, so its `body { color: red }` now wins. A browser parsing XHTML runs the script before
+    that `<style>` exists. The fix needs XHTML scripts to insert at their parse position
+    (`JsElement`/`JsEngine`, shared with the HTML5 track; not checkable without the HTML5 gate).
+  - `-005`: `StyleResolver.Apply` stamps a normal-tier winner over an XHTML element's inline
+    `style` attribute, because the attribute is in the AngleSharp declaration (fork patch 003),
+    not in the override channel. `body style="color:green"` lost to `body { color: red }` once a
+    recascade ran. That half is an S fix (§6.4.3) to land with the hook.
+- **Patch:** `s-b6-style-element-recascade.patch` in the batch's shared notes folder.
+
 ### Batch 5 (wave 2), commits 1-2 - a script-set style reaches the element's inheritors (§6.2.1)
 
 - **Spec:** CSS 2.1 §6.2.1: a descendant that does not specify an inherited property takes its
@@ -635,3 +707,35 @@ suites). Hand-ins moved: 7 of 8 pass (`letter-spacing-102` x2, `dynamic-top-chan
   Route lists, no FAIL: `S-route` 53 MANUALPENDING; `T-route` 187 MANUALPENDING + 18 UNSUPPORTED;
   `F-route` 187 MANUALPENDING + 8 UNSUPPORTED. The HTML5 gate was not run (lane rules); `JsStyle.cs`
   and the `Parser.cs` canvas block are shared with that track.
+
+## Batch 6 wrap-up (wave 2, lane S stops here)
+
+Three engine commits on `a717a79d`: `1884ad0f` (§4.2 matching pairs, fork patch 017), `d698b0c2`
+(§4.2/§6.3 an imported sheet closes its own constructs), `15d28521` (§4.2/§8.4 the illegal-declaration
+pass keeps the rule's `{`). Lane list (`css21-full --filter @S.txt`): **0/20 + 0/26 → 2/20 + 2/26**
+(`blocks-001`, `at-charset-034`, both suites). Hand-in moved: `c5506-padn-t-000` (official + WPT, T's
+list). Losses: **0**.
+
+- **Still fail (42) and why:**
+  - **Waiting on a ruling (left alone, per the brief):** `s-11-1-1b-002/003/004`,
+    `first-child-selector-003`, `colors-007`, and the encoding twin conflicts `at-charset-001`,
+    `character-encoding-018/028/041`.
+  - **`cascade-import-dynamic-control` (WPT):** fix tried and not landed (see "not landed" above):
+    it needs XHTML parser-inserted scripts to insert at their parse position (HTML track) and
+    `StyleResolver.Apply` to respect an XHTML inline `style` attribute.
+  - **`margin-em-inherit-001`, `padding-em-inherit-001` (official + WPT):** the cascade half is
+    done; the green box is 2px short (the §10.8.1 strut below the baseline under a 100px image).
+    Handed to T (line added to T's "Handed in").
+  - **Missing vendor/evidence (6.X/J):** `c64-uri-000` (official + WPT), `cascade-001/004/006/010/011`
+    (official, user sheet), `html-precedence-004/005` (WPT).
+  - **Judges (J):** `colors-006`, `dom-hover-001`.
+  - **Other areas, diagnoses from batch 4 stand:** `default-attribute-selector-007/008` (UA control
+    chrome), `html-attribute-021/022` (iframe canvas background), `numbers-units-018` (root em/ex),
+    `c25-pseudo-elmnt-000`, `escaped-newline-001`, `escapes-001` (fonts/first-line, T/G),
+    `inherit-static-offset-003` (P).
+- **Final checks (on `15d28521`):** build clean; units 1007 passed / 0 failed; css21 gate 52/0/0;
+  wpt gate 86/0/2 xfail; `S-pass` 629/629 + 587/587; canary 486/486 + 477/477; `S-route` 53
+  MANUALPENDING, 0 FAIL. Every lane's pass list, no losses: `T-pass` 990 + 1,060, `F-pass`
+  1,666 + 1,977, `P-pass` 591 + 710, `Tb-pass` 866 + 994, `G-pass` 920 + 944, `Bd-pass` 148 + 159,
+  `J-pass` 244 + 156, `V-pass` 2,303 + 1,479. The HTML5 gate was not run (lane rules); the fork
+  patch (017) is the change the fork README asks the integrator's html5 run for.

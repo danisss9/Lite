@@ -430,7 +430,8 @@ internal static partial class Parser
                 var fetched = fetcher(resolved, referrerCharset);
                 if (fetched is null) continue;
                 var (imported, importedCharset) = fetched.Value;
-                imported = InlineImportsCore(imported, resolved, fetcher, importedCharset, depth + 1);
+                imported = CloseOpenConstructs(
+                    InlineImportsCore(imported, resolved, fetcher, importedCharset, depth + 1));
                 if (string.IsNullOrEmpty(media))
                 {
                     sb.Append(imported);
@@ -452,6 +453,106 @@ internal static partial class Parser
         }
 
         return expandedAny ? sb.ToString() : css;
+    }
+
+    /// <summary>
+    /// CSS 2.1 §4.2 "Unexpected end of style sheet": "User agents must close all open constructs
+    /// (for example: blocks, parentheses, brackets, rules, strings, and functions) at the end of
+    /// the style sheet." An imported sheet is a style sheet of its own (§6.3), so its open
+    /// constructs close at ITS end, before the importing sheet's text that follows it in the
+    /// inlined source: an open comment, string, unquoted <c>url(</c>, the open pairs, and a
+    /// statement whose block never started (a rule set's prelude gets an empty block, an
+    /// at-rule's a <c>;</c>). Without this, at-charset-034's imported sheet (UTF-8 bytes behind
+    /// a UTF-16BE BOM) decoded to one run of non-ASCII identifier characters with no '{', and
+    /// that prelude swallowed the page's own <c>div { color: green }</c> as <c>&lt;run&gt; div</c>.
+    /// Returns <paramref name="css"/> unchanged when nothing is open.
+    /// </summary>
+    internal static string CloseOpenConstructs(string css)
+    {
+        var closers = new Stack<char>();
+        var pending = false;   // a top-level statement has started and not ended
+        var atRule = false;    // ...and it is an at-rule, which a top-level ';' ends
+        var i = 0;
+        string? tail = null;   // the closer of a comment, string or url( open at the end
+
+        while (i < css.Length)
+        {
+            var c = css[i];
+            if (c == '/' && i + 1 < css.Length && css[i + 1] == '*')
+            {
+                var end = css.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                if (end < 0) { tail = "*/"; break; }
+                i = end + 2;
+                continue;
+            }
+            if (closers.Count == 0 && !pending &&
+                (string.CompareOrdinal(css, i, "<!--", 0, 4) == 0 || string.CompareOrdinal(css, i, "-->", 0, 3) == 0))
+            {
+                i += css[i] == '<' ? 4 : 3;   // CDO/CDC are ignored between statements (§4.1.1)
+                continue;
+            }
+            if (c is ' ' or '\t' or '\r' or '\n' or '\f') { i++; continue; }
+
+            if (closers.Count == 0 && !pending)
+            {
+                pending = true;
+                atRule = c == '@';
+            }
+
+            if (c == '"' || c == '\'')
+            {
+                i++;
+                while (i < css.Length && css[i] != c && css[i] is not ('\n' or '\r' or '\f'))
+                    i += css[i] == '\\' ? 2 : 1;
+                if (i >= css.Length) { tail = c.ToString(); break; }
+                if (css[i] == c) i++;   // otherwise a BAD_STRING ends at the newline
+                continue;
+            }
+            if (c == '\\') { i += 2; continue; }
+            if ((c == 'u' || c == 'U') && string.Compare(css, i, "url(", 0, 4, StringComparison.OrdinalIgnoreCase) == 0 &&
+                (i == 0 || !(char.IsLetterOrDigit(css[i - 1]) || css[i - 1] is '-' or '_' || css[i - 1] > 0x7F)))
+            {
+                var j = i + 4;
+                while (j < css.Length && css[j] is ' ' or '\t' or '\r' or '\n' or '\f') j++;
+                if (j < css.Length && css[j] is not ('"' or '\''))
+                {
+                    while (j < css.Length && css[j] != ')')
+                        j += css[j] == '\\' ? 2 : 1;
+                    if (j >= css.Length) { tail = ")"; break; }
+                    i = j + 1;
+                    continue;
+                }
+            }
+
+            switch (c)
+            {
+                case '(': closers.Push(')'); break;
+                case '[': closers.Push(']'); break;
+                case '{': closers.Push('}'); break;
+                case ')' or ']' or '}' when closers.Count > 0 && closers.Peek() == c:
+                    closers.Pop();
+                    if (c == '}' && closers.Count == 0) pending = false;   // the statement's block closed
+                    break;
+                case ';' when closers.Count == 0 && atRule:
+                    pending = false;
+                    break;
+            }
+            i++;
+        }
+
+        if (tail is null && closers.Count == 0 && !pending) return css;
+
+        var sb = new StringBuilder(css, css.Length + closers.Count + 4);
+        if (tail is not null) sb.Append(tail);
+        var blockStarted = false;
+        while (closers.Count > 0)
+        {
+            var closer = closers.Pop();
+            sb.Append(closer);
+            blockStarted = closer == '}' && closers.Count == 0;
+        }
+        if (pending && !blockStarted) sb.Append(atRule ? ";" : "{}");
+        return sb.ToString();
     }
 
     private static void SkipImportTrivial(string css, ref int i)
@@ -868,8 +969,12 @@ internal static partial class Parser
                 }
                 // Remove the whole "prop: value" declaration — including the separator that
                 // preceded it so no doubled ';' remains — from both copies (they stay in
-                // lockstep), then rescan from the cut point.
-                var start = match.Groups[1].Length > 0 ? match.Groups[1].Index : match.Groups[2].Index;
+                // lockstep), then rescan from the cut point. A '{' before it opens the rule's
+                // declaration block and stays: removing it ran the selector on into the next
+                // rule's block, so `.five {padding-top: -20px; color: lime}` lost `.five` AND
+                // the rule after it (c5506-padn-t-000, §4.2 drops only the declaration).
+                var start = match.Groups[1].Length > 0 && match.Groups[1].Value != "{"
+                    ? match.Groups[1].Index : match.Groups[2].Index;
                 var end = match.Index + match.Length;
                 result = result.Remove(start, end - start);
                 masked = masked.Remove(start, end - start);

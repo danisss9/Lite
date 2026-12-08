@@ -70,6 +70,29 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void IllegalDeclarationRightAfterTheBrace_DropsOnlyItself()
+    {
+        // CSS 2.1 §8.4 (negative padding is illegal) and §4.2 (an illegal declaration is
+        // ignored, not its rule). The text pass that drops it removed the '{' before it, so
+        // `.five {padding-top: -20px; …}` lost its block and swallowed `.control`'s rule too
+        // (c5506-padn-t-000: .five painted black and the control column collapsed).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>.five {padding-top: -20px; color: lime;}\n" +
+            ".control {width: 60px; color: green}</style>" +
+            "<p class='five'>x</p><p class='control'>y</p>", isSrcdoc: true, "http://test/", 800, 600);
+        var sheet = page.Document!.StyleSheets.OfType<AngleSharp.Css.Dom.ICssStyleSheet>()
+            .Last(s => s.Rules.OfType<AngleSharp.Css.Dom.ICssStyleRule>().Any());
+        var rules = sheet.Rules.OfType<AngleSharp.Css.Dom.ICssStyleRule>().ToList();
+        var five = rules.SingleOrDefault(r => r.SelectorText == ".five");
+        True(five is not null, "the .five rule must survive");
+        Equal("rgba(0, 255, 0, 1)", five!.Style.GetPropertyValue("color"));
+        Equal("", five.Style.GetPropertyValue("padding-top"));
+        var control = rules.SingleOrDefault(r => r.SelectorText == ".control");
+        True(control is not null, "the rule after it must survive");
+        Equal("60px", control!.Style.GetPropertyValue("width"));
+    }
+
+    [Test]
     public static void RawBackgroundRescue_ReadsStatementsAsTheParserDoes()
     {
         // CSS 2.1 §4.2: a '{' inside '()' or '[]' belongs to the enclosing prelude, so

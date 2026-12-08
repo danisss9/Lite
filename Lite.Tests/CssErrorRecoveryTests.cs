@@ -209,6 +209,38 @@ public static class CssErrorRecoveryTests
     }
 
     [Test]
+    public static void AtImport_ImportedSheetClosesItsOwnConstructs()
+    {
+        // CSS 2.1 §4.2 "Unexpected end of style sheet" + §6.3: an imported sheet is a sheet of
+        // its own, so a statement or construct still open at its end closes there and never
+        // reaches into the importing sheet's rules (at-charset-034: UTF-8 bytes behind a
+        // UTF-16BE BOM decode to one run of identifier characters with no '{').
+        const string Base = "http://example.test/page.html";
+        string Imported(string importedCss)
+        {
+            var css = Lite.Parser.InlineImportsCore("@import \"x.css\";\ndiv { color: green }", Base,
+                (_, _) => (importedCss, "utf-16be"));
+            return new AngleSharp.Css.Parser.CssParser().ParseStyleSheet(css).Rules
+                .OfType<ICssStyleRule>().LastOrDefault(r => r.SelectorText == "div")?.Style.GetPropertyValue("color") ?? "";
+        }
+
+        Equal("rgba(0, 128, 0, 1)", Imported("⻦颟鿤몔ഊ†捯汯爺⁲敤㬍੽"));
+        Equal("rgba(0, 128, 0, 1)", Imported("p { color: red"));          // open block
+        Equal("rgba(0, 128, 0, 1)", Imported("p { content: \"open"));     // open string
+        Equal("rgba(0, 128, 0, 1)", Imported("p { color: red } /* open")); // open comment
+        Equal("rgba(0, 128, 0, 1)", Imported("p:not(.a"));                 // open function in a prelude
+        Equal("rgba(0, 128, 0, 1)", Imported("@media screen"));            // at-rule prelude
+        Equal("rgba(0, 128, 0, 1)", Imported("p { background: url(a.png"));
+
+        // A complete sheet is passed through untouched.
+        const string Complete = "@charset \"x\"; p { color: red; } <!-- q { a: b } -->";
+        Equal(Complete, Lite.Parser.CloseOpenConstructs(Complete));
+        Equal("p { a: \"b\"}", Lite.Parser.CloseOpenConstructs("p { a: \"b"));
+        Equal("x[a]{}", Lite.Parser.CloseOpenConstructs("x[a"));
+        Equal("@media x;", Lite.Parser.CloseOpenConstructs("@media x"));
+    }
+
+    [Test]
     public static void SelectorValidation_EnforcesCss21GrammarAndCaseInsensitivePseudos()
     {
         // Patch 010, CSS 2.1 §4.1.7 / §5.2.1: empty selector items drop the rule (bad-selector-001).
@@ -303,6 +335,28 @@ public static class CssErrorRecoveryTests
         var d = sheet.Rules.OfType<ICssStyleRule>().First(r => r.SelectorText == "d");
         Equal("2px", d.Style.GetPropertyValue("border-top-width"));
         Equal("0", d.Style.GetPropertyValue("border-left-width"));
+    }
+
+    [Test]
+    public static void MatchingPairs_CloseOnlyWithTheirOwnCloser()
+    {
+        // Patch 017, CSS 2.1 §4.2 ("observing the rules for matching pairs of (), [], {}") and
+        // CSS Syntax 3 §5.4.7: inside '(' a ']' or '}' is an ordinary token. One counter for ()
+        // and [] closed `[ ( ] )` at the ']', so the '}' after it ended the div rule and
+        // `#div4{color: red}` became a rule of its own (blocks-001).
+        var sheet = Parse("div { \\} \"string}\\\" }\" #div1{color:red} {}#div5{color: red}\n" +
+                          "( } #div2{color: red} ) [ } #div3{color: red} ] [ ( ] ) } #div4{color: red} ] }\n" +
+                          "#ok { color: green }");
+        foreach (var id in new[] { "#div1", "#div2", "#div3", "#div4", "#div5" })
+            Equal(null, Declared(sheet, id, "color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#ok", "color"));
+        // An unknown at-rule's prelude: the ';' inside '[' does not end it.
+        sheet = Parse("@foo [ ( ] ) ; #x { color: red } ] ;\n#y { color: green }");
+        Equal(null, Declared(sheet, "#x", "color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#y", "color"));
+        // A malformed declaration-block item: the '}' inside '[' does not close the block.
+        sheet = Parse("#p { 12 [ ( ] ) } color: red ] ; color: green }");
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#p", "color"));
     }
 
     private static string? DeclaredIn(ICssRuleList rules, string selector, string property)
