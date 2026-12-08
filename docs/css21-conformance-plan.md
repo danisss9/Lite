@@ -1099,7 +1099,40 @@ The phases, in order:
         bars-match, bar-grid, justify).
     - **Obligations:** 49 implemented (unchanged). 9.2.1.1, 9.7, 10.3.3, 10.3.9 and 17.2 move from
       failing to untested.
-    - **Not started:** wave 2 (S, Tb, G, Bd) has branches and lists at `67ef22a8`.
+    - **Wave 2** (S, Tb, G, Bd) branched from `a717a79d`, with lists regenerated from its baseline.
+  - **Batch 6, wave 2 (4–8 December): lanes S, Tb, G and Bd, 0 losses.**
+    - **Result.** 22 lane commits (S 4, Bd 4, Tb 8, G 6) merged in the order S → Bd → Tb → G.
+      - Two code conflicts, both resolved by the integrator:
+        - `Lite.AngleSharp.Css/README.md`: both fork-patch rows kept (017 from S, 018 from Bd);
+        - `Lite/Drawer.Text.cs`: Bd's rtl outside marker (right border edge) and G's first-line
+          float shift and line top are combined. The left-edge shift applies only to an ltr
+          marker; both directions take the first line's top.
+      - The merged pass conditions match a fresh generator run.
+      - A full upstream baseline at `e5b48342` against `a717a79d`: official 8,357 → **8,376**,
+        WPT 8,066 → **8,097**, and failing 294 → **244**. That is 51 new passes and **0 losses**.
+        The one reported loss, `margin-collapse-through-for-various-height-values`, is the
+        known load flake; it passed twice alone at the merge head.
+      - Units 1029/1029; curated gates 52/0 and 86/2.
+      - New passes by lane list: Tb 26, G 10, T 7, Bd 4, S 4.
+    - **What landed:**
+      - S: fork patch 017 (matching pairs close only with their own closer); an imported sheet
+        closes its own open constructs; dropping an illegal declaration keeps the rule's `{`.
+      - Bd: nested embedding scopes nest their levels (UAX #9 X1–X8); fork patch 018 (the default
+        sheet's `dir` rules in lower case, so they match in XHTML); an rtl list item's outside
+        marker sits right of its box.
+      - Tb: a cell's intrinsic width counts replaced and fixed-width children; min/max-width bound
+        captions, cells and inline-tables; floated table-internal boxes and lone captions get
+        anonymous tables; shrink-to-fit counts the caption minimum; an auto-height cell is no
+        percentage basis; an empty cell's baseline is its content bottom; `element.style` reads
+        the style attribute.
+      - G: an outside marker adds no line above a block child and follows its first line past a
+        float; `::first-letter` splits follow their rule's match and take leading punctuation
+        from an earlier box; a generated box that copies from its element follows a restyle.
+    - **HTML5 track:** fork patches 017 and 018 and Tb's `JsStyle.cs` change are shared with it.
+      The CSS-only rule kept the HTML5 gate off; that track's next gate run covers them.
+    - **Obligations:** 49 → **50** implemented (4.1.6). 10.2, 10.4 and 10.8 move from failing to
+      untested.
+    - **Batch 7:** lane Bd recommends folding into T (15 cases left).
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
