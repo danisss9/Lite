@@ -1243,6 +1243,36 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_SameWidthCornerReadsTheBoxesInsideTheBlackContainer()
+    {
+        // block-replaced-width-003: a black-bordered container encloses a blue box in its upper
+        // left and an orange box of the same width below it; neither box is top-level.
+        SkiaSharp.SKBitmap Page(int blueLeft, int blueWidth, int orangeWidth, bool inside = true) => Render(c =>
+        {
+            using var ring = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 3 };
+            c.DrawRect(new SkiaSharp.SKRect(10, 10, 290, 290), ring);
+            var y = inside ? 13 : 0;
+            c.DrawRect(new SkiaSharp.SKRect(blueLeft, y, blueLeft + blueWidth, y + 60), Fill(SkiaSharp.SKColors.Blue));
+            c.DrawRect(new SkiaSharp.SKRect(13, 73, 13 + orangeWidth, 133), Fill(SkiaSharp.SKColors.Orange));
+        });
+        var check = new VisualCheck("same-width-corner", ColorB: "orange");
+        var good = Page(13, 150, 150);
+        True(VisualChecks.SameWidthCorner(check, good, 0).Passed, "same widths, blue in the upper-left corner");
+        var narrow = Page(13, 150, 100);
+        True(!VisualChecks.SameWidthCorner(check, narrow, 0).Passed, "the orange box is narrower");
+        var centred = Page(130, 150, 150);
+        True(!VisualChecks.SameWidthCorner(check, centred, 0).Passed, "the blue box is not in the upper-left corner");
+        var outside = Render(c =>
+        {
+            using var ring = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 3 };
+            c.DrawRect(new SkiaSharp.SKRect(10, 150, 290, 290), ring);
+            c.DrawRect(new SkiaSharp.SKRect(13, 10, 163, 70), Fill(SkiaSharp.SKColors.Blue));
+            c.DrawRect(new SkiaSharp.SKRect(13, 80, 163, 140), Fill(SkiaSharp.SKColors.Orange));
+        });
+        True(!VisualChecks.SameWidthCorner(check, outside, 0).Passed, "no container encloses the blue box");
+    }
+
+    [Test]
     public static void VisualChecks_CornersNeedFourSquaresOnAllCorners()
     {
         var corner = Render(c =>

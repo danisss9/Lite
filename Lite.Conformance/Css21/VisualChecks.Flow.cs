@@ -547,24 +547,27 @@ internal static partial class VisualChecks
 
     /// <summary>"The blue and orange boxes below are the same width, and the blue box is in
     /// the upper-left corner of the black box": both clauses, read from the components.</summary>
-    private static WptRunner.RunResult SameWidthCorner(VisualCheck check, SKBitmap bitmap, int top)
+    internal static WptRunner.RunResult SameWidthCorner(VisualCheck check, SKBitmap bitmap, int top)
     {
         var components = Components(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
-        var shapes = TopLevel(components);
         var assertion = Describe(check);
         var colorA = check.ColorA ?? "blue";
         var colorB = check.ColorB ?? "orange";
-        var aShapes = shapes.Where(s => Matches(colorA, s.Color)).ToList();
-        var bShapes = shapes.Where(s => Matches(colorB, s.Color)).ToList();
+        // The boxes sit inside the black container, whose border ring encloses them, so they
+        // are never top-level components: take each colour's outermost shapes among all the
+        // components (block-replaced-width-003/004, inline-block-/inline-replaced-width-004).
+        var aShapes = TopLevel(components.Where(s => Matches(colorA, s.Color)).ToList());
+        var bShapes = TopLevel(components.Where(s => Matches(colorB, s.Color)).ToList());
         if (aShapes.Count != 1 || bShapes.Count != 1)
             return Fail2(assertion, $"{aShapes.Count} {colorA} and {bShapes.Count} {colorB} box(es)");
         if (Math.Abs(aShapes[0].Width - bShapes[0].Width) > EdgeTolerance)
             return Fail2(assertion, $"widths differ: {colorA} {aShapes[0].Width}px vs {colorB} {bShapes[0].Width}px");
         // The corner clause: the {colorA} box sits inside the (larger) black container's
-        // upper-left region.
-        var container = shapes.Where(s => s.Width > aShapes[0].Width + 20 && s.Height > aShapes[0].Height + 20 &&
-            s.Contains(aShapes[0])).ToList();
+        // upper-left region. The container is the smallest other-coloured shape enclosing it.
+        var container = components.Where(s => !Matches(colorA, s.Color) && !Matches(colorB, s.Color) &&
+            s.Width > aShapes[0].Width + 20 && s.Height > aShapes[0].Height + 20 && s.Contains(aShapes[0]))
+            .OrderBy(s => (long)s.Width * s.Height).ToList();
         if (container.Count == 0)
             return Fail2(assertion, $"no container box around the {colorA} box");
         var host = container[0];
