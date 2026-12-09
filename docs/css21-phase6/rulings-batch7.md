@@ -1,5 +1,9 @@
 # Batch 7 ruling sheet (8 December 2026)
 
+> **Ruled 9 December 2026.** The user delegated every row ("choose what you think best for each"). The
+> choices are under [Rulings, 9 December](#rulings-9-december-2026) at the end of this file. Lane J
+> records them in `css21-applicability.json`.
+
 This sheet holds every ruling the lane notes are still waiting on, so you can rule on all of them in one
 sitting. Each row gives a recommendation and one alternative. Mark each row **R** (take the
 recommendation), **A** (take the alternative) or write your own ruling. After you rule, lane J records the
@@ -551,3 +555,59 @@ exclude or reroute.
 
 Excluded by an applicability ruling alone: 40 failing cases (7 optional, 11 later-feature, 22 defective).
 The other 28 need lane work, recorded once you rule.
+
+## Rulings, 9 December 2026
+
+The user delegated every row to this sheet's judgement ("choose what you think best for each"). Each
+choice below is the row's recommendation, except row 14, which also settles the open sibling question.
+
+**The REC against its maintained twin:** follow the maintained twin when browsers agree with it. This
+extends the 2026-11 at-charset precedent. `inherit-computed-001` and `inline-block-baseline-003..006`
+stay as ruled: there the twins encode a CSS 2.2 proposal that browsers do not all share.
+
+| # | Ruling |
+|---|---|
+| 1 | WPT `margin-bottom-applies-to-012..015` → defective `self-contradiction`. The official copies stay applicable and J gives them a reviewed `twinDefect`. |
+| 2 | `table-sizing-with-adjacent-floats` → `optional`, permits §17.5.2.2 (UAs may use another auto-layout algorithm). |
+| 3 | `table-anonymous-objects-211` → `later-feature`; `table-cell-002` stays. |
+| 4 | `floats-wrap-bfc-with-margin-006/007.tentative` → `later-feature`. |
+| 5 | Official `border-width-011/012`, `outline-width-096` → defective `superseded-in-profile`, WPT twins as replacements. |
+| 6 | WPT `pseudo-007` → defective `self-contradiction`, official copy as replacement. |
+| 7 | Official `first-letter-punctuation-184` → defective `superseded-in-profile`, `-183/185` as replacements. |
+| 8 | `inline-svg-*` ×4 stay applicable → lane F. `absolute-replaced-width-030/031/032` (WPT) go to F with them. |
+| 9 | `s-11-1-1b-002/003/004` → defective `self-contradiction`, `-001/005/006/008/009` as replacements. |
+| 10 | `font-matching-rule-009` ×2 → `optional`, permits §15.3 (initial `font-family` depends on the UA). The UA default stays Arial. |
+| 11 | `bidi-003` ×2 → defective `contradicts-target`, `white-space-collapsing-bidi-003` ×2 as replacements. Bd/T lands `bd-b6-logical-space-collapse.patch`. |
+| 12 | `replaced-intrinsic-001/002` ×2 → defective `superseded-in-profile`, `replaced-elements-all-auto` as replacement. F restores `<object>` SVG (`e1911cb3`..`bbf9886a`) and re-checks 003. |
+| 13 | `float-percentage-resolution-quirks-mode` → `later-feature`. |
+| 14 | `floats-clear-multicol-000/001/balancing-000/001` → `later-feature`. **The four passing siblings follow** (`-002`, `-003`, `-balancing-002`, `-balancing-003`): they test CSS Multi-column too, and an applicable row should not rest on a feature outside the target. |
+| 15 | `bidi-alt-001` ×2 → `optional`, permits §3.1 (replaced content is outside the CSS formatting model). |
+| 16 | `letter-spacing-080` ×2 → defective `self-contradiction`, `letter-spacing-007` ×2 as replacements. |
+| 17 | `content-inherit-002` → `later-feature`. |
+| 18 | `content-counter-004` ×2 stay applicable → lane G: `counter(…, square)` paints the marker's figure. |
+| 19 | `absolute-non-replaced-height-013` stays applicable → lane P: §10.6.4 gives equal margins even when negative. |
+| 20 | `position-relative-035` ×2 → defective `self-contradiction`, `-034/036` as replacements. |
+| 21 | `z-index-abspos-009` ×2 → defective `self-contradiction`, `z-index-abspos-001` ×2 as replacements. No red-scan tolerance is added. |
+| 22 | The corrected official reference governs: lane Tb lands the half-border height rule. WPT `border-collapse-offset-001` → defective `superseded-in-profile`, official 001 as replacement. The 002 pair stays applicable → Tb re-diagnoses. |
+| 23 | `border-conflict-element-001d` → defective `contradicts-target`, `-001/001a/001b/001c` as replacements. |
+| 24 | `first-child-selector-003` → `later-feature`. |
+| 25 | `css/CSS2/syntax/colors-007.html` → `later-feature`. |
+| 26 | Follow the twins: lane S makes a BOM override a UTF-* transport charset, and ignores an unknown `@charset` label instead of the sheet. Official `character-encoding-018/028` → defective `superseded-in-profile`, WPT twins as replacements. The same applies to official `at-charset-001` if S's change turns it red. |
+| 27 | Official `text-indent-percent-001` → defective `superseded-in-profile`, WPT twin as replacement. |
+| 28 | Official `first-line-pseudo-012/013` → `optional`, permits §5.12.1 ("UAs may apply other properties as well"). |
+
+**Order of recording (for lane J).** A defective row's replacement must pass, or the profile reports
+`css21-defective-without-passing-replacement`. So:
+- **Record now:** rows 2–7, 9–11, 13–17, 20, 21, 23–25, 27 and 28. Their replacements pass in the
+  `e5b48342` baseline, or they need none. Row 11's replacement passes today; Bd's patch only moves the
+  other four cases.
+- **Record after a lane fix:**
+  - row 1's WPT rows, after J's `twinDefect` route makes the official copies pass;
+  - row 12's rows, together with F's `<object>` change, which turns `002` red;
+  - row 22's WPT 001, after Tb's rule makes the official 001 pass;
+  - row 26's official rows, after S's change makes the WPT twins pass.
+- **No applicability change:** rows 8, 18 and 19 (engine work only).
+
+Each recorded row keeps the existing rationale and appends "Reviewed 2026-12-09 (user ruling, batch 7
+sheet): …", as the 2026-11-20 and 2026-11-21 rulings did. For `later-feature` and `optional` rows,
+`media` and `requirementIds` are cleared, as `c5504-mrgn-l-002` was.
