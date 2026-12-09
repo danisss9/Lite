@@ -7338,8 +7338,8 @@
     },
     {
       "path": "css/CSS2/bidi-text/bidi-003.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.6, css21.9.10, css21.16.6.1. cites later specifications: http://unicode.org/reports/tr9/; http://www.w3.org/TR/css-writing-modes-3/#bidi-box-model.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.6, css21.9.10, css21.16.6.1. cites later specifications: http://unicode.org/reports/tr9/; http://www.w3.org/TR/css-writing-modes-3/#bidi-box-model. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 11): defective (contradicts-target); white-space-collapsing-bidi-003.xht carries the obligation.",
       "media": [
         "screen"
       ],
@@ -7347,6 +7347,18 @@
         "css21.16.6.1",
         "css21.8.6",
         "css21.9.10"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 16.6.1: white space processing, including the collapse of spaces across inline boundaries, runs on the logical content before the bidi reordering of 9.10; 16.6.1's own example (<bdo dir=ltr>A <bdo dir=rtl> B </bdo> C</bdo>, white-space-bidirectionality-001) needs that order.",
+        "detail": "bidi-003's reference holds only if the collapse runs in visual order. With the logical collapse that white-space-bidirectionality-001 and white-space-collapsing-bidi-001/002 require, the same glyphs shift one space within their boxes, so no engine can pass both. wpt.fyi stable (8 December 2026): Edge 158 fails bidi-003. white-space-collapsing-bidi-003 carries 16.6.1 and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/text/white-space-collapsing-bidi-003.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -7520,14 +7532,11 @@
     },
     {
       "path": "css/CSS2/bidi-text/bidi-alt-001.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.10. cites later specifications: http://www.w3.org/TR/css-writing-modes-3/#unicode-bidi.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.10"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.10. cites later specifications: http://www.w3.org/TR/css-writing-modes-3/#unicode-bidi. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 15): reclassified optional - the test needs a broken <img> (src=\"\", width=0) to render its alt text as inline text that the override then reorders. Rendering alt text is the host language's business; the test itself says \"The rendering of replaced content is out-of-scope for CSS\". Lite paints no alt text.",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 3.1, replaced element: \"An element whose content is outside the scope of the CSS formatting model, such as an image, embedded document, or applet.\""
     },
     {
       "path": "css/CSS2/bidi-text/bidi-box-model-001.xht",
@@ -23231,36 +23240,132 @@
     },
     {
       "path": "css/CSS2/css21-errata/s-11-1-1b-002.html",
-      "classification": "applicable",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: errata-derived test named after clause 11.1.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 9): defective (self-contradiction); s-11-1-1b-001.html, s-11-1-1b-005.html, s-11-1-1b-006.html, s-11-1-1b-008.html, s-11-1-1b-009.html carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1.1"
       ],
-      "rationale": "Reviewed 2026-10-07: errata-derived test named after clause 11.1.1."
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 11.1.1 as amended by erratum s.11.1.1b (overflow of a table wrapper box and its caption).",
+        "detail": "The test's square renders at y 50..74 under 11.1.1 and erratum s.11.1.1b, but its 002-ref places the table at margin-top: 60px; Chromium fails the same comparison. s-11-1-1b-001/005/006/008/009 carry the same obligation and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-001.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-005.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-006.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-008.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-009.html",
+          "relation": "authored-equivalent"
+        }
+      ]
     },
     {
       "path": "css/CSS2/css21-errata/s-11-1-1b-003.html",
-      "classification": "applicable",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: errata-derived test named after clause 11.1.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 9): defective (self-contradiction); s-11-1-1b-001.html, s-11-1-1b-005.html, s-11-1-1b-006.html, s-11-1-1b-008.html, s-11-1-1b-009.html carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1.1"
       ],
-      "rationale": "Reviewed 2026-10-07: errata-derived test named after clause 11.1.1."
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 11.1.1 as amended by erratum s.11.1.1b (overflow of a table wrapper box and its caption).",
+        "detail": "The test has no caption, yet links the captioned 001-ref, whose square sits 25px lower than any render of the uncaptioned page under 11.1.1 and erratum s.11.1.1b; Chromium fails the same comparison. s-11-1-1b-001/005/006/008/009 carry the same obligation and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-001.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-005.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-006.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-008.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-009.html",
+          "relation": "authored-equivalent"
+        }
+      ]
     },
     {
       "path": "css/CSS2/css21-errata/s-11-1-1b-004.html",
-      "classification": "applicable",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: errata-derived test named after clause 11.1.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 9): defective (self-contradiction); s-11-1-1b-001.html, s-11-1-1b-005.html, s-11-1-1b-006.html, s-11-1-1b-008.html, s-11-1-1b-009.html carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1.1"
       ],
-      "rationale": "Reviewed 2026-10-07: errata-derived test named after clause 11.1.1."
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 11.1.1 as amended by erratum s.11.1.1b (overflow of a table wrapper box and its caption).",
+        "detail": "The test has no caption, yet links the captioned 001-ref, whose square sits 25px lower than any render of the uncaptioned page under 11.1.1 and erratum s.11.1.1b; Chromium fails the same comparison. s-11-1-1b-001/005/006/008/009 carry the same obligation and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-001.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-005.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-006.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-008.html",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css21-errata/s-11-1-1b-009.html",
+          "relation": "authored-equivalent"
+        }
+      ]
     },
     {
       "path": "css/CSS2/css21-errata/s-11-1-1b-005.html",
@@ -25559,91 +25664,59 @@
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-000.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-001.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-002.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-003.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-balancing-000.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-balancing-001.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-balancing-002.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/floats-clear-multicol-balancing-003.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 14): reclassified later-feature - it lays out CSS Multi-column boxes (column-width, column-gap, column-fill), outside CSS 2.1. The ruling covers the failing -000/-001/-balancing-000/-001 and their passing siblings alike: an applicable row should not rest on a feature outside the target.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats-clear/margin-collapse-018.xht",
@@ -27113,25 +27186,17 @@
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-with-margin-006.tentative.html",
-      "classification": "applicable",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5"
-      ],
-      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"floats-wrap-bfc\" (block formatting contexts beside floats)."
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"floats-wrap-bfc\" (block formatting contexts beside floats). Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 4): reclassified later-feature - a .tentative case: it wants an auto-width BFC with margin-left: -50px in a 50px wrapper to stay beside a 25px float, the opposite of what the non-tentative floats-wrap-bfc-with-margin-001 (passing) asserts for the same shape. CSS 2.1 9.5 and 10.3.3 fix no threshold; the rule is not yet specified or interoperable.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-with-margin-007.tentative.html",
-      "classification": "applicable",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5"
-      ],
-      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"floats-wrap-bfc\" (block formatting contexts beside floats)."
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"floats-wrap-bfc\" (block formatting contexts beside floats). Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 4): reclassified later-feature - a .tentative case: it wants an auto-width BFC with margin-left: -50px in a 50px wrapper to stay beside a 25px float, the opposite of what the non-tentative floats-wrap-bfc-with-margin-001 (passing) asserts for the same shape. CSS 2.1 9.5 and 10.3.3 fix no threshold; the rule is not yet specified or interoperable.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-with-margin-008.tentative.html",
@@ -27609,14 +27674,11 @@
     },
     {
       "path": "css/CSS2/floats/table-sizing-with-adjacent-floats.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.5"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 2): reclassified optional - the reference shrinks the table, whose only cell has width: 100px, to the 50px gap beside the floats. Lite takes the cell's specified width as its minimum width and places the table below the floats (9.5), which the stated sentence (the boxes do not overlap) still accepts. The rule the reference needs is in 17.5.2.2's non-normative auto-layout algorithm, so both renders conform.",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 17.5.2.2: \"UAs are not required to implement this algorithm to determine the table layout in the case that 'table-layout' is 'auto'; they can use any other algorithm even if it results in different behavior.\""
     },
     {
       "path": "css/CSS2/floats/zero-available-space-float-positioning.html",
@@ -29120,14 +29182,11 @@
     },
     {
       "path": "css/CSS2/fonts/font-matching-rule-009.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.2. flags: invalid. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-matching-algorithm; http://www.w3.org/TR/css-fonts-3/#font-style-matching.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.15.2"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.2. flags: invalid. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-matching-algorithm; http://www.w3.org/TR/css-fonts-3/#font-style-matching. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 10): reclassified optional - the test uses font-family: serif and its reference declares no family, so the pair matches only when the UA's default family is its serif face. The initial font-family is UA-dependent; Lite's default (Arial) is legal and stays.",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 15.3: 'font-family' Initial: \"depends on user agent\"."
     },
     {
       "path": "css/CSS2/fonts/font-matching-rule-010.xht",
@@ -34128,14 +34187,10 @@
     },
     {
       "path": "css/CSS2/generated-content/content-inherit-002.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.12.2.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.12.2"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.12.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 17): reclassified later-feature - the test and its reference put content: 'PASSED' on td and tr and content: inherit on td:after and td. CSS 2.1 12.2 applies 'content' to :before and :after only, and on elements it \"always computes to 'normal'\", so td:after inherits normal (none). The reference's PASSED rows need 'content' on elements (CSS Content 3).",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/generated-content/content-newline-001.xht",
@@ -51930,14 +51985,10 @@
     },
     {
       "path": "css/CSS2/normal-flow/float-percentage-resolution-quirks-mode.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.3. cites CSS 2.2 anchors (same anchor names as the pinned 2.1 target; the citation is recorded, not adopted as a target change).",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.10.3"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.3. cites CSS 2.2 anchors (same anchor names as the pinned 2.1 target; the citation is recorded, not adopted as a target change). Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 13): reclassified later-feature - the page has no doctype and its title states a quirks-mode rule (a float resolves its percentage height against its first ancestor with a defined height). Quirks mode is the Quirks Mode Standard, not CSS 2.1; the help link is CSS 2.2, and the engine has no quirks mode.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/normal-flow/height-001.xht",
@@ -65699,13 +65750,30 @@
     },
     {
       "path": "css/CSS2/positioning/position-relative-035.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.8.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.8.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 20): defective (self-contradiction); position-relative-034.xht, position-relative-036.xht carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.8.2"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 9.4.3: \"A relatively positioned box keeps its normal flow size, including line breaks and the space originally reserved for it\" and \"Offsetting a box (B1) in this way has no effect on the box (B2) that follows\".",
+        "detail": "The test asserts exactly that, and the engine paints it: the black box at top: 16px covers the top of the following orange line (Appendix E step 8 over step 3). The reference instead gives the black box a real margin-top: 2em, pushing the orange line below it, so it takes up the space the test says is kept. position-relative-034 and -036 carry 9.8.2 and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/positioning/position-relative-034.xht",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/positioning/position-relative-036.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -68516,14 +68584,10 @@
     },
     {
       "path": "css/CSS2/selectors/first-child-selector-003.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.5.11.1.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.5.11.1"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.5.11.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 24): reclassified later-feature - it expects :root:first-child to match. CSS 2.1 5.11.1: \"The :first-child pseudo-class matches an element that is the first child element of some other element\"; the root's parent is the document, not an element. Selectors 4 drops the parent requirement.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/selectors/first-letter-001.xht",
@@ -74303,13 +74367,25 @@
     },
     {
       "path": "css/CSS2/selectors/pseudo-007.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.5.12.1.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.5.12.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 6): defective (self-contradiction); pseudo-007.htm carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.5.12.1"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 5.11.1 (:first-child) and 4.1.3 (CSS syntax is case-insensitive within the ASCII range): div:fiRsT-cHiLd { color: green } matches the first div, so the stated condition is green filler text.",
+        "detail": "The test states \"the Filler Text above is green\" but links universal-selector-002-ref.xht, the blue-border reference of another test, so no render that meets the stated condition matches the reference. The official copy is judged by its stated sentence and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/pseudo-007.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -75984,14 +76060,10 @@
     },
     {
       "path": "css/CSS2/syntax/colors-007.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.4.3.6.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.4.3.6"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.4.3.6. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 25): reclassified later-feature - a testharness page asserting CSSOM canonical colour serialization (#000000 reads back as rgb(0, 0, 0)) and 4-digit #RGBA hex (CSS Color 4). The latter conflicts with CSS 2.1 4.3.6, which the passing color-030 family asserts by rejecting 4-digit hex. Not css/CSS2/colors/colors-007.xht or the official colors-007, which stay.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/syntax/comments-001.xht",
@@ -78384,13 +78456,40 @@
     },
     {
       "path": "css/CSS2/tables/border-conflict-element-001d.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.6.2.1.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.6.2.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 23): defective (contradicts-target); border-conflict-element-001.xht, border-conflict-element-001a.xht, border-conflict-element-001b.xht, border-conflict-element-001c.xht carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2.1"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 17.6.2: in the collapsing border model \"Borders are centered on the grid lines between the cells\", so a shared border is split in half between the boxes on either side.",
+        "detail": "The page is a Mozilla-era pattern test that needs a collapsed grid and a separated grid to be pixel identical, with every edge band at its full 20px. Under half-border geometry the two grids cannot match. border-conflict-element-001 and -001a/b/c carry 17.6.2.1 and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-conflict-element-001.xht",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-conflict-element-001a.xht",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-conflict-element-001b.xht",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-conflict-element-001c.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -88249,14 +88348,10 @@
     },
     {
       "path": "css/CSS2/tables/table-anonymous-objects-211.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.2.1. cites later specifications: http://www.w3.org/TR/css-display-3/#layout-specific-display.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.17.2.1"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.2.1. cites later specifications: http://www.w3.org/TR/css-display-3/#layout-specific-display. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 3): reclassified later-feature - it needs <img> with a table-internal display to act as inline content in an anonymous cell, the CSS Display 3 2.4 rule that a layout-internal display on a replaced element computes to inline. CSS 2.1 17.2 makes the same img { display: table-cell } a cell, as the passing table-cell-002 (official + WPT) asserts; no engine can pass both, and table-cell-002 stays. wpt.fyi (1 December 2026): only Firefox passes 211.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/tables/table-anonymous-objects-212.xht",
@@ -90644,13 +90739,25 @@
     },
     {
       "path": "css/CSS2/text/letter-spacing-080.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.16.4. flags: ahem. cites later specifications: https://drafts.csswg.org/css-text-3/#letter-spacing-property.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.16.4. flags: ahem. cites later specifications: https://drafts.csswg.org/css-text-3/#letter-spacing-property. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 16): defective (self-contradiction); letter-spacing-007.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.16.4"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 16.4 (letter-spacing) and 4.3.2 (an em is the element's font-size).",
+        "detail": "The test renders two 20px Ahem boxes 120px apart (margin-left: 6em at font-size 20px), and its control and test rows match. Its linked letter-spacing-007-ref.xht sets margin-left: 96px, so a render that meets the test's own construction cannot match the reference. letter-spacing-007 carries 16.4 and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/text/letter-spacing-007.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -101755,14 +101862,26 @@
     },
     {
       "path": "css/CSS2/zindex/z-index-abspos-009.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.9.1, css21.E.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.9.1, css21.E.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 21): defective (self-contradiction); z-index-abspos-001.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.9.1",
         "css21.E.2"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 Appendix E.2: the root element's background and border paint in step 1, below the negative z-index descendants of step 2.",
+        "detail": "The page geometry leaves the root 55x55 with a red border and the z-index: -1 div 53x53, one pixel inside it on every side, so a one-pixel ring of the root's red border (4 x 55 - 4 = 216 pixels) stays visible under every conforming paint order, and \"a completely-filled green square and no red\" cannot hold. z-index-abspos-001 carries 9.9.1 and E.2 and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/zindex/z-index-abspos-001.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -114419,8 +114538,8 @@
     },
     {
       "path": "css21-official/html4/bidi-003.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.8.6, css21.9.10, css21.16.6.1. cites outside the pinned target: http://unicode.org/reports/tr9/.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.8.6, css21.9.10, css21.16.6.1. cites outside the pinned target: http://unicode.org/reports/tr9/. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 11): defective (contradicts-target); white-space-collapsing-bidi-003.htm carries the obligation.",
       "media": [
         "screen"
       ],
@@ -114428,6 +114547,18 @@
         "css21.16.6.1",
         "css21.8.6",
         "css21.9.10"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 16.6.1: white space processing, including the collapse of spaces across inline boundaries, runs on the logical content before the bidi reordering of 9.10; 16.6.1's own example (<bdo dir=ltr>A <bdo dir=rtl> B </bdo> C</bdo>, white-space-bidirectionality-001) needs that order.",
+        "detail": "bidi-003's reference holds only if the collapse runs in visual order. With the logical collapse that white-space-bidirectionality-001 and white-space-collapsing-bidi-001/002 require, the same glyphs shift one space within their boxes, so no engine can pass both. wpt.fyi stable (8 December 2026): Edge 158 fails bidi-003. white-space-collapsing-bidi-003 carries 16.6.1 and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/white-space-collapsing-bidi-003.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -114608,14 +114739,11 @@
     },
     {
       "path": "css21-official/html4/bidi-alt-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.10.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.9.10"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.10. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 15): reclassified optional - the test needs a broken <img> (src=\"\", width=0) to render its alt text as inline text that the override then reorders. Rendering alt text is the host language's business; the test itself says \"The rendering of replaced content is out-of-scope for CSS\". Lite paints no alt text.",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 3.1, replaced element: \"An element whose content is outside the scope of the CSS formatting model, such as an image, embedded document, or applet.\""
     },
     {
       "path": "css21-official/html4/bidi-border-collapse-001.htm",
@@ -136695,25 +136823,49 @@
     },
     {
       "path": "css21-official/html4/border-width-011.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.8.5.1, css21.8.5.3.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.8.5.1, css21.8.5.3. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 5): defective (superseded-in-profile); border-width-011.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.8.5.1",
         "css21.8.5.3"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 8.5.1 computed value \"absolute length; '0' if the border style is 'none' or 'hidden'\" is withdrawn by the CSS2 errata (s.6.2.1) and CSSWG issues w3c/csswg-drafts#2768 and #11494. Project ruling 2026-12-09 (batch 7 sheet, row 5): when the REC and its maintained twin disagree and browsers follow the twin, the profile follows the twin (extending the 2026-11-15 at-charset decision).",
+        "detail": "The official test encodes the withdrawn computed-width rule: it paints the border red and asserts no red. Its WPT-maintained twin cites the errata and its reference draws the full border; no render can satisfy both copies, and the profile follows the twin, which passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/borders/border-width-011.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
       "path": "css21-official/html4/border-width-012.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.8.5.1.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.8.5.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 5): defective (superseded-in-profile); border-width-012.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.8.5.1"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 8.5.1 computed value \"absolute length; '0' if the border style is 'none' or 'hidden'\" is withdrawn by the CSS2 errata (s.6.2.1) and CSSWG issues w3c/csswg-drafts#2768 and #11494. Project ruling 2026-12-09 (batch 7 sheet, row 5): when the REC and its maintained twin disagree and browsers follow the twin, the profile follows the twin (extending the 2026-11-15 at-charset decision).",
+        "detail": "The official test encodes the withdrawn computed-width rule: it paints the border red and asserts no red. Its WPT-maintained twin cites the errata and its reference draws the full border; no render can satisfy both copies, and the profile follows the twin, which passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/borders/border-width-012.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
@@ -154472,13 +154624,30 @@
     },
     {
       "path": "css21-official/html4/first-letter-punctuation-184.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.5.12.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.5.12.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 7): defective (superseded-in-profile); first-letter-punctuation-183.htm, first-letter-punctuation-185.htm carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.5.12.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 5.12.2 takes punctuation of the Unicode classes Ps, Pe, Pi, Pf and Po into :first-letter. Unicode 12.0 moved U+166D CANADIAN SYLLABICS CHI SIGN from Po to So; WPT deleted this test's twin for that reason (680484ac6f, 2019-04-25).",
+        "detail": "The test expects U+166D to join the first letter as Po punctuation. Under current Unicode data (.NET 8 and Python 3.13 both report So) it is not punctuation, and no current engine renders it that way. first-letter-punctuation-183 and -185 carry the same 5.12.2 obligation and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/first-letter-punctuation-183.htm",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/first-letter-punctuation-185.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -157481,25 +157650,19 @@
     },
     {
       "path": "css21-official/html4/first-line-pseudo-012.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.5.12.1.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.5.12.1"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.5.12.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 28): reclassified optional - it tests vertical-align on :first-line. 5.12.1's list of properties that apply to :first-line does not include vertical-align, so applying it is a UA permission, not a requirement. The WPT twins are already optional (flags ahem may).",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 5.12.1: \"UAs may apply other properties as well.\""
     },
     {
       "path": "css21-official/html4/first-line-pseudo-013.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.5.12.1.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.5.12.1"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.5.12.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 28): reclassified optional - it tests vertical-align on :first-line. 5.12.1's list of properties that apply to :first-line does not include vertical-align, so applying it is a UA permission, not a requirement. The WPT twins are already optional (flags ahem may).",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 5.12.1: \"UAs may apply other properties as well.\""
     },
     {
       "path": "css21-official/html4/first-line-pseudo-014.htm",
@@ -161440,14 +161603,11 @@
     },
     {
       "path": "css21-official/html4/font-matching-rule-009.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.15.2. flags: invalid.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.15.2"
-      ]
+      "classification": "optional",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.15.2. flags: invalid. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 10): reclassified optional - the test uses font-family: serif and its reference declares no family, so the pair matches only when the UA's default family is its serif face. The initial font-family is UA-dependent; Lite's default (Arial) is legal and stays.",
+      "media": [],
+      "requirementIds": [],
+      "permits": "CSS 2.1 15.3: 'font-family' Initial: \"depends on user agent\"."
     },
     {
       "path": "css21-official/html4/font-matching-rule-010.htm",
@@ -167760,13 +167920,25 @@
     },
     {
       "path": "css21-official/html4/letter-spacing-080.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.4. flags: ahem.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.4. flags: ahem. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 16): defective (self-contradiction); letter-spacing-007.htm carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.16.4"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 16.4 (letter-spacing) and 4.3.2 (an em is the element's font-size).",
+        "detail": "The test renders two 20px Ahem boxes 120px apart (margin-left: 6em at font-size 20px), and its control and test rows match. Its linked letter-spacing-007-ref.xht sets margin-left: 96px, so a render that meets the test's own construction cannot match the reference. letter-spacing-007 carries 16.4 and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/letter-spacing-007.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -182985,13 +183157,25 @@
     },
     {
       "path": "css21-official/html4/outline-width-096.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.18.4.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.18.4. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 5): defective (superseded-in-profile); outline-width-096.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.18.4"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 18.4 computed value \"'0' if the outline style is 'none'\" is withdrawn by the CSS2 errata (s.6.2.1) and CSSWG issues w3c/csswg-drafts#2768 and #11494. Project ruling 2026-12-09 (batch 7 sheet, row 5): when the REC and its maintained twin disagree and browsers follow the twin, the profile follows the twin (extending the 2026-11-15 at-charset decision).",
+        "detail": "The official test encodes the withdrawn computed-width rule: it paints the outline red and asserts no red. Its WPT-maintained twin cites the errata and its reference draws the full outline; no render can satisfy both copies, and the profile follows the twin, which passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/ui/outline-width-096.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
@@ -188790,13 +188974,30 @@
     },
     {
       "path": "css21-official/html4/position-relative-035.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.8.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.8.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 20): defective (self-contradiction); position-relative-034.htm, position-relative-036.htm carry the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.8.2"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 9.4.3: \"A relatively positioned box keeps its normal flow size, including line breaks and the space originally reserved for it\" and \"Offsetting a box (B1) in this way has no effect on the box (B2) that follows\".",
+        "detail": "The test asserts exactly that, and the engine paints it: the black box at top: 16px covers the top of the following orange line (Appendix E step 8 over step 3). The reference instead gives the black box a real margin-top: 2em, pushing the orange line below it, so it takes up the space the test says is kept. position-relative-034 and -036 carry 9.8.2 and pass."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/position-relative-034.htm",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/position-relative-036.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -197914,13 +198115,25 @@
     },
     {
       "path": "css21-official/html4/text-indent-percent-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.1.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.1. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 27): defective (superseded-in-profile); text-indent-percent-001.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.16.1"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 16.1 'text-indent' Percentages \"refer to width of containing block\" is superseded in this profile by CSS Text 3 (percentages of the block container's own width), which the maintained twin cites. Project ruling 2026-12-09 (batch 7 sheet, row 27): when the REC and its maintained twin disagree and browsers follow the twin, the profile follows the twin.",
+        "detail": "The official reference indents 50px (10% of the 500px containing div); the WPT twin's reference was changed to 30px (10% of the 300px box itself). Lite follows CSS Text 3, and the twin passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/text/text-indent-percent-001.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
@@ -204571,14 +204784,26 @@
     },
     {
       "path": "css21-official/html4/z-index-abspos-009.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.9.1, css21.E.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.9.1, css21.E.2. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 21): defective (self-contradiction); z-index-abspos-001.htm carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.9.1",
         "css21.E.2"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 Appendix E.2: the root element's background and border paint in step 1, below the negative z-index descendants of step 2.",
+        "detail": "The page geometry leaves the root 55x55 with a red border and the z-index: -1 div 53x53, one pixel inside it on every side, so a one-pixel ring of the root's red border (4 x 55 - 4 = 216 pixels) stays visible under every conforming paint order, and \"a completely-filled green square and no red\" cannot hold. z-index-abspos-001 carries 9.9.1 and E.2 and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/z-index-abspos-001.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
