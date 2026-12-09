@@ -206,10 +206,14 @@ internal static partial class BoxEngine
         float viewportWidth, float viewportHeight,
         List<ActiveFloat> floats,
         out float lastLineTop, out float lastLineWidth,
-        float firstLineIndent = 0f, float containingBlockHeight = 0f)
+        float firstLineIndent = 0f, float containingBlockHeight = 0f, float? firstLineRunTop = null)
     {
         lastLineTop = 0f;
         lastLineWidth = 0f;
+        // The run that holds the container's first line box records that line's edges on the
+        // container (LayoutNode.FirstLineEdges); clear a record an earlier layout left behind.
+        var firstLineOwner = firstLineRunTop.HasValue && nodes.Count > 0 ? nodes[0].Parent : null;
+        if (firstLineOwner is not null) firstLineOwner.FirstLineEdges = null;
         var items = new List<InlineItem>();
         // Items are measured against the first line's band; a line that turns out wider re-measures
         // its text below.
@@ -533,6 +537,21 @@ internal static partial class BoxEngine
                     _ => above - AboveBaselineComponent(it, vAlign),
                 };
                 placed[k] = (it, rx + dx, lineY + yOffset);
+            }
+            // §9.4.2 / §9.5 / §16.2: the container's first line box, for an 'outside' list
+            // marker (§12.5.1) that must sit beside the band a float left it, or beside a line
+            // whose content an alignment or 'direction: rtl' moved off the start edge.
+            if (!hasCommittedLine && firstLineOwner is not null && LineHasContent())
+            {
+                var contentLeft = float.PositiveInfinity;
+                for (var k = lineStart; k < lineEnd; k++)
+                    if (placed[k].item.Kind is not (InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut))
+                        contentLeft = Math.Min(contentLeft, placed[k].relX);
+                var contentRight = lineRight + dx;
+                if (float.IsPositiveInfinity(contentLeft)) contentLeft = contentRight;
+                firstLineOwner.FirstLineEdges = new LineEdges(bandLeft, bandRight, contentLeft,
+                    Math.Max(contentLeft, contentRight), firstLineRunTop!.Value + lineY, thisLineHeight,
+                    firstLineRunTop.Value + lineY + above);
             }
             lineY += thisLineHeight;
             hasCommittedLine = true;

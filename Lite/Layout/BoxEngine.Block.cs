@@ -1899,7 +1899,8 @@ internal static partial class BoxEngine
                     blockIndent = runContainer.GetTextIndent(contentW, runContainer.GetFontSize());
                 var runH = LayoutInlineRun(run, contentX, runY, contentW, viewportWidth, viewportHeight,
                                            floats, out var lastLineTop, out var lastLineWidth,
-                                           opensFirstLine ? firstLineIndent + blockIndent : 0f, parentContentHeight);
+                                           opensFirstLine ? firstLineIndent + blockIndent : 0f, parentContentHeight,
+                                           opensFirstLine ? runY - contentY : null);
                 // Remember where the run's last line box sits: a float that comes right after it
                 // belongs ON that line, not below it (§9.5.1).
                 openLineY = runY + lastLineTop;

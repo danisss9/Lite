@@ -11,6 +11,11 @@ namespace Lite.Models;
 /// among the adjoining cell, row/column groups, and the table.</summary>
 public readonly record struct EdgeBorder(float Width, BorderStyle Style, SKColor Color);
 
+/// <summary>One line box's edges, relative to its block container's content box (X to the
+/// left edge, Y to the top edge): see <see cref="LayoutNode.FirstLineEdges"/>.</summary>
+public readonly record struct LineEdges(float BandLeft, float BandRight, float ContentLeft, float ContentRight,
+    float Top, float Height, float Baseline);
+
 /// <summary>A style rule naming a dynamic pseudo-class (:hover, :active, :focus) that could
 /// apply to <paramref name="Element"/>: its selector is kept whole and re-matched against the
 /// live interaction state at style resolution (CSS 2.1 §5.11.3), so the state may sit on any
@@ -421,6 +426,21 @@ public class LayoutNode
     /// line has the full width.
     /// </summary>
     public List<(float X, float Width)>? LineBands { get; set; }
+
+    /// <summary>
+    /// The edges of this block container's FIRST line box, recorded by inline layout when the
+    /// line commits (CSS 2.1 §9.4.2, §9.5, §16.1, §16.2). X values are relative to the content
+    /// box's left edge and Y values to its top, so they survive a later vertical translation:
+    /// <c>BandLeft</c>/<c>BandRight</c> are the line box's own edges, which the floats of the
+    /// formatting context narrow (§9.5) before 'text-indent' and 'text-align' apply;
+    /// <c>ContentLeft</c>/<c>ContentRight</c> are the extent of the line's inline content after
+    /// the indent and the alignment shift (centred, right or rtl lines); <c>Top</c>,
+    /// <c>Height</c> and <c>Baseline</c> place the line box. An 'outside' list marker (§12.5.1)
+    /// reads it to sit beside the line box that a float shortened or whose content is not at the
+    /// start edge. Null when the container has no inline first line of its own (its first line
+    /// is inside a block child, or it has none).
+    /// </summary>
+    public LineEdges? FirstLineEdges { get; set; }
 
     /// <summary>
     /// The element's 'font-size' as a computed length in px (CSS 2.1 §15.7), resolved once by the
