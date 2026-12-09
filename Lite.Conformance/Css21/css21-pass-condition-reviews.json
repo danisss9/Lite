@@ -2420,7 +2420,8 @@
    "path": "css/CSS2/tables/border-conflict-example-001.xht",
    "condition": "manual",
    "manualPending": true,
-   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The page renders CSS 2.1 17.6.2.1's own example, whose 'td { border: 1px solid red }' cell borders are red by design (the reference image below shows them pink); the case stays manual-pending, never a pass.",
+   "redScan": false
   },
   {
    "path": "css/CSS2/tables/border-conflict-example-002.xht",
@@ -3945,7 +3946,8 @@
    "path": "css21-official/html4/border-conflict-example-001.htm",
    "condition": "manual",
    "manualPending": true,
-   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The page renders CSS 2.1 17.6.2.1's own example, whose 'td { border: 1px solid red }' cell borders are red by design (the reference image below shows them pink); the case stays manual-pending, never a pass.",
+   "redScan": false
   },
   {
    "path": "css21-official/html4/border-conflict-example-002.htm",
@@ -4467,6 +4469,13 @@
    "note": "the stated condition (\"Test passes if the \"Filler Text\" below is green and if there is a green marker bullet on the left-hand side of the text.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/colors-006.htm",
+   "condition": "visual",
+   "twin": "css/CSS2/syntax/colors-006.xht",
+   "redScan": false,
+   "note": "reviewed route (lane J, batch 7): 'Test passes if the first row of boxes below match the second row of boxes below.' The rows are the sixteen CSS 2.1 4.3.6 keyword colours, so red (and maroon) boxes are test content, not failure red (the calibration-found oracle class, docs/css21-model-review-calibration.md). The red scan is off and the maintained twin's reftest decides."
+  },
+  {
    "path": "css21-official/html4/column-border-001.htm",
    "condition": "manual",
    "manualPending": true,
@@ -4872,7 +4881,8 @@
    "path": "css21-official/html4/dom-hover-001.htm",
    "condition": "manual",
    "manualPending": true,
-   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The at-rest page paints 'This should end up green.' red by design until the hover and its scripted removal run, as its WPT copy's entry already records; the case stays manual-pending, never a pass.",
+   "redScan": false
   },
   {
    "path": "css21-official/html4/dom-hover-002.htm",
