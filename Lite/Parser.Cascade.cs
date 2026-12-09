@@ -280,10 +280,24 @@ internal static partial class Parser
         }
         using var response = Session.Client.GetAsync(url).Result;
         response.EnsureSuccessStatusCode();
+        // CSS 2.1 §3.1 / RFC 2318 / HTML §4.6.6.16: in standards mode, an external stylesheet
+        // served with a non-text/css MIME type (such as text/plain) must be ignored
+        // (content-type-000, content-type-001).
+        if (!IsAcceptableCssContentType(response.Content.Headers.ContentType?.MediaType))
+        {
+            usedCharset = "utf-8";
+            return string.Empty;
+        }
         var bytes = response.Content.ReadAsByteArrayAsync().Result;
         return DecodeCss(bytes, response.Content.Headers.ContentType?.CharSet,
                          linkCharset, referrerCharset, out usedCharset);
     }
+
+    /// <summary>True when an HTTP response's MIME type permits interpreting the body as a CSS
+    /// stylesheet (CSS 2.1 §3.1: <c>text/css</c>, or absent when no Content-Type was sent).</summary>
+    internal static bool IsAcceptableCssContentType(string? mediaType) =>
+        string.IsNullOrWhiteSpace(mediaType) ||
+        mediaType.Trim().Equals("text/css", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Recursively inlines leading <c>@import</c> rules per CSS 2.1 §6.3 ("CSS 2.1 user agents

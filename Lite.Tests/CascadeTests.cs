@@ -467,6 +467,17 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void ExternalStylesheet_IgnoresNonCssContentType()
+    {
+        // CSS 2.1 §3.1: a stylesheet served as text/plain must be ignored (content-type-000/001).
+        True(Parser.IsAcceptableCssContentType("text/css"), "text/css must be accepted");
+        True(Parser.IsAcceptableCssContentType("TEXT/CSS"), "text/css comparison is case-insensitive");
+        True(Parser.IsAcceptableCssContentType(null), "absent Content-Type falls back to accepted");
+        True(!Parser.IsAcceptableCssContentType("text/plain"), "text/plain must be ignored");
+        True(!Parser.IsAcceptableCssContentType("text/html"), "text/html must be ignored");
+    }
+
+    [Test]
     public static void BackgroundShorthand_ExpandsInAnyOrderAndResetsWhatItOmits()
     {
         // The shorthand is expanded from the declared text, classifying tokens by shape so their
