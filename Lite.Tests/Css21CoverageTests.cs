@@ -234,6 +234,77 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void Review_NoMachineOracleNeedsARecordedUserRulingAndCountsApart()
+    {
+        var requirements = Css21Inventory.Read(Css21Inventory.RequirementsFile);
+        const string residue = "css/CSS2/abspos/abspos-containing-block-initial-001.xht";
+        const string sheet = "docs/css21-phase6/rulings-batch7.md";
+        string? Sheet(string path) => path == sheet ? "| # | Ruling |\n|---|---|\n| 29 | the residue row |\n" : null;
+        JsonObject Row(JsonObject file, string path) =>
+            file["tests"]!.AsArray().OfType<JsonObject>().Single(t => t["path"]!.GetValue<string>() == path);
+        JsonObject Ruled(string row = "29")
+        {
+            var file = Css21Inventory.Read(Css21Inventory.ApplicabilityFile);
+            var review = Row(file, residue);
+            review["classification"] = "no-machine-oracle";
+            review["rationale"] = review["rationale"]!.GetValue<string>() +
+                $" Reviewed 2026-12-09 (user ruling, batch 7 sheet, row {row}): no machine check reads the sentence.";
+            review["noMachineOracle"] = new JsonObject
+            {
+                ["sentence"] = "Test passes if the box is in the top-left corner.",
+                ["reason"] = "the corner is the initial containing block's, which no paint-log fact records",
+                ["attemptedChecks"] = new JsonArray("one-shape", "shape-relation"),
+                ["ruling"] = new JsonObject { ["date"] = "2026-12-09", ["sheet"] = sheet, ["row"] = row },
+            };
+            return file;
+        }
+        Css21Inventory.ValidateReviews(requirements, Ruled(), Sheet);
+        void RejectMutation(Action<JsonObject> mutate)
+        {
+            var file = Ruled();
+            mutate(Row(file, residue));
+            Reject(() => Css21Inventory.ValidateReviews(requirements, file, Sheet));
+        }
+        // Fail closed: no ruling, or a ruling the record cannot tie to a sheet row, is refused.
+        RejectMutation(r => r.Remove("noMachineOracle"));
+        RejectMutation(r => r["noMachineOracle"]!.AsObject().Remove("ruling"));
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["date"] = "9 December 2026");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["date"] = "2026-02-30");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["row"] = "30");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["sheet"] = "docs/css21-phase6/rulings-batch99.md");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["sheet"] = "docs/../secrets.md");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["extra"] = "x");
+        RejectMutation(r => r["rationale"] = "Reviewed 2026-12-09: lane J residue proposal.");
+        RejectMutation(r => r["noMachineOracle"]!["attemptedChecks"] = new JsonArray());
+        RejectMutation(r => r["noMachineOracle"]!["attemptedChecks"] = new JsonArray("one-shape", "one-shape"));
+        RejectMutation(r => r["noMachineOracle"]!["sentence"] = " ");
+        RejectMutation(r => r["noMachineOracle"]!.AsObject().Remove("reason"));
+        RejectMutation(r => r["noMachineOracle"]!["extra"] = "x");
+        RejectMutation(r => r["requirementIds"] = new JsonArray());
+        RejectMutation(r => r["media"] = new JsonArray());
+        // The record belongs to no-machine-oracle rows only.
+        var stray = Ruled();
+        Row(stray, "css/CSS2/abspos/abspos-containing-block-initial-004a.xht")["noMachineOracle"] =
+            Row(stray, residue)["noMachineOracle"]!.DeepClone();
+        Reject(() => Css21Inventory.ValidateReviews(requirements, stray, Sheet));
+        // The default reader checks the repository's own sheet: row 29 is not ruled there.
+        Reject(() => Css21Inventory.ValidateReviews(requirements, Ruled()));
+
+        // Readiness: the case leaves the matrix (no missing-case blocker) and is listed and
+        // counted apart from the defective exclusions.
+        var readiness = Css21Inventory.Evaluate("screen", [], Ruled("2"));
+        True(readiness.NoMachineOracle!.SequenceEqual(
+            [$"{residue} (no-machine-oracle) ruled 2026-12-09 {sheet} row 2"]));
+        True(!readiness.Exclusions!.Any(e => e.StartsWith(residue, StringComparison.Ordinal)));
+        True(!readiness.Blockers.Contains($"css21-missing-case:screen:{residue}"));
+        var report = Css21Inventory.ExclusionsReport(readiness);
+        Equal(1, report["counts"]!["noMachineOracle"]!.GetValue<int>());
+        Equal(readiness.Exclusions!.Count, report["counts"]!["defective"]!.GetValue<int>());
+        Equal(readiness.Exclusions!.Count, report["defective"]!.AsArray().Count);
+        True(readiness.Exclusions!.Count > 0);
+    }
+
+    [Test]
     public static void TableSpacing_UsesIndependentAxesAndPhysicalUnits()
     {
         var first = Node("TD", "table-cell");
