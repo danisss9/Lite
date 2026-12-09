@@ -2255,6 +2255,17 @@
    "note": "the stated condition (\"The rightmost half of the rightmost compound on the first line below should be blue. Except for color the two lines below should be identical.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/selectors/bidi-first-letter-005.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "edge-letter",
+    "side": "leftmost",
+    "needle": "א",
+    "color": "blue"
+   },
+   "note": "reviewed route (lane J, batch 7): the case states 'The א below should be blue' (§5.12.2 :first-letter picks the first LOGICAL letter; §9.10 unicode-bidi: bidi-override with direction: ltr paints the letters in logical order, left to right). So א is the leftmost glyph of p.test, and the check reads the leftmost ink of the element rendering it. The template left the side empty, which reads as rightmost and found the black ב. Diagnosis from lane Bd (batch 6)"
+  },
+  {
    "path": "css/CSS2/selectors/bidi-first-letter-006.xht",
    "condition": "manual",
    "manualPending": true,
@@ -3768,6 +3779,17 @@
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"The rightmost half of the rightmost compound on the first line below should be blue. Except for color the two lines below should be identical.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css21-official/html4/bidi-first-letter-005.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "edge-letter",
+    "side": "leftmost",
+    "needle": "א",
+    "color": "blue"
+   },
+   "note": "reviewed route (lane J, batch 7): the case states 'The א below should be blue' (§5.12.2 :first-letter picks the first LOGICAL letter; §9.10 unicode-bidi: bidi-override with direction: ltr paints the letters in logical order, left to right). So א is the leftmost glyph of p.test, and the check reads the leftmost ink of the element rendering it. The template left the side empty, which reads as rightmost and found the black ב. Diagnosis from lane Bd (batch 6)"
   },
   {
    "path": "css21-official/html4/bidi-first-letter-006.htm",
