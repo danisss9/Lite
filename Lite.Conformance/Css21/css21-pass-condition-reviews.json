@@ -5543,6 +5543,54 @@
    "note": "the stated condition (\"Test passes if there is space between the blue and orange lines below and the orange line has a marker bullet to the left-hand side of it. (Note the marker bull\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/margin-bottom-applies-to-012.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-012.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px inline-block box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to inline-block). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-013.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-013.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px table box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to table). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-014.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-014.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px inline-table box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to inline-table). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-015.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-015.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px table-caption box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to table-caption). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
    "path": "css21-official/html4/margin-collapse-117.htm",
    "condition": "manual",
    "manualPending": true,
