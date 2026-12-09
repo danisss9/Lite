@@ -77,6 +77,8 @@ internal static partial class Parser
         tr { display: table-row; }
         td { display: table-cell; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px; }
         th { display: table-cell; font-weight: bold; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px; }
+        thead, tbody, tfoot, table > tr { vertical-align: middle; }
+        tr, td, th { vertical-align: inherit; }
         textarea { display: inline-block; cursor: text; font-family: monospace; font-size: 13px; }
         select { display: inline-block; cursor: pointer; }
         progress { display: inline-block; }
