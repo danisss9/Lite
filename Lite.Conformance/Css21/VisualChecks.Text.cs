@@ -305,12 +305,62 @@ internal static partial class VisualChecks
     }
 
     /// <summary>"The width of … the first line of 'Filler Text' is larger than the second
-    /// line": the first ink band below the instructions is wider than the next one.</summary>
+    /// line": the first ink band below the instructions is wider than the next one. When a
+    /// surrounding border joins every line into one band, re-read inside the border's interior.
+    /// Also handles line-count, equal-width line pairs, and monotonic line darkness.</summary>
     private static WptRunner.RunResult FirstLineWider(VisualCheck check, SKBitmap bitmap, int top)
     {
         var bands = InkBands(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+        if (bands.Count == 1)
+        {
+            var topShapes = TopLevel(Components(bitmap, top, out _));
+            if (topShapes.Count == 1 && topShapes[0].Rectangular && topShapes[0].Width >= 40 && topShapes[0].Height >= 24)
+            {
+                var s = topShapes[0];
+                var inner = new SKRectI(s.Left + 4, s.Top + 4, s.Right - 4, s.Bottom - 4);
+                if (inner.Width > 0 && inner.Height > 0)
+                    bands = InkBandsOf(Components(bitmap, inner, out _));
+            }
+        }
         var assertion = Describe(check);
+        if (check.Variant == "line-count")
+        {
+            var want = check.Count ?? 2;
+            return bands.Count >= want
+                ? Passed($"{assertion} ({bands.Count} lines)")
+                : Fail2(assertion, $"{bands.Count} text band(s) below the instructions (needs {want}+)");
+        }
+        if (check.Variant == "weight-monotonic")
+        {
+            if (bands.Count < 2)
+                return Fail2(assertion, $"{bands.Count} text band(s) below the instructions (needs 2+)");
+            // Normalize by band ink width so lines with different word lengths compare stroke density.
+            var darkness = bands.Select(b =>
+            {
+                var w = Math.Max(1, b.Members.Max(m => m.Right) - b.Members.Min(m => m.Left));
+                return BandDarkness(bitmap, b.Top, b.Bottom) / w;
+            }).ToList();
+            for (var i = 1; i < darkness.Count; i++)
+                if (darkness[i] < darkness[i - 1] * 0.90)
+                    return Fail2(assertion, $"line {i + 1} is lighter than line {i} ({darkness[i]:F1} < {darkness[i - 1]:F1})");
+            if (darkness[^1] <= darkness[0] * 1.03)
+                return Fail2(assertion, $"no darkness increase from first line ({darkness[0]:F1}) to last ({darkness[^1]:F1})");
+            return Passed($"{assertion} ({bands.Count} lines)");
+        }
+        if (check.Variant == "same-width")
+        {
+            // Raw row-scan bands so 1px box-drawing lines (font-family-012) are not dropped by
+            // the component size filter.
+            var rowBands = RawRowBands(bitmap, top);
+            var want = check.Count ?? 2;
+            if (rowBands.Count != want)
+                return Fail2(assertion, $"{rowBands.Count} bands below the instructions (needs {want})");
+            var diff = Math.Abs(rowBands[0].Width - rowBands[1].Width);
+            return diff <= 2
+                ? Passed(assertion)
+                : Fail2(assertion, $"line widths differ: {rowBands[0].Width}px vs {rowBands[1].Width}px");
+        }
         if (bands.Count < 2)
             return Fail2(assertion, $"{bands.Count} text band(s) below the instructions (needs 2)");
         int Width((int Top, int Bottom, List<Component> Members) band) =>
@@ -320,29 +370,297 @@ internal static partial class VisualChecks
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
+    private static List<(int Top, int Bottom, int Left, int Right, int Width)> RawRowBands(SKBitmap bitmap, int top)
+    {
+        var pixels = bitmap.Pixels;
+        var w = bitmap.Width;
+        var bands = new List<(int Top, int Bottom, int Left, int Right, int Width)>();
+        int curTop = -1, curBot = -1, curLeft = int.MaxValue, curRight = -1;
+        for (var y = Math.Max(0, top); y < bitmap.Height; y++)
+        {
+            int rowLeft = int.MaxValue, rowRight = -1;
+            for (var x = 0; x < w; x++)
+                if (Distance(pixels[y * w + x], SKColors.White) > InkThreshold)
+                { rowLeft = Math.Min(rowLeft, x); rowRight = Math.Max(rowRight, x + 1); }
+            if (rowRight >= 0)
+            {
+                if (curTop < 0) curTop = y;
+                curBot = y + 1;
+                curLeft = Math.Min(curLeft, rowLeft);
+                curRight = Math.Max(curRight, rowRight);
+            }
+            else if (curTop >= 0)
+            {
+                bands.Add((curTop, curBot, curLeft, curRight, curRight - curLeft));
+                curTop = -1; curLeft = int.MaxValue; curRight = -1;
+            }
+        }
+        if (curTop >= 0) bands.Add((curTop, curBot, curLeft, curRight, curRight - curLeft));
+        return bands;
+    }
+
+    internal static double BandDarkness(SKBitmap bitmap, int y0, int y1)
+    {
+        var pixels = bitmap.Pixels;
+        var w = bitmap.Width;
+        double sum = 0;
+        for (var y = Math.Max(0, y0); y < Math.Min(bitmap.Height, y1); y++)
+        for (var x = 0; x < w; x++)
+        {
+            var p = pixels[y * w + x];
+            var lum = (p.Red + p.Green + p.Blue) / 3.0;
+            if (255 - lum > InkThreshold) sum += 255 - lum;
+        }
+        return sum;
+    }
+
     /// <summary>"This text is within the green box": the instruction text's ink lies inside
-    /// a box of the stated color.</summary>
+    /// a box of the stated color. Also dispatches R2 box-and-text/linebox geometry variants.</summary>
     private static WptRunner.RunResult TextInBox(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
     {
-        var components = Components(bitmap, top, out _);
-        var boxColor = check.Color ?? "green";
-        var boxes = TopLevel(components).Where(s => s.Width >= 40 && s.Height >= 20 && Matches(boxColor, s.Color)).ToList();
         var assertion = Describe(check);
+        if (check.Variant == "overflow")
+        {
+            var boxColor = check.Color ?? "orange";
+            var comps = Components(bitmap, top, out _);
+            var box = TopLevel(comps).FirstOrDefault(s => s.Width >= 40 && s.Height >= 10 && Matches(boxColor, s.Color));
+            if (box.Width == 0) return Fail2(assertion, $"no {boxColor} box below the instructions");
+            // Scan raw pixels to the right of box.Right in the box's vertical band so overflowing
+            // inline text is not clipped to the parent block's border box.
+            int right = -1;
+            for (var y = box.Top; y < box.Bottom; y++)
+            for (var x = box.Right + 1; x < bitmap.Width; x++)
+                if (Distance(bitmap.GetPixel(x, y), SKColors.White) > InkThreshold)
+                    right = Math.Max(right, x + 1);
+            return right > box.Right + 2
+                ? Passed(assertion)
+                : Fail2(assertion, $"no text ink extends beyond {boxColor} box right edge x={box.Right}");
+        }
+        if (check.Variant == "corner-marker")
+        {
+            var outerColor = check.Color ?? "orange";
+            var innerColor = check.ColorA ?? "black";
+            var comps = Components(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            var outer = TopLevel(comps).FirstOrDefault(s => Matches(outerColor, s.Color) && s.Width >= 24 && s.Height >= 24);
+            if (outer.Width == 0) return Fail2(assertion, $"no {outerColor} box below the instructions");
+            var inner = comps.FirstOrDefault(s => !s.Equals(outer) && Matches(innerColor, s.Color) &&
+                s.Left >= outer.Left - 2 && s.Right <= outer.Right + 2 && s.Top >= outer.Top - 2 && s.Bottom <= outer.Bottom + 2 &&
+                s.Width >= 10 && s.Height >= 10);
+            if (inner.Width == 0) return Fail2(assertion, $"no {innerColor} box inside the {outerColor} box");
+            if (Math.Abs(inner.Top - outer.Top) > 3)
+                return Fail2(assertion, $"{innerColor} box top {inner.Top} is not at {outerColor} top {outer.Top}");
+            if (check.Side == "right" ? Math.Abs(inner.Right - outer.Right) > 3 : Math.Abs(inner.Left - outer.Left) > 3)
+                return Fail2(assertion, $"{innerColor} box is not in the upper-{check.Side} corner of {outerColor}");
+            var bullets = comps.Where(s => Math.Max(s.Width, s.Height) <= 24 && s.Top < outer.Bottom && s.Bottom > outer.Top &&
+                (check.Side == "right" ? s.Left >= outer.Right - EdgeTolerance : s.Right <= outer.Left + EdgeTolerance)).ToList();
+            if (bullets.Count == 0) return Fail2(assertion, $"no marker bullet on the {check.Side}-hand side");
+            if (check.BulletColor is { } bc && !bullets.Any(b => Matches(bc, b.Color)))
+                return Fail2(assertion, $"marker bullet is not {bc}");
+            return Passed(assertion);
+        }
+        if (check.Variant == "inner-same-height")
+        {
+            var outerColor = check.Color ?? "blue";
+            var innerColor = check.ColorA ?? "black";
+            var comps = Components(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            var outers = comps.Where(s => Matches(outerColor, s.Color) && s.Width >= 8 && s.Height >= 8).ToList();
+            var inners = comps.Where(s => Matches(innerColor, s.Color) && s.Width >= 8 && s.Height >= 8).ToList();
+            if (outers.Count == 0 || inners.Count == 0)
+                return Fail2(assertion, $"found {outers.Count} {outerColor} and {inners.Count} {innerColor} boxes");
+            var allHeights = outers.Concat(inners).Select(s => s.Height).ToList();
+            return allHeights.Max() - allHeights.Min() <= EdgeTolerance
+                ? Passed(assertion)
+                : Fail2(assertion, $"heights differ: {string.Join(", ", allHeights)}");
+        }
+        if (check.Variant == "tight-wrap")
+        {
+            var outerColor = check.Color ?? "orange";
+            var innerColor = check.ColorA ?? "black";
+            var comps = Components(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            var outer = TopLevel(comps).FirstOrDefault(s => Matches(outerColor, s.Color) && s.Width >= 40 && s.Height >= 16);
+            if (outer.Width == 0) return Fail2(assertion, $"no {outerColor} rectangle below the instructions");
+            var inners = comps.Where(s => Matches(innerColor, s.Color) && s.Width >= 8 && s.Height >= 8 &&
+                s.Left >= outer.Left - 2 && s.Right <= outer.Right + 2 && s.Top >= outer.Top - 2 && s.Bottom <= outer.Bottom + 2).ToList();
+            if (inners.Count < 2) return Fail2(assertion, $"fewer than 2 {innerColor} squares inside {outerColor}");
+            var minTop = inners.Min(s => s.Top);
+            var maxBot = inners.Max(s => s.Bottom);
+            if (Math.Abs(minTop - outer.Top) > 2 || Math.Abs(outer.Bottom - maxBot) > 2)
+                return Fail2(assertion, $"{outerColor} ({outer.Top}..{outer.Bottom}) does not tightly wrap {innerColor} ({minTop}..{maxBot})");
+            return Passed(assertion);
+        }
+        if (check.Variant == "step-boxes")
+        {
+            var bgColor = check.Color ?? "teal";
+            var boxColor = check.ColorA ?? "white";
+            var want = check.Count ?? 4;
+            // Locate the tiled block from the layout tree (a tiled grid image like square-teal.png
+            // splits into alternating teal/aqua grid lines that do not merge into one teal component).
+            LayoutNode? blockNode = null;
+            void FindBlock(LayoutNode n)
+            {
+                if (blockNode is not null) return;
+                if (!n.TagName.StartsWith('#') && n.Box.BorderBox.Top >= top &&
+                    n.Box.BorderBox.Width >= 80 && n.Box.BorderBox.Height >= 40 &&
+                    n.TagName is "DIV" or "P") { blockNode = n; return; }
+                foreach (var c in n.Children) FindBlock(c);
+            }
+            FindBlock(root);
+            if (blockNode is null) return Fail2(assertion, $"no {bgColor} block below the instructions");
+            var block = SKRectI.Round(blockNode.Box.BorderBox);
+            block.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+            var innerComps = Components(bitmap, new SKRectI(block.Left + 2, block.Top + 2, block.Right - 2, block.Bottom - 2), out _)
+                .Where(s => Matches(boxColor, s.Color) && s.Rectangular && s.Width >= 12 && s.Height >= 12)
+                .OrderBy(s => s.Left).ToList();
+            if (innerComps.Count != want)
+                return Fail2(assertion, $"expected {want} {boxColor} boxes in {bgColor} block, found {innerComps.Count}");
+            if (innerComps.Max(s => s.Width) - innerComps.Min(s => s.Width) > EdgeTolerance ||
+                innerComps.Max(s => s.Height) - innerComps.Min(s => s.Height) > EdgeTolerance)
+                return Fail2(assertion, "the inner boxes differ in size");
+            for (var i = 1; i < innerComps.Count; i++)
+                if (innerComps[i].Top <= innerComps[i - 1].Top)
+                    return Fail2(assertion, $"box {i + 1} (top {innerComps[i].Top}) is not lower than box {i} (top {innerComps[i - 1].Top})");
+            return Passed(assertion);
+        }
+        if (check.Variant == "space-above-box")
+        {
+            var boxColor = check.Color ?? "blue";
+            var comps = Components(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            var box = TopLevel(comps).FirstOrDefault(s => Matches(boxColor, s.Color) && s.Width >= 40 && s.Height >= 20);
+            if (box.Width == 0) return Fail2(assertion, $"no {boxColor} box below the instructions");
+            var aboveBands = InkBandsOf(comps.Where(c => c.Bottom <= box.Top + 1 && !Matches(boxColor, c.Color)).ToList());
+            if (aboveBands.Count == 0) return Fail2(assertion, $"no text line above the {boxColor} box");
+            var gap = box.Top - aboveBands[0].Bottom;
+            return gap >= 2
+                ? Passed(assertion)
+                : Fail2(assertion, $"no space between first text line (bottom {aboveBands[0].Bottom}) and {boxColor} box (top {box.Top})");
+        }
+        if (check.Variant == "bottoms-aligned")
+        {
+            var bands = InkBands(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            if (bands.Count == 0) return Fail2(assertion, "no ink bands below the instructions");
+            var last = bands[^1].Members.Where(c => c.Height >= 8).ToList();
+            if (last.Count < 8) return Fail2(assertion, $"fewer than 8 glyph components on the aligned line ({last.Count})");
+            var spread = last.Max(c => c.Bottom) - last.Min(c => c.Bottom);
+            return spread <= 2
+                ? Passed(assertion)
+                : Fail2(assertion, $"glyph bottoms spread by {spread}px ({last.Min(c => c.Bottom)}..{last.Max(c => c.Bottom)})");
+        }
+        if (check.Variant == "right-half-le")
+        {
+            var comps = Components(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            var tops = TopLevel(comps);
+            if (tops.Count != 1 || tops[0].Width < 20 || tops[0].Height < 12)
+                return Fail2(assertion, $"expected one box below the instructions, found {tops.Count}");
+            var s = tops[0];
+            var midX = (s.Left + s.Right) / 2;
+            int HalfHeight(int x0, int x1)
+            {
+                int minY = int.MaxValue, maxY = -1;
+                for (var y = s.Top; y < s.Bottom; y++)
+                for (var x = x0; x < x1; x++)
+                    if (Distance(bitmap.GetPixel(x, y), SKColors.White) > InkThreshold)
+                    { minY = Math.Min(minY, y); maxY = Math.Max(maxY, y); }
+                return maxY < minY ? 0 : maxY - minY + 1;
+            }
+            var lh = HalfHeight(s.Left + 1, midX - 1);
+            var rh = HalfHeight(midX + 1, s.Right - 1);
+            return rh >= 8 && rh <= lh + EdgeTolerance
+                ? Passed(assertion)
+                : Fail2(assertion, $"right half height {rh}px vs left half {lh}px");
+        }
+        if (check.Variant == "monotonic-grow")
+        {
+            var comps = TopLevel(Components(bitmap, top, out var clipped))
+                .Where(c => c.Height >= 1 && c.Width >= 1).OrderBy(c => c.Left).ToList();
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            if (comps.Count < 4) return Fail2(assertion, $"only {comps.Count} shapes below the instructions");
+            for (var i = 1; i < comps.Count; i++)
+                if (comps[i].Height < comps[i - 1].Height - 1)
+                    return Fail2(assertion, $"item {i + 1} ({comps[i].Height}px) is shorter than item {i} ({comps[i - 1].Height}px)");
+            if (comps[^1].Height <= comps[0].Height + 2)
+                return Fail2(assertion, $"shapes did not grow ({comps[0].Height}px to {comps[^1].Height}px)");
+            return Passed(assertion);
+        }
+        var components = Components(bitmap, top, out _);
+        var defaultColor = check.Color ?? "green";
+        var boxes = TopLevel(components).Where(s => s.Width >= 40 && s.Height >= 20 && Matches(defaultColor, s.Color)).ToList();
         foreach (var box in boxes)
         {
             var textInk = Components(bitmap, new SKRectI(box.Left + 2, box.Top + 2, box.Right - 2, box.Bottom - 2), out _)
-                .Where(c => !Matches(boxColor, c.Color)).ToList();
+                .Where(c => !Matches(defaultColor, c.Color)).ToList();
             if (textInk.Count > 0 && textInk.Max(c => (long)c.Width * c.Height) >= 8)
                 return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
         }
-        return Fail2(assertion, $"no text ink inside a {boxColor} box");
+        return Fail2(assertion, $"no text ink inside a {defaultColor} box");
     }
 
     /// <summary>"There are two boxes on the page and they are the same height. One box
     /// needs to be slanted to one side": two shapes with equal bounding-box heights, at
-    /// least one non-rectangular (a slanted parallelogram's bounding box is not filled).</summary>
+    /// least one non-rectangular. Also handles R2 two-box alignment/size/marker variants.</summary>
     private static string? SlantPair(VisualCheck check, IReadOnlyList<Component> shapes)
     {
+        if (check.Variant == "same-height-tops")
+        {
+            if (shapes.Count != 2) return $"{shapes.Count} shapes below (needs exactly 2)";
+            if (Math.Abs(shapes[0].Height - shapes[1].Height) > EdgeTolerance)
+                return $"heights differ: {shapes[0].Height}px vs {shapes[1].Height}px";
+            if (Math.Abs(shapes[0].Top - shapes[1].Top) > EdgeTolerance)
+                return $"tops differ: {shapes[0].Top} vs {shapes[1].Top}";
+            return null;
+        }
+        if (check.Variant == "slant-tops")
+        {
+            if (shapes.Count != 2) return $"{shapes.Count} shapes below (needs exactly 2)";
+            if (Math.Abs(shapes[0].Height - shapes[1].Height) > EdgeTolerance)
+                return $"heights differ: {shapes[0].Height}px vs {shapes[1].Height}px";
+            if (Math.Abs(shapes[0].Top - shapes[1].Top) > EdgeTolerance)
+                return $"tops differ: {shapes[0].Top} vs {shapes[1].Top}";
+            if (shapes.All(s => s.Rectangular)) return "neither box is slanted (both are exact rectangles)";
+            return null;
+        }
+        if (check.Variant == "same-height-marker")
+        {
+            var a = shapes.FirstOrDefault(s => Matches(check.ColorA!, s.Color) && s.Width >= 20 && s.Height >= 20);
+            var b = shapes.FirstOrDefault(s => Matches(check.ColorB!, s.Color) && s.Width >= 20 && s.Height >= 20);
+            if (a.Width == 0 || b.Width == 0) return $"missing {check.ColorA} or {check.ColorB} box";
+            if (Math.Abs(a.Height - b.Height) > EdgeTolerance)
+                return $"heights differ: {a.Height}px vs {b.Height}px";
+            var bullet = shapes.Any(s => Math.Max(s.Width, s.Height) <= 24 && s.Right <= a.Left + EdgeTolerance &&
+                s.Top < a.Bottom && s.Bottom > a.Top);
+            return bullet ? null : $"no marker bullet to the left of the {check.ColorA} box";
+        }
+        if (check.Variant == "same-size-bottom-marker")
+        {
+            var big = shapes.Where(s => s.Width >= 24 && s.Height >= 24).OrderBy(s => s.Top).ToList();
+            if (big.Count != 2) return $"expected 2 boxes, found {big.Count}";
+            if (Math.Abs(big[0].Width - big[1].Width) > EdgeTolerance || Math.Abs(big[0].Height - big[1].Height) > EdgeTolerance)
+                return $"box sizes differ: {big[0].Width}x{big[0].Height} vs {big[1].Width}x{big[1].Height}";
+            var bot = big[1];
+            var bullet = shapes.Any(s => Math.Max(s.Width, s.Height) <= 24 && s.Right <= bot.Left + EdgeTolerance &&
+                s.Top < bot.Bottom && s.Bottom > bot.Top);
+            return bullet ? null : "no marker bullet to the left of the bottom box";
+        }
+        if (check.Variant == "left-ge-right")
+        {
+            if (shapes.Count != 2) return $"{shapes.Count} shapes below (needs exactly 2)";
+            var ordered = shapes.OrderBy(s => s.Left).ToList();
+            if (ordered[0].Width + EdgeTolerance < ordered[1].Width || ordered[0].Height + EdgeTolerance < ordered[1].Height)
+                return $"left box ({ordered[0].Width}x{ordered[0].Height}) is smaller than right ({ordered[1].Width}x{ordered[1].Height})";
+            return null;
+        }
+        if (check.Variant == "wider-or-equal")
+        {
+            var a = shapes.FirstOrDefault(s => Matches(check.ColorA!, s.Color) && s.Width >= 8);
+            var b = shapes.FirstOrDefault(s => Matches(check.ColorB!, s.Color) && s.Width >= 8);
+            if (a.Width == 0 || b.Width == 0) return $"missing {check.ColorA} or {check.ColorB} box";
+            return a.Width + EdgeTolerance >= b.Width ? null : $"{check.ColorA} width {a.Width}px < {check.ColorB} width {b.Width}px";
+        }
         if (shapes.Count != 2) return $"{shapes.Count} shapes below (needs exactly 2)";
         if (Math.Abs(shapes[0].Height - shapes[1].Height) > EdgeTolerance)
             return $"heights differ: {shapes[0].Height}px vs {shapes[1].Height}px";
@@ -351,9 +669,32 @@ internal static partial class VisualChecks
     }
 
     /// <summary>"There should be a bright green line below the orange square": a square of
-    /// the stated color with a line of the line color directly beneath it.</summary>
+    /// the stated color with a line of the line color directly beneath it. Also handles R2
+    /// vertical-order / white-space-gap / single-colored-box-present checks.</summary>
     private static string? LineBelow(VisualCheck check, IReadOnlyList<Component> shapes)
     {
+        if (check.Variant == "above")
+        {
+            var upper = shapes.FirstOrDefault(s => Matches(check.ColorA!, s.Color) && s.Width >= 8);
+            var lower = shapes.FirstOrDefault(s => Matches(check.ColorB!, s.Color) && s.Width >= 8);
+            if (upper.Width == 0 || lower.Width == 0) return $"missing {check.ColorA} or {check.ColorB} box";
+            return upper.Bottom <= lower.Top + EdgeTolerance ? null
+                : $"{check.ColorA} bottom {upper.Bottom} is not above {check.ColorB} top {lower.Top}";
+        }
+        if (check.Variant is "gap-below" or "gap-above")
+        {
+            var sq = shapes.FirstOrDefault(s => Matches(check.ColorA!, s.Color) && s.Width >= 16 && s.Height >= 16);
+            var ln = shapes.FirstOrDefault(s => Matches(check.ColorB!, s.Color) && s.Width > s.Height * 3);
+            if (sq.Width == 0 || ln.Width == 0) return $"missing {check.ColorA} square or {check.ColorB} line";
+            return check.Variant == "gap-below"
+                ? (sq.Top > ln.Bottom + 1 ? null : $"no vertical space between {check.ColorB} bottom {ln.Bottom} and {check.ColorA} top {sq.Top}")
+                : (ln.Top > sq.Bottom + 1 ? null : $"no vertical space between {check.ColorA} bottom {sq.Bottom} and {check.ColorB} top {ln.Top}");
+        }
+        if (check.Variant == "has-box")
+        {
+            var found = shapes.Any(s => Matches(check.ColorA!, s.Color) && s.Rectangular && s.Width >= 16 && s.Height >= 16);
+            return found ? null : $"no {check.ColorA} box below the instructions";
+        }
         var squares = shapes.Where(s => Matches(check.ColorA!, s.Color) && s.Width >= 8).ToList();
         var lines = shapes.Where(s => Matches(check.ColorB!, s.Color) && s.Width > s.Height * 3).ToList();
         if (squares.Count == 0) return $"no {check.ColorA} square below the instructions";
@@ -909,6 +1250,32 @@ internal static partial class VisualChecks
 
     private static WptRunner.RunResult AlignRight(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string path)
     {
+        var assertion = Describe(check);
+        if (check.Variant == "box-right")
+        {
+            LayoutNode? boxed = null;
+            void FindBox(LayoutNode n)
+            {
+                if (boxed is not null) return;
+                if (!n.TagName.StartsWith('#') && n.Box.BorderBox.Top >= top && n.Box.Border is { Left: > 0, Right: > 0 } &&
+                    Normalize(Text(n)).Length > 0) { boxed = n; return; }
+                foreach (var c in n.Children) FindBox(c);
+            }
+            FindBox(root);
+            if (boxed is null || boxed.Parent is null)
+                return new(WptRunner.Cat.Unsupported, "Visual check: no bordered text box below the instructions", 0, 0);
+            var bContent = boxed.Box.ContentBox;
+            var pContent = boxed.Parent.Box.ContentBox;
+            if (Math.Abs(boxed.Box.BorderBox.Right - pContent.Right) > 3)
+                return Fail2(assertion, $"box right edge {boxed.Box.BorderBox.Right:F0} is not right-aligned on page ({pContent.Right:F0})");
+            var crop = SKRectI.Round(bContent);
+            crop.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+            var (rawLeft, _) = RawInkHorizontalExtent(bitmap, crop);
+            if (rawLeft < 0) return Fail2(assertion, "no text ink inside the box");
+            return Math.Abs(rawLeft - bContent.Left) <= 4
+                ? Passed(assertion)
+                : Fail2(assertion, $"text starts at {rawLeft}, box content left is {bContent.Left:F0}");
+        }
         var filler = FindFiller(root, top);
         if (filler is null)
             return new(WptRunner.Cat.Unsupported, "Visual check: no filler-text element below the instructions", 0, 0);
@@ -961,9 +1328,8 @@ internal static partial class VisualChecks
         }
         var content = container.Box.ContentBox;
         if (ink.Count == 0)
-            return new(WptRunner.Cat.Fail, $"{Describe(check)}: the filler text painted no ink", 1, 1,
-                [new(Describe(check), 1, "no ink")], 0);
-        var assertion = Describe(check);
+            return new(WptRunner.Cat.Fail, $"{assertion}: the filler text painted no ink", 1, 1,
+                [new(assertion, 1, "no ink")], 0);
         if (check.Side == "left")
         {
             var inkLeft = ink.Min(c => c.Left);
@@ -975,10 +1341,18 @@ internal static partial class VisualChecks
         }
         var inkRight = ink.Max(c => c.Right);
         var contentRight = content.Right;
-        return Math.Abs(inkRight - contentRight) <= 2
-            ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
-            : new(WptRunner.Cat.Fail, $"{assertion}: ink ends at {inkRight}, container content edge is {contentRight}", 1, 1,
+        if (Math.Abs(inkRight - contentRight) > 2)
+            return new(WptRunner.Cat.Fail, $"{assertion}: ink ends at {inkRight}, container content edge is {contentRight}", 1, 1,
                 [new(assertion, 1, $"ink right {inkRight}, content right {contentRight}")], 0);
+        if (check.Marker)
+        {
+            var bBox = container.Box.BorderBox;
+            var comps = Components(bitmap, top, out _);
+            var hasBullet = comps.Any(s => Math.Max(s.Width, s.Height) <= 24 &&
+                s.Right <= bBox.Left + EdgeTolerance && s.Top < bBox.Bottom && s.Bottom > bBox.Top);
+            if (!hasBullet) return Fail2(assertion, "no marker bullet on the left-hand side of the box");
+        }
+        return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
     /// <summary>The first box from <paramref name="deep"/> up to <paramref name="subject"/>
@@ -1261,7 +1635,9 @@ internal static partial class VisualChecks
     /// box (text-align: center).</summary>
     private static WptRunner.RunResult AlignCenter(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string sentence, string path)
     {
-        var node = check.Anchor == "instruction" ? InstructionNode(root, sentence) : FindFiller(root, top);
+        var node = check.Anchor == "instruction" ? InstructionNode(root, sentence)
+            : check.Needle is { } needle ? FindNodeByText(root, top, needle)
+            : FindFiller(root, top);
         if (node is null)
             return new(WptRunner.Cat.Unsupported, "Visual check: no element to center-check below the instructions", 0, 0);
         var ink = ElementInk(bitmap, node, 1, out _);
@@ -1298,6 +1674,22 @@ internal static partial class VisualChecks
         var leftGap = inkLeft - contentLeft;
         var rightGap = contentRight - inkRight;
         var assertion = Describe(check);
+        if (check.Side is "left" or "right")
+        {
+            // Raw pixel scan inside container's content box so thin leading glyphs ('T') that
+            // fragment below the component size filter are still measured at their true edge.
+            var crop = SKRectI.Round(new SKRect(contentLeft, node.Box.BorderBox.Top, contentRight, node.Box.BorderBox.Bottom));
+            crop.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+            var (rawLeft, rawRight) = RawInkHorizontalExtent(bitmap, crop);
+            if (rawLeft >= 0)
+            {
+                leftGap = rawLeft - contentLeft;
+                rightGap = contentRight - rawRight;
+            }
+            if (check.Side == "left")
+                return leftGap <= 5 ? Passed(assertion) : Fail2(assertion, $"left gap {leftGap:F0}px (not left-aligned)");
+            return rightGap <= 5 ? Passed(assertion) : Fail2(assertion, $"right gap {rightGap:F0}px (not right-aligned)");
+        }
         // The line box is centered on its advance width; the ink edges carry the first and
         // last glyphs' side bearings, up to ~5px each at 16px. A left/right-aligned line is
         // off by hundreds of px, so the bearing allowance stays far from a wrong render.
@@ -1305,6 +1697,20 @@ internal static partial class VisualChecks
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: gaps {leftGap}px and {rightGap}px", 1, 1,
                 [new(assertion, 1, "not centered")], 0);
+    }
+
+    private static (int Left, int Right) RawInkHorizontalExtent(SKBitmap bitmap, SKRectI crop)
+    {
+        if (crop.Width <= 0 || crop.Height <= 0) return (-1, -1);
+        var bg = CropBackground(bitmap, crop);
+        var pixels = bitmap.Pixels;
+        var w = bitmap.Width;
+        int left = int.MaxValue, right = -1;
+        for (var y = crop.Top; y < crop.Bottom; y++)
+        for (var x = crop.Left; x < crop.Right; x++)
+            if (Distance(pixels[y * w + x], bg) > InkThreshold)
+            { left = Math.Min(left, x); right = Math.Max(right, x + 1); }
+        return right < 0 ? (-1, -1) : (left, right);
     }
 
     /// <summary>The stated number of ink bands below the instructions render identically —
@@ -1319,9 +1725,11 @@ internal static partial class VisualChecks
         if (bands.Count != want)
         {
             // The stated pair may sit SIDE BY SIDE ("the following two pictograms should look
-            // identical"), which is one ink band but two column groups. The row read stays
-            // primary; the column read only runs when the row read cannot see the stated count.
-            var columns = ColumnBandsOf(components);
+            // identical"), which is one ink band but two column groups. Also try tight 1px-gap
+            // column splitting when table-cell borders sit 2px apart (first-line-pseudo-011) or
+            // multi-row columns sit side by side (font-size-115).
+            var columns = ColumnBandsOf(components, gap: 8);
+            if (columns.Count != want) columns = ColumnBandsOf(components, gap: 1, ignoreRowOverlap: true);
             if (columns.Count == want)
             {
                 for (var k = 1; k < columns.Count; k++)
@@ -1353,15 +1761,15 @@ internal static partial class VisualChecks
     /// gap) overlap, ordered left to right — the two side-by-side items a "look identical"
     /// sentence compares.</summary>
     private static List<(int Left, int Right, int Top, int Bottom, List<Component> Members)> ColumnBandsOf(
-        IReadOnlyList<Component> components)
+        IReadOnlyList<Component> components, int gap = 8, bool ignoreRowOverlap = false)
     {
         var ordered = components.OrderBy(c => c.Left).ThenBy(c => c.Top).ToList();
         var bands = new List<(int Left, int Right, int Top, int Bottom, List<Component> Members)>();
         foreach (var c in ordered)
         {
             var last = bands.Count > 0 ? bands[^1] : default;
-            var overlapsRows = bands.Count > 0 && c.Top < last.Bottom - EdgeTolerance && last.Top < c.Bottom - EdgeTolerance;
-            if (bands.Count > 0 && overlapsRows && c.Left <= last.Right + 8)
+            var overlapsRows = ignoreRowOverlap || (bands.Count > 0 && c.Top < last.Bottom - EdgeTolerance && last.Top < c.Bottom - EdgeTolerance);
+            if (bands.Count > 0 && overlapsRows && c.Left <= last.Right + gap)
                 bands[^1] = (last.Left, Math.Max(last.Right, c.Right), Math.Min(last.Top, c.Top),
                     Math.Max(last.Bottom, c.Bottom), last.Members.Concat([c]).ToList());
             else

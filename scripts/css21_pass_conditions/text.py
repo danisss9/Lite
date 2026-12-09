@@ -430,3 +430,69 @@ def r2_text_decoration_extended(clause: str) -> dict | None:
     # text-decoration-089: single orange line underneath LINE A and LINE B that disappears within dotted blue box
     if m := re.match(rf'^there\s+should\s+be\s+a\s+single\s+{COLOR}\s+line\s+below,\s+underneath\s+the\s+words\s+line\s+a\s+and\s+line\s+b\s+that\s+disappears\s+within\s+the\s+dotted\s+{COLOR}\s+box\.', clause):
         return {'kind': 'text-decoration', 'variant': 'skip-box', 'color': m.group(1), 'colorB': m.group(2)}
+
+
+@rule('clause', 1345)
+def r2_alignment_linebox_fonts(clause: str) -> dict | None:
+    # Alignment
+    if m := re.match(r'^this\s+text\s+should\s+be\s+(left|right)-aligned\s+on\s+the\s+page$', clause):
+        return {'kind': 'align-center', 'anchor': 'instruction', 'side': m.group(1)}
+    if re.match(r'^the\s+["\']filler\s+text["\']\s+below\s+is\s+aligned\s+to\s+the\s+right\s+side\s+of\s+the\s+box\s+and\s+there\s+is\s+a\s+marker\s+bullet\s+on\s+the\s+left-hand\s+side\s+of\s+the\s+box$', clause):
+        return {'kind': 'align-right', 'side': 'right', 'marker': True}
+    if re.match(r'^the\s+["\']fillertext["\']\s+below\s+is\s+centered\s+across\s+the\s+page$', clause):
+        return {'kind': 'align-center', 'needle': 'fillertext'}
+    if re.match(r'^the\s+text\s+should\s+be\s+left-aligned\s+inside\s+the\s+box\s+below\.\s+the\s+box\s+itself\s+should\s+be\s+right-aligned\s+on\s+the\s+page$', clause):
+        return {'kind': 'align-right', 'side': 'left', 'variant': 'box-right'}
+    # Line box & vertical-align
+    if re.match(r'^the\s+width\s+of\s+spaces\s+and/or\s+characters\s+of\s+the\s+first\s+line\s+of\s+["\']filler\s+text["\']\s+is\s+larger\s+than\s+the\s+second\s+line\s+of\s+["\']filler\s+text["\']$', clause):
+        return {'kind': 'first-line-wider'}
+    if re.match(r'^there\s+are\s+at\s+least\s+two\s+lines\s+of\s+["\']filler\s+text["\']\s+below$', clause) or \
+       re.match(r'^there\s+should\s+be\s+two\s+lines\s+below$', clause):
+        return {'kind': 'first-line-wider', 'variant': 'line-count', 'count': 2}
+    if m := re.match(rf'^the\s+["\']filler\s+text["\']\s+extends\s+beyond\s+the\s+{COLOR}\s+box$', clause):
+        return {'kind': 'text-in-box', 'color': m.group(1), 'variant': 'overflow'}
+    if m := re.match(rf'^the\s+{COLOR}\s+box\s+below\s+is\s+above\s+the\s+{COLOR}\s+box$', clause):
+        return {'kind': 'line-below', 'variant': 'above', 'colorA': m.group(1), 'colorB': m.group(2)}
+    if m := re.match(rf'^there\s+is\s+vertical\s+white\s+space\s+between\s+the\s+(bottom|top)\s+of\s+the\s+{COLOR}\s+line\s+and\s+the\s+(top|bottom)\s+of\s+the\s+{COLOR}\s+square$', clause):
+        return {'kind': 'line-below', 'variant': 'gap-below' if m.group(1) == 'bottom' else 'gap-above',
+                'colorB': m.group(2), 'colorA': m.group(4)}
+    if m := re.match(rf'^the\s+{COLOR}\s+and\s+{COLOR}\s+boxes\s+below\s+are\s+the\s+same\s+height\s+and\s+there\s+is\s+a\s+marker\s+bullet\s+on\s+the\s+left-hand\s+side\s+of\s+the\s+\1\s+box$', clause):
+        return {'kind': 'slant-pair', 'variant': 'same-height-marker', 'colorA': m.group(1), 'colorB': m.group(2)}
+    if m := re.match(rf'^there\s+is\s+a\s+{COLOR}\s+box\s+below\.\s+it\s+is\s+recommended\s+that\s+the\s+\1\s+box\s+is\s+the\s+same\s+height\s+as\s+one\s+of\s+the\s+{COLOR}\s+boxes\s+but\s+it\s+is\s+not\s+required$', clause):
+        return {'kind': 'line-below', 'variant': 'has-box', 'colorA': m.group(1)}
+    if m := re.match(rf'^there\s+is\s+a\s+(?:{COLOR}\s+)?(?:box|square)\s+in\s+the\s+upper-(left|right)\s+corner\s+of\s+(?:the|an)\s+{COLOR}\s+(?:box|square)\s+and\s+(?:there\s+is\s+)?a\s+(?:{COLOR}\s+)?marker\s+bullet\s+on\s+the\s+\2-hand\s+side\s+of\s+(?:the|both)\s+(?:boxes|squares)$', clause):
+        return {k: v for k, v in {'kind': 'text-in-box', 'variant': 'corner-marker',
+                                  'colorA': m.group(1) or 'black', 'side': m.group(2),
+                                  'color': m.group(3), 'bulletColor': m.group(4)}.items() if v}
+    if re.match(r'^the\s+bottom\s+of\s+all\s+[\'"]l[\'"]s\s+are\s+aligned$', clause):
+        return {'kind': 'text-in-box', 'variant': 'bottoms-aligned'}
+    if m := re.match(rf'^there\s+should\s+be\s+four\s+identical\s+{COLOR}\s+boxes\s+in\s+the\s+{COLOR}\s+block\s+below,\s+all\s+the\s+same\s+size,\s+each\s+one\s+a\s+little\s+lower\s+down\s+on\s+the\s+line,\s+in\s+a\s+step\s+pattern$', clause):
+        return {'kind': 'text-in-box', 'variant': 'step-boxes', 'colorA': m.group(1), 'color': m.group(2), 'count': 4}
+    if m := re.match(rf'^the\s+{COLOR}\s+(?:squares\s+and\s+{COLOR}\s+rectangles|and\s+{COLOR}\s+boxes)\s+(?:have|are)\s+the\s+same\s+height$', clause):
+        return {'kind': 'text-in-box', 'variant': 'inner-same-height', 'colorA': m.group(1), 'color': m.group(2) or m.group(3)}
+    if m := re.match(rf'^the\s+{COLOR}\s+rectangle\s+is\s+just\s+tall\s+enough\s+to\s+contain\s+the\s+bottommost\s+small\s+filled\s+{COLOR}\s+square\s+and\s+the\s+uppermost\s+small\s+filled\s+\2\s+square$', clause):
+        return {'kind': 'text-in-box', 'variant': 'tight-wrap', 'color': m.group(1), 'colorA': m.group(2)}
+    if m := re.match(rf'^there\s+is\s+space\s+between\s+bottom\s+of\s+the\s+first\s+line\s+of\s+["\']fille[rt]\s+text["\']\s+and\s+the\s+{COLOR}\s+box$', clause):
+        return {'kind': 'text-in-box', 'variant': 'space-above-box', 'color': m.group(1)}
+    # Fonts & white-space
+    if re.match(r'^there\s+are\s+two\s+boxes\s+on\s+the\s+page,\s+they\s+are\s+the\s+same\s+height\s+and\s+the\s+top\s+of\s+both\s+boxes\s+line\s+up$', clause) or \
+       re.match(r'^the\s+2\s+squares\s+have\s+the\s+same\s+height\s+and\s+if\s+their\s+tops\s+line\s+up$', clause):
+        return {'kind': 'slant-pair', 'variant': 'same-height-tops'}
+    if re.match(r'^there\s+are\s+two\s+boxes\s+on\s+the\s+page,\s+they\s+are\s+the\s+same\s+height,\s+the\s+top\s+of\s+both\s+boxes\s+line\s+up\s+and\s+one\s+box\s+slants\s+to\s+one\s+side$', clause):
+        return {'kind': 'slant-pair', 'variant': 'slant-tops'}
+    if re.match(r'^the\s+boxes\s+below\s+are\s+the\s+same\s+size\s+and\s+the\s+bottom\s+box\s+has\s+a\s+marker\s+bullet\s+on\s+the\s+left-hand\s+side$', clause):
+        return {'kind': 'slant-pair', 'variant': 'same-size-bottom-marker'}
+    if re.match(r'^the\s+boxes\s+below\s+are\s+the\s+same\s+size\s+or\s+the\s+left\s+box\s+is\s+bigger\s+than\s+the\s+right$', clause):
+        return {'kind': 'slant-pair', 'variant': 'left-ge-right'}
+    if m := re.match(rf'^the\s+{COLOR}\s+box\s+is\s+the\s+same\s+width\s+or\s+wider\s+than\s+the\s+{COLOR}\s+box$', clause):
+        return {'kind': 'slant-pair', 'variant': 'wider-or-equal', 'colorA': m.group(1), 'colorB': m.group(2)}
+    if re.match(r'^the\s+["\']filler\s+text["\']\s+below\s+is\s+slanted\s+to\s+one\s+side$', clause):
+        return {'kind': 'painted-font', 'mode': 'italic'}
+    if re.match(r'^either\s+there\s+is\s+a\s+slanted\s+box\s+below\s+or\s+a\s+letter\s+["\']x["\']\s+slanted\s+to\s+one\s+side$', clause):
+        return {'kind': 'painted-font', 'mode': 'italic'}
+    if re.match(r'^there\s+is\s+a\s+box\s+below\s+and\s+the\s+right\s+half\s+is\s+the\s+same\s+height\s+or\s+shorter\s+than\s+the\s+left\s+half$', clause):
+        return {'kind': 'text-in-box', 'variant': 'right-half-le'}
+    if re.match(r'^every\s+x\s+in\s+the\s+string\s+below\s+should\s+be\s+bigger\s+than\s+the\s+previous\s+x$', clause):
+        return {'kind': 'text-in-box', 'variant': 'monotonic-grow'}
+    if re.match(r'^the\s+darkness\s+of\s+the\s+below\s+lines\s+are\s+from\s+light\s+to\s+dark\.\s+each\s+line\s+needs\s+to\s+be\s+either\s+darker\s+than\s+or\s+as\s+dark\s+as\s+its\s+previous\s+line$', clause):
+        return {'kind': 'first-line-wider', 'variant': 'weight-monotonic'}

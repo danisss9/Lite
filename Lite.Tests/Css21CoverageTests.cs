@@ -2186,7 +2186,7 @@ public static class Css21CoverageTests
                      "painted-font", "painted-only", "painted-bullet", "painted-columns", "painted-sequence",
                      "cross-section", "striped-fill", "same-alignment", "page-background",
                      "presence", "cats-on-bar", "middle-cell-color", "gradient-lighter", "spans-stack", "text-in-corner",
-                     "text-in-box", "box-beside-text", "hanging-indent", "no-scrollbar", "scrollbar-visible",
+                     "text-in-box", "first-line-wider", "box-beside-text", "hanging-indent", "no-scrollbar", "scrollbar-visible",
                      "same-width-corner", "slant-pair", "line-below", "hollow-circle", "tiny-square", "first-letter-color",
                      "scroll-cats-bottom", "scroll-cats-moved", "scroll-cats-bottom-moved", "scroll-cats-top-moved",
                      "scroll-cats-still", "scroll-box-text", "scroll-box-edges-visible", "scroll-no-red",
@@ -2368,5 +2368,65 @@ public static class Css21CoverageTests
 
         // Wrong color when color is stated.
         True(VisualChecks.CheckContiguousUnderline(solid, w, h, 10, 50, 20, white, "orange") is not null, "black line must not pass orange check");
+    }
+
+    /// <summary>Lane R2: BandDarkness measures per-line ink density; SlantPair and LineBelow
+    /// variants enforce vertical gaps, top alignment, and width ordering fail-closed.</summary>
+    [Test]
+    public static void R2_LineBoxAndFontVariants_FailClosedOnMisalignedOrInvertedShapes()
+    {
+        var orange = new SkiaSharp.SKColor(0xff, 0xa5, 0x00);
+        var blue = new SkiaSharp.SKColor(0x00, 0x00, 0xff);
+        var black = SkiaSharp.SKColors.Black;
+
+        // BandDarkness: denser band scores strictly higher than sparse band.
+        var bands = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 10, 40, 12), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(10, 30, 40, 38), Fill(black));
+        });
+        True(VisualChecks.BandDarkness(bands, 28, 40) > VisualChecks.BandDarkness(bands, 8, 16) * 2,
+            "darker band must measure higher darkness");
+
+        // LineBelow 'above': orange above blue passes even without horizontal overlap; inverted fails.
+        var above = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(60, 20, 100, 60), Fill(orange));
+            c.DrawRect(new SkiaSharp.SKRect(10, 70, 30, 90), Fill(blue));
+        });
+        True(Judge(above, new VisualCheck("line-below", Variant: "above", ColorA: "orange", ColorB: "blue")).Passed);
+        True(!Judge(above, new VisualCheck("line-below", Variant: "above", ColorA: "blue", ColorB: "orange")).Passed);
+
+        // LineBelow 'gap-below': vertical white space between blue line and orange square.
+        var gap = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(20, 20, 80, 22), Fill(blue));
+            c.DrawRect(new SkiaSharp.SKRect(20, 30, 60, 70), Fill(orange));
+        });
+        True(Judge(gap, new VisualCheck("line-below", Variant: "gap-below", ColorA: "orange", ColorB: "blue")).Passed);
+        True(!Judge(gap, new VisualCheck("line-below", Variant: "gap-above", ColorA: "orange", ColorB: "blue")).Passed);
+
+        // SlantPair 'same-height-tops': equal heights with aligned tops pass; shifted top fails.
+        var aligned = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 50, 60), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(70, 20, 110, 60), Fill(black));
+        });
+        True(Judge(aligned, new VisualCheck("slant-pair", Variant: "same-height-tops")).Passed);
+        var shifted = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 50, 60), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(70, 30, 110, 70), Fill(black));
+        });
+        True(!Judge(shifted, new VisualCheck("slant-pair", Variant: "same-height-tops")).Passed);
+
+        // SlantPair 'wider-or-equal': black wider than blue passes; narrower fails.
+        var wider = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 90, 40), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(10, 50, 60, 70), Fill(blue));
+        });
+        True(Judge(wider, new VisualCheck("slant-pair", Variant: "wider-or-equal", ColorA: "black", ColorB: "blue")).Passed);
+        True(!Judge(wider, new VisualCheck("slant-pair", Variant: "wider-or-equal", ColorA: "blue", ColorB: "black")).Passed);
     }
 }
