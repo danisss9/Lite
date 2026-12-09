@@ -42487,46 +42487,94 @@
     },
     {
       "path": "css/CSS2/margin-padding-clear/margin-bottom-applies-to-012.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 1): defective (self-contradiction); margin-bottom-applies-to-012.htm carries the obligation, judged by its stated check.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.8.3"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 8.3: 'margin-bottom' applies to \"all elements except elements with table display types other than table-caption, table and inline-table\", so the 50px bottom margin of the test's inline-block separates its orange bottom border from the wrapper's blue bottom border.",
+        "detail": "The test draws a 200px inline-block box with a 10px orange bottom border and states that there is space between the blue and orange lines. It links margin-bottom-applies-to-009-ref.xht, which draws a full-width 10px orange bar right under the paragraph and the blue bar 50px below it, so no render that meets the stated condition matches the reference. The official copy states the same condition and is judged by it (a reviewed twinDefect route), and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/margin-bottom-applies-to-012.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css/CSS2/margin-padding-clear/margin-bottom-applies-to-013.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 1): defective (self-contradiction); margin-bottom-applies-to-013.htm carries the obligation, judged by its stated check.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.8.3"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 8.3: 'margin-bottom' applies to \"all elements except elements with table display types other than table-caption, table and inline-table\", so the 50px bottom margin of the test's table separates its orange bottom border from the wrapper's blue bottom border.",
+        "detail": "The test draws a 200px table box with a 10px orange bottom border and states that there is space between the blue and orange lines. It links margin-bottom-applies-to-009-ref.xht, which draws a full-width 10px orange bar right under the paragraph and the blue bar 50px below it, so no render that meets the stated condition matches the reference. The official copy states the same condition and is judged by it (a reviewed twinDefect route), and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/margin-bottom-applies-to-013.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css/CSS2/margin-padding-clear/margin-bottom-applies-to-014.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 1): defective (self-contradiction); margin-bottom-applies-to-014.htm carries the obligation, judged by its stated check.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.8.3"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 8.3: 'margin-bottom' applies to \"all elements except elements with table display types other than table-caption, table and inline-table\", so the 50px bottom margin of the test's inline-table separates its orange bottom border from the wrapper's blue bottom border.",
+        "detail": "The test draws a 200px inline-table box with a 10px orange bottom border and states that there is space between the blue and orange lines. It links margin-bottom-applies-to-009-ref.xht, which draws a full-width 10px orange bar right under the paragraph and the blue bar 50px below it, so no render that meets the stated condition matches the reference. The official copy states the same condition and is judged by it (a reviewed twinDefect route), and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/margin-bottom-applies-to-014.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css/CSS2/margin-padding-clear/margin-bottom-applies-to-015.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.8.3. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 1): defective (self-contradiction); margin-bottom-applies-to-015.htm carries the obligation, judged by its stated check.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.8.3"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 8.3: 'margin-bottom' applies to \"all elements except elements with table display types other than table-caption, table and inline-table\", so the 50px bottom margin of the test's table-caption separates its orange bottom border from the wrapper's blue bottom border.",
+        "detail": "The test draws a 200px table-caption box with a 10px orange bottom border and states that there is space between the blue and orange lines. It links margin-bottom-applies-to-009-ref.xht, which draws a full-width 10px orange bar right under the paragraph and the blue bar 50px below it, so no render that meets the stated condition matches the reference. The official copy states the same condition and is judged by it (a reviewed twinDefect route), and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-official",
+          "path": "css21-official/html4/margin-bottom-applies-to-015.htm",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
