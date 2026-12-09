@@ -2317,4 +2317,56 @@ public static class Css21CoverageTests
         var glyph = new VisualChecks.Component(12, 5, 24, 17, false, SkiaSharp.SKColors.Black);
         True(VisualChecks.Parallelogram(letter, glyph) is not null, "a letter's crossing strokes are not a sheared box");
     }
+
+    /// <summary>Lane R2: ColorBlendMatches admits pure and antialiased blends of the stated
+    /// colour over the background, and fails closed on wrong hues or background.</summary>
+    [Test]
+    public static void ColorBlendMatches_AdmitsAntialiasedBlendsAndRejectsWrongHues()
+    {
+        var white = SkiaSharp.SKColors.White;
+        var orange = new SkiaSharp.SKColor(0xff, 0xa5, 0x00);
+        var halfOrange = new SkiaSharp.SKColor(0xff, 0xd2, 0x80);
+        var blue = new SkiaSharp.SKColor(0x00, 0x00, 0xff);
+        True(VisualChecks.ColorBlendMatches("orange", orange, white), "pure orange matches");
+        True(VisualChecks.ColorBlendMatches("orange", halfOrange, white), "50% blended orange matches");
+        True(!VisualChecks.ColorBlendMatches("orange", blue, white), "blue must not match orange");
+        True(!VisualChecks.ColorBlendMatches("orange", SkiaSharp.SKColors.Black, white), "black must not match orange");
+        True(!VisualChecks.ColorBlendMatches("orange", white, white), "background must not match");
+        True(VisualChecks.ColorBlendMatches("green", new SkiaSharp.SKColor(0x00, 0xff, 0x00), white), "lime matches green");
+    }
+
+    /// <summary>Lane R2: CheckContiguousUnderline requires an unbroken, uniform-thickness
+    /// underline across the whole text span; gaps or thickness steps fail closed.</summary>
+    [Test]
+    public static void CheckContiguousUnderline_RejectsGapsAndThicknessSteps()
+    {
+        var w = 60;
+        var h = 30;
+        var white = SkiaSharp.SKColors.White;
+        var black = SkiaSharp.SKColors.Black;
+        SkiaSharp.SKColor[] Blank() => Enumerable.Repeat(white, w * h).ToArray();
+
+        // Solid 2px-thick underline across x=10..50 at y=22..23.
+        var solid = Blank();
+        for (var y = 22; y <= 23; y++)
+            for (var x = 10; x < 50; x++)
+                solid[y * w + x] = black;
+        True(VisualChecks.CheckContiguousUnderline(solid, w, h, 10, 50, 20, white, null) is null, "solid uniform underline passes");
+
+        // Broken underline (gap at x=30).
+        var broken = (SkiaSharp.SKColor[])solid.Clone();
+        broken[22 * w + 30] = white;
+        broken[23 * w + 30] = white;
+        True(VisualChecks.CheckContiguousUnderline(broken, w, h, 10, 50, 20, white, null) is not null, "broken underline must fail");
+
+        // Thickness jump (2px on left half, 5px on right half).
+        var stepped = (SkiaSharp.SKColor[])solid.Clone();
+        for (var y = 24; y <= 26; y++)
+            for (var x = 30; x < 50; x++)
+                stepped[y * w + x] = black;
+        True(VisualChecks.CheckContiguousUnderline(stepped, w, h, 10, 50, 20, white, null) is not null, "varying thickness must fail");
+
+        // Wrong color when color is stated.
+        True(VisualChecks.CheckContiguousUnderline(solid, w, h, 10, 50, 20, white, "orange") is not null, "black line must not pass orange check");
+    }
 }

@@ -309,8 +309,8 @@ def lines_same(clause: str) -> dict | None:
 
 @rule('clause', 1120)
 def text_decoration_3(clause: str) -> dict | None:
-    if m := re.match(rf'^there\s+must\s+be\s+no\s+red\s+\(and\s+no\s+underlines\)\s+on\s+this\s+page$', clause):
-        return {'kind': 'text-decoration', 'under': False}
+    if re.match(r'^there\s+must\s+be\s+no\s+red\s+\(and\s+no\s+underlines\)\s+on\s+this\s+page$', clause):
+        return {'kind': 'text-decoration', 'under': False, 'anchor': 'page'}
 
 
 @rule('clause', 1190)
@@ -383,3 +383,50 @@ def r2_one_shape_and_lines(clause: str) -> dict | None:
         return {'kind': 'marker-bullet', 'shape': 'square', 'color': m.group(1)}
     if re.match(r'^there\s+should\s+be\s+no\s+red\s+below,\s+merely\s+two\s+big\s+identical\s+green\s+blocks$', clause):
         return {'kind': 'look-same'}
+
+
+@rule('clause', 1340)
+def r2_text_decoration_extended(clause: str) -> dict | None:
+    # text-decoration-066: "only has a line under it"
+    if re.match(r'^the\s+(?:words\s+)?["\']filler\s+text["\']\s+below\s+only\s+has\s+a\s+line\s+under\s+it$', clause):
+        return {'kind': 'text-decoration', 'over': False, 'under': True, 'through': False}
+    # text-decoration-070: "there must be a green line through the text below"
+    if m := re.match(rf'^there\s+must\s+be\s+a\s+{COLOR}\s+line\s+through\s+the\s+text\s+below$', clause):
+        return {'kind': 'text-decoration', 'through': True, 'color': m.group(1), 'anchor': 'next'}
+    # text-decoration-color-001: "the line underneath the 'Filler Text' below is blue"
+    if m := re.match(rf'^the\s+line\s+underneath\s+the\s+["\']filler\s+text["\']\s+below\s+is\s+{COLOR}$', clause):
+        return {'kind': 'text-decoration', 'under': True, 'color': m.group(1)}
+    # text-decoration-color-002: "the color of the line below the 'Filler Text' is orange and the color of the 'Filler Text' is blue"
+    if m := re.match(rf'^the\s+color\s+of\s+the\s+line\s+below\s+the\s+["\']filler\s+text["\']\s+is\s+{COLOR}\s+and\s+the\s+color\s+of\s+the\s+["\']filler\s+text["\']\s+is\s+{COLOR}$', clause):
+        return {'kind': 'text-decoration', 'under': True, 'color': m.group(1), 'colorB': m.group(2)}
+    # text-decoration-applies-to-003: underline + marker bullet on the left
+    if re.match(r'^the\s+["\']filler\s+text["\']\s+below\s+has\s+a\s+line\s+under\s+it\s+and\s+there\s+is\s+a\s+marker\s+bullet\s+on\s+the\s+left-hand\s+side\s+of\s+the\s+text$', clause):
+        return {'kind': 'text-decoration', 'under': True, 'marker': True}
+    # text-decoration-propagation-001/002: all filler text underlined
+    if re.match(r'^all\s+the\s+["\']filler\s+text["\']\s+below\s+has\s+a\s+line\s+under\s+it$', clause) or \
+       re.match(r'^the\s+["\']filler\s+text["\']\s+below\s+is\s+underlined\s+regardless\s+of\s+styles\s+alternating\s+within\s+it$', clause):
+        return {'kind': 'text-decoration', 'under': True, 'scope': 'all'}
+    # text-decoration-thickness-001 & bidi-text-decoration-underline-001: contiguous unbroken underline
+    if re.match(r'^there\s+is\s+a\s+contiguous\s+line\s+of\s+the\s+same\s+thickness\s+beneath\s+all\s+the\s+["\']filler\s+text["\']\s+below$', clause):
+        return {'kind': 'text-decoration', 'under': True, 'scope': 'all', 'variant': 'contiguous'}
+    if re.match(r'^there\s+should\s+be\s+an\s+unbroken\s+underline\s+under\s+the\s+entire\s+line$', clause):
+        return {'kind': 'text-decoration', 'under': True, 'scope': 'all', 'anchor': 'next', 'variant': 'unbroken'}
+    # text-decoration-parent-child-001
+    if m := re.match(rf'^the\s+{COLOR}\s+text\s+below\s+does\s+not\s+have\s+an\s+underline,\s+and\s+the\s+{COLOR}\s+text\s+below\s+has\s+an\s+underline$', clause):
+        return {'kind': 'text-decoration', 'variant': 'parent-child', 'colorA': m.group(1), 'colorB': m.group(2)}
+    # text-decoration-va-sub-super-001..004
+    if m := re.match(rf'^["\']([a-z]+)["\']\s+has\s+an?\s+{COLOR}\s+line\s+(above|under)\s+it;\s+["\']\1["\']\s+must\s+not\s+be\s+crossed\s+out\s+by\s+such\s+\2\s+line$', clause):
+        return {'kind': 'text-decoration', 'needle': m.group(1), 'color': m.group(2),
+                'over' if m.group(3) == 'above' else 'under': True, 'through': False}
+    if m := re.match(rf'^["\']([a-z]+)["\']\s+has\s+an?\s+{COLOR}\s+line\s+across\s+it;\s+the\s+\2\s+line\s+must\s+not\s+be\s+(above|under)\s+["\']\1["\']$', clause):
+        return {'kind': 'text-decoration', 'needle': m.group(1), 'color': m.group(2),
+                'through': True, 'over' if m.group(3) == 'above' else 'under': False}
+    # text-decoration-081: orange underline in the space between two blue squares
+    if m := re.match(rf'^there\s+must\s+be\s+an?\s+{COLOR}\s+underline\s+in\s+the\s+space\s+between\s+the\s+two\s+{COLOR}\s+squares$', clause):
+        return {'kind': 'text-decoration', 'variant': 'between-squares', 'color': m.group(1), 'colorB': m.group(2)}
+    # text-decoration-084: only the word TEST, not image, should be underlined
+    if m := re.match(r'^only\s+the\s+word\s+([a-z]+)\s*,\s*not\s+image,\s+should\s+be\s+underlined$', clause):
+        return {'kind': 'text-decoration', 'variant': 'text-not-image', 'needle': m.group(1)}
+    # text-decoration-089: single orange line underneath LINE A and LINE B that disappears within dotted blue box
+    if m := re.match(rf'^there\s+should\s+be\s+a\s+single\s+{COLOR}\s+line\s+below,\s+underneath\s+the\s+words\s+line\s+a\s+and\s+line\s+b\s+that\s+disappears\s+within\s+the\s+dotted\s+{COLOR}\s+box\.', clause):
+        return {'kind': 'text-decoration', 'variant': 'skip-box', 'color': m.group(1), 'colorB': m.group(2)}
