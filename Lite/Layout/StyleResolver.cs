@@ -115,6 +115,32 @@ internal static class StyleResolver
     /// a `p:lang(es) { color: white }` stayed black. Carry the parent's effective value across
     /// unless the child's own cascade declares the property (§6.4.1). Runs after the parent's
     /// presentational hints, so a `&lt;font color&gt;` under a `:lang` rule keeps its attribute.</summary>
+    /// <summary>§6.2.1 top-down inheritance of inherited properties from <paramref name="parent"/>'s
+    /// override channel into <paramref name="child"/> during parse traversal, BEFORE the child
+    /// constructs its ::before/::after generated boxes (which read computed 'quotes' and other
+    /// inherited values before the parent's post-order <see cref="InheritOverrideChannelIntoSubtree"/>
+    /// runs; content-159's <c>div:lang(en) { quotes: … }</c>).</summary>
+    internal static void InheritFromParentOverrides(LayoutNode? parent, LayoutNode child, IElement element)
+    {
+        if (parent is null || parent.StyleOverrides.Count == 0) return;
+        ICssStyleDeclaration? own = null;
+        var computed = false;
+        foreach (var prop in InheritedProperties)
+        {
+            if (child.StyleOverrides.ContainsKey(prop)) continue;
+            if (!parent.StyleOverrides.TryGetValue(prop, out var effective)) continue;
+            if (!computed)
+            {
+                computed = true;
+                own = Parser.ComputeExplicitStyleFor(element);
+            }
+            var declared = own?.GetPropertyValueSafe(prop)?.Trim();
+            if (!string.IsNullOrEmpty(declared) && !declared.Equals("inherit", StringComparison.OrdinalIgnoreCase))
+                continue;
+            child.StyleOverrides[prop] = ComputedForInheritance(parent, prop, effective);
+        }
+    }
+
     internal static void InheritOverrideChannelIntoSubtree(LayoutNode node)
     {
         if (node.StyleOverrides.Count == 0) return;

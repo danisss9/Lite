@@ -1608,6 +1608,9 @@ internal static partial class Parser
 
         // Extract flex-related CSS properties that AngleSharp doesn't cascade
         ExtractMatchedCssProperties(element, node);
+        // §6.2.1: inherit parent's override-channel values (e.g. :lang() rules setting 'quotes')
+        // before ::before/::after generated boxes are constructed on this node (content-159).
+        StyleResolver.InheritFromParentOverrides(parentNode, node, element);
 
         // §6.4.3: an inline declaration outranks every non-important rule — the override
         // channel is the engine's inline channel (script mutations live there too, and
