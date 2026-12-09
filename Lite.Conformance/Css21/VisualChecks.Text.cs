@@ -904,9 +904,32 @@ internal static partial class VisualChecks
     /// <summary>The stated text renders (its element paints ink); an optional stated bullet
     /// must sit to its right. Generated content carries text in the layout tree, so this
     /// checks quotes and counters too; absence of the text is a fail.</summary>
-    private static WptRunner.RunResult TextInk(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string path)
+    internal static WptRunner.RunResult TextInk(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string path,
+        IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint = null)
     {
         var assertion = Describe(check);
+        // "The word PASS appears below (followed by a bullet on the right)": the bullet is read
+        // against the word's own painted ink, found in the paint log's VISUAL text. The tree
+        // carries logical text (bidi-override-004's 'SSAP' paints as PASS) and the first
+        // element holding the word can be the list itself, whose box encloses its marker
+        // (bidi-override-003). A word painted in the wrong order is not found here and falls
+        // back to the tree read below.
+        if (check.Bullet == "right" && PaintedWordBox(paint, top, check.Needle!) is { } word)
+        {
+            var pieces = Components(bitmap, top, out _);
+            var glyphs = pieces.Where(c => c.Left < word.Right - 2 && c.Right > word.Left + 1 &&
+                c.Top < word.Bottom && c.Bottom > word.Top).ToList();
+            if (glyphs.Count == 0)
+                return new(WptRunner.Cat.Fail, $"{assertion}: the words painted no ink", 1, 1, [new(assertion, 1, "no ink")], 0);
+            var inkRight = glyphs.Max(c => c.Right);
+            var (inkTop, inkBottom) = (glyphs.Min(c => c.Top), glyphs.Max(c => c.Bottom));
+            var bullet = pieces.Any(s => Math.Max(s.Width, s.Height) <= 24 && s.Left >= inkRight &&
+                s.Top < inkBottom && s.Bottom > inkTop);
+            return bullet
+                ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
+                : new(WptRunner.Cat.Fail, $"{assertion}: no bullet to the right of the text", 1, 1,
+                    [new(assertion, 1, "no bullet")], 0);
+        }
         var node = FindNodeByText(root, top, check.Needle!);
         List<LayoutNode>? run = null;
         if (node is null)
@@ -936,6 +959,30 @@ internal static partial class VisualChecks
                     [new(assertion, 1, "no bullet")], 0);
         }
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    /// <summary>The painted box of a word below the instructions, from the paint log's visual
+    /// text: the first entry whose text holds the needle (case-folded), its extent measured
+    /// with the entry's own face and size from the entry's anchor and alignment.</summary>
+    internal static SKRectI? PaintedWordBox(IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint, int top, string needle)
+    {
+        if (paint is null || needle.Length == 0) return null;
+        foreach (var e in paint)
+        {
+            if (e.BaselineY <= top) continue;
+            var at = e.Text.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+            if (at < 0) continue;
+            using var typeface = SKTypeface.FromFamilyName(e.Typeface,
+                e.Bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,
+                e.Italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
+            using var font = new SKFont(typeface, e.Size);
+            var total = font.MeasureText(e.Text);
+            var start = e.Align switch { "Right" => e.X - total, "Center" => e.X - total / 2, _ => e.X };
+            var left = start + font.MeasureText(e.Text[..at]);
+            var right = left + font.MeasureText(e.Text.Substring(at, needle.Length));
+            return SKRectI.Round(new SKRect(left, e.BaselineY - e.Size, right, e.BaselineY + e.Size * 0.25f));
+        }
+        return null;
     }
 
     /// <summary>A run of consecutive text elements whose concatenated text contains the

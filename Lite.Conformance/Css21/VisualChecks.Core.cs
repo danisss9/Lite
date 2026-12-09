@@ -217,7 +217,7 @@ internal static partial class VisualChecks
             "bar-stack" => BarStack(check, bitmap, top, path),
             "text-marker" => TextMarker(check, bitmap, root, top, path),
             "numbers-present" => NumbersPresent(check, root, top, path),
-            "text-ink" => TextInk(check, bitmap, root, top, path),
+            "text-ink" => TextInk(check, bitmap, root, top, path, renders.Paint),
             "words-and-box" => WordsAndBox(check, bitmap, root, top, path),
             "align-center" => AlignCenter(check, bitmap, root, top, sentence, path),
             "lines-spaced" => LinesSpaced(check, bitmap, top, path),

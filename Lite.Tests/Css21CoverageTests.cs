@@ -1243,6 +1243,36 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_TextInkBulletReadsThePaintedWord()
+    {
+        // bidi-override-003/004: "the word PASS appears below (followed by a bullet on the
+        // right)". The paint log's visual text locates the word; the bullet must sit right of
+        // the word's own ink.
+        const string face = "Arial";
+        SkiaSharp.SKBitmap Page(string painted, int bulletX) => Render(c =>
+        {
+            using var typeface = SkiaSharp.SKTypeface.FromFamilyName(face);
+            using var font = new SkiaSharp.SKFont(typeface, 16);
+            using var ink = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, IsAntialias = true };
+            c.DrawText(painted, 100, 60, font, ink);
+            if (bulletX > 0) c.DrawCircle(bulletX, 55, 3, ink);
+        });
+        IReadOnlyList<Lite.Rendering.PaintLog.Entry> Log(string painted) =>
+            [new(painted, 100, 60, face, 16, "Left", false, false)];
+        var root = Node("BODY", "block");
+        var check = new VisualCheck("text-ink", Needle: "pass", Bullet: "right");
+        True(VisualChecks.TextInk(check, Page("PASS", 160), root, 0, "", Log("PASS")).Passed, "PASS, then a bullet");
+        True(!VisualChecks.TextInk(check, Page("PASS", 0), root, 0, "", Log("PASS")).Passed, "no bullet");
+        True(!VisualChecks.TextInk(check, Page("PASS", 90), root, 0, "", Log("PASS")).Passed, "the bullet is on the left");
+        // The override not applied: 'SSAP' is painted, the word is not found, and the tree
+        // fallback finds no element rendering it.
+        True(!VisualChecks.TextInk(check, Page("SSAP", 160), root, 0, "", Log("SSAP")).Passed, "the word is reversed");
+        var box = VisualChecks.PaintedWordBox(Log("xx PASS"), 0, "pass");
+        True(box is { } b && b.Left > 105 && b.Right > b.Left + 20, "the word's box starts after its prefix");
+        True(VisualChecks.PaintedWordBox(Log("PASS"), 80, "pass") is null, "a word above the instructions is not read");
+    }
+
+    [Test]
     public static void VisualChecks_FirstLineColorReadsTheGlyphsCoreInk()
     {
         // first-line-selector-001: antialiased green text blends toward white, so a component's
