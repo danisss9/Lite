@@ -110,6 +110,53 @@ internal static partial class VisualChecks
     private static WptRunner.RunResult PaintedFont(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint,
         int top, string sentence, LayoutNode root)
     {
+        var assertion = Describe(check);
+        if (check.Variant == "lines-text-equal")
+        {
+            var lines = PaintedLines(paint?.Where(e => e.BaselineY > top).ToList())
+                .Select(l => new string(l.Where(c => !char.IsWhiteSpace(c)).ToArray()))
+                .Where(l => l.Length > 0).ToList();
+            if (lines.Count < 2)
+                return new(WptRunner.Cat.Unsupported, $"Visual check: only {lines.Count} painted line(s) below the instructions", 0, 0);
+            for (var i = 1; i < lines.Count; i++)
+                if (lines[i] != lines[0])
+                    return Fail2(assertion, $"line {i + 1} '{Truncate(lines[i])}' differs from line 1 '{Truncate(lines[0])}'");
+            return Passed($"{assertion} ({lines.Count} identical lines)");
+        }
+        if (check.Variant == "bidi-direction-002")
+        {
+            var entries = paint?.Where(e => e.BaselineY > top && e.Text.Trim().Length > 0).ToList() ?? [];
+            var groups = GroupPaintByBaseline(entries);
+            if (groups.Count < 2)
+                return new(WptRunner.Cat.Unsupported, $"Visual check: only {groups.Count} painted line(s) below the instructions", 0, 0);
+            var line0Text = string.Concat(groups[0].OrderBy(e => e.X).Select(e => e.Text)).Trim();
+            var line1Text = string.Concat(groups[1].OrderBy(e => e.X).Select(e => e.Text)).Trim();
+            var line0X = groups[0].Min(e => e.X);
+            var line1X = groups[1].Min(e => e.X);
+            // RTL line: right-aligned (X > 400) and ends visually on the left with '!' (or logically at end).
+            // LTR line: left-aligned (X < 50) and ends visually on the right with '!'.
+            if (line0X <= 400) return Fail2(assertion, $"first line is not right-aligned (x={line0X:F0})");
+            if (!line0Text.StartsWith('!') && !line0Text.EndsWith('!'))
+                return Fail2(assertion, $"first line '{line0Text}' does not have an exclamation mark at its end");
+            if (line1X >= 50) return Fail2(assertion, $"second line is not left-aligned (x={line1X:F0})");
+            if (!line1Text.EndsWith('!'))
+                return Fail2(assertion, $"second line '{line1Text}' does not end with '!'");
+            return Passed(assertion);
+        }
+        if (check.Variant == "above-right-excl")
+        {
+            var inst = InstructionNode(root, sentence);
+            var instTop = inst is not null ? inst.Box.BorderBox.Top : top;
+            var above = paint?.Where(e => e.BaselineY < instTop && e.Text.Trim().Length > 0).ToList() ?? [];
+            if (above.Count == 0)
+                return Fail2(assertion, "no painted text above the instructions");
+            var text = string.Concat(above.OrderBy(e => e.X).Select(e => e.Text)).Trim();
+            var x = above.Min(e => e.X);
+            if (x <= 400) return Fail2(assertion, $"word above is not right-aligned (x={x:F0})");
+            if (!text.StartsWith('!') && !text.EndsWith('!'))
+                return Fail2(assertion, $"word above '{text}' has no exclamation mark at its end");
+            return Passed(assertion);
+        }
         // Every field the template reads must be a field a person would read. An empty check
         // (c527-font-003's "small and cursive, with double line spacing") or one whose only
         // stated face is small-caps (the painter draws small-caps without a paint-log entry,
@@ -134,7 +181,6 @@ internal static partial class VisualChecks
         }
         if (below.Count == 0)
             return new(WptRunner.Cat.Unsupported, "Visual check: the paint log is empty below the instructions", 0, 0);
-        var assertion = Describe(check);
         if (check.Count is { } size)
         {
             var wrong = below.Where(e => Math.Abs(e.Size - size) > 0.6f).ToList();
@@ -170,8 +216,18 @@ internal static partial class VisualChecks
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
-    // ------------------------------------------------------------------
-    // Resize-protocol statements (each runs at every RESIZE_WIDTHS width)
+    private static List<List<Lite.Rendering.PaintLog.Entry>> GroupPaintByBaseline(List<Lite.Rendering.PaintLog.Entry> entries)
+    {
+        var groups = new List<List<Lite.Rendering.PaintLog.Entry>>();
+        foreach (var e in entries.OrderBy(e => e.BaselineY))
+        {
+            if (groups.Count > 0 && MathF.Abs(e.BaselineY - groups[^1][0].BaselineY) <= 3f)
+                groups[^1].Add(e);
+            else
+                groups.Add([e]);
+        }
+        return groups;
+    }
     // ------------------------------------------------------------------
 
     /// <summary>"The Xs / boxed Xs below should always be perfectly aligned in a grid"
@@ -585,6 +641,112 @@ internal static partial class VisualChecks
                     return Fail2(assertion, $"item {i + 1} ({comps[i].Height}px) is shorter than item {i} ({comps[i - 1].Height}px)");
             if (comps[^1].Height <= comps[0].Height + 2)
                 return Fail2(assertion, $"shapes did not grow ({comps[0].Height}px to {comps[^1].Height}px)");
+            return Passed(assertion);
+        }
+        if (check.Variant == "instruction-border")
+        {
+            var col = check.Color ?? "green";
+            LayoutNode? pNode = null;
+            void FindP(LayoutNode n)
+            {
+                if (pNode is not null) return;
+                if (n.TagName == "P" && n.Box.BorderBox.Width > 0) { pNode = n; return; }
+                foreach (var c in n.Children) FindP(c);
+            }
+            FindP(root);
+            if (pNode is null) return new(WptRunner.Cat.Unsupported, "Visual check: no instruction paragraph", 0, 0);
+            var b = SKRectI.Round(pNode.Box.BorderBox);
+            b.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+            if (b.Width < 10 || b.Height < 10) return Fail2(assertion, "paragraph box too small");
+            bool EdgeHasColor(int x0, int y0, int x1, int y1)
+            {
+                long hit = 0, total = 0;
+                for (var y = y0; y < y1; y++)
+                for (var x = x0; x < x1; x++)
+                {
+                    total++;
+                    if (ColorBlendMatches(col, bitmap.GetPixel(x, y), SKColors.White)) hit++;
+                }
+                return total > 0 && hit * 4 >= total;
+            }
+            var ok = EdgeHasColor(b.Left, b.Top, b.Right, Math.Min(b.Bottom, b.Top + 4)) &&
+                     EdgeHasColor(b.Left, Math.Max(b.Top, b.Bottom - 4), b.Right, b.Bottom) &&
+                     EdgeHasColor(b.Left, b.Top, Math.Min(b.Right, b.Left + 4), b.Bottom) &&
+                     EdgeHasColor(Math.Max(b.Left, b.Right - 4), b.Top, b.Right, b.Bottom);
+            return ok ? Passed(assertion) : Fail2(assertion, $"paragraph does not have a solid {col} border on all 4 sides");
+        }
+        if (check.Variant == "instruction-bg")
+        {
+            var col = check.Color ?? "green";
+            var crop = new SKRectI(0, 0, bitmap.Width, Math.Min(bitmap.Height, top + 2));
+            var (stated, all) = ColorShare(bitmap, crop, col);
+            return stated >= 500 && all > 0
+                ? Passed(assertion)
+                : Fail2(assertion, $"instruction does not have a {col} background ({stated} {col} px)");
+        }
+        if (check.Variant == "instruction-text-color")
+        {
+            var col = check.Color ?? "green";
+            var crop = new SKRectI(0, 0, bitmap.Width, Math.Min(bitmap.Height, top + 2));
+            long stated = 0, all = 0;
+            for (var y = crop.Top; y < crop.Bottom; y++)
+            for (var x = crop.Left; x < crop.Right; x++)
+            {
+                var p = bitmap.GetPixel(x, y);
+                if (Distance(p, SKColors.White) <= InkThreshold) continue;
+                all++;
+                if (ColorBlendMatches(col, p, SKColors.White)) stated++;
+            }
+            return all > 0 && stated * 2 >= all
+                ? Passed(assertion)
+                : Fail2(assertion, $"instruction sentence is not {col} ({stated}/{all} ink px)");
+        }
+        if (check.Variant == "box-no-fail")
+        {
+            var boxCol = check.Color ?? "green";
+            var comps = Components(bitmap, top, out _);
+            if (!TopLevel(comps).Any(s => Matches(boxCol, s.Color) && s.Width >= 20 && s.Height >= 10))
+                return Fail2(assertion, $"no {boxCol} box below the instructions");
+            var failNode = FindNodeByText(root, top, "fail");
+            if (failNode is not null)
+            {
+                var fb = SKRectI.Round(failNode.Box.BorderBox);
+                fb.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+                long inkPx = 0;
+                for (var y = fb.Top; y < fb.Bottom; y++)
+                for (var x = fb.Left; x < fb.Right; x++)
+                    if (Distance(bitmap.GetPixel(x, y), SKColors.White) > InkThreshold) inkPx++;
+                if (inkPx > 10)
+                    return Fail2(assertion, $"the word 'FAIL' is visible ({inkPx} ink px)");
+            }
+            return Passed(assertion);
+        }
+        if (check.Variant == "rtl-borders")
+        {
+            var bands = InkBands(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            if (bands.Count < 2) return Fail2(assertion, $"fewer than 2 lines below the instructions ({bands.Count})");
+            var first = bands[0].Members;
+            var last = bands[^1].Members;
+            var firstRight = first.Max(m => m.Right);
+            var lastLeft = last.Min(m => m.Left);
+            var rightOrange = first.Any(m => Matches(check.ColorA!, m.Color) && m.Right >= firstRight - 4);
+            var leftBlue = last.Any(m => Matches(check.ColorB!, m.Color) && m.Left <= lastLeft + 4);
+            if (!rightOrange) return Fail2(assertion, $"first line has no {check.ColorA} border on its right");
+            if (!leftBlue) return Fail2(assertion, $"last line has no {check.ColorB} border on its left");
+            return Passed(assertion);
+        }
+        if (check.Variant == "three-band")
+        {
+            var comps = TopLevel(Components(bitmap, top, out var clipped))
+                .Where(c => c.Rectangular && c.Width >= 8 && c.Height >= 8).OrderBy(c => c.Left).ToList();
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            if (comps.Count != 3) return Fail2(assertion, $"expected 3 solid rectangles, found {comps.Count}");
+            if (comps.Max(c => c.Top) - comps.Min(c => c.Top) > 2 || comps.Max(c => c.Bottom) - comps.Min(c => c.Bottom) > 2)
+                return Fail2(assertion, "the 3 rectangles do not align vertically into a band");
+            for (var i = 1; i < 3; i++)
+                if (comps[i].Left - comps[i - 1].Right > 2)
+                    return Fail2(assertion, $"gap of {comps[i].Left - comps[i - 1].Right}px between rectangle {i} and {i + 1}");
             return Passed(assertion);
         }
         var components = Components(bitmap, top, out _);
@@ -1251,6 +1413,57 @@ internal static partial class VisualChecks
     private static WptRunner.RunResult AlignRight(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string path)
     {
         var assertion = Describe(check);
+        if (check.Variant == "bidi-list")
+        {
+            var items = new List<LayoutNode>();
+            void FindLis(LayoutNode n)
+            {
+                if (n.TagName == "LI" && n.Box.BorderBox.Top >= top && n.Box.BorderBox.Width > 0) items.Add(n);
+                foreach (var c in n.Children) FindLis(c);
+            }
+            FindLis(root);
+            if (items.Count < 2)
+                return new(WptRunner.Cat.Unsupported, $"Visual check: fewer than 2 list items below instructions ({items.Count})", 0, 0);
+            var comps = Components(bitmap, top, out _);
+            foreach (var li in items)
+            {
+                var cBox = SKRectI.Round(li.Box.ContentBox);
+                cBox.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+                // Bullet must sit to the right of the list item's content box.
+                var hasBullet = comps.Any(s => Math.Max(s.Width, s.Height) <= 24 &&
+                    s.Left >= cBox.Right - 4 && s.Top < cBox.Bottom && s.Bottom > cBox.Top);
+                if (!hasBullet)
+                    return Fail2(assertion, $"no bullet to the right of list item at y={cBox.Top}");
+                if (check.Side == "justify")
+                {
+                    var liBands = InkBandsOf(Components(bitmap, cBox, out _));
+                    if (liBands.Count >= 2)
+                    {
+                        for (var k = 0; k < liBands.Count - 1; k++)
+                        {
+                            var rowCrop = new SKRectI(cBox.Left, liBands[k].Top, cBox.Right, liBands[k].Bottom);
+                            var (rl, rr) = RawInkHorizontalExtent(bitmap, rowCrop);
+                            if (rl < 0 || Math.Abs(rl - cBox.Left) > 5 || Math.Abs(rr - cBox.Right) > 5)
+                                return Fail2(assertion, $"list item line {k + 1} ({rl}..{rr}) not justified to ({cBox.Left}..{cBox.Right})");
+                        }
+                    }
+                }
+                else
+                {
+                    var (rl, rr) = RawInkHorizontalExtent(bitmap, cBox);
+                    if (rl < 0) return Fail2(assertion, "list item painted no ink");
+                    var lg = rl - cBox.Left;
+                    var rg = cBox.Right - rr;
+                    if (check.Side == "left" && lg > 6)
+                        return Fail2(assertion, $"list item not left-aligned (left gap {lg}px)");
+                    if (check.Side == "right" && rg > 6)
+                        return Fail2(assertion, $"list item not right-aligned (right gap {rg}px)");
+                    if (check.Side == "center" && Math.Abs(lg - rg) > 14)
+                        return Fail2(assertion, $"list item not centered (gaps {lg}px and {rg}px)");
+                }
+            }
+            return Passed($"{assertion} ({items.Count} items)");
+        }
         if (check.Variant == "box-right")
         {
             LayoutNode? boxed = null;
@@ -1835,7 +2048,8 @@ internal static partial class VisualChecks
         return null;
     }
 
-    /// <summary>The first text band's ink is the stated colour and the next band's is not.</summary>
+    /// <summary>The first text band's ink is the stated colour and the next band's is not.
+    /// When Scope=="all", every band below the instructions must be the stated colour.</summary>
     private static WptRunner.RunResult FirstLineColor(VisualCheck check, SKBitmap bitmap, int top, string path)
     {
         var assertion = Describe(check);
@@ -1843,6 +2057,16 @@ internal static partial class VisualChecks
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         if (bands.Count < 2)
             return new(WptRunner.Cat.Unsupported, $"Visual check: only {bands.Count} bands below the instructions", 0, 0);
+        if (check.Scope == "all")
+        {
+            for (var i = 0; i < bands.Count; i++)
+            {
+                var col = DominantOf(bands[i].Members, bitmap);
+                if (!ColorBlendMatches(check.Color!, col, SKColors.White))
+                    return Fail2(assertion, $"line {i + 1} is {col}, expected {check.Color}");
+            }
+            return Passed($"{assertion} ({bands.Count} lines)");
+        }
         var first = DominantOf(bands[0].Members, bitmap);
         var second = DominantOf(bands[1].Members, bitmap);
         if (!Matches(check.Color!, first))
@@ -1970,10 +2194,69 @@ internal static partial class VisualChecks
         return result;
     }
 
-    /// <summary>The stated (rightmost/leftmost) ink of the line is the stated colour.</summary>
+    /// <summary>The stated (rightmost/leftmost) ink of the line is the stated colour.
+    /// Also handles bidi word-position color/length checks.</summary>
     private static WptRunner.RunResult EdgeLetter(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string path)
     {
         var assertion = Describe(check);
+        if (check.Variant is "words-2-4" or "left-longer-than-right" or "optional-rightmost")
+        {
+            var bands = InkBands(bitmap, top, out var clipped);
+            if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+            if (bands.Count == 0) return Fail2(assertion, "no ink below the instructions");
+            var line = bands[0].Members;
+            if (check.Variant == "optional-rightmost")
+            {
+                var blues = line.Where(c => ColorBlendMatches(check.Color!, c.Color, SKColors.White)).ToList();
+                if (blues.Count == 0) return Passed($"{assertion} (no {check.Color} ink)");
+                // In bidi-first-letter-006 ("אבב בב בב xxxx xxx"), the 5 words render left-to-right
+                // as [בב, בב, בבא, xxxx, xxx]; the א is the rightmost letter of word 3 (index 2).
+                var w5 = GroupWordClusters(line, gap: 6);
+                if (w5.Count != 5) return Fail2(assertion, $"expected 5 words, found {w5.Count}");
+                for (var i = 0; i < 5; i++)
+                {
+                    var hasBlue = w5[i].Members.Any(m => ColorBlendMatches(check.Color!, m.Color, SKColors.White));
+                    if (i != 2 && hasBlue) return Fail2(assertion, $"{check.Color} ink found in word {i + 1}");
+                }
+                var w2 = w5[2].Members;
+                var w2BlueLeft = w2.Where(m => ColorBlendMatches(check.Color!, m.Color, SKColors.White)).Min(m => m.Left);
+                var nonBlueRight = w2.Any(m => !ColorBlendMatches(check.Color!, m.Color, SKColors.White) && m.Left > w2BlueLeft + 2);
+                return nonBlueRight
+                    ? Fail2(assertion, $"{check.Color} ink is not on the rightmost letter of the first Hebrew word")
+                    : Passed(assertion);
+            }
+            if (check.Variant == "left-longer-than-right")
+            {
+                var words = GroupWordClusters(line, gap: 4);
+                if (words.Count < 2) return Fail2(assertion, $"expected at least 2 words, found {words.Count}");
+                var lw = words[0].Right - words[0].Left;
+                var rw = words[^1].Right - words[^1].Left;
+                return lw > rw + 4
+                    ? Passed($"{assertion} (left {lw}px > right {rw}px)")
+                    : Fail2(assertion, $"left word ({lw}px) is not longer than right word ({rw}px)");
+            }
+            // words-2-4: group space-separated words (gap > 5px) and check each word's dominant colour.
+            var w4 = GroupWordClusters(line, gap: 5);
+            if (w4.Count != 4)
+                return Fail2(assertion, $"expected 4 words, found {w4.Count}");
+            bool WordIsCol(int idx)
+            {
+                var w = w4[idx];
+                long stated = 0, total = 0;
+                for (var y = bands[0].Top; y < bands[0].Bottom; y++)
+                for (var x = w.Left; x < w.Right; x++)
+                {
+                    var p = bitmap.GetPixel(x, y);
+                    if (Distance(p, SKColors.White) <= InkThreshold) continue;
+                    total++;
+                    if (ColorBlendMatches(check.Color!, p, SKColors.White)) stated++;
+                }
+                return total > 0 && stated * 2 >= total;
+            }
+            if (WordIsCol(0) || !WordIsCol(1) || WordIsCol(2) || !WordIsCol(3))
+                return Fail2(assertion, $"word colors [{WordIsCol(0)},{WordIsCol(1)},{WordIsCol(2)},{WordIsCol(3)}] do not match [F,T,F,T]");
+            return Passed(assertion);
+        }
         List<Component> ink;
         if (check.Needle is { } needle)
         {
@@ -1999,6 +2282,19 @@ internal static partial class VisualChecks
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: the {check.Side} ink is {edge.Color}", 1, 1,
                 [new(assertion, 1, $"edge ink {edge.Color}")], 0);
+    }
+
+    internal static List<(int Left, int Right, List<Component> Members)> GroupWordClusters(List<Component> members, int gap)
+    {
+        var words = new List<(int Left, int Right, List<Component> Members)>();
+        foreach (var c in members.OrderBy(m => m.Left))
+        {
+            if (words.Count > 0 && c.Left <= words[^1].Right + gap)
+                words[^1] = (words[^1].Left, Math.Max(words[^1].Right, c.Right), words[^1].Members.Concat([c]).ToList());
+            else
+                words.Add((c.Left, c.Right, [c]));
+        }
+        return words;
     }
 
     /// <summary>Two filler-text lines render identically and the bottom one carries a marker

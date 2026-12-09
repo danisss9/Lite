@@ -2429,4 +2429,26 @@ public static class Css21CoverageTests
         True(Judge(wider, new VisualCheck("slant-pair", Variant: "wider-or-equal", ColorA: "black", ColorB: "blue")).Passed);
         True(!Judge(wider, new VisualCheck("slant-pair", Variant: "wider-or-equal", ColorA: "blue", ColorB: "black")).Passed);
     }
+
+    /// <summary>Lane R2: GroupWordClusters splits horizontally separated words cleanly and
+    /// merges close glyph components within a word.</summary>
+    [Test]
+    public static void R2_GroupWordClusters_SplitsSeparatedWordsAndMergesGlyphs()
+    {
+        var black = SkiaSharp.SKColors.Black;
+        var blue = new SkiaSharp.SKColor(0, 0, 0xff);
+        var comps = new List<VisualChecks.Component>
+        {
+            new(10, 10, 18, 24, false, black),
+            new(20, 10, 28, 24, false, black), // gap 2 <= 4 -> word 1
+            new(40, 10, 52, 24, false, blue),  // gap 12 > 4 -> word 2
+            new(65, 10, 75, 24, false, black), // word 3
+            new(90, 10, 105, 24, false, blue), // word 4
+        };
+        var words = VisualChecks.GroupWordClusters(comps, gap: 4);
+        True(words.Count == 4, $"expected 4 words, got {words.Count}");
+        True(words[0].Left == 10 && words[0].Right == 28, "word 1 spans merged glyphs");
+        True(words[1].Members.All(m => m.Color == blue), "word 2 is blue");
+        True(words[3].Members.All(m => m.Color == blue), "word 4 is blue");
+    }
 }

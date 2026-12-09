@@ -345,6 +345,12 @@ def painted_font_2(clause: str) -> dict | None:
 def bidi_these_lines_identical(sentence: str) -> dict | None:
     if re.match(r'^these\s+lines\s+should\s+be\s+identical\s*:?$', sentence.strip(), re.I):
         return {'kind': 'lines-same', 'count': 2}
+    if re.match(r'^if\s+anything\s+below\s+is\s+blue,\s+it\s+should\s+be\s+the\s+א\.\s+no\s+blue\s+at\s+all\s+is\s+also\s+pass\.\s+any\s+other\s+blue\s+letter\s+is\s+fail\.?$', sentence.strip(), re.I):
+        return {'kind': 'edge-letter', 'variant': 'optional-rightmost', 'color': 'blue'}
+    if m := re.match(rf'^words\s+2\s+and\s+4\s+from\s+left\s+should\s+be\s+{COLOR}\s*:?$', sentence.strip(), re.I):
+        return {'kind': 'edge-letter', 'variant': 'words-2-4', 'color': m.group(1).lower()}
+    if re.match(r'^test\s+passes\s+if\s+["\']text\s+sample["\']\s+becomes\s+white\s+on\s+blue\s+background\s+when\s+the\s+mouse\s+cursor\s+hovers\s+over\s+it\s+or\s+hovers\s+over\s+its\s+right-hand\s+side\.?$', sentence.strip(), re.I):
+        return {'kind': 'text-in-box', 'color': 'blue', 'interaction': {'action': 'hover', 'subject': 'Text sample'}}
 
 
 @rule('clause', 1330)
@@ -496,3 +502,41 @@ def r2_alignment_linebox_fonts(clause: str) -> dict | None:
         return {'kind': 'text-in-box', 'variant': 'monotonic-grow'}
     if re.match(r'^the\s+darkness\s+of\s+the\s+below\s+lines\s+are\s+from\s+light\s+to\s+dark\.\s+each\s+line\s+needs\s+to\s+be\s+either\s+darker\s+than\s+or\s+as\s+dark\s+as\s+its\s+previous\s+line$', clause):
         return {'kind': 'first-line-wider', 'variant': 'weight-monotonic'}
+
+
+@rule('clause', 1350)
+def r2_bidi_and_first_line(clause: str) -> dict | None:
+    # First-line
+    if m := re.match(rf'^the\s+following\s+lines\s+should\s+all\s+be\s+{COLOR}$', clause):
+        return {'kind': 'first-line-color', 'color': m.group(1), 'scope': 'all'}
+    if re.match(r'^the\s+next\s+three\s+boxes\s+should\s+look\s+identical$', clause):
+        return {'kind': 'lines-same', 'count': 3}
+    if m := re.match(rf'^the\s+text\s+should\s+have\s+a\s+solid\s+{COLOR}\s+border$', clause):
+        return {'kind': 'text-in-box', 'color': m.group(1), 'variant': 'instruction-border'}
+    if m := re.match(rf'^this\s+should\s+have\s+a\s+{COLOR}\s+background$', clause):
+        return {'kind': 'text-in-box', 'color': m.group(1), 'variant': 'instruction-bg'}
+    if m := re.match(rf'^this\s+sentence\s+is\s+{COLOR}\s+and\s+if\s+there\s+is\s+no\s+red\s+below$', clause):
+        return {'kind': 'text-in-box', 'color': m.group(1), 'variant': 'instruction-text-color'}
+    if re.match(r'^there\s+is\s+a\s+box\s+below\s+and\s+the\s+word\s+["\']fail["\']\s+is\s+not\s+visible$', clause):
+        return {'kind': 'text-in-box', 'variant': 'box-no-fail', 'color': 'green'}
+    # Bidi
+    if re.match(r'^the\s+["\']filler\s+text["\']\s+below\s+has\s+a\s+list\s+marker\s+on\s+the\s+right\s+side$', clause):
+        return {'kind': 'text-ink', 'needle': 'filler text', 'bullet': 'right'}
+    if re.match(r'^the\s+lines\s+below\s+should\s+be\s+identical,\s+(?:except|ignoring)\s+whitespace$', clause):
+        return {'kind': 'painted-font', 'variant': 'lines-text-equal'}
+    if re.match(r'^the\s+lines\s+below\s+should\s+be\s+aligned\s+as\s+specified,\s+and\s+end\s+with\s+an\s+exclamation\s+mark$', clause):
+        return {'kind': 'painted-font', 'variant': 'bidi-direction-002'}
+    if re.match(r'^the\s+word\s+above\s+should\s+be\s+right-aligned\s+on\s+the\s+page\s+and\s+end\s+with\s+an\s+exclamation\s+mark$', clause):
+        return {'kind': 'painted-font', 'variant': 'above-right-excl'}
+    if m := re.match(r'^the\s+list\s+should\s+be\s+(left|right)-aligned\s+and\s+have\s+a\s+bullet\s+to\s+the\s+right\s+of\s+each\s+item$', clause):
+        return {'kind': 'align-right', 'variant': 'bidi-list', 'side': m.group(1)}
+    if re.match(r'^the\s+list\s+should\s+have\s+a\s+bullet\s+to\s+the\s+right\s+of\s+each\s+item,\s+and\s+the\s+text\s+in\s+each\s+item\s+should\s+be\s+centered$', clause):
+        return {'kind': 'align-right', 'variant': 'bidi-list', 'side': 'center'}
+    if re.match(r'^the\s+list\s+should\s+have\s+a\s+bullet\s+to\s+the\s+right\s+of\s+each\s+item,\s+and\s+the\s+text\s+in\s+each\s+item\s+should\s+be\s+justified:\s+the\s+text\s+should\s+line\s+up\s+with\s+the\s+box\s+edges\s+on\s+both\s+the\s+left\s+and\s+right\s+sides$', clause):
+        return {'kind': 'align-right', 'variant': 'bidi-list', 'side': 'justify'}
+    if m := re.match(rf'^the\s+first\s+line\s+of\s+["\']filler\s+text["\'](?:\s+below)?\s+has\s+an?\s+{COLOR}\s+border\s+on\s+(?:the|its)\s+right,\s+and\s+the\s+last\s+line\s+of\s+["\']filler\s+text["\']\s+has\s+an?\s+{COLOR}\s+border\s+on\s+(?:the|its)\s+left$', clause):
+        return {'kind': 'text-in-box', 'variant': 'rtl-borders', 'colorA': m.group(1), 'colorB': m.group(2)}
+    if re.match(r'^you\s+should\s+see\s+three\s+solid\s+rectangles\s+below,\s+forming\s+a\s+band$', clause):
+        return {'kind': 'text-in-box', 'variant': 'three-band'}
+    if re.match(r'^you\s+should\s+see\s+a\s+longer\s+arabic\s+word\s+to\s+the\s+left,\s+and\s+a\s+shorter\s+one\s+to\s+the\s+right$', clause):
+        return {'kind': 'edge-letter', 'variant': 'left-longer-than-right'}
