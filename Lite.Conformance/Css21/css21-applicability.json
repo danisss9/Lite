@@ -141658,13 +141658,25 @@
     },
     {
       "path": "css21-official/html4/character-encoding-018.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.4.4. flags: http.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.4.4. flags: http. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 26): defective (superseded-in-profile); character-encoding-018.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.4.4"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 4.4 ranks \"An HTTP 'charset' parameter in a 'Content-Type' field\" above \"BOM and/or @charset\"; this profile follows CSS Syntax 3 / the Encoding Standard (a BOM overrides the transport charset), which the maintained twin asserts. Project ruling 2026-12-09 (batch 7 sheet, row 26): when the REC and its maintained twin disagree and browsers follow the twin, the profile follows the twin.",
+        "detail": "The official copy pins the REC order and fails since lane S's 27723702 lets the BOM win; its WPT twin asserts the modern order and passes (baseline at e3c6af6f)."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/i18n/syndata/character-encoding-018.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
@@ -141768,13 +141780,25 @@
     },
     {
       "path": "css21-official/html4/character-encoding-028.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.4.4. flags: http.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.4.4. flags: http. Reviewed 2026-12-09 (user ruling, batch 7 sheet, row 26): defective (superseded-in-profile); character-encoding-028.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.4.4"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 4.4 ranks \"An HTTP 'charset' parameter in a 'Content-Type' field\" above \"BOM and/or @charset\"; this profile follows CSS Syntax 3 / the Encoding Standard (a BOM overrides the transport charset), which the maintained twin asserts. Project ruling 2026-12-09 (batch 7 sheet, row 26): when the REC and its maintained twin disagree and browsers follow the twin, the profile follows the twin.",
+        "detail": "The official copy pins the REC order and fails since lane S's 27723702 lets the BOM win; its WPT twin asserts the modern order and passes (baseline at e3c6af6f)."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/i18n/syndata/character-encoding-028.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
