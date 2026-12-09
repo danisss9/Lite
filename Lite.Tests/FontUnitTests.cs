@@ -283,7 +283,7 @@ public static class FontUnitTests
             "<!DOCTYPE html><html><head></head><body style=\"margin:0\">" +
             "<p style=\"font-size:40px;line-height:0\">" +
             "<span id=\"a\" style=\"font-size:40px\">X</span>" +
-            "<span style=\"font: 80px serif\"> </span><br/>" +
+            "<span style=\"font: 80px/0 serif\"> </span><br/>" +
             "<span id=\"b\" style=\"font-size:40px\">X</span></p>" +
             "</body></html>", isSrcdoc: true, "http://test/", 800, 600).Root;
         BoxEngine.Layout(page, 800, 600);
