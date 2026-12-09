@@ -7,6 +7,17 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 7 opens with (9 December)
+
+Base `9dc8e277` (`main`), branch `css21/b7-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t`. Lane Bd folds in: T
+now owns Bd's files too (`Bidi.cs`, `BidiClassTable.cs`, `ReorderForBidi` and its helpers). Queue: `T.txt` (56
+failing: 26 official, 30 WPT). Route list `T-route.txt`. Progress is under "2026-12-09 — Batch 7" below.
+
+- Metric snap (29, stuck since batch 1): re-diagnose from the archived notes first.
+- The §10.8.1 strut below the baseline (`margin-*-inherit-001`), ruling 11 (Bd's logical space collapse),
+  `bidi-002/004` per line, the small cases, and a line-edge record for TbG's outside marker.
+- `c42-ibx-pad-000` waits on lane S's UA table-row fix.
+
 ## Batch 6 opens with (3 December)
 
 Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t` (reused). Queue: `T.txt` (80 failing). Route list: `T-route.txt` (run it, no new fail). Read "Handed in" first.
@@ -38,7 +49,9 @@ Base `6c764fd3`, branch `css21/b4-t`, worktree `C:\Repos\Lite\.claude\worktrees\
 - Lite/Layout/TextMeasure.cs (both the measuring helpers and the font/metrics API)
 - Lite/Layout/FontRegistry.cs
 - Lite/Layout/PlatformFonts.cs
-- Lite/Drawer.Text.cs (text painting; the list-marker members belong to lane G)
+- Lite/Drawer.Text.cs (text painting; the list-marker members belong to lane G, TbG from batch 7)
+- From batch 7 (Bd folded in): Lite/Layout/Bidi.cs, Lite/Layout/BidiClassTable.cs, and `ReorderForBidi` with its
+  helpers in BoxEngine.Inline.cs
 
 ## Opens with (parked findings)
 
@@ -155,6 +168,12 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - `Lite/Parser.cs` (batch 6, commit 76de047b, lane S): 1-line edit in `CollectFontFacesFromRules`
   passing `ffRule.Range` (`unicode-range`, CSS Fonts 3 §4.5) to `FontRegistry.Register`. Every
   lane's pass list verified on tip `c4208570` (0 losses). **HTML5 gate not rerun (lane rules).**
+
+- (batch 7) `Lite/Layout/BoxEngine.Block.cs` (lane FP's), `7a044082`: one argument. The `LayoutInlineRun` call
+  passes the run's offset below the content-box top when the run opens the container's first line
+  (`opensFirstLine`), so line layout can record `FirstLineEdges`. No behaviour change.
+- (batch 7) `Lite/Models/LayoutNode.cs` (shared), `7a044082`: the `LineEdges` record and the
+  `LayoutNode.FirstLineEdges` property.
 
 ## Progress
 
@@ -491,3 +510,92 @@ four of lane P's "Handed in" items that live in this lane's files. 0 losses on e
   **0 losses across all 17,293 regression cases.** (The first run of V-pass and J-pass was
   terminated from outside the test process, exit `0x40010004`, after the first four lists; both
   lists were re-run on their own to completion.)
+
+### 2026-12-09 — Batch 7 (wave 1): Bd's logical space collapse, the first-line edge record; the metric snap re-diagnosed
+Two engine commits on `css21/b7-t` over `9dc8e277`. `T.txt` stays 0/56 (the collapse moves cases on J's list); four
+cases move elsewhere, `bidi-003` ×2 go as ruled. The metric-snap block was re-diagnosed and a fix that moves 16 of
+its cases was built and measured, but it loses 5 regression cases, so it is parked as a patch (below).
+
+- **`0f28c4c6` §16.6.1 phase I on the logical order (ruling 11)** (`BoxEngine.Inline.cs`, `Bidi.cs`): Bd's parked
+  `bd-b6-logical-space-collapse.patch`, re-based on `1da6c254` (its nesting hunks had already landed).
+  `ReorderForBidi` removes a collapsible space that follows another one, across inline-box boundaries and across the
+  X9-removed RLE/LRE/RLO/LRO/PDF, before the reordering (`CollapseSpacesAcrossBoundaries`). The items it emits carry
+  `SpacesCollapsed`, so the line loop does not collapse them again against their visual neighbour. Units
+  `InlineRun_SpacesCollapseOnTheLogicalOrderBeforeReordering`, `InlineRun_SpacesCollapseAcrossExplicitBidiControls`.
+  **Moved (on J.txt, not T.txt):** `white-space-bidirectionality-001` (official + WPT),
+  `white-space-collapsing-bidi-001/002` (WPT). **Lost, as ruled:** `bidi-003` (official + WPT) on T-pass and R2-pass.
+  Ruling 11 makes it defective `contradicts-target`; J records it. Its replacement `white-space-collapsing-bidi-003` ×2
+  still passes.
+- **`7a044082` the first line box's edges (TbG hand-in)** (`BoxEngine.Inline.cs`; one argument in `BoxEngine.Block.cs`;
+  `LayoutNode.cs`): `CommitLine` records `LayoutNode.FirstLineEdges` (a `LineEdges`) on the block container whose run
+  holds its first line box. X is relative to the content-box left edge and Y to its top:
+  - `BandLeft`/`BandRight`: the line box's own edges, narrowed by the floats (§9.5), before 'text-indent' and
+    'text-align';
+  - `ContentLeft`/`ContentRight`: the inline content's extent after the indent and the alignment shift (centred,
+    right, rtl; §16.1, §16.2);
+  - `Top`, `Height`, `Baseline`.
+  Null when the first line is inside a block child, or there is none. Units `LineEdgesTests` (3). No rendering
+  change; `FirstLineStart` in `Drawer.Text.cs` (TbG's) can read it in place of the marker-slot guess that gives up
+  on centred and rtl lines. Handed to TbG in `G-generated.md`.
+- **The metric snap, re-diagnosed (29 cases; parked as `t-b7-normal-line-gap.patch` in the batch-7 shared notes
+  folder).**
+  - **Cause, for the image-row twins and `margin-percentage-inherit-001`.** `line-height: normal` is ascent +
+    descent with no line gap (`GetLineHeight`, the strut, `InlineStrut`). §10.8.2 leaves 'normal' to the UA; every
+    browser takes the font's line spacing, ascent + descent + the hhea line gap, so the strut keeps half the gap
+    below the baseline. At the default 16px Arial that is 3.39 + 0.26 = 3.65px under a 15px or 100px image, and
+    nearest-sampled images land on the next row, as the references' do. Lite's 3.39 lands a row higher.
+  - **The patch.** 'normal' = ascent + descent + line gap (`TextMeasure.NormalLineHeight`). The gap is read from
+    the font's `hhea` table (`TextMeasure.LineGap`), because an alias-edged Ahem strike reports a fitted 0.016px
+    leading. The inline content area (§10.6.1, UA-defined) takes half the gap on each side
+    (`TextMeasure.ContentArea`), so an inline under 'normal' is exactly as tall as a block line of its font. Without
+    that, `inline-formatting-context-002..007` ×12 lose: their references draw a float block where the test draws
+    an inline background. Units `NormalLineHeightTests` (2).
+  - **Measured on T.txt: +16.** `c5502-imrgn-r-005`, `c5504-imrgn-l-005/006`, `c5505-imrgn-000`,
+    `c5507-ipadn-r-004`, `c5509-ipadn-l-004`, `c5510-ipadn-000`, `margin-percentage-inherit-001`, each official +
+    WPT.
+  - **Measured on the regression lists: −5.** These are why it is parked (0-loss rule):
+    - `bidi-border-collapse-004` (official + WPT, T-pass): the two tables must render identically;
+    - `list-style-type-002` (WPT, canary): the hollow circle splits into 2 shapes;
+    - `font-144` (WPT, T-route, manual-pending → fail): 96 red px, one row under span 'l';
+    - `font-family-015` (WPT, T-route, manual-pending → fail): 11 red px.
+    All four are subpixel placements, not wrong geometry. Arial lines become 18.4px instead of 17.875px, so every
+    box below them sits at another fraction:
+    - the same table or circle at a different fraction antialiases differently;
+    - `font-144`'s Ahem spans are 16.016px tall (alias-fitted ascent + descent, `font-size-116`'s cause). Their
+      background is placed from the unsnapped baseline, but `SnapToDevicePixelY` rounds the glyphs, and at the new
+      fraction (386.49 + 16.016) the background's last row shows red.
+    This is the seam batch 2 found (6J entry 9): paint snaps glyph ink while layout and backgrounds stay fractional.
+    The other lanes' pass lists were not run on the patch.
+  - **Next step.** Snap at paint the way browsers do. Line-box tops, inline content areas and atomic boxes go to
+    device pixels together with the glyph baseline (`Drawer.cs`/`Drawer.Text.cs`, shared with P and TbG). Then land
+    the patch and re-run every lane's pass list. Ahem has no line gap, so the Ahem suites are untouched by the patch
+    itself.
+  - **Still failing in the family after the patch:**
+    - `c5502-imrgn-r-006` ×2;
+    - the "HI" twins `c5502-imrgn-r-003`, `c5504-imrgn-l-003`, `c5507-ipadn-r-003`, `c5509-ipadn-l-003` ×2 each:
+      the default font's space, 4.44px at 16px Arial, where the reference needs 5px; the UA default stays Arial
+      (ruling 10);
+    - `font-size-116`: the alias-fitted Ahem metrics;
+    - `margin-em-inherit-001`, `padding-em-inherit-001` ×2 each: Arial at 40px reaches 9.13px below the baseline
+      with the gap, and the reference's `height: 194px` needs 10. That is Blink's integer-rounded Times New Roman
+      (asc 36 + desc 9 + gap 2, half-leading floored to the ascent).
+- **Exclusion proposals for J** (in `J-judges.md`, "Handed in"):
+  - `escapes-001` (official + WPT): the test's `font-family: "\"", '\'', serif` resolves to the serif face, but
+    `ref-green-background.xht` declares no family. The pair matches only if the UA default family is serif;
+  - `margin-collapse-020/021` (official + WPT): the test's `<p>` is `12pt serif` and the reference's is the
+    default family. Ruling 10's reason (§15.3: the initial 'font-family' depends on the UA) covers both.
+- **Not reached this batch, with what is known:**
+  - `bidi-002` ×2, `bidi-004`: needs a per-line `Bidi.ReorderLines` pass in `CommitLine`, with §8.6 split-box
+    edges on each visual fragment. `ReorderForBidi` still gates on single-line runs.
+  - `c25-pseudo-elmnt-000` ×2, `escaped-newline-001` ×2, `c542-letter-sp-001` ×2, `c42-ibx-ht-000` ×2 (Appendix E
+    per-line inline painting in `Drawer.cs`), `list-style-position-024` ×2 (an rtl inside marker), and
+    `containing-block-018`. Also `absolute-non-replaced-width-028`, `abspos-inline-007` and
+    `floats-line-wrap-shifted-001`. Their earlier diagnoses under "Handed in" stand.
+  - `c42-ibx-pad-000` ×2 waits on lane S.
+- **Checks:**
+  - **`0f28c4c6`:** units 1031/1031; css21 gate 52/0; wpt gate 86 + 2; T.txt 0/56; T-pass 2365/2367 (`bidi-003` ×2,
+    as ruled); canary 960/960; T-route 269 (251 manual-pending, 18 unsupported, 0 fail).
+  - **`7a044082`:** units 1034/1034; gates 52/0 and 86 + 2; T.txt 0/56; T-pass 2365/2367 (the same two); canary
+    960/960; T-route 269, 0 fail.
+  - **Cross-lane on `7a044082`:** FP-pass 4937/4937; R2-pass 2380/2382 (`bidi-003` ×2, as ruled). The branch touches lane FP's `BoxEngine.Block.cs`
+    and the shared `LayoutNode.cs`. R2 holds `bidi-003`.

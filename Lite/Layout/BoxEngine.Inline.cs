@@ -206,10 +206,14 @@ internal static partial class BoxEngine
         float viewportWidth, float viewportHeight,
         List<ActiveFloat> floats,
         out float lastLineTop, out float lastLineWidth,
-        float firstLineIndent = 0f, float containingBlockHeight = 0f)
+        float firstLineIndent = 0f, float containingBlockHeight = 0f, float? firstLineRunTop = null)
     {
         lastLineTop = 0f;
         lastLineWidth = 0f;
+        // The run that holds the container's first line box records that line's edges on the
+        // container (LayoutNode.FirstLineEdges); clear a record an earlier layout left behind.
+        var firstLineOwner = firstLineRunTop.HasValue && nodes.Count > 0 ? nodes[0].Parent : null;
+        if (firstLineOwner is not null) firstLineOwner.FirstLineEdges = null;
         var items = new List<InlineItem>();
         // Items are measured against the first line's band; a line that turns out wider re-measures
         // its text below.
@@ -534,6 +538,21 @@ internal static partial class BoxEngine
                 };
                 placed[k] = (it, rx + dx, lineY + yOffset);
             }
+            // §9.4.2 / §9.5 / §16.2: the container's first line box, for an 'outside' list
+            // marker (§12.5.1) that must sit beside the band a float left it, or beside a line
+            // whose content an alignment or 'direction: rtl' moved off the start edge.
+            if (!hasCommittedLine && firstLineOwner is not null && LineHasContent())
+            {
+                var contentLeft = float.PositiveInfinity;
+                for (var k = lineStart; k < lineEnd; k++)
+                    if (placed[k].item.Kind is not (InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut))
+                        contentLeft = Math.Min(contentLeft, placed[k].relX);
+                var contentRight = lineRight + dx;
+                if (float.IsPositiveInfinity(contentLeft)) contentLeft = contentRight;
+                firstLineOwner.FirstLineEdges = new LineEdges(bandLeft, bandRight, contentLeft,
+                    Math.Max(contentLeft, contentRight), firstLineRunTop!.Value + lineY, thisLineHeight,
+                    firstLineRunTop.Value + lineY + above);
+            }
             lineY += thisLineHeight;
             hasCommittedLine = true;
             maxAbove = maxBelow = maxTopH = maxBottomH = 0f;
@@ -775,7 +794,7 @@ internal static partial class BoxEngine
             var fitAtLineStart = item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } startText &&
                 IsCssSpace(startText[0]) &&
                 placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
-            var fitCollapsesLeading = !fitAtLineStart && lineX > bandLeft &&
+            var fitCollapsesLeading = !fitAtLineStart && lineX > bandLeft && !item.SpacesCollapsed &&
                 item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } collapseText &&
                 IsCssSpace(collapseText[0]) && FollowsCollapsibleSpace(placed, lineStart);
             if (item.Kind == InlineItemKind.Text && item.Text is { } fitText && fitText.Length > 0 &&
@@ -949,7 +968,9 @@ internal static partial class BoxEngine
             // the item from the line entirely so its wrapper does not paint a background over
             // collapsed whitespace (white-space-normal-007/008, white-space-collapsing-004/005).
             // Preserved spaces (pre/pre-wrap) and non-CSS spaces (&nbsp;) stay.
-            if (lineX > bandLeft && item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } lt &&
+            // An item the paragraph-level bidi pass emitted already collapsed on the logical
+            // order (SpacesCollapsed): its visual neighbour is not the space it follows.
+            if (lineX > bandLeft && !item.SpacesCollapsed && item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } lt &&
                 IsCssSpace(lt[0]) &&
                 item.Node?.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
             {
@@ -2094,6 +2115,13 @@ internal static partial class BoxEngine
         // override scope after the space relocates it to the middle of the visual line
         // (bidi-011's source '...ST ' painted the space between 'TEST' and the span).
         items = TrimRunEndSpace(items);
+        // §16.6.1 (css-text-3 §4.1.1 phase I): a collapsible space that follows another
+        // collapsible space - even across an inline box boundary - is removed, and that happens
+        // before the bidi reordering, on the LOGICAL order. Collapsing after the reordering
+        // compares visual neighbours instead: '<bdo dir=ltr>A <bdo dir=rtl> B </bdo> C</bdo>'
+        // must keep 'A ', 'B ', 'C' (painted 'A  BC'), not lose the space the rtl run carries
+        // to its visual start (white-space-bidirectionality-001).
+        items = CollapseSpacesAcrossBoundaries(items);
 
         // Single-line gate: line breaking must stay on the logical order, so a run that CAN wrap
         // and overflows keeps it (a wrapped RTL line re-evaluates the algorithm per line box).
@@ -2374,7 +2402,7 @@ internal static partial class BoxEngine
             }
             var visual = f.Level % 2 == 1 ? Bidi.MirrorGlyphs(StyleExtensions.ReverseText(f.Text)) : f.Text;
             var width = f.Level % 2 == 1 ? MeasureSlice(f.Source, visual) : f.Width;
-            result.Add(f.Source with { Text = visual, Width = width, ContentW = width });
+            result.Add(f.Source with { Text = visual, Width = width, ContentW = width, SpacesCollapsed = true });
         }
         EmitEdges(order.Count);
         return result;
@@ -2415,6 +2443,70 @@ internal static partial class BoxEngine
         using var font = TextMeasure.CreateFont(node);
         var (ls, wsp) = TextMeasure.SpacingOf(node);
         return TextMeasure.MeasureSingleLine(slice, font, -1f, ls, wsp, node).Width;
+    }
+
+    /// <summary>§16.6.1 phase I on the logical item order: a collapsible space that follows
+    /// another collapsible space is removed, across inline-box boundaries too (inline-box
+    /// edges, struts, floats and out-of-flow markers are transparent, as in the line loop's own
+    /// collapse). The explicit formatting controls RLE/LRE/RLO/LRO/PDF are transparent as well:
+    /// X9 removes them from rendering, and css-text-3 §4.1.1 collapses the spaces on either
+    /// side of a zero-width bidi control ('x &#x202E; x &#x202C; x' keeps one space before
+    /// each 'x', white-space-collapsing-bidi-001). Preserved spaces (pre / pre-wrap) stay on
+    /// either side. An item left empty is dropped. Returns the input list when nothing
+    /// collapses.</summary>
+    private static List<InlineItem> CollapseSpacesAcrossBoundaries(List<InlineItem> items)
+    {
+        List<InlineItem>? result = null;
+        var previousEndsInSpace = false;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            if (item.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow
+                or InlineItemKind.Float or InlineItemKind.Strut)
+            {
+                result?.Add(item);
+                continue;
+            }
+            if (item.Kind != InlineItemKind.Text || item.Text is not { Length: > 0 } text)
+            {
+                previousEndsInSpace = false;
+                result?.Add(item);
+                continue;
+            }
+            if (item.Node?.GetWhiteSpace() is WhiteSpace.Pre or WhiteSpace.PreWrap)
+            {
+                // Preserved spaces neither collapse nor let a later space collapse into them.
+                previousEndsInSpace = false;
+                result?.Add(item);
+                continue;
+            }
+            System.Text.StringBuilder? kept = null;
+            for (var k = 0; k < text.Length; k++)
+            {
+                var c = text[k];
+                if (IsCssSpace(c) && previousEndsInSpace)
+                {
+                    kept ??= new System.Text.StringBuilder(text, 0, k, text.Length);
+                    continue;
+                }
+                kept?.Append(c);
+                if (!Bidi.IsEmbeddingControl(c)) previousEndsInSpace = IsCssSpace(c);
+            }
+            if (kept is null)
+            {
+                result?.Add(item);
+                continue;
+            }
+            result ??= items.Take(i).ToList();
+            var collapsed = kept.ToString();
+            // An item that was only spaces leaves the previous item's trailing space as the
+            // one that survives.
+            if (collapsed.Length == 0) continue;
+            var clean = Bidi.WithoutExplicitFormatting(collapsed);
+            var width = clean.Length == 0 ? 0f : MeasureSlice(item, clean);
+            result.Add(item with { Text = collapsed, Width = width, ContentW = width });
+        }
+        return result ?? items;
     }
 
     /// <summary>§16.6.1: the collapsible whitespace ending the run is removed at the line's
@@ -3217,7 +3309,11 @@ internal static partial class BoxEngine
     /// ascent; a replaced box (image) or one with no baseline of its own (inline-block,
     /// inline-flex) uses its full height, so 'baseline' alignment reduces to aligning its bottom
     /// margin edge with the line's baseline — the spec's fallback rule. inline-table uses the
-    /// baseline of its first row (§17.5.3).</summary>
+    /// baseline of its first row (§17.5.3).
+    /// <see cref="SpacesCollapsed"/> marks a text item the paragraph-level bidi pass emitted:
+    /// its cross-boundary space collapse already ran on the LOGICAL order (§16.6.1 /
+    /// css-text-3 phase I precede the bidi reordering), so the line loop must not collapse
+    /// its leading space again against whatever visually precedes it.</summary>
     private record InlineItem(
         InlineItemKind Kind,
         LayoutNode Node,
@@ -3231,6 +3327,7 @@ internal static partial class BoxEngine
         float ContentH,
         float Ascent,
         bool TrailingEdge = false,
-        IReadOnlyList<(string Text, float X, float Width, float Height)>? WrappedLines = null
+        IReadOnlyList<(string Text, float X, float Width, float Height)>? WrappedLines = null,
+        bool SpacesCollapsed = false
     );
 }

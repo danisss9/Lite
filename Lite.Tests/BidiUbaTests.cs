@@ -360,6 +360,50 @@ div { direction: rtl; font-size: 28px; }
     }
 
     [Test]
+    public static void InlineRun_SpacesCollapseOnTheLogicalOrderBeforeReordering()
+    {
+        // CSS 2.1 §16.6.1 phase I runs before the bidi reordering: ' B ''s leading space
+        // collapses into 'A ' on the LOGICAL order, so the rtl run 'B ' paints ' B' and two
+        // spaces separate 'A' and 'B' (the section's own example;
+        // white-space-bidirectionality-001). The visual-order collapse dropped the space the
+        // rtl run carries to its visual start ('A BC').
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'><div id='d' style='font:20px/1 monospace'>" +
+            "<span style='direction:ltr;unicode-bidi:bidi-override'>A " +
+            "<span style='direction:rtl;unicode-bidi:bidi-override'> B </span> C</span>" +
+            "</div></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        Equal("A  BC", VisualLine(Find(page.Root, "DIV")!));
+    }
+
+    [Test]
+    public static void InlineRun_SpacesCollapseAcrossExplicitBidiControls()
+    {
+        // css-text-3 §4.1.1 phase I / UAX #9 X9: RLO and PDF are removed from rendering, so the
+        // spaces on either side of one are consecutive and collapse. 'x RLO x PDF x' keeps one
+        // space before each 'x', fits the shrink-to-fit float it sized (5 cells), stays on one
+        // line and reorders to 'x  xx' (white-space-collapsing-bidi-001). Uncollapsed it
+        // measured 7 cells, overflowed and wrapped in logical order.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div style='float:left;font:20px/1 monospace'><span>x ‮ x ‬ x</span></div>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var div = Find(page.Root, "DIV")!;
+        Equal("x  xx", VisualLine(div));
+        var tops = new HashSet<float>();
+        void Tops(LayoutNode n)
+        {
+            foreach (var (rect, _) in n.InlineFragments ?? []) tops.Add(rect.Top);
+            foreach (var c in n.Children) Tops(c);
+        }
+        Tops(div);
+        Equal(1, tops.Count);
+    }
+
+    [Test]
     public static void Reorder_ScopeSharingItsAncestorsRangeClosesFirst()
     {
         // UAX #9 X7: a scope that opens and closes at the same positions as its ancestor nests
