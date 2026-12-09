@@ -2096,6 +2096,23 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_ScrollToTextAnchorsOnTheNamedTextNotTheInstructions()
+    {
+        var style = Parser.ParseFragment("<div></div>")[0].Style;
+        LayoutNode Text(string text) => new(null, "#text", text, style);
+        var instructions = Text("Test passes if this page can be scrolled to the words \"Bottom of page\".");
+        var named = Text("Bottom of  page");
+        var root = Node("BODY", "block", Node("P", "block", instructions), Node("DIV", "block", named));
+        // viewport-002/003: the instruction line quotes the words first; the named text wins.
+        True(ReferenceEquals(VisualChecks.FindTextBelow(root, "Bottom of page"), named), "the exact text is the anchor");
+        // Without an exact node the first containing one still anchors, and nothing matches nothing.
+        var only = Node("BODY", "block", Node("P", "block", instructions));
+        True(ReferenceEquals(VisualChecks.FindTextBelow(only, "Bottom of page"), instructions), "containing fallback");
+        True(VisualChecks.FindTextBelow(root, "Top of page") is null, "absent text finds no anchor");
+        True(VisualChecks.FindTextBelow(root, "  ") is null, "an empty needle finds no anchor");
+    }
+
+    [Test]
     public static void VisualChecks_LinesSpacedReadsHorizontalLines()
     {
         // padding-top/bottom-applies-to-008/010: the blue and orange lines are border-top

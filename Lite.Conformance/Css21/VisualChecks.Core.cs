@@ -552,17 +552,26 @@ internal static partial class VisualChecks
         return hits >= minHits ? new SKRectI(minL, minT, maxR, maxB) : null;
     }
 
-    /// <summary>The first layout node whose text contains the needle (whitespace-normalized),
-    /// walking document order — the anchor of a scroll-to-text judge.</summary>
-    private static LayoutNode? FindTextBelow(LayoutNode node, string needle)
+    /// <summary>The anchor of a scroll-to-text judge: the first layout node whose whole text
+    /// is the needle (whitespace-normalized), else the first whose text contains it, walking
+    /// document order. The exact match comes first because the instructions quote the words
+    /// they name ("...scrolled to the words "Bottom of page"."): the first containing node is
+    /// then the instruction line itself, not the named text (viewport-002/003).</summary>
+    internal static LayoutNode? FindTextBelow(LayoutNode node, string needle)
     {
-        var normalized = string.Join(' ', needle.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (node.DisplayText is { } text && text.Replace('\u00A0', ' ').Contains(normalized, StringComparison.Ordinal) &&
-            text.Length >= needle.Length)
-            return node;
-        foreach (var child in node.Children)
-            if (FindTextBelow(child, needle) is { } hit) return hit;
-        return null;
+        static string Normalize(string s) =>
+            string.Join(' ', s.Replace('\u00A0', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var normalized = Normalize(needle);
+        LayoutNode? Find(LayoutNode n, bool exact)
+        {
+            if (n.DisplayText is { } text && (exact ? Normalize(text) == normalized
+                    : text.Replace('\u00A0', ' ').Contains(normalized, StringComparison.Ordinal) && text.Length >= needle.Length))
+                return n;
+            foreach (var child in n.Children)
+                if (Find(child, exact) is { } hit) return hit;
+            return null;
+        }
+        return normalized.Length == 0 ? null : Find(node, exact: true) ?? Find(node, exact: false);
     }
 
     // ------------------------------------------------------------------
