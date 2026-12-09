@@ -1195,8 +1195,10 @@ internal static partial class VisualChecks
 
     private static SKColor DominantOf(List<Component> members, SKBitmap bitmap)
     {
-        // The members are already ink components: the largest one's own colour is the band's.
-        return members.MaxBy(c => (long)c.Width * c.Height) is { } biggest ? biggest.Color : SKColors.White;
+        // The largest member is the band's text; its CORE ink is the colour the sentence names.
+        // The component's own colour can be an antialiased blend (green Filler Text read as
+        // #219021 in first-line-selector-001), which no colour name matches.
+        return members.MaxBy(c => (long)c.Width * c.Height) is { } biggest ? CoreColor(bitmap, biggest) : SKColors.White;
     }
 
     /// <summary>All but the last text band share both edges, and the last aligns with the

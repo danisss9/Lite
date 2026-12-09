@@ -1243,6 +1243,30 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_FirstLineColorReadsTheGlyphsCoreInk()
+    {
+        // first-line-selector-001: antialiased green text blends toward white, so a component's
+        // own colour can read #219021; the core ink is the stated green.
+        SkiaSharp.SKBitmap Lines(SkiaSharp.SKColor first, SkiaSharp.SKColor rest) => Render(c =>
+        {
+            using var font = new SkiaSharp.SKFont(SkiaSharp.SKTypeface.Default, 16);
+            using var a = new SkiaSharp.SKPaint { Color = first, IsAntialias = true };
+            using var b = new SkiaSharp.SKPaint { Color = rest, IsAntialias = true };
+            c.DrawText("Filler Text Filler Text", 8, 40, font, a);
+            c.DrawText("Filler Text Filler Text", 8, 60, font, b);
+            c.DrawText("Filler Text", 8, 80, font, b);
+        });
+        var green = new SkiaSharp.SKColor(0, 0x80, 0);
+        var check = new VisualCheck("first-line-color", Color: "green");
+        var good = Lines(green, SkiaSharp.SKColors.Black);
+        True(Judge(good, check, good).Passed, "green first line, black rest");
+        var allGreen = Lines(green, green);
+        True(!Judge(allGreen, check, allGreen).Passed, "the other lines are green too");
+        var black = Lines(SkiaSharp.SKColors.Black, SkiaSharp.SKColors.Black);
+        True(!Judge(black, check, black).Passed, "the first line is not green");
+    }
+
+    [Test]
     public static void VisualChecks_SameWidthCornerReadsTheBoxesInsideTheBlackContainer()
     {
         // block-replaced-width-003: a black-bordered container encloses a blue box in its upper
