@@ -354,7 +354,7 @@ internal static class Bidi
     /// from the ALGORITHM, stay in the text (UAX #9 §5.2 lets an implementation retain them):
     /// they are zero-width default-ignorables that paint nothing, and some are content. A lone
     /// U+FEFF holds an empty list item's marker line (§12.5.1); stripping it emptied the line.</summary>
-    private static bool IsEmbeddingControl(char c) =>
+    internal static bool IsEmbeddingControl(char c) =>
         BidiClassTable.ClassOf(c) is BidiClass.RLE or BidiClass.LRE
             or BidiClass.RLO or BidiClass.LRO or BidiClass.PDF;
 
