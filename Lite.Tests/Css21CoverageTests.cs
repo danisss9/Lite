@@ -2193,6 +2193,8 @@ public static class Css21CoverageTests
                      "scroll-page-text", "scroll-page-edges-visible", "scroll-page-always-visible",
                      "scroll-page-stuck-top", "scroll-page-box-still", "scroll-page-fixed-below", "scroll-page-square-visible", "scroll-page-line-and-box", "scroll-page-no-red", "cursor" })
             known.Add(kind);
+        // Batch 7 route lane R1: the table kinds Evaluate dispatches into VisualChecks.Tables.cs.
+        known.UnionWith(VisualChecks.TableKinds);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in conditions["cases"]!.AsArray())
         {

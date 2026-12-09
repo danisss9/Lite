@@ -683,4 +683,12 @@ internal static partial class VisualChecks
             : new(WptRunner.Cat.Fail, $"{assertion}: the filler text does not sit {check.Side} the box", 1, 1,
                 [new(assertion, 1, $"filler top {filler.Box.BorderBox.Top}, box bottom {box.Box.BorderBox.Bottom}")], 0);
     }
+
+    /// <summary>The R1 kinds <see cref="Evaluate"/> hands to <see cref="TableCheck"/> (batch 7 route
+    /// queue; the kinds themselves land in the next commit).</summary>
+    internal static readonly HashSet<string> TableKinds = [];
+
+    private static WptRunner.RunResult TableCheck(VisualCheck check, RenderSet renders, SKBitmap bitmap, LayoutNode root,
+        int top, string sentence, string path) =>
+        throw new InvalidDataException($"Unknown table check kind: {check.Kind}");
 }
