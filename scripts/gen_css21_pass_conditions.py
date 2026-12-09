@@ -139,6 +139,10 @@ def main() -> None:
         if review is not None and review.get('manualPending') and 'check' not in review:
             proposal = propose(suite, path, file, kind)
             if 'check' in proposal:
+                # Keep the ledger's trail: the case was reviewed, and the note says what superseded it.
+                proposal['reviewed'] = True
+                proposal['note'] = (f"batch 7 route queue: the stated sentence has a strict machine reading "
+                                    f"('{proposal['check']['kind']}'), which supersedes the reviewed manual-pending route")
                 entries.append(proposal)
                 return
         if review is not None:
