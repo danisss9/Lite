@@ -1514,6 +1514,11 @@ internal static partial class Parser
     internal static string TagOf(IElement element) =>
         (element.Prefix is null ? element.TagName : element.LocalName).ToUpperInvariant();
 
+    // XML 1.0 §2.7: a CDATA section (NodeType.CharacterData) is character data just like a
+    // text node (NodeType.Text), not markup — dropping it left `<div class="test"><![CDATA[E]]></div>`
+    // empty (first-letter-selector-000).
+    private static bool IsTextOrCdata(INode n) => n is ICharacterData cd && cd.NodeType is NodeType.Text or NodeType.CharacterData;
+
     private static LayoutNode Traverse(IElement element, int indent, float parentFontPx = DefaultFontSizePx, LayoutNode? parentNode = null)
     {
         // Normalize tag name to uppercase — AngleSharp returns lowercase for SVG namespace elements
@@ -1548,9 +1553,9 @@ internal static partial class Parser
         var directTextRaw = hasMixedChildren
             ? ""
             : tag == "SCRIPT"
-                ? string.Concat(element.ChildNodes.OfType<IText>().Select(t => t.Data)) // raw-text element: never collapse
+                ? string.Concat(element.ChildNodes.Where(IsTextOrCdata).Cast<ICharacterData>().Select(t => t.Data)) // raw-text element: never collapse
                 : NormalizeTextWhitespace(
-                    string.Concat(element.ChildNodes.OfType<IText>().Select(t => t.Data)), ws);
+                    string.Concat(element.ChildNodes.Where(IsTextOrCdata).Cast<ICharacterData>().Select(t => t.Data)), ws);
         // Trimming implements §16.6.1's "remove the spaces at the start and end of a line", so it
         // only applies where 'white-space' collapses at all: under pre / pre-wrap every space is
         // significant, and a cell holding one space is a space wide, not zero.
@@ -2043,7 +2048,7 @@ internal static partial class Parser
             var parentStyle = ComputeCurrentStyle(element);
             foreach (var childNode in element.ChildNodes)
             {
-                if (childNode is IText textNode)
+                if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
                     // <script> is a raw-text element: its content is never collapsed — scripts
                     // read it back verbatim (document.currentScript.text) and whitespace can be
@@ -3617,7 +3622,7 @@ internal static partial class Parser
             container.InnerHtml = html;
             foreach (var childNode in container.ChildNodes)
             {
-                if (childNode is IText textNode)
+                if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
                     var text = CollapseWhitespace(textNode.Data);
                     if (text.Length == 0) continue;
@@ -3674,7 +3679,7 @@ internal static partial class Parser
         {
             foreach (var childNode in tmpl.Content.ChildNodes)
             {
-                if (childNode is IText textNode)
+                if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
                     var text = CollapseWhitespace(textNode.Data);
                     if (text.Length == 0) continue;
