@@ -2399,6 +2399,15 @@
    "note": "the stated condition (\"Test passes if both lines of \"Filler Text\" below are green.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/syntax/character-representation-001.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "look-same",
+    "variant": "columns"
+   },
+   "note": "reviewed route (lane J, batch 7): 'Test passes if the two characters below are identical.' (§4.1.3: the CSS escape of U+611B in content and the character reference &#24859; denote the same character U+611B). The two glyphs sit side by side on one line, so the generated lines-same check (two LINES) read the strokes of one 16px CJK glyph as five ink bands. The columns variant of look-same splits the line on its horizontal gap and needs exactly two columns that compare pixel-wise"
+  },
+  {
    "path": "css/CSS2/tables/border-collapse-004.xht",
    "condition": "manual",
    "manualPending": true,
@@ -4431,6 +4440,15 @@
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"Test passes if there is a hollow green box below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css21-official/html4/character-representation-001.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "look-same",
+    "variant": "columns"
+   },
+   "note": "reviewed route (lane J, batch 7): 'Test passes if the two characters below are identical.' (§4.1.3: the CSS escape of U+611B in content and the character reference &#24859; denote the same character U+611B). The two glyphs sit side by side on one line, so the generated lines-same check (two LINES) read the strokes of one 16px CJK glyph as five ink bands. The columns variant of look-same splits the line on its horizontal gap and needs exactly two columns that compare pixel-wise"
   },
   {
    "path": "css21-official/html4/clip-inherit-001.htm",
