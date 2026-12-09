@@ -33,9 +33,8 @@ Each lane owns the union of its batch-6 lanes' files.
 | --- | --- | --- | --- |
 | T | T + Bd | 26/30 | metric-snap (css1 `c55xx` twins); the §10.8.1 strut below the baseline (`margin-*-inherit-001`); `bidi-002/004` per line; `escapes-001`/`escaped-newline-001`/`c25-pseudo-elmnt-000`; a line-edge record for TbG's marker beside a float |
 | S | – | 12/15 | **first** the UA `vertical-align: middle` table rows (Tb's hand-in: the `s_extraProps` channel and first-pass `inherit`), which unblocks 12 FP and 2 T cases; then `font-family-invalid-characters-*`, `font-147`, and the XML path (`content-159`, `content-type-*`, `first-letter-*`) |
-| FP | F + P | 11/15 | `c5525-fltwidth-003`, `z-index-020`, `abspos-024`, `root-box-002`, `inherit-static-offset-003`; `margin-collapse-clear-*` once S lands |
+| FP | F + P | 11/22 | inline SVG (`inline-svg-*`, `absolute-replaced-width-030..032`; ruling 8) and `<object>` SVG (ruling 12), `absolute-non-replaced-height-013` (ruling 19), `c5525-fltwidth-003`, `z-index-020`, `abspos-024`, `root-box-002`, `inherit-static-offset-003`; `margin-collapse-clear-*` once S lands |
 | TbG | Tb + G | 4/9 | collapsed columns, `border-collapse-006`, `before-after-table-parts-001`, `content-173`, `vertical-align-applies-to-007`/`-baseline-003` |
-| V | – | 0/7 | inline SVG, **only if** the ruling keeps `inline-svg-*` applicable |
 | J | – | 50/65 | the ruling sheet and its recording; the judge misreads the batch-6 notes found on other lanes' lists; the two calibration-found oracle bugs (`padding-top-applies-to-008/010`'s line detector, the red scan counting `c5525-fltmult-000`'s labelled red); the residue exclusion kind |
 
 ### Route lanes (the route queue, no engine changes)
@@ -71,11 +70,19 @@ passing cases (`R<n>-pass.txt`).
 
 ### Waves and merge
 
+- **Rulings (9 December).** The user delegated every row of [rulings-batch7.md](rulings-batch7.md) to its
+  recommendation. J records the "record now" rows first; the rows that wait on a lane fix are recorded with
+  that fix. Engine follow-ups: T lands Bd's logical space collapse (ruling 11), S the BOM/`@charset`
+  order (26), FP inline and `<object>` SVG (8, 12) and the §10.6.4 negative margins (19), TbG the
+  half-border height rule (22) and `counter(…, square)` (18).
+- **Worktrees** (reused, so their vendored WPT and native builds carry over): J `b4-j`, S `b4-s`, T `b4-t`,
+  R1 `b4-bd`, R2 `b4-p`; wave 2 FP `b4-f`, TbG `b4-tb`, and R3–R5 on free worktrees.
+
 - **Step 0** (integrator): the judge-file split (`VisualChecks.cs` and `gen_css21_pass_conditions.py`, one
   file per route lane plus J's core, proved byte-identical) and the ruling sheet.
 - **Wave 1:** S, T, R1, R2, then J as soon as the rulings are in.
-- **Wave 2:** FP, TbG, R3, R4, R5, plus V if it is ruled in.
-- **Merge order:** S → T → FP → TbG → V → J → R1 → R2 → R3 → R4 → R5. Judges go last because they read
+- **Wave 2:** FP, TbG, R3, R4, R5. (V has no list: ruling 8 sends inline SVG to F.)
+- **Merge order:** S → T → FP → TbG → J → R1 → R2 → R3 → R4 → R5. Judges go last because they read
   the engine's renders.
 - **After each wave:** a full upstream baseline with the 0-loss rule, `scripts/gen_css21_obligation_status.py`,
   and regenerated lists.

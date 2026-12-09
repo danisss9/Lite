@@ -46,7 +46,7 @@ LANES = {
     "S": "selectors, cascade and syntax",
     "FP": "flow and positioning: block, margins, floats, clear, abspos and viewport",
     "TbG": "tables, generated content and lists",
-    "V": "visual: borders, outline, backgrounds and inline SVG",
+    "V": "visual: borders, outline and backgrounds (no list in batch 7)",
     "J": "judges, evidence and rulings (no engine)",
 }
 
@@ -144,7 +144,7 @@ CASE_LANES = {
         "content-type-001", "first-letter-selector-000", "first-letter-dynamic-002")},
     **{n: "Tb" for n in ("vertical-align-applies-to-007", "vertical-align-baseline-003")},
     **{n: "F" for n in ("c5525-fltwidth-003", "inherit-static-offset-003")},
-    **{n: "V" for n in (                        # inline SVG, if the ruling keeps it applicable
+    **{n: "F" for n in (                        # inline SVG: applicable, lane F (batch-7 ruling 8)
         "absolute-replaced-width-030", "absolute-replaced-width-031", "absolute-replaced-width-032",
         "inline-svg-100-percent-in-body", "inline-svg-intrinsic-size-100-percent-1",
         "inline-svg-intrinsic-size-100-percent-2", "inline-svg-margin-padding-border")},
