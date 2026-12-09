@@ -479,6 +479,10 @@ internal static partial class VisualChecks
         // sentence compares the two VISIBLE sets.
         var fillers = FindAllNodesByText(root, top, "filler text", deepest: true)
             .Where(f => f.GetColor() != new SKColor(255, 255, 255)).ToList();
+        // table-height-algorithm-011 writes the filler as one word ("FillerText").
+        if (fillers.Count < 2)
+            fillers = FindAllNodesByText(root, top, "fillertext", deepest: true)
+                .Where(f => f.GetColor() != new SKColor(255, 255, 255)).ToList();
         if (fillers.Count < 2)
             return new(WptRunner.Cat.Unsupported, $"Visual check: only {fillers.Count} filler-text elements below the instructions", 0, 0);
         var edges = new List<int>();
@@ -682,5 +686,416 @@ internal static partial class VisualChecks
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: the filler text does not sit {check.Side} the box", 1, 1,
                 [new(assertion, 1, $"filler top {filler.Box.BorderBox.Top}, box bottom {box.Box.BorderBox.Bottom}")], 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Batch 7 route queue (lane R1). Every kind below reads the engine's table structure
+    // (cells, rows, captions) for WHERE to look and the render for WHAT painted there, and
+    // fails closed (unsupported) whenever the structure the sentence names is not there.
+    // ------------------------------------------------------------------
+
+    /// <summary>The R1 kinds <see cref="Evaluate"/> hands to <see cref="TableCheck"/>.</summary>
+    internal static readonly HashSet<string> TableKinds =
+        ["caption-position", "cell-text-align", "cell-fill", "stack-sequence", "row-border"];
+
+    private static WptRunner.RunResult TableCheck(VisualCheck check, RenderSet renders, SKBitmap bitmap, LayoutNode root,
+        int top, string sentence, string path) => check.Kind switch
+    {
+        "caption-position" => CaptionPosition(check, bitmap, root, top),
+        "cell-text-align" => CellTextAlign(check, bitmap, root, top),
+        "cell-fill" => CellFill(check, bitmap, root, top),
+        "stack-sequence" => StackSequence(check, bitmap, top),
+        "row-border" => RowBorder(check, bitmap, root, top),
+        _ => throw new InvalidDataException($"Unknown table check kind: {check.Kind}"),
+    };
+
+    internal static string TableDescribe(VisualCheck check) => check.Kind switch
+    {
+        "caption-position" => $"the caption \"{check.Needle}\" paints {check.Side} the table" +
+            (check.Edge == "right" ? " and stays within its right edge" : "") +
+            (check.Color is { } c ? $" in {c}" : "") + (check.Rows is { } r ? $" ({r}x{check.Cols} grid)" : ""),
+        "cell-text-align" => $"the \"{check.Needle ?? "filler text"}\" ink sits " +
+            string.Join(" and ", new[] { check.Side, check.Edge }.Where(s => s is not null)) + " in its cell",
+        "cell-fill" => check.Colors is { } cs
+            ? $"the table's {check.Dimension}s read {string.Join(", ", cs)}"
+            : $"the middle {check.Count} {check.Dimension}(s) are {check.Color} and the others are not",
+        "stack-sequence" => $"the {check.ColorA} square is stacked {check.Relation} the {check.ColorB} box(es)" +
+            (check.Variant == "one-or-two" ? " (one on one side, one or two on the other)" : ""),
+        "row-border" => $"the {check.Target} row's {(check.Edge == "all" ? "ring" : check.Edge + " edge")} is {check.Color}" +
+            (check.Mode == "exclusive" ? $" and no {check.Color} paints elsewhere" : ""),
+        _ => check.Kind,
+    };
+
+    private static WptRunner.RunResult TablePass(VisualCheck check, string? detail = null)
+    {
+        var assertion = TableDescribe(check);
+        return new(WptRunner.Cat.Pass, detail is null ? assertion : $"{assertion} ({detail})", 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    private static WptRunner.RunResult TableFail(VisualCheck check, string detail) => Fail2(TableDescribe(check), detail);
+
+    private static WptRunner.RunResult TableUnsupported(string detail) =>
+        new(WptRunner.Cat.Unsupported, $"Visual check: {detail}", 0, 0);
+
+    private static string DisplayOf(LayoutNode node) =>
+        (node.TryResolveStyle("display", out var d) ? d : node.Style?.GetPropertyValueSafe("display")) ?? "";
+
+    private static bool IsCaption(LayoutNode node) =>
+        node.TagName == "CAPTION" || DisplayOf(node) == "table-caption";
+
+    private static readonly HashSet<string> RowLevel =
+        ["table-row-group", "table-header-group", "table-footer-group", "table-row"];
+
+    /// <summary>The table grid's painted area: the union of the table's row groups and rows
+    /// (CSS 2.1 §17.4: the caption box sits outside the table box proper).</summary>
+    private static SKRect? GridBounds(LayoutNode table)
+    {
+        SKRect? bounds = null;
+        foreach (var child in table.Children)
+        {
+            if (child.TagName.StartsWith('#') || !RowLevel.Contains(DisplayOf(child))) continue;
+            var b = child.Box.BorderBox;
+            if (b.Width <= 0 || b.Height <= 0) continue;
+            bounds = bounds is { } u ? SKRect.Union(u, b) : b;
+        }
+        return bounds;
+    }
+
+    private static SKRectI Clamp(SKRectI r, SKBitmap bitmap)
+    {
+        r.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        return r;
+    }
+
+    /// <summary>The union of the ink components inside <paramref name="region"/> (read against
+    /// the region's own background), or null when nothing paints there.</summary>
+    private static SKRectI? InkBounds(SKBitmap bitmap, SKRectI region, out List<Component> ink)
+    {
+        region = Clamp(region, bitmap);
+        ink = region.Width <= 0 || region.Height <= 0 ? [] : Components(bitmap, region, out _);
+        if (ink.Count == 0) return null;
+        return new SKRectI(ink.Min(c => c.Left), ink.Min(c => c.Top), ink.Max(c => c.Right), ink.Max(c => c.Bottom));
+    }
+
+    /// <summary>"The word "ABOVE" is above the box", "the "Filler Text" is below the blue box and
+    /// does not extend beyond the box's right edge", "blue text (…) appears above the
+    /// three-by-three grid" (§17.4, §17.4.1 'caption-side'). The needle's element must sit in a
+    /// table caption; its painted ink is compared with the table grid (the row groups' union),
+    /// which must itself paint: a filled box of the stated colour (variant 'box') or the stated
+    /// rows-by-cols grid of cells (variant 'grid').</summary>
+    private static WptRunner.RunResult CaptionPosition(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        var needle = check.Needle ?? "filler text";
+        var node = DeepestWithText(root, top, needle);
+        if (node is null) return TableUnsupported($"no element holds \"{needle}\" below the instructions");
+        var caption = node;
+        while (caption is not null && !IsCaption(caption)) caption = caption.Parent;
+        if (caption?.Parent is not { } table || DisplayOf(table) is not ("table" or "inline-table"))
+            return TableUnsupported($"\"{needle}\" is not in a table caption");
+        if (GridBounds(table) is not { } grid) return TableUnsupported("the table has no rows");
+        var cap = caption.Box.BorderBox;
+        if (InkBounds(bitmap, SKRectI.Round(new SKRect(cap.Left, cap.Top, cap.Right, cap.Bottom)), out var ink) is not { } text)
+            return TableFail(check, "the caption paints no ink");
+        var g = SKRectI.Round(grid);
+        if (check.Side == "above" ? text.Bottom > g.Top + EdgeTolerance : text.Top < g.Bottom - EdgeTolerance)
+            return TableFail(check, $"caption ink spans y {text.Top}..{text.Bottom}, the table grid {g.Top}..{g.Bottom}");
+        if (check.Edge == "right" && text.Right > g.Right + EdgeTolerance)
+            return TableFail(check, $"caption ink reaches x={text.Right}, past the table's right edge {g.Right}");
+        if (check.Color is { } textColor)
+        {
+            // The strong ink (well away from the background) carries the text colour.
+            var background = CropBackground(bitmap, Clamp(SKRectI.Round(cap), bitmap));
+            int strong = 0, stated = 0;
+            for (var y = text.Top; y < text.Bottom; y++)
+            for (var x = text.Left; x < text.Right; x++)
+            {
+                var px = bitmap.GetPixel(x, y);
+                if (Distance(px, background) < 128) continue;
+                strong++;
+                // A chromatic name needs chromatic ink of its hue (black text is not "blue");
+                // an achromatic name takes the gray-ramp shade rule.
+                if (Achromatic.Contains(textColor) ? ShadeOf(textColor, px)
+                        : ChannelSpread(px) >= 64 && HueDistance(px, Named[textColor]) <= 30) stated++;
+            }
+            if (strong == 0 || stated * 10 < strong * 8)
+                return TableFail(check, $"{stated} of {strong} strong caption ink pixels are {textColor}");
+        }
+        if (check.Variant == "grid")
+        {
+            var rows = TableCells(table).GroupBy(c => (int)MathF.Round(c.Box.BorderBox.Top)).ToList();
+            if (rows.Count != check.Rows || rows.Any(r => r.Count() != check.Cols))
+                return TableFail(check, $"the table lays out {rows.Count} rows of {string.Join("/", rows.Select(r => r.Count()))} cells");
+            if (InkBounds(bitmap, g, out _) is null) return TableFail(check, "the table grid paints nothing");
+            return TablePass(check);
+        }
+        // Variant 'box': the grid area paints as one filled box (of the stated colour).
+        var inner = Clamp(new SKRectI(g.Left + 1, g.Top + 1, g.Right - 1, g.Bottom - 1), bitmap);
+        if (inner.Width <= 2 || inner.Height <= 2) return TableUnsupported("the table grid is too small to read");
+        // The page background beside the stack, at the right edge of the viewport.
+        var page = bitmap.GetPixel(bitmap.Width - 2, Math.Clamp(g.Top, 0, bitmap.Height - 1));
+        var fill = Dominant(bitmap, inner);
+        var covered = Coverage(bitmap, inner, px => Distance(px, page) > InkThreshold);
+        if (covered < 0.85) return TableFail(check, $"the table grid is only {covered:P0} painted, not a box");
+        if (check.BoxColor is { } boxColor && ChannelDistance(fill, Named[boxColor]) > 48)
+            return TableFail(check, $"the box reads #{fill.Red:X2}{fill.Green:X2}{fill.Blue:X2}, not {boxColor}");
+        return TablePass(check);
+    }
+
+    /// <summary>"Filler Text" placed in its table cell (§17.5.3 'vertical-align' on cells, §16.2
+    /// 'text-align' inherited into cells): for every element holding the needle, the ink inside
+    /// its cell's content box is measured against that box. Horizontal: left/right within 2px
+    /// plus the glyph side bearing (0.1em), centre within 3px, justify = every line but the last
+    /// reaches both edges (two lines at least). Vertical: the gap below (bottom) or above (top)
+    /// is at most the font's descent/ascent allowance (0.35em + 2px), middle = the two gaps
+    /// agree within 0.2em + 2px.</summary>
+    private static WptRunner.RunResult CellTextAlign(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        var needle = check.Needle ?? "filler text";
+        var nodes = FindAllNodesByText(root, top, needle, deepest: true);
+        if (nodes.Count == 0) return TableUnsupported($"no element holds \"{needle}\" below the instructions");
+        foreach (var node in nodes)
+        {
+            var cell = node;
+            while (cell is not null && DisplayOf(cell) != "table-cell") cell = cell.Parent;
+            if (cell is null) return TableUnsupported($"\"{needle}\" is not inside a table cell");
+            // Lite places a cell's content for 'vertical-align' by growing the cell's used top
+            // padding, so the layout's content box already sits where the text is. The box the
+            // sentence means is the cell's own: its border box less its border and its
+            // SPECIFIED padding.
+            if (SpecifiedPadding(cell) is not { } pad) return TableUnsupported("the cell's padding is not a length");
+            var bb = cell.Box.BorderBox;
+            var border = cell.Box.Border;
+            var content = SKRectI.Round(new SKRect(bb.Left + border.Left + pad.Left, bb.Top + border.Top + pad.Top,
+                bb.Right - border.Right - pad.Right, bb.Bottom - border.Bottom - pad.Bottom));
+            if (content.Width <= 4 || content.Height <= 4) return TableUnsupported("the cell's content box is too small to read");
+            if (InkBounds(bitmap, content, out var ink) is not { } text)
+                return TableFail(check, "the cell paints no text ink");
+            var fs = node.GetFontSize();
+            int gapL = text.Left - content.Left, gapR = content.Right - text.Right;
+            int gapT = text.Top - content.Top, gapB = content.Bottom - text.Bottom;
+            var where = $"gaps L{gapL} R{gapR} T{gapT} B{gapB} in a {content.Width}x{content.Height} cell";
+            var side = 2 + 0.1 * fs;
+            string? problem = check.Side switch
+            {
+                "left" when gapL > side || gapL >= gapR => "the text is not flush left",
+                "right" when gapR > side || gapR >= gapL => "the text is not flush right",
+                "center" when Math.Abs(gapL - gapR) > 3 => "the text is not centred",
+                "justify" => Justified(bitmap, ink, content),
+                _ => null,
+            };
+            problem ??= check.Edge switch
+            {
+                "bottom" when gapB > 0.35 * fs + 2 => "the text is not at the bottom",
+                "top" when gapT > 0.35 * fs + 2 => "the text is not at the top",
+                "middle" when Math.Abs(gapT - gapB) > 0.2 * fs + 2 => "the text is not vertically centred",
+                _ => null,
+            };
+            if (problem is not null) return TableFail(check, $"{problem}: {where}");
+        }
+        return TablePass(check, $"{nodes.Count} element(s)");
+
+        // Lines are the row ranges that carry ink pixels (a raw row projection: an 'i' dot or a
+        // glyph that the component join splits stays on its line; a one-row gap is antialiasing,
+        // not leading), and each line's extent is its ink pixels' span.
+        static string? Justified(SKBitmap bitmap, List<Component> ink, SKRectI content)
+        {
+            var background = CropBackground(bitmap, content);
+            var lines = new List<(int Top, int Bottom, int Left, int Right)>();
+            for (var y = content.Top; y < content.Bottom; y++)
+            {
+                int left = int.MaxValue, right = -1;
+                for (var x = content.Left; x < content.Right; x++)
+                    if (Distance(bitmap.GetPixel(x, y), background) > InkThreshold) { left = Math.Min(left, x); right = x + 1; }
+                if (right < 0) continue;
+                if (lines.Count > 0 && y - lines[^1].Bottom <= 1)
+                    lines[^1] = (lines[^1].Top, y + 1, Math.Min(lines[^1].Left, left), Math.Max(lines[^1].Right, right));
+                else lines.Add((y, y + 1, left, right));
+            }
+            if (lines.Count < 2) return "the text sets one line, so justification is not visible";
+            foreach (var (_, _, left, right) in lines.Take(lines.Count - 1))
+            {
+                if (left - content.Left > 3 || content.Right - right > 3)
+                    return $"a non-final line spans x {left}..{right}, not the box {content.Left}..{content.Right}";
+            }
+            return null;
+        }
+    }
+
+    /// <summary>A cell's specified padding in px (the UA's 1px when no author value), or null
+    /// when a side is not a plain length.</summary>
+    private static (float Left, float Top, float Right, float Bottom)? SpecifiedPadding(LayoutNode cell)
+    {
+        float? Side(string side)
+        {
+            var raw = cell.TryResolveStyle($"padding-{side}", out var v) ? v : cell.Style?.GetPropertyValueSafe($"padding-{side}");
+            if (string.IsNullOrWhiteSpace(raw)) return 1f;
+            return Lite.Layout.CssUnits.TryParse(raw.Trim(), cell.GetFontSize(), 0f, 0f, 0f, out var px) && px >= 0f ? px : null;
+        }
+        return Side("left") is { } l && Side("top") is { } t && Side("right") is { } r && Side("bottom") is { } b ? (l, t, r, b) : null;
+    }
+
+    /// <summary>"The two middle rows of the table are blue", "the table below has two blue
+    /// columns on the left and two purple columns on the right" (§17.5.1 table layers: column,
+    /// column-group, row and row-group backgrounds show through transparent cells). Each cell's
+    /// interior (its border box less 3px) is read for its dominant colour, the cells are
+    /// grouped into rows (by top) or columns (by left), and either every line matches the
+    /// stated colour list, or the middle <c>Count</c> lines are all the stated colour and every
+    /// cell of the outer lines (an equal number each side) is not.</summary>
+    private static WptRunner.RunResult CellFill(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        var table = FindTable(root, top);
+        if (table is null) return TableUnsupported("no table below the instructions");
+        var cells = TableCells(table);
+        if (cells.Count == 0) return TableUnsupported("the table has no cells");
+        var read = new List<(LayoutNode Cell, SKColor Color)>();
+        // A cell with no area paints nothing: it is not one of the squares the sentence counts.
+        foreach (var cell in cells.Where(c => c.Box.BorderBox.Width > 0 && c.Box.BorderBox.Height > 0))
+        {
+            var b = cell.Box.BorderBox;
+            var crop = Clamp(SKRectI.Round(new SKRect(b.Left + 3, b.Top + 3, b.Right - 3, b.Bottom - 3)), bitmap);
+            if (crop.Width <= 2 || crop.Height <= 2) return TableUnsupported("a cell's interior is too small to read");
+            read.Add((cell, Dominant(bitmap, crop)));
+        }
+        var lines = (check.Dimension == "column"
+                ? read.GroupBy(r => (int)MathF.Round(r.Cell.Box.BorderBox.Left / 2f)).OrderBy(g => g.Key)
+                : read.GroupBy(r => (int)MathF.Round(r.Cell.Box.BorderBox.Top / 2f)).OrderBy(g => g.Key))
+            .Select(g => g.Select(r => r.Color).ToList()).ToList();
+        bool Is(SKColor c, string name) => ChannelDistance(c, Named[name]) <= 48;
+        string Show(List<SKColor> line) => string.Join("/", line.Distinct().Select(c => $"#{c.Red:X2}{c.Green:X2}{c.Blue:X2}"));
+        if (check.Colors is { } colors)
+        {
+            if (lines.Count != colors.Count)
+                return TableFail(check, $"the table has {lines.Count} {check.Dimension}s, not {colors.Count}");
+            for (var i = 0; i < colors.Count; i++)
+                if (!lines[i].All(c => Is(c, colors[i])))
+                    return TableFail(check, $"{check.Dimension} {i + 1} reads {Show(lines[i])}, not {colors[i]}");
+            return TablePass(check);
+        }
+        var want = check.Count ?? 1;
+        var outer = lines.Count - want;
+        if (outer < 2 || outer % 2 != 0)
+            return TableFail(check, $"{lines.Count} {check.Dimension}s have no middle {want}");
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var middle = i >= outer / 2 && i < outer / 2 + want;
+            if (middle && !lines[i].All(c => Is(c, check.Color!)))
+                return TableFail(check, $"middle {check.Dimension} {i + 1} reads {Show(lines[i])}, not {check.Color}");
+            if (!middle && lines[i].Any(c => Is(c, check.Color!)))
+                return TableFail(check, $"outer {check.Dimension} {i + 1} also reads {check.Color}");
+        }
+        return TablePass(check);
+    }
+
+    /// <summary>"The blue square below is stacked on top of the orange box", "… stacked above
+    /// either one or two orange squares and has one orange square above it" (§17.2 header and
+    /// footer groups render first and last). Exactly one shape paints below the instructions;
+    /// its centre column is read top to bottom as colour runs (runs under 4px are the cells'
+    /// borders and separators), the subject run must be a square, and the run sequence must be
+    /// the stated one.</summary>
+    private static WptRunner.RunResult StackSequence(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        var components = Components(bitmap, top, out var clipped);
+        if (clipped) return TableUnsupported("content reaches the viewport edge");
+        var shapes = TopLevel(components).OrderBy(s => s.Top).ToList();
+        if (shapes.Count == 0) return TableFail(check, "nothing paints below the instructions");
+        // The stack may paint as several shapes split by the table's border-spacing: they must
+        // share one column and follow each other with gaps under 4px.
+        for (var i = 1; i < shapes.Count; i++)
+            if (shapes[i].Top - shapes[i - 1].Bottom >= 4 || shapes[i].Left >= shapes[i - 1].Right || shapes[i - 1].Left >= shapes[i].Right)
+                return TableFail(check, $"{shapes.Count} shapes below the instructions do not form one vertical stack");
+        var stack = new Component(shapes.Min(s => s.Left), shapes[0].Top, shapes.Max(s => s.Right), shapes[^1].Bottom, false, shapes[0].Color);
+        var x = (stack.Left + stack.Right) / 2;
+        var runs = new List<(string? Name, int Top, int Bottom)>();
+        string? NameOf(SKColor c) => Named.FirstOrDefault(kv => kv.Key != "grey" && Matches(kv.Key, c)).Key;
+        for (var y = stack.Top; y < stack.Bottom; y++)
+        {
+            var name = NameOf(bitmap.GetPixel(x, y));
+            if (runs.Count > 0 && runs[^1].Name == name) runs[^1] = (name, runs[^1].Top, y + 1);
+            else runs.Add((name, y, y + 1));
+        }
+        var blocks = runs.Where(r => r.Bottom - r.Top >= 4).ToList();
+        var sequence = blocks.Select(b => b.Name ?? "other").ToList();
+        // "The orange box" (singular): touching row groups of one colour read as one box. Only
+        // the "one or two orange squares" reading counts the squares one by one.
+        if (check.Variant != "one-or-two")
+            sequence = sequence.Where((n, i) => i == 0 || n != sequence[i - 1]).ToList();
+        if (sequence.Any(n => n != check.ColorA && n != check.ColorB))
+            return TableFail(check, $"the stack reads {string.Join(", ", sequence)}");
+        string a = check.ColorA!, b = check.ColorB!;
+        var accepted = (check.Relation, check.Variant) switch
+        {
+            ("above", "one-or-two") => new[] { new[] { b, a, b }, new[] { b, a, b, b } },
+            ("below", "one-or-two") => new[] { new[] { b, a, b }, new[] { b, b, a, b } },
+            ("above", _) => new[] { new[] { a, b } },
+            _ => new[] { new[] { b, a } },
+        };
+        if (!accepted.Any(s => s.SequenceEqual(sequence)))
+            return TableFail(check, $"the stack reads {string.Join(", ", sequence)} top to bottom");
+        var subject = blocks.First(r => r.Name == a);
+        var subjectWidth = RunWidth(bitmap, x, (subject.Top + subject.Bottom) / 2, a);
+        if (Math.Abs(subjectWidth - (subject.Bottom - subject.Top)) > 2)
+            return TableFail(check, $"the {a} block is {subjectWidth}x{subject.Bottom - subject.Top}, not a square");
+        return TablePass(check, string.Join(", ", sequence));
+
+        static int RunWidth(SKBitmap bitmap, int x, int y, string name)
+        {
+            int l = x, r = x;
+            while (l > 0 && Matches(name, bitmap.GetPixel(l - 1, y))) l--;
+            while (r < bitmap.Width - 1 && Matches(name, bitmap.GetPixel(r + 1, y))) r++;
+            return r - l + 1;
+        }
+    }
+
+    /// <summary>"There is a blue border around the topmost row of a three-by-three table.
+    /// There should be no blue anywhere else." and "… across the top (bottom) of the middle
+    /// row …" (§17.6.2 collapsing borders: a row's border joins the conflict on the grid lines
+    /// it lies on). The table must lay out three rows of three cells. The stated edge lines of
+    /// the target row (its top/bottom across the whole row, and for a ring its outer left and
+    /// right) must carry a run of at least 2 stated-colour pixels at every point within 8px of
+    /// the line, and with <c>Mode</c> 'exclusive' no stated-colour pixel may paint farther
+    /// than 8px from those lines.</summary>
+    private static WptRunner.RunResult RowBorder(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        if (check.Color is not { } want) return TableUnsupported("the row-border read needs a stated colour");
+        var table = FindTable(root, top);
+        if (table is null) return TableUnsupported("no table below the instructions");
+        var rows = TableCells(table).GroupBy(c => (int)MathF.Round(c.Box.BorderBox.Top / 2f)).OrderBy(g => g.Key)
+            .Select(g => g.OrderBy(c => c.Box.BorderBox.Left).ToList()).ToList();
+        if (rows.Count != 3 || rows.Any(r => r.Count != 3))
+            return TableFail(check, $"the table lays out {rows.Count} rows of {string.Join("/", rows.Select(r => r.Count))} cells, not three-by-three");
+        var row = rows[check.Target switch { "first" => 0, "last" => 2, _ => 1 }];
+        int left = (int)MathF.Round(row[0].Box.BorderBox.Left), right = (int)MathF.Round(row[^1].Box.BorderBox.Right);
+        int rowTop = (int)MathF.Round(row.Min(c => c.Box.BorderBox.Top)), rowBottom = (int)MathF.Round(row.Max(c => c.Box.BorderBox.Bottom));
+        var lines = new List<(bool Horizontal, int At, int From, int To)>();
+        if (check.Edge is "top" or "all") lines.Add((true, rowTop, left, right));
+        if (check.Edge is "bottom" or "all") lines.Add((true, rowBottom, left, right));
+        if (check.Edge == "all") { lines.Add((false, left, rowTop, rowBottom)); lines.Add((false, right, rowTop, rowBottom)); }
+        foreach (var (horizontal, at, from, to) in lines)
+        {
+            for (var p = from + 2; p < to - 2; p++)
+            {
+                int run = 0, longest = 0;
+                for (var q = at - 8; q < at + 8; q++)
+                {
+                    var (x, y) = horizontal ? (p, q) : (q, p);
+                    var hit = x >= 0 && y >= 0 && x < bitmap.Width && y < bitmap.Height && Matches(want, bitmap.GetPixel(x, y));
+                    run = hit ? run + 1 : 0;
+                    longest = Math.Max(longest, run);
+                }
+                if (longest < 2)
+                    return TableFail(check, $"the {(horizontal ? "horizontal" : "vertical")} edge at {at} is not {want} at {p}");
+            }
+        }
+        if (check.Mode == "exclusive")
+        {
+            bool Near(int x, int y) => lines.Any(l => l.Horizontal
+                ? Math.Abs(y - l.At) <= 8 && x >= l.From - 8 && x <= l.To + 8
+                : Math.Abs(x - l.At) <= 8 && y >= l.From - 8 && y <= l.To + 8);
+            for (var y = top; y < bitmap.Height; y++)
+            for (var x = 0; x < bitmap.Width; x++)
+                if (Matches(want, bitmap.GetPixel(x, y)) && !Near(x, y))
+                    return TableFail(check, $"{want} also paints at ({x},{y}), away from the stated edges");
+        }
+        return TablePass(check);
     }
 }

@@ -261,6 +261,8 @@ internal static partial class VisualChecks
             // "There should be no red after resizing viewport": the resize protocol's red scan at
             // every width is the whole stated condition.
             "resize-no-red" => Passed("no red at this window width"),
+            // Batch 7 route lane R1: the table kinds dispatch inside VisualChecks.Tables.cs.
+            _ when TableKinds.Contains(check.Kind) => TableCheck(check, renders, bitmap, root, top, sentence, path),
             _ => ComponentCheck(check, bitmap, top, path),
         };
         // Same switch as the reftest survey's failure dumps: read the render, not the numbers.
