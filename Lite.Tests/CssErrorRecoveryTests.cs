@@ -441,4 +441,17 @@ public static class CssErrorRecoveryTests
         True(body != null, "expected BODY node");
         Equal(SkiaSharp.SKColors.Transparent.ToString(), Lite.Extensions.StyleExtensions.GetBackgroundColor(body!).ToString());
     }
+
+    [Test]
+    public static void FontShorthand_ResetsOmittedSubpropertiesToInitial()
+    {
+        // Patch 020, CSS 2.1 §15.8: 'font: 16px serif' must reset line-height, font-style,
+        // font-variant and font-weight to their initial 'normal' values rather than letting
+        // an ancestor's 'font: 20px/1 Ahem' leak line-height: 1 (numbers-units-018).
+        var sheet = Parse("p { font: 16px serif; }");
+        Equal("normal", Declared(sheet, "p", "line-height"));
+        Equal("normal", Declared(sheet, "p", "font-style"));
+        Equal("normal", Declared(sheet, "p", "font-variant"));
+        Equal("normal", Declared(sheet, "p", "font-weight"));
+    }
 }
