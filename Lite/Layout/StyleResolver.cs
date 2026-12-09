@@ -117,26 +117,52 @@ internal static class StyleResolver
     /// presentational hints, so a `&lt;font color&gt;` under a `:lang` rule keeps its attribute.</summary>
     internal static void InheritOverrideChannelIntoSubtree(LayoutNode node)
     {
+        if (node.StyleOverrides.Count == 0) return;
         var inherited = InheritedProperties.Where(prop => node.StyleOverrides.ContainsKey(prop)).ToArray();
-        if (inherited.Length == 0) return;
+        var nonInherited = node.StyleOverrides.Keys
+            .Where(prop => !PropertyTable.IsInherited(prop) && !prop.StartsWith("__", StringComparison.Ordinal))
+            .ToArray();
+        if (inherited.Length == 0 && nonInherited.Length == 0) return;
         foreach (var child in node.Children)
         {
             var stamped = false;
             ICssStyleDeclaration? own = null;
             var computed = false;
-            foreach (var prop in inherited)
+            ICssStyleDeclaration? OwnStyle()
             {
-                if (child.StyleOverrides.ContainsKey(prop)) continue;
-                if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
                 if (!computed)
                 {
                     computed = true;
                     if (child.DomNode is IElement element) own = Parser.ComputeExplicitStyleFor(element);
                 }
-                if (own is not null && !string.IsNullOrEmpty(own.GetPropertyValueSafe(prop)?.Trim()))
+                return own;
+            }
+            foreach (var prop in inherited)
+            {
+                if (child.StyleOverrides.ContainsKey(prop)) continue;
+                if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
+                var declared = OwnStyle()?.GetPropertyValueSafe(prop)?.Trim();
+                if (!string.IsNullOrEmpty(declared) && !declared.Equals("inherit", StringComparison.OrdinalIgnoreCase))
                     continue;
                 child.StyleOverrides[prop] = ComputedForInheritance(node, prop, effective);
                 stamped = true;
+            }
+            // §6.2.1: a non-inherited property in the parent's override channel (such as a
+            // 'valign' presentational hint on tbody/tr) must also reach children whose own
+            // cascade explicitly declares 'inherit' (the UA 'tr, td, th { vertical-align: inherit }'
+            // rows, CSS 2.1 Appendix D / HTML §15.3.8).
+            if (nonInherited.Length > 0 && child.DomNode is IElement)
+            {
+                foreach (var prop in nonInherited)
+                {
+                    if (child.StyleOverrides.ContainsKey(prop)) continue;
+                    if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
+                    var declared = OwnStyle()?.GetPropertyValueSafe(prop)?.Trim();
+                    if (!string.Equals(declared, "inherit", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    child.StyleOverrides[prop] = ComputedForInheritance(node, prop, effective);
+                    stamped = true;
+                }
             }
             if (stamped) InheritOverrideChannelIntoSubtree(child);
         }

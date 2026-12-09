@@ -1090,8 +1090,6 @@ internal static partial class Parser
         "list-style-type", "list-style-position", "list-style",
         // CSS2 outline
         "outline", "outline-width", "outline-style", "outline-color", "outline-offset",
-        // CSS2 vertical-align
-        "vertical-align",
         // CSS2 background image
         "background-image", "background-repeat", "background-position", "background-size",
         // CSS2 table properties
