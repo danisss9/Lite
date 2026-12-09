@@ -94,6 +94,18 @@ def read(path: Path) -> str:
         return ''
 
 
+def route_queue_check(sentence: str | None) -> dict | None:
+    """Batch 7 route lanes: a template written for the route queue marks its check
+    'routeQueue', and only such a check supersedes a reviewed manual-pending fallback (the
+    ledger's "no strict machine reading in the current judge set" entries). Older templates
+    that happen to match a fallback sentence (the blink and indented-resize readings the
+    ledger keeps manual on purpose) never do. The marker never reaches the JSON."""
+    check = visual_check(sentence)
+    if check is not None and check.pop('routeQueue', False):
+        return check
+    return None
+
+
 def main() -> None:
     manifest = json.loads(wpt_manifest.read_text(encoding='utf-8'))
     wpt_cases: list = []
@@ -127,6 +139,14 @@ def main() -> None:
             entry.update({k: v for k, v in review.items() if k in ('condition', 'sentence', 'check', 'twin', 'note',
                                                                    'manualPending', 'redScan', 'twinDefect')})
             entry['reviewed'] = True
+            if review.get('manualPending') and 'check' not in review:
+                if check := route_queue_check(entry.get('sentence')):
+                    entry['check'] = check
+                    entry.pop('manualPending', None)
+                    entry['note'] = (f"batch 7 route queue: the stated sentence has a strict machine reading "
+                                     f"('{check['kind']}'), which supersedes the reviewed manual-pending route")
+                else:
+                    entry.pop('check', None)
             entries.append(entry)
             return
         if existing.get(path, {}).get('reviewed'):
@@ -146,6 +166,7 @@ def main() -> None:
             'reviewed': False,
         }
         if condition in ('visual', 'compound-no-red') and (check := visual_check(sentence)):
+            check.pop('routeQueue', None)
             entry['check'] = check
         elif condition == 'manual' and sentence and (check := visual_check(sentence)) is not None:
             # Batch 3: the scroll protocol performs the stated interaction mechanically, so a
@@ -173,6 +194,7 @@ def main() -> None:
                     or 'interaction' in check or 'resize' in check or 'userstyle' in flags \
                     or check.get('kind') in SCROLLBOX_KINDS \
                     or check == {'kind': 'text-decoration', 'over': False, 'under': False, 'through': False}:
+                check.pop('routeQueue', None)
                 entry['check'] = check
         entries.append(entry)
 
