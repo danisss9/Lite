@@ -1259,6 +1259,41 @@ public static class Css21CoverageTests
                 c.DrawRect(new SkiaSharp.SKRect(x, y, x + 20, y + 20), Fill(SkiaSharp.SKColors.Blue));
         });
         True(!Judge(missing, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), missing).Passed);
+        // box-offsets-*-pos-001: a white label cuts each 25px square into touching pieces; each
+        // square still counts once.
+        SkiaSharp.SKBitmap Labelled(Action<SkiaSharp.SKCanvas>? extra = null) => Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 40, 240, 240), Fill(SkiaSharp.SKColors.Yellow));
+            foreach (var (x, y) in new[] { (28, 28), (228, 28), (28, 228), (228, 228) })
+            {
+                c.DrawRect(new SkiaSharp.SKRect(x, y, x + 25, y + 25), Fill(SkiaSharp.SKColors.Blue));
+                // A 'T': its bar reaches the square's left edge and its stem splits the rest.
+                c.DrawRect(new SkiaSharp.SKRect(x, y + 6, x + 18, y + 8), Fill(SkiaSharp.SKColors.White));
+                c.DrawRect(new SkiaSharp.SKRect(x + 8, y + 6, x + 10, y + 25), Fill(SkiaSharp.SKColors.White));
+            }
+            extra?.Invoke(c);
+        });
+        var labelled = Labelled();
+        True(Judge(labelled, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), labelled).Passed,
+            "labelled squares count once each");
+        // Fail closed: a fifth, separate square is still one too many, and a blue strip that
+        // grows a corner past the 40px square bound is no square.
+        var fifth = Labelled(c => c.DrawRect(new SkiaSharp.SKRect(130, 130, 150, 150), Fill(SkiaSharp.SKColors.Blue)));
+        True(!Judge(fifth, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), fifth).Passed, "five squares");
+        var grown = Labelled(c => c.DrawRect(new SkiaSharp.SKRect(53, 28, 80, 53), Fill(SkiaSharp.SKColors.Blue)));
+        True(!Judge(grown, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), grown).Passed, "a 52px corner");
+        // Squares inside the corners (offsets 0 in the padding box) sit at the corners; a square
+        // moved 20px along an edge does not.
+        SkiaSharp.SKBitmap Inside(int shift) => Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 40, 240, 240), Fill(SkiaSharp.SKColors.Yellow));
+            foreach (var (x, y) in new[] { (40 + shift, 40), (215, 40), (40, 215), (215, 215) })
+                c.DrawRect(new SkiaSharp.SKRect(x, y, x + 25, y + 25), Fill(SkiaSharp.SKColors.Blue));
+        });
+        var inside = Inside(0);
+        True(Judge(inside, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), inside).Passed, "squares inside the corners");
+        var moved = Inside(20);
+        True(!Judge(moved, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), moved).Passed, "a square off its corner");
     }
 
     // ------------------------------------------------------------------
