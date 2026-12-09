@@ -1133,6 +1133,63 @@ The phases, in order:
     - **Obligations:** 49 → **50** implemented (4.1.6). 10.2, 10.4 and 10.8 move from failing to
       untested.
     - **Batch 7:** lane Bd recommends folding into T (15 cases left).
+  - **Batch 7, wave 1 (8–9 December): lanes S, T, J, R1 and R2, 0 unruled losses.**
+    - **Setup.**
+      - The lanes left without cases fold: Bd into T, F and P into FP, Tb and G into TbG.
+      - The 1,152-case route queue is split by family into five judge-only route lanes, R1–R5.
+      - `VisualChecks.cs` and the pass-condition generator are split per route lane, proved byte-identical.
+      - The user delegated all 28 rows of [the ruling sheet](css21-phase6/rulings-batch7.md) to its
+        recommendations. Ruling 8 sends inline SVG to lane F, so V has no list.
+    - **Result.** 37 lane commits (S 11, T 3, J 15, R1 3, R2 5) merged in the order S → T → J → R1 → R2.
+      - **The generator driver.** R1 and R2 each let a machine check supersede a reviewed manual-pending
+        fallback: R1 through an opt-in `routeQueue` marker, R2 by re-proposing the case through the
+        unreviewed-case gate. The merge runs R2's path first and R1's as the fallback, so the output
+        equals the union of the lanes' outputs. The integrator kept the ledger trail (`reviewed` plus a
+        note) on R2's path. The 29 sentences the ledger keeps manual on purpose stay manual.
+      - **Full upstream baseline at `e3c6af6f`** against `e5b48342`:
+        - official 8,376 → **8,497**, WPT 8,097 → **8,244**;
+        - failing 244 → **177**, manual-pending 1,108 → **871**, unsupported 44 → 36;
+        - 276 new passes; 38 route cases now fail honestly under their new checks.
+      - **Losses: only the ruled ones.** Six cases left the matrix: `bidi-003` ×2 (ruling 11) and the four
+        passing `floats-clear-multicol` siblings (ruling 14). Official `character-encoding-018/028` fail
+        under S's BOM-first order. The integrator recorded them under ruling 26 in `c82da191`, because
+        lane J's session had ended.
+      - **Checks:** units 1062/1062; curated gates 52/0 and 86/2.
+      - **Measured per lane list:**
+        - S 17/27;
+        - FP +12 and T +2, unblocked by S's UA table-row `vertical-align`;
+        - J 35 pass (38 of its cases left the matrix by ruling);
+        - R1 41 pass and 14 fail of 222;
+        - R2 166 pass and 24 fail of 268.
+    - **What landed:**
+      - S:
+        - UA `vertical-align: middle` for table parts, cascaded through AngleSharp;
+        - BOM over transport charset, and an unknown `@charset` ignored (ruling 26);
+        - fork patches 019 (matching pairs in rescue, stray `}` in preludes) and 020 (the `font`
+          shorthand resets omitted longhands);
+        - non-`text/css` sheets ignored;
+        - top-down override inheritance before generated content;
+        - XML CDATA as text;
+        - `<style>` text changes recascade.
+      - T:
+        - §16.6.1 phase I on the logical order (Bd's patch, ruling 11);
+        - the first line box's edges for TbG's markers.
+        - The metric-snap fix (+16, −5) is parked: it needs paint-time pixel snapping first.
+      - J:
+        - the "record now" rulings;
+        - the `no-machine-oracle` residue kind, gated on a recorded ruling and counted apart in
+          `css21Exclusions`;
+        - the `twinDefect` route for ruling 1;
+        - judge fixes (`FindTextBelow`, `corners`, `same-width-corner`, `first-line-color`, the bullet
+          clause, the red scan skipping test-content red).
+      - R1: caption position, cell text alignment, cell fill, stack sequence and row-border checks.
+      - R2: text-decoration, alignment, line-box, vertical-align, font, bidi, first-line and hover
+        checks. 78 cases remain as residue proposals.
+    - **Obligations:** 50 → **57** implemented (3.4, 4.4.1, 5.11.1, 9.8.2, 10.3.10, 16.6, 17.5.4);
+      failing 69, untested 61. `css21.10.3` lost its only mapped case to ruling 21.
+    - **HTML5 track:** S's `Parser.cs` edits and fork patches 019/020 are shared with it. The CSS-only rule
+      kept the HTML5 gate off; that track's next gate run covers them.
+    - **Wave 2** (FP, TbG, R3, R4, R5) uses lists regenerated from the `e3c6af6f` baseline.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
