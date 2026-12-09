@@ -77,6 +77,8 @@ internal static partial class Parser
         tr { display: table-row; }
         td { display: table-cell; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px; }
         th { display: table-cell; font-weight: bold; padding-top: 1px; padding-right: 1px; padding-bottom: 1px; padding-left: 1px; }
+        thead, tbody, tfoot, table > tr { vertical-align: middle; }
+        tr, td, th { vertical-align: inherit; }
         textarea { display: inline-block; cursor: text; font-family: monospace; font-size: 13px; }
         select { display: inline-block; cursor: pointer; }
         progress { display: inline-block; }
@@ -1512,6 +1514,11 @@ internal static partial class Parser
     internal static string TagOf(IElement element) =>
         (element.Prefix is null ? element.TagName : element.LocalName).ToUpperInvariant();
 
+    // XML 1.0 §2.7: a CDATA section (NodeType.CharacterData) is character data just like a
+    // text node (NodeType.Text), not markup — dropping it left `<div class="test"><![CDATA[E]]></div>`
+    // empty (first-letter-selector-000).
+    private static bool IsTextOrCdata(INode n) => n is ICharacterData cd && cd.NodeType is NodeType.Text or NodeType.CharacterData;
+
     private static LayoutNode Traverse(IElement element, int indent, float parentFontPx = DefaultFontSizePx, LayoutNode? parentNode = null)
     {
         // Normalize tag name to uppercase — AngleSharp returns lowercase for SVG namespace elements
@@ -1546,9 +1553,9 @@ internal static partial class Parser
         var directTextRaw = hasMixedChildren
             ? ""
             : tag == "SCRIPT"
-                ? string.Concat(element.ChildNodes.OfType<IText>().Select(t => t.Data)) // raw-text element: never collapse
+                ? string.Concat(element.ChildNodes.Where(IsTextOrCdata).Cast<ICharacterData>().Select(t => t.Data)) // raw-text element: never collapse
                 : NormalizeTextWhitespace(
-                    string.Concat(element.ChildNodes.OfType<IText>().Select(t => t.Data)), ws);
+                    string.Concat(element.ChildNodes.Where(IsTextOrCdata).Cast<ICharacterData>().Select(t => t.Data)), ws);
         // Trimming implements §16.6.1's "remove the spaces at the start and end of a line", so it
         // only applies where 'white-space' collapses at all: under pre / pre-wrap every space is
         // significant, and a cell holding one space is a space wide, not zero.
@@ -1606,6 +1613,9 @@ internal static partial class Parser
 
         // Extract flex-related CSS properties that AngleSharp doesn't cascade
         ExtractMatchedCssProperties(element, node);
+        // §6.2.1: inherit parent's override-channel values (e.g. :lang() rules setting 'quotes')
+        // before ::before/::after generated boxes are constructed on this node (content-159).
+        StyleResolver.InheritFromParentOverrides(parentNode, node, element);
 
         // §6.4.3: an inline declaration outranks every non-important rule — the override
         // channel is the engine's inline channel (script mutations live there too, and
@@ -2038,7 +2048,7 @@ internal static partial class Parser
             var parentStyle = ComputeCurrentStyle(element);
             foreach (var childNode in element.ChildNodes)
             {
-                if (childNode is IText textNode)
+                if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
                     // <script> is a raw-text element: its content is never collapsed — scripts
                     // read it back verbatim (document.currentScript.text) and whitespace can be
@@ -3209,8 +3219,16 @@ internal static partial class Parser
 
     internal static void ReProjectChildren(IElement context, DocumentState owner)
     {
-        // A <style> element's content changed: its sheet's pseudo-element rules (§6.4, §12.1).
-        if (TagOf(context) == "STYLE") RefreshPseudoElementRulesAfterSheetChange(owner);
+        // A <style> element's content changed: recollect rules, recascade elements (so updated
+        // properties such as 'quotes' reach them before pseudo boxes copy them), then refresh
+        // pseudo-element rules (§6.4, §12.1, §12.3.2; first-letter-dynamic-002).
+        if (TagOf(context) == "STYLE")
+        {
+            OnStyleSheetToggled(context, owner);
+            if (owner.Document.DocumentElement is { } docEl && owner.FindBound(docEl) is { } docRoot)
+                StyleResolver.RecascadeSubtree(docRoot);
+            RefreshPseudoElementRulesAfterSheetChange(owner);
+        }
         var layout = owner.FindBound(context);
         if (layout is null) return; // never rendered — nothing to re-project
 
@@ -3612,7 +3630,7 @@ internal static partial class Parser
             container.InnerHtml = html;
             foreach (var childNode in container.ChildNodes)
             {
-                if (childNode is IText textNode)
+                if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
                     var text = CollapseWhitespace(textNode.Data);
                     if (text.Length == 0) continue;
@@ -3669,7 +3687,7 @@ internal static partial class Parser
         {
             foreach (var childNode in tmpl.Content.ChildNodes)
             {
-                if (childNode is IText textNode)
+                if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
                     var text = CollapseWhitespace(textNode.Data);
                     if (text.Length == 0) continue;

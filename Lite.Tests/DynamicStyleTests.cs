@@ -268,4 +268,27 @@ public static class DynamicStyleTests
             """);
         Equal("left,none,none", page.Engine.RawEngine.GetValue("out").ToString());
     }
+
+    [Test]
+    public static void StyleElementTextChange_RecascadesBeforeRebuildingQuotes()
+    {
+        // CSS 2.1 §6.4 / §12.3.2: replacing an existing <style> element's textContent must
+        // re-collect rules and re-cascade elements before rebuilding ::before/::after boxes
+        // so <q>'s quotes update (first-letter-dynamic-002).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style id='s'></style></head>" +
+            "<body><q id='q2'>0</q></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute("""
+            document.getElementById('s').textContent = "#q2 { quotes: '<1>' '</1>'; }";
+            """);
+        LayoutNode? q2 = null;
+        void Walk(LayoutNode n) { if (n.Id == "q2") q2 = n; foreach (var c in n.Children) Walk(c); }
+        Walk(page.Root);
+        True(q2 != null, "expected q#q2");
+        var before = q2!.Children.FirstOrDefault(c => c.TagName == "#pseudo-before");
+        var after = q2.Children.FirstOrDefault(c => c.TagName == "#pseudo-after");
+        Equal("<1>", before?.DisplayText ?? "<null>");
+        Equal("</1>", after?.DisplayText ?? "<null>");
+    }
 }

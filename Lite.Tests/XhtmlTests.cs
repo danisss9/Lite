@@ -128,6 +128,19 @@ public static class XhtmlTests
             "a well-formedness error must render the parse-error page");
     }
 
+    [Test]
+    public static void XhtmlCdataSection_ProjectsAsText()
+    {
+        // XML 1.0 §2.7: a CDATA section is character data and must project as text in the layout
+        // tree rather than being dropped (first-letter-selector-000).
+        using var server = new XmlTestServer();
+        using var session = new BrowserSession();
+        var page = Parser.TraversePage(new NavigationRequest(server.BaseUrl + "/cdata.xht"), 800, 600, session);
+        var div = Find(page.Root, "DIV");
+        True(div != null, "expected the div element in the layout tree");
+        Equal("E", div!.DisplayText);
+    }
+
     private static LayoutNode? Find(LayoutNode node, string tagName)
     {
         if (node.TagName == tagName) return node;
@@ -187,6 +200,12 @@ public static class XhtmlTests
                 {
                     await ctx.Response.WriteAsync(
                         "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>unclosed</body></html>");
+                    return;
+                }
+                if (ctx.Request.Path == "/cdata.xht")
+                {
+                    await ctx.Response.WriteAsync(
+                        "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div><![CDATA[E]]></div></body></html>");
                     return;
                 }
                 await ctx.Response.WriteAsync(

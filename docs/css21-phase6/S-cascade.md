@@ -142,8 +142,106 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   instead of forcing `display: block` and inline width/height. **The HTML5 gate was not rerun.**
 - `Lite/Layout/BoxEngine.Block.cs` (lane F, batch 5, `ead2225f`): `IsReplacedImage` counts
   `CANVAS` (one line). Hand-in line added to F-flow.md.
+- `Lite/Parser.cs` (batch 7, `ddd31288`, `970f7dd1`, `b88b67ff`, `987facc3`): UA `vertical-align`
+  rows for table parts (`thead, tbody, tfoot, table > tr { vertical-align: middle }` and
+  `tr, td, th { vertical-align: inherit }`); top-down `StyleResolver.InheritFromParentOverrides`
+  hook in `Traverse`; `IsTextOrCdata` to project XML CDATA sections (`NodeType.CharacterData`) as
+  text; and `OnStyleSheetToggled` + `StyleResolver.RecascadeSubtree` before
+  `RefreshPseudoElementRulesAfterSheetChange` in `ReProjectChildren`'s `STYLE` branch. Shared with
+  the HTML5 track; **the HTML5 gate was not rerun** (lane rules).
 
 ## Progress
+
+### Batch 7 (base `9dc8e277`, branch `css21/b7-s`)
+
+Queue `S.txt`: 27 failing (12 official, 15 WPT), plus Tb's UA `vertical-align: middle` hand-in
+(`FP.txt` / `T.txt`) and ruling 26 (encoding twin conflicts).
+
+- **`e4ffa082` + `ddd31288` — UA `vertical-align: middle` for table parts (Appendix D, HTML §15.3.8, §6.2.1, §6.4.1):**
+  - Removed `"vertical-align"` from `s_extraProps` in `Parser.Cascade.cs` so it participates in
+    AngleSharp's origin, `!important`, specificity (`table > tr` over `tr` in XHTML), and inline
+    `style=""` cascade instead of stamping every matched rule into `StyleOverrides` in document
+    order (which blocked `valign` hints and outranked inline styles).
+  - Extended `StyleResolver.InheritOverrideChannelIntoSubtree` so non-inherited override-channel
+    properties (e.g. `valign` hints on `tbody`/`tr`) propagate into children whose own explicit
+    cascade declares `inherit`.
+  - Added `thead, tbody, tfoot, table > tr { vertical-align: middle }` and `tr, td, th { vertical-align: inherit }`
+    to the UA stylesheet in `Lite/Parser.cs` (outside owned files).
+  - **Moved (14 cross-lane):**
+    - `FP.txt` (12): `margin-collapse-clear-001/002/003/007/008/009` (official + WPT)
+    - `T.txt` (2): `c42-ibx-pad-000` (official + WPT)
+  - **Units:** `TableRowVerticalAlignTests` (6 new tests, including XHTML direct `table > tr`).
+- **`27723702` — Ruling 26: BOM overrides transport charset and unknown `@charset` is ignored (CSS Syntax 3 §3.2 / WHATWG Encoding Decode):**
+  - `Parser.DecodeCss` now sniffs UTF-8 / UTF-16LE / UTF-16BE BOMs before the HTTP `Content-Type`
+    `charset` parameter (keeping `BomConflictsWithNonUnicodeCharset` for `character-encoding-017`),
+    and ignores an unknown `@charset` label (falling through to linking/referrer/UTF-8) instead of
+    dropping the sheet.
+  - **Moved (for lane J's ruling-26 recording):**
+    - `css/CSS2/syntax/at-charset-001.xht`: FAIL → PASS (official `at-charset-001.htm` **stays PASS**, no exclusion needed)
+    - `css/CSS2/i18n/syndata/character-encoding-018.xht`: FAIL → PASS (official `-018.htm` PASS → FAIL, ready for J's `superseded-in-profile`)
+    - `css/CSS2/i18n/syndata/character-encoding-028.xht`: FAIL → PASS (official `-028.htm` PASS → FAIL, ready for J's `superseded-in-profile`)
+    - `css/CSS2/syntax/character-encoding-041.xht`: FAIL → PASS
+    - `character-encoding-017` (official + WPT): both stay PASS.
+  - **Units:** `CssWideKeywordTests.StylesheetEncoding_FollowsTransportThenBomAndCharset` updated.
+- **`6154de82` — Matching pairs in raw rescue and top-level stray `}` in rule preludes (§4.2, fork patch 019):**
+  - Fork patch 019 (`CssContentMode.TopLevelRulePrelude`, `CssTokenizer.ContentFrom`,
+    `CssBuilder.CreateStyle`): at top level (`_groupDepth == 0`), a stray `}` stays in the
+    malformed rule prelude rather than ending the rule before its `{}` block (`-003`).
+  - `Parser.Cascade.cs`: `MatchingBrace` tracks a stack of matching pairs `()`, `[]`, `{}`;
+    `NextStatementBlock` only resets the prelude start on `}` when preceded by whitespace;
+    `RescuedBackgroundFor` restricts rescues to author-origin rules so a rescued author rule never
+    attaches to a UA rule.
+  - **Moved (6):** `font-family-invalid-characters-002/003/004` (official + WPT).
+  - **Units:** `CssErrorRecoveryTests.TopLevelStrayCloseBrace_StaysInMalformedRulePrelude`.
+- **`1a981b36` + `15b18da3` — `font` shorthand resets omitted sub-properties to initial values (§15.8, fork patch 020):**
+  - `FontDeclaration.FontAggregator.Split` returns initial values (`normal`) for omitted
+    `font-variant`, `font-weight`, `font-stretch`, `font-style`, and `line-height` instead of
+    `null`, so `p { font: 16px serif }` inside `html { font: 20px/1 Ahem }` resets `line-height`
+    to `normal`. Updated `FontUnitTests.TrailingWhitespaceRun_DoesNotSizeTheLineBox` to use
+    `font: 80px/0 serif`.
+  - **Moved (2):** `numbers-units-018` (official + WPT).
+  - **Units:** `CssErrorRecoveryTests.FontShorthand_ResetsOmittedSubpropertiesToInitial`.
+- **`4ae7d4de` — Ignore external stylesheets with non-`text/css` `Content-Type` (§3.1, RFC 2318):**
+  - `FetchCssText` rejects HTTP responses whose `Content-Type` media type is present and not
+    `text/css` (`IsAcceptableCssContentType`).
+  - **Moved (4):** `content-type-000/001` (official + WPT).
+  - **Units:** `CascadeTests.ExternalStylesheet_IgnoresNonCssContentType`.
+- **`970f7dd1` — Inherit parent override-channel properties top-down before generated content (§6.2.1, §12.3.2):**
+  - `StyleResolver.InheritFromParentOverrides` (called from `Parser.Traverse`) propagates inherited
+    override-channel properties (such as `div:lang(en) { quotes: ... }`) into child elements before
+    their `::before`/`::after` boxes are built.
+  - **Moved (2):** `content-159` (official + WPT).
+  - **Units:** `CascadeTests.LangRuleQuotes_InheritIntoChildGeneratedContent`.
+- **`b88b67ff` — Project XML CDATA sections as character data (XML 1.0 §2.7):**
+  - `Parser.IsTextOrCdata` includes `NodeType.CharacterData` alongside `NodeType.Text` so
+    `<div class="test"><![CDATA[E]]></div>` projects `"E"` instead of empty text.
+  - **Moved (2):** `first-letter-selector-000` (official + WPT).
+  - **Units:** `XhtmlTests.XhtmlCdataSection_ProjectsAsText`.
+- **`987facc3` — Recascade document when an existing `<style>` element's text changes (§6.4, §12.3.2):**
+  - `Parser.ReProjectChildren`'s `STYLE` branch runs `OnStyleSheetToggled(context, owner)` and
+    `StyleResolver.RecascadeSubtree` before `RefreshPseudoElementRulesAfterSheetChange`.
+    `StyleResolver.Apply` also preserves static inline `style=""` declarations against normal-tier
+    rules (§6.4.3).
+  - **Moved (1):** `css/CSS2/selectors/first-letter-dynamic-002.xht`.
+  - **Units:** `DynamicStyleTests.StyleElementTextChange_RecascadesBeforeRebuildingQuotes`.
+
+**Still failing on `S.txt` (10 of 27) and hand-ins:**
+- **Parked (1):** `css/CSS2/cascade-import/cascade-import-dynamic-control.xht` (needs HTML track for XHTML script parse-order insertion).
+- **Handed to lane J (9):**
+  - `css/CSS2/fonts/font-147.xht` (1): proposes defective `contradicts-target` (replacement: `font-family-invalid-characters-001`, `css21.15.3`). Asserts `.d { font: 10px 32px, Ahem; }` (a dimension token) and `.b { font: 10px inherit, Ahem; }` (reserved keyword) are valid unquoted `<family-name>` values, contradicting CSS 2.1 §15.3 and passing `font-family-invalid-characters-001` (`#div19 { font-family: 1996, Ahem }`).
+  - `default-attribute-selector-007/008` (4, official + WPT): judge bug. `--geom` confirms `<input>` and `<button>` are 100×100 with `background-color: rgba(0, 128, 0, 1)`; `VisualChecks.Components` separates the 1px native grey border (`#cacaca`/`#a0a0a0`) from the enclosed green interior by `JoinThreshold`, and `TopLevel` drops the enclosed green square, leaving only the 1px border ring.
+  - `html-attribute-021/022` (4, official + WPT): judge bug. `--geom` confirms the green `<iframe>` is at `y=0..150` **above** the `<p>` instructions at `y=166..184`; `text-in-corner` only scans *below* the instructions (`no green box below the instructions`).
+- **Handed to lane J (ruling 26):** WPT `at-charset-001`, `character-encoding-018/028/041` all PASS; official `at-charset-001` stays PASS; official `character-encoding-018` and `-028` flip PASS → FAIL and are ready for `superseded-in-profile`.
+- **Handed to FP and T:** `margin-collapse-clear-001/002/003/007/008/009` ×2 (12 on `FP.txt`) and `c42-ibx-pad-000` ×2 (2 on `T.txt`) now PASS.
+
+**Final checks (on tip `15b18da3`):**
+- **Build:** `dotnet build Lite.sln -c Release` clean (0 errors).
+- **Units:** **1041 passed, 0 failed** (full run 1040/1041 + `FontUnitTests` 18/18 after `15b18da3`).
+- **Curated gates:** `css21` **52 passed, 0 failed, 0 expected-fail**; `wpt` **86 passed, 0 failed, 2 expected-fail**.
+- **`S.txt`:** **17/27 passed** (8/12 official + 9/15 WPT); remaining 10 documented above.
+- **`S-route.txt`:** 0/26 official + 0/26 WPT, **0 FAIL** (all stay `MANUALPENDING`/`UNSUPPORTED`).
+- **All lane pass lists + canary (deduplicated union of `S-pass`, `J-pass`, `T-pass`, `TbG-pass`, `V-pass`, `FP-pass`, `canary`: 16,473 cases):** **16,471 / 16,473 passed** (`8374/8376 official`, `8097/8097 WPT`). The only 2 failures are `css21-official/html4/character-encoding-018.htm` and `css21-official/html4/character-encoding-028.htm` (the exact two official twins ruled `superseded-in-profile` under ruling 26). **0 unintended losses.**
+- The HTML5 gate was not run (lane rules); fork patches 019 and 020 and `Lite/Parser.cs` edits await the integrator's HTML5 gate run.
 
 ### Batch 6 (wave 2), commit 1 - matching pairs close only with their own closer (§4.2, fork patch 017)
 

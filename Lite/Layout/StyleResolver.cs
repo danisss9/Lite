@@ -115,28 +115,80 @@ internal static class StyleResolver
     /// a `p:lang(es) { color: white }` stayed black. Carry the parent's effective value across
     /// unless the child's own cascade declares the property (§6.4.1). Runs after the parent's
     /// presentational hints, so a `&lt;font color&gt;` under a `:lang` rule keeps its attribute.</summary>
+    /// <summary>§6.2.1 top-down inheritance of inherited properties from <paramref name="parent"/>'s
+    /// override channel into <paramref name="child"/> during parse traversal, BEFORE the child
+    /// constructs its ::before/::after generated boxes (which read computed 'quotes' and other
+    /// inherited values before the parent's post-order <see cref="InheritOverrideChannelIntoSubtree"/>
+    /// runs; content-159's <c>div:lang(en) { quotes: … }</c>).</summary>
+    internal static void InheritFromParentOverrides(LayoutNode? parent, LayoutNode child, IElement element)
+    {
+        if (parent is null || parent.StyleOverrides.Count == 0) return;
+        ICssStyleDeclaration? own = null;
+        var computed = false;
+        foreach (var prop in InheritedProperties)
+        {
+            if (child.StyleOverrides.ContainsKey(prop)) continue;
+            if (!parent.StyleOverrides.TryGetValue(prop, out var effective)) continue;
+            if (!computed)
+            {
+                computed = true;
+                own = Parser.ComputeExplicitStyleFor(element);
+            }
+            var declared = own?.GetPropertyValueSafe(prop)?.Trim();
+            if (!string.IsNullOrEmpty(declared) && !declared.Equals("inherit", StringComparison.OrdinalIgnoreCase))
+                continue;
+            child.StyleOverrides[prop] = ComputedForInheritance(parent, prop, effective);
+        }
+    }
+
     internal static void InheritOverrideChannelIntoSubtree(LayoutNode node)
     {
+        if (node.StyleOverrides.Count == 0) return;
         var inherited = InheritedProperties.Where(prop => node.StyleOverrides.ContainsKey(prop)).ToArray();
-        if (inherited.Length == 0) return;
+        var nonInherited = node.StyleOverrides.Keys
+            .Where(prop => !PropertyTable.IsInherited(prop) && !prop.StartsWith("__", StringComparison.Ordinal))
+            .ToArray();
+        if (inherited.Length == 0 && nonInherited.Length == 0) return;
         foreach (var child in node.Children)
         {
             var stamped = false;
             ICssStyleDeclaration? own = null;
             var computed = false;
-            foreach (var prop in inherited)
+            ICssStyleDeclaration? OwnStyle()
             {
-                if (child.StyleOverrides.ContainsKey(prop)) continue;
-                if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
                 if (!computed)
                 {
                     computed = true;
                     if (child.DomNode is IElement element) own = Parser.ComputeExplicitStyleFor(element);
                 }
-                if (own is not null && !string.IsNullOrEmpty(own.GetPropertyValueSafe(prop)?.Trim()))
+                return own;
+            }
+            foreach (var prop in inherited)
+            {
+                if (child.StyleOverrides.ContainsKey(prop)) continue;
+                if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
+                var declared = OwnStyle()?.GetPropertyValueSafe(prop)?.Trim();
+                if (!string.IsNullOrEmpty(declared) && !declared.Equals("inherit", StringComparison.OrdinalIgnoreCase))
                     continue;
                 child.StyleOverrides[prop] = ComputedForInheritance(node, prop, effective);
                 stamped = true;
+            }
+            // §6.2.1: a non-inherited property in the parent's override channel (such as a
+            // 'valign' presentational hint on tbody/tr) must also reach children whose own
+            // cascade explicitly declares 'inherit' (the UA 'tr, td, th { vertical-align: inherit }'
+            // rows, CSS 2.1 Appendix D / HTML §15.3.8).
+            if (nonInherited.Length > 0 && child.DomNode is IElement)
+            {
+                foreach (var prop in nonInherited)
+                {
+                    if (child.StyleOverrides.ContainsKey(prop)) continue;
+                    if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
+                    var declared = OwnStyle()?.GetPropertyValueSafe(prop)?.Trim();
+                    if (!string.Equals(declared, "inherit", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    child.StyleOverrides[prop] = ComputedForInheritance(node, prop, effective);
+                    stamped = true;
+                }
             }
             if (stamped) InheritOverrideChannelIntoSubtree(child);
         }
@@ -248,6 +300,22 @@ internal static class StyleResolver
             if (EffectiveValue(parent, prop) is { } inherited) text.StyleOverrides[prop] = inherited;
     }
 
+    /// <summary>Re-cascades every element in <paramref name="root"/>'s subtree after a
+    /// stylesheet's text is edited at runtime (CSS 2.1 §6.4, first-letter-dynamic-002).</summary>
+    internal static void RecascadeSubtree(LayoutNode root)
+    {
+        var stack = new Stack<LayoutNode>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            if (!node.TagName.StartsWith('#')) Apply(node, null, created: false);
+            else if (node.TagName == "#text") InheritIntoText(node);
+            for (var i = node.Children.Count - 1; i >= 0; i--)
+                stack.Push(node.Children[i]);
+        }
+    }
+
     /// <summary>Applies matching author rules + inheritance to a single node. Idempotent:
     /// values stamped by a previous resolution are retracted first, so this can re-run
     /// after a class/id change without stale rule values masquerading as inline styles.</summary>
@@ -311,11 +379,16 @@ internal static class StyleResolver
                 winners[prop] = (tier, rule.Specificity, rule.Order, val);
             }
 
-        // Tiers 0-2 (UA/user/author normal) lose to an inline style; the important tiers (3-4)
-        // override even inline styles (§6.4.3).
+        // Tiers 0-2 (UA/user/author normal) lose to an inline style (whether in StyleOverrides
+        // or still in the element's static style="" attribute); the important tiers (3-4)
+        // override even normal inline styles (§6.4.3).
+        Dictionary<string, string>? inlineDecl = null;
+        if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } styleAttr)
+            inlineDecl = Parser.ParseDeclarations(styleAttr).Item1;
         foreach (var (prop, win) in winners)
         {
-            if (win.Tier < 3 && node.StyleOverrides.ContainsKey(prop)) continue;
+            if (win.Tier < 3 && (node.StyleOverrides.ContainsKey(prop) ||
+                (inlineDecl is not null && inlineDecl.ContainsKey(prop)))) continue;
             node.StyleOverrides[prop] = win.Value;
             node.CascadeAppliedProps.Add(prop);
         }

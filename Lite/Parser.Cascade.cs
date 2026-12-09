@@ -236,13 +236,13 @@ internal static partial class Parser
     internal static bool IsStyleSheetSuspended(ParseState state, IElement styleElement) =>
         state.SuspendedSheets.Contains(styleElement);
 
-    internal static void OnStyleSheetToggled(IElement styleElement)
+    internal static void OnStyleSheetToggled(IElement styleElement, DocumentState? owner = null)
     {
         var document = styleElement.Owner ?? Document;
         if (document is null) return;
         CollectCssRules(document);
-        if (Current.Document == document)
-            Current.Session?.AttachedDocumentState?.RefreshStyleRules([.. CssRules]);
+        var target = owner ?? (Current.Document == document ? Current.Session?.AttachedDocumentState : null);
+        target?.RefreshStyleRules([.. CssRules]);
     }
 
     /// <summary>Core parse pipeline shared by the top-level load and child (iframe) loads. The
@@ -280,10 +280,24 @@ internal static partial class Parser
         }
         using var response = Session.Client.GetAsync(url).Result;
         response.EnsureSuccessStatusCode();
+        // CSS 2.1 §3.1 / RFC 2318 / HTML §4.6.6.16: in standards mode, an external stylesheet
+        // served with a non-text/css MIME type (such as text/plain) must be ignored
+        // (content-type-000, content-type-001).
+        if (!IsAcceptableCssContentType(response.Content.Headers.ContentType?.MediaType))
+        {
+            usedCharset = "utf-8";
+            return string.Empty;
+        }
         var bytes = response.Content.ReadAsByteArrayAsync().Result;
         return DecodeCss(bytes, response.Content.Headers.ContentType?.CharSet,
                          linkCharset, referrerCharset, out usedCharset);
     }
+
+    /// <summary>True when an HTTP response's MIME type permits interpreting the body as a CSS
+    /// stylesheet (CSS 2.1 §3.1: <c>text/css</c>, or absent when no Content-Type was sent).</summary>
+    internal static bool IsAcceptableCssContentType(string? mediaType) =>
+        string.IsNullOrWhiteSpace(mediaType) ||
+        mediaType.Trim().Equals("text/css", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Recursively inlines leading <c>@import</c> rules per CSS 2.1 §6.3 ("CSS 2.1 user agents
@@ -774,25 +788,11 @@ internal static partial class Parser
     {
         usedCharset = "utf-8";
 
-        // 1. The transport charset (CSS 2.1 §4.4's first tier). Official
-        // character-encoding-028 pins HTTP iso-8859-1 over the sheet's UTF-8 BOM; the modern
-        // BOM-first read (CSS Syntax 3 §3.2) would lose that pass, so the lane holds the CSS 2.1
-        // order. (The WPT twins that assert BOM over HTTP — at-charset-001, character-encoding-028
-        // and -041 — stay queued: the same sheet bytes cannot satisfy both twins.)
-        if (TryGetEncoding(httpCharset) is { } transportEncoding)
-        {
-            usedCharset = transportEncoding.WebName;
-            // Strip a BOM only when it belongs to the selected encoding (a UTF-8 BOM under an
-            // HTTP utf-8 label is consumed; the same bytes under iso-8859-1 are content).
-            var preamble = transportEncoding.GetPreamble();
-            var offset = preamble.Length > 0 && bytes.AsSpan().StartsWith(preamble) ? preamble.Length : 0;
-            return transportEncoding.GetString(bytes, offset, bytes.Length - offset);
-        }
-
-        // 2. BOM and/or @charset. UTF-32 BOMs are NOT in the sniffing table (CSS Syntax 3 §3.2
-        // decodes through WHATWG Decode, whose BOM sniff knows only UTF-8/16) — a UTF-32 sheet
-        // falls through to the chain below, whose UTF-8 read drops every non-ASCII rule (what
-        // the at-charset UTF-32 cases on both suites rely on).
+        // 1. BOM sniff (CSS Syntax 3 §3.2 / WHATWG Encoding Decode; batch-7 ruling 26).
+        // A UTF-8/UTF-16 BOM overrides the HTTP Content-Type charset (WPT at-charset-001,
+        // character-encoding-028, character-encoding-041). UTF-32 BOMs are NOT in the sniffing
+        // table — a UTF-32 sheet falls through to the chain below, whose UTF-8 read drops every
+        // non-ASCII rule (what the at-charset UTF-32 cases on both suites rely on).
         if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
             // The BOM decides, and an @charset rule the sheet also carries is simply ignored —
@@ -831,6 +831,13 @@ internal static partial class Parser
             return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
         }
 
+        // 2. The transport charset (HTTP Content-Type charset parameter, CSS Syntax 3 §3.2).
+        if (TryGetEncoding(httpCharset) is { } transportEncoding)
+        {
+            usedCharset = transportEncoding.WebName;
+            return transportEncoding.GetString(bytes);
+        }
+
         // A NUL-interleaved @charset pattern (CSS 2.1 §4.4's UTF-16 rows) does NOT match CSS
         // Syntax 3 §3.2's ASCII byte pattern, so no @charset is found: the sheet falls through
         // to the link/referrer/UTF-8 chain below, whose UTF-8 read drops every non-ASCII rule —
@@ -838,22 +845,17 @@ internal static partial class Parser
         // pattern's own endianness per the CSS 2.1 table; no case on either suite needs it.)
 
         // 3. @charset at the very start of the sheet. Its own name has to be readable as ASCII,
-        //    which it is in every encoding CSS 2.1 allows here.
+        //    which it is in every encoding CSS 2.1 allows here. Per CSS Syntax 3 §3.2 (batch-7
+        //    ruling 26), an unknown @charset label is ignored and decoding falls through to the
+        //    environment encoding / UTF-8 rather than discarding the sheet (character-encoding-018).
         var probe = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 128));
         if (probe.StartsWith("@charset \"", StringComparison.Ordinal))
         {
             var end = probe.IndexOf("\";", 10, StringComparison.Ordinal);
-            if (end > 10)
+            if (end > 10 && TryGetEncoding(probe[10..end]) is { } declared)
             {
-                if (TryGetEncoding(probe[10..end]) is { } declared)
-                {
-                    usedCharset = declared.WebName;
-                    return declared.GetString(bytes);
-                }
-                // The @charset names an encoding this UA cannot decode: there is no honoring it
-                // and no fallback the declaration permits — the style sheet is ignored
-                // (character-encoding-018's unknown-encoding declaration).
-                return string.Empty;
+                usedCharset = declared.WebName;
+                return declared.GetString(bytes);
             }
         }
 
@@ -1090,8 +1092,6 @@ internal static partial class Parser
         "list-style-type", "list-style-position", "list-style",
         // CSS2 outline
         "outline", "outline-width", "outline-style", "outline-color", "outline-offset",
-        // CSS2 vertical-align
-        "vertical-align",
         // CSS2 background image
         "background-image", "background-repeat", "background-position", "background-size",
         // CSS2 table properties
@@ -2679,7 +2679,8 @@ internal static partial class Parser
             if (c is ')' or ']') { depth = Math.Max(0, depth - 1); continue; }
             if (depth > 0) continue;
             if (c == '{') return (start, i);
-            if (c == '}' || (c == ';' && css.AsSpan(start, i - start).TrimStart().StartsWith("@")))
+            if ((c == '}' && css.AsSpan(start, i - start).IsWhiteSpace()) ||
+                (c == ';' && css.AsSpan(start, i - start).TrimStart().StartsWith("@")))
                 start = i + 1;
         }
         return (start, -1);
@@ -2705,7 +2706,10 @@ internal static partial class Parser
 
     private static int MatchingBrace(string s, int open)
     {
-        var depth = 0;
+        // CSS 2.1 §4.2: matching pairs (), [], {} close only with their own closer; a '}'
+        // inside an open '(' or '[' does not end the enclosing rule block
+        // (font-family-invalid-characters-002/004).
+        var closers = new Stack<char>();
         var quote = '\0';
         for (var i = open; i < s.Length; i++)
         {
@@ -2713,8 +2717,14 @@ internal static partial class Parser
             if (c == '\\') { i++; continue; }
             if (quote != '\0') { if (c == quote) quote = '\0'; continue; }
             if (c is '"' or '\'') { quote = c; continue; }
-            if (c == '{') depth++;
-            else if (c == '}' && --depth == 0) return i;
+            if (c == '{') closers.Push('}');
+            else if (c == '(') closers.Push(')');
+            else if (c == '[') closers.Push(']');
+            else if (closers.Count > 0 && c == closers.Peek())
+            {
+                closers.Pop();
+                if (closers.Count == 0) return i;
+            }
         }
         return -1;
     }
@@ -2911,6 +2921,7 @@ internal static partial class Parser
     private static string? RescuedBackgroundFor(ICssStyleRule styleRule)
     {
         if (string.IsNullOrEmpty(styleRule.SelectorText)) return null;
+        if (OriginOf(styleRule) != AngleSharp.Css.Dom.CascadeOrigin.Author) return null;
         if (!s_rawBackgrounds.TryGetValue(CanonicalSelectorList(styleRule.SelectorText), out var raw))
             return null;
         if (raw.Count != 1) return null;

@@ -153,7 +153,21 @@ namespace AngleSharp.Css.Declarations
                     return new ICssValue[] { systemFont, null, null, null, null, null, null };
                 }
 
-                return new ICssValue[] { font.FontFamilies, font.Size, font.Variant, font.Weight, font.Stretch, font.Style, font.LineHeight };
+                // Lite patch 020: CSS 2.1 §15.8 — the 'font' shorthand resets every omitted
+                // sub-property (font-style, font-variant, font-weight, font-stretch, line-height)
+                // to its initial value ('normal'), rather than leaving it unset so an ancestor's
+                // inherited value (such as html { font: 20px/1 Ahem } -> p { font: 16px serif })
+                // leaks through (numbers-units-018).
+                return new ICssValue[]
+                {
+                    font.FontFamilies,
+                    font.Size,
+                    font.Variant ?? FontVariantDeclaration.InitialValue,
+                    font.Weight ?? FontWeightDeclaration.InitialValue,
+                    font.Stretch ?? FontStretchDeclaration.InitialValue,
+                    font.Style ?? FontStyleDeclaration.InitialValue,
+                    font.LineHeight ?? LineHeightDeclaration.InitialValue,
+                };
             }
         }
     }

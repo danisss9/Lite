@@ -467,6 +467,39 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void ExternalStylesheet_IgnoresNonCssContentType()
+    {
+        // CSS 2.1 §3.1: a stylesheet served as text/plain must be ignored (content-type-000/001).
+        True(Parser.IsAcceptableCssContentType("text/css"), "text/css must be accepted");
+        True(Parser.IsAcceptableCssContentType("TEXT/CSS"), "text/css comparison is case-insensitive");
+        True(Parser.IsAcceptableCssContentType(null), "absent Content-Type falls back to accepted");
+        True(!Parser.IsAcceptableCssContentType("text/plain"), "text/plain must be ignored");
+        True(!Parser.IsAcceptableCssContentType("text/html"), "text/html must be ignored");
+    }
+
+    [Test]
+    public static void LangRuleQuotes_InheritIntoChildGeneratedContent()
+    {
+        // CSS 2.1 §6.2.1 / §12.3.2: an inherited property from a parent's :lang() rule
+        // (stored in the override channel) must reach child elements before their ::before/::after
+        // generated boxes read 'quotes' (content-159).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>" +
+            "div:lang(en) { quotes: '\"' '\"' \"'\" \"'\"; }" +
+            "span:before { content: open-quote; }" +
+            "span:after { content: close-quote; }" +
+            "</style><div lang='en'><span id='s'>x</span></div>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? span = null;
+        void Walk(LayoutNode n) { if (n.Id == "s") span = n; foreach (var c in n.Children) Walk(c); }
+        Walk(page.Root);
+        True(span != null, "expected span#s");
+        var before = span!.Children.FirstOrDefault(c => c.TagName == "#pseudo-before");
+        True(before != null, "expected ::before child");
+        Equal("\"", before!.DisplayText);
+    }
+
+    [Test]
     public static void BackgroundShorthand_ExpandsInAnyOrderAndResetsWhatItOmits()
     {
         // The shorthand is expanded from the declared text, classifying tokens by shape so their
