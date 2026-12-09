@@ -300,6 +300,22 @@ internal static class StyleResolver
             if (EffectiveValue(parent, prop) is { } inherited) text.StyleOverrides[prop] = inherited;
     }
 
+    /// <summary>Re-cascades every element in <paramref name="root"/>'s subtree after a
+    /// stylesheet's text is edited at runtime (CSS 2.1 §6.4, first-letter-dynamic-002).</summary>
+    internal static void RecascadeSubtree(LayoutNode root)
+    {
+        var stack = new Stack<LayoutNode>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            var node = stack.Pop();
+            if (!node.TagName.StartsWith('#')) Apply(node, null, created: false);
+            else if (node.TagName == "#text") InheritIntoText(node);
+            for (var i = node.Children.Count - 1; i >= 0; i--)
+                stack.Push(node.Children[i]);
+        }
+    }
+
     /// <summary>Applies matching author rules + inheritance to a single node. Idempotent:
     /// values stamped by a previous resolution are retracted first, so this can re-run
     /// after a class/id change without stale rule values masquerading as inline styles.</summary>
@@ -363,11 +379,16 @@ internal static class StyleResolver
                 winners[prop] = (tier, rule.Specificity, rule.Order, val);
             }
 
-        // Tiers 0-2 (UA/user/author normal) lose to an inline style; the important tiers (3-4)
-        // override even inline styles (§6.4.3).
+        // Tiers 0-2 (UA/user/author normal) lose to an inline style (whether in StyleOverrides
+        // or still in the element's static style="" attribute); the important tiers (3-4)
+        // override even normal inline styles (§6.4.3).
+        Dictionary<string, string>? inlineDecl = null;
+        if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } styleAttr)
+            inlineDecl = Parser.ParseDeclarations(styleAttr).Item1;
         foreach (var (prop, win) in winners)
         {
-            if (win.Tier < 3 && node.StyleOverrides.ContainsKey(prop)) continue;
+            if (win.Tier < 3 && (node.StyleOverrides.ContainsKey(prop) ||
+                (inlineDecl is not null && inlineDecl.ContainsKey(prop)))) continue;
             node.StyleOverrides[prop] = win.Value;
             node.CascadeAppliedProps.Add(prop);
         }

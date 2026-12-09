@@ -236,13 +236,13 @@ internal static partial class Parser
     internal static bool IsStyleSheetSuspended(ParseState state, IElement styleElement) =>
         state.SuspendedSheets.Contains(styleElement);
 
-    internal static void OnStyleSheetToggled(IElement styleElement)
+    internal static void OnStyleSheetToggled(IElement styleElement, DocumentState? owner = null)
     {
         var document = styleElement.Owner ?? Document;
         if (document is null) return;
         CollectCssRules(document);
-        if (Current.Document == document)
-            Current.Session?.AttachedDocumentState?.RefreshStyleRules([.. CssRules]);
+        var target = owner ?? (Current.Document == document ? Current.Session?.AttachedDocumentState : null);
+        target?.RefreshStyleRules([.. CssRules]);
     }
 
     /// <summary>Core parse pipeline shared by the top-level load and child (iframe) loads. The

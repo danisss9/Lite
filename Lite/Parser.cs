@@ -3219,8 +3219,16 @@ internal static partial class Parser
 
     internal static void ReProjectChildren(IElement context, DocumentState owner)
     {
-        // A <style> element's content changed: its sheet's pseudo-element rules (§6.4, §12.1).
-        if (TagOf(context) == "STYLE") RefreshPseudoElementRulesAfterSheetChange(owner);
+        // A <style> element's content changed: recollect rules, recascade elements (so updated
+        // properties such as 'quotes' reach them before pseudo boxes copy them), then refresh
+        // pseudo-element rules (§6.4, §12.1, §12.3.2; first-letter-dynamic-002).
+        if (TagOf(context) == "STYLE")
+        {
+            OnStyleSheetToggled(context, owner);
+            if (owner.Document.DocumentElement is { } docEl && owner.FindBound(docEl) is { } docRoot)
+                StyleResolver.RecascadeSubtree(docRoot);
+            RefreshPseudoElementRulesAfterSheetChange(owner);
+        }
         var layout = owner.FindBound(context);
         if (layout is null) return; // never rendered — nothing to re-project
 
