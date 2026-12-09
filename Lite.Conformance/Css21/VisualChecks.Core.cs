@@ -552,6 +552,26 @@ internal static partial class VisualChecks
         return hits >= minHits ? new SKRectI(minL, minT, maxR, maxB) : null;
     }
 
+    /// <summary>The CORE ink in a rect: the pixel farthest from the white page. Antialiasing
+    /// blends a glyph's edges toward the background, so on a small glyph the blends outnumber
+    /// the core and a most-frequent-pixel read returns the blend; the deepest pixel is the
+    /// ink the sentence is about. Shared by the generated-content and text families.</summary>
+    internal static SKColor CoreColor(SKBitmap bitmap, Component component)
+    {
+        var pixels = bitmap.Pixels;
+        var width = bitmap.Width;
+        var best = default(SKColor);
+        var bestDistance = -1f;
+        for (var y = component.Top; y < component.Bottom; y++)
+        for (var x = component.Left; x < component.Right; x++)
+        {
+            var p = pixels[y * width + x];
+            var d = Distance(p, SKColors.White);
+            if (d > bestDistance) { bestDistance = d; best = p; }
+        }
+        return new SKColor(best.Red, best.Green, best.Blue);
+    }
+
     /// <summary>The anchor of a scroll-to-text judge: the first layout node whose whole text
     /// is the needle (whitespace-normalized), else the first whose text contains it, walking
     /// document order. The exact match comes first because the instructions quote the words
