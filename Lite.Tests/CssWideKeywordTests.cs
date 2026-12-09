@@ -112,12 +112,22 @@ public static class CssWideKeywordTests
             "an @charset-declared encoding must decode legacy text");
         Equal(utf8.GetString(sjis), Parser.DecodeCss(sjis, "utf-8", null, null, out var transport));
         Equal("utf-8", transport);
-        // The transport charset outranks the BOM (CSS 2.1 §4.4's first tier, which the official
-        // character-encoding-028 pins: an HTTP iso-8859-1 header over a UTF-8 signature). The WPT
-        // twins that assert the modern BOM-first read stay queued rather than cost that pass.
-        Equal(System.Text.Encoding.GetEncoding("iso-8859-5").GetString(bom),
-            Parser.DecodeCss(bom, "iso-8859-5", null, null, out _));
+        // CSS Syntax 3 §3.2 / WHATWG Encoding Decode (batch-7 ruling 26): a BOM overrides
+        // the HTTP transport charset (WPT at-charset-001, character-encoding-028, -041).
+        Equal("#a { color: green }", Parser.DecodeCss(bom, "iso-8859-5", null, null, out var bomOverLegacy));
+        Equal("utf-8", bomOverLegacy);
         Equal("#a { color: green }", Parser.DecodeCss(bom, "utf-8", null, null, out _));
+        var utf16LeBom = System.Text.Encoding.Unicode.GetPreamble()
+            .Concat(System.Text.Encoding.Unicode.GetBytes("#a { color: green }")).ToArray();
+        Equal("#a { color: green }", Parser.DecodeCss(utf16LeBom, "utf-8", null, null, out var bomOverUtf8));
+        Equal("utf-16le", bomOverUtf8);
+
+        // CSS Syntax 3 §3.2 (batch-7 ruling 26): an unknown @charset label is ignored rather
+        // than dropping the sheet, falling through to the referrer/UTF-8 encoding (WPT character-encoding-018).
+        var unknownCharset = utf8.GetBytes("@charset \"unknown-encoding-xyz\";\n.hello { color: green }");
+        True(Parser.DecodeCss(unknownCharset, null, null, "utf-8", out var usedFallback).Contains(".hello { color: green }"),
+            "an unknown @charset label must be ignored and fall through to referrer/UTF-8");
+        Equal("utf-8", usedFallback);
         // CSS 2.1 §4.4's "as specified" row: a BOM followed by an @charset naming a NON-Unicode
         // encoding cannot decode to a stream that begins with its own @charset rule, so the
         // whole sheet is ignored (character-encoding-017's UTF-8 BOM + iso-8859-15). A Unicode

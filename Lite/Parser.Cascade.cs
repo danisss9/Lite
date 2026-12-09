@@ -774,25 +774,11 @@ internal static partial class Parser
     {
         usedCharset = "utf-8";
 
-        // 1. The transport charset (CSS 2.1 §4.4's first tier). Official
-        // character-encoding-028 pins HTTP iso-8859-1 over the sheet's UTF-8 BOM; the modern
-        // BOM-first read (CSS Syntax 3 §3.2) would lose that pass, so the lane holds the CSS 2.1
-        // order. (The WPT twins that assert BOM over HTTP — at-charset-001, character-encoding-028
-        // and -041 — stay queued: the same sheet bytes cannot satisfy both twins.)
-        if (TryGetEncoding(httpCharset) is { } transportEncoding)
-        {
-            usedCharset = transportEncoding.WebName;
-            // Strip a BOM only when it belongs to the selected encoding (a UTF-8 BOM under an
-            // HTTP utf-8 label is consumed; the same bytes under iso-8859-1 are content).
-            var preamble = transportEncoding.GetPreamble();
-            var offset = preamble.Length > 0 && bytes.AsSpan().StartsWith(preamble) ? preamble.Length : 0;
-            return transportEncoding.GetString(bytes, offset, bytes.Length - offset);
-        }
-
-        // 2. BOM and/or @charset. UTF-32 BOMs are NOT in the sniffing table (CSS Syntax 3 §3.2
-        // decodes through WHATWG Decode, whose BOM sniff knows only UTF-8/16) — a UTF-32 sheet
-        // falls through to the chain below, whose UTF-8 read drops every non-ASCII rule (what
-        // the at-charset UTF-32 cases on both suites rely on).
+        // 1. BOM sniff (CSS Syntax 3 §3.2 / WHATWG Encoding Decode; batch-7 ruling 26).
+        // A UTF-8/UTF-16 BOM overrides the HTTP Content-Type charset (WPT at-charset-001,
+        // character-encoding-028, character-encoding-041). UTF-32 BOMs are NOT in the sniffing
+        // table — a UTF-32 sheet falls through to the chain below, whose UTF-8 read drops every
+        // non-ASCII rule (what the at-charset UTF-32 cases on both suites rely on).
         if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
         {
             // The BOM decides, and an @charset rule the sheet also carries is simply ignored —
@@ -831,6 +817,13 @@ internal static partial class Parser
             return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
         }
 
+        // 2. The transport charset (HTTP Content-Type charset parameter, CSS Syntax 3 §3.2).
+        if (TryGetEncoding(httpCharset) is { } transportEncoding)
+        {
+            usedCharset = transportEncoding.WebName;
+            return transportEncoding.GetString(bytes);
+        }
+
         // A NUL-interleaved @charset pattern (CSS 2.1 §4.4's UTF-16 rows) does NOT match CSS
         // Syntax 3 §3.2's ASCII byte pattern, so no @charset is found: the sheet falls through
         // to the link/referrer/UTF-8 chain below, whose UTF-8 read drops every non-ASCII rule —
@@ -838,22 +831,17 @@ internal static partial class Parser
         // pattern's own endianness per the CSS 2.1 table; no case on either suite needs it.)
 
         // 3. @charset at the very start of the sheet. Its own name has to be readable as ASCII,
-        //    which it is in every encoding CSS 2.1 allows here.
+        //    which it is in every encoding CSS 2.1 allows here. Per CSS Syntax 3 §3.2 (batch-7
+        //    ruling 26), an unknown @charset label is ignored and decoding falls through to the
+        //    environment encoding / UTF-8 rather than discarding the sheet (character-encoding-018).
         var probe = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 128));
         if (probe.StartsWith("@charset \"", StringComparison.Ordinal))
         {
             var end = probe.IndexOf("\";", 10, StringComparison.Ordinal);
-            if (end > 10)
+            if (end > 10 && TryGetEncoding(probe[10..end]) is { } declared)
             {
-                if (TryGetEncoding(probe[10..end]) is { } declared)
-                {
-                    usedCharset = declared.WebName;
-                    return declared.GetString(bytes);
-                }
-                // The @charset names an encoding this UA cannot decode: there is no honoring it
-                // and no fallback the declaration permits — the style sheet is ignored
-                // (character-encoding-018's unknown-encoding declaration).
-                return string.Empty;
+                usedCharset = declared.WebName;
+                return declared.GetString(bytes);
             }
         }
 
