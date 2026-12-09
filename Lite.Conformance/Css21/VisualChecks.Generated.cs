@@ -827,24 +827,4 @@ internal static partial class VisualChecks
                 [new(assertion, 1, "the rest of the paragraph is also coloured")], 0);
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
-
-    /// <summary>The CORE ink in a rect: the pixel farthest from the white page. Antialiasing
-    /// blends a glyph's edges toward the background, so on a small glyph the blends outnumber
-    /// the core and a most-frequent-pixel read returns the blend; the deepest pixel is the
-    /// ink the sentence is about.</summary>
-    private static SKColor CoreColor(SKBitmap bitmap, Component component)
-    {
-        var pixels = bitmap.Pixels;
-        var width = bitmap.Width;
-        var best = default(SKColor);
-        var bestDistance = -1f;
-        for (var y = component.Top; y < component.Bottom; y++)
-        for (var x = component.Left; x < component.Right; x++)
-        {
-            var p = pixels[y * width + x];
-            var d = Distance(p, SKColors.White);
-            if (d > bestDistance) { bestDistance = d; best = p; }
-        }
-        return new SKColor(best.Red, best.Green, best.Blue);
-    }
 }

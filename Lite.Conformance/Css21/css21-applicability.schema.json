@@ -30,7 +30,8 @@
               "later-feature",
               "informative",
               "optional",
-              "defective"
+              "defective",
+              "no-machine-oracle"
             ]
           },
           "rationale": {
@@ -120,6 +121,63 @@
             "type": "string",
             "minLength": 1,
             "description": "For optional tests: the specification sentence that permits the alternative rendering."
+          },
+          "noMachineOracle": {
+            "type": "object",
+            "description": "Residue exclusion: the stated condition no machine check can read. Required exactly when classification is no-machine-oracle, and accepted only with a recorded user ruling: the rationale must contain \"Reviewed {ruling.date} (user ruling\" and the sheet's ruling table must hold the row.",
+            "properties": {
+              "sentence": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The case's stated pass condition."
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Why no machine check can read it."
+              },
+              "attemptedChecks": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The check kinds and routes tried."
+              },
+              "ruling": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "sheet": {
+                    "type": "string",
+                    "pattern": "^docs/[A-Za-z0-9._/-]+\\.md$",
+                    "description": "The repository-relative ruling sheet."
+                  },
+                  "row": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "date",
+                  "sheet",
+                  "row"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "sentence",
+              "reason",
+              "attemptedChecks",
+              "ruling"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -158,6 +216,35 @@
                       "replacements"
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "classification": {
+                  "const": "no-machine-oracle"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "noMachineOracle"
+              ],
+              "properties": {
+                "media": {
+                  "minItems": 1
+                },
+                "requirementIds": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "noMachineOracle"
                 ]
               }
             }

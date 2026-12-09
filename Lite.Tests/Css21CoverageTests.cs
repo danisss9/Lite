@@ -234,6 +234,77 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void Review_NoMachineOracleNeedsARecordedUserRulingAndCountsApart()
+    {
+        var requirements = Css21Inventory.Read(Css21Inventory.RequirementsFile);
+        const string residue = "css/CSS2/abspos/abspos-containing-block-initial-001.xht";
+        const string sheet = "docs/css21-phase6/rulings-batch7.md";
+        string? Sheet(string path) => path == sheet ? "| # | Ruling |\n|---|---|\n| 29 | the residue row |\n" : null;
+        JsonObject Row(JsonObject file, string path) =>
+            file["tests"]!.AsArray().OfType<JsonObject>().Single(t => t["path"]!.GetValue<string>() == path);
+        JsonObject Ruled(string row = "29")
+        {
+            var file = Css21Inventory.Read(Css21Inventory.ApplicabilityFile);
+            var review = Row(file, residue);
+            review["classification"] = "no-machine-oracle";
+            review["rationale"] = review["rationale"]!.GetValue<string>() +
+                $" Reviewed 2026-12-09 (user ruling, batch 7 sheet, row {row}): no machine check reads the sentence.";
+            review["noMachineOracle"] = new JsonObject
+            {
+                ["sentence"] = "Test passes if the box is in the top-left corner.",
+                ["reason"] = "the corner is the initial containing block's, which no paint-log fact records",
+                ["attemptedChecks"] = new JsonArray("one-shape", "shape-relation"),
+                ["ruling"] = new JsonObject { ["date"] = "2026-12-09", ["sheet"] = sheet, ["row"] = row },
+            };
+            return file;
+        }
+        Css21Inventory.ValidateReviews(requirements, Ruled(), Sheet);
+        void RejectMutation(Action<JsonObject> mutate)
+        {
+            var file = Ruled();
+            mutate(Row(file, residue));
+            Reject(() => Css21Inventory.ValidateReviews(requirements, file, Sheet));
+        }
+        // Fail closed: no ruling, or a ruling the record cannot tie to a sheet row, is refused.
+        RejectMutation(r => r.Remove("noMachineOracle"));
+        RejectMutation(r => r["noMachineOracle"]!.AsObject().Remove("ruling"));
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["date"] = "9 December 2026");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["date"] = "2026-02-30");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["row"] = "30");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["sheet"] = "docs/css21-phase6/rulings-batch99.md");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["sheet"] = "docs/../secrets.md");
+        RejectMutation(r => r["noMachineOracle"]!["ruling"]!["extra"] = "x");
+        RejectMutation(r => r["rationale"] = "Reviewed 2026-12-09: lane J residue proposal.");
+        RejectMutation(r => r["noMachineOracle"]!["attemptedChecks"] = new JsonArray());
+        RejectMutation(r => r["noMachineOracle"]!["attemptedChecks"] = new JsonArray("one-shape", "one-shape"));
+        RejectMutation(r => r["noMachineOracle"]!["sentence"] = " ");
+        RejectMutation(r => r["noMachineOracle"]!.AsObject().Remove("reason"));
+        RejectMutation(r => r["noMachineOracle"]!["extra"] = "x");
+        RejectMutation(r => r["requirementIds"] = new JsonArray());
+        RejectMutation(r => r["media"] = new JsonArray());
+        // The record belongs to no-machine-oracle rows only.
+        var stray = Ruled();
+        Row(stray, "css/CSS2/abspos/abspos-containing-block-initial-004a.xht")["noMachineOracle"] =
+            Row(stray, residue)["noMachineOracle"]!.DeepClone();
+        Reject(() => Css21Inventory.ValidateReviews(requirements, stray, Sheet));
+        // The default reader checks the repository's own sheet: row 29 is not ruled there.
+        Reject(() => Css21Inventory.ValidateReviews(requirements, Ruled()));
+
+        // Readiness: the case leaves the matrix (no missing-case blocker) and is listed and
+        // counted apart from the defective exclusions.
+        var readiness = Css21Inventory.Evaluate("screen", [], Ruled("2"));
+        True(readiness.NoMachineOracle!.SequenceEqual(
+            [$"{residue} (no-machine-oracle) ruled 2026-12-09 {sheet} row 2"]));
+        True(!readiness.Exclusions!.Any(e => e.StartsWith(residue, StringComparison.Ordinal)));
+        True(!readiness.Blockers.Contains($"css21-missing-case:screen:{residue}"));
+        var report = Css21Inventory.ExclusionsReport(readiness);
+        Equal(1, report["counts"]!["noMachineOracle"]!.GetValue<int>());
+        Equal(readiness.Exclusions!.Count, report["counts"]!["defective"]!.GetValue<int>());
+        Equal(readiness.Exclusions!.Count, report["defective"]!.AsArray().Count);
+        True(readiness.Exclusions!.Count > 0);
+    }
+
+    [Test]
     public static void TableSpacing_UsesIndependentAxesAndPhysicalUnits()
     {
         var first = Node("TD", "table-cell");
@@ -1172,6 +1243,90 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void VisualChecks_TextInkBulletReadsThePaintedWord()
+    {
+        // bidi-override-003/004: "the word PASS appears below (followed by a bullet on the
+        // right)". The paint log's visual text locates the word; the bullet must sit right of
+        // the word's own ink.
+        const string face = "Arial";
+        SkiaSharp.SKBitmap Page(string painted, int bulletX) => Render(c =>
+        {
+            using var typeface = SkiaSharp.SKTypeface.FromFamilyName(face);
+            using var font = new SkiaSharp.SKFont(typeface, 16);
+            using var ink = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, IsAntialias = true };
+            c.DrawText(painted, 100, 60, font, ink);
+            if (bulletX > 0) c.DrawCircle(bulletX, 55, 3, ink);
+        });
+        IReadOnlyList<Lite.Rendering.PaintLog.Entry> Log(string painted) =>
+            [new(painted, 100, 60, face, 16, "Left", false, false)];
+        var root = Node("BODY", "block");
+        var check = new VisualCheck("text-ink", Needle: "pass", Bullet: "right");
+        True(VisualChecks.TextInk(check, Page("PASS", 160), root, 0, "", Log("PASS")).Passed, "PASS, then a bullet");
+        True(!VisualChecks.TextInk(check, Page("PASS", 0), root, 0, "", Log("PASS")).Passed, "no bullet");
+        True(!VisualChecks.TextInk(check, Page("PASS", 90), root, 0, "", Log("PASS")).Passed, "the bullet is on the left");
+        // The override not applied: 'SSAP' is painted, the word is not found, and the tree
+        // fallback finds no element rendering it.
+        True(!VisualChecks.TextInk(check, Page("SSAP", 160), root, 0, "", Log("SSAP")).Passed, "the word is reversed");
+        var box = VisualChecks.PaintedWordBox(Log("xx PASS"), 0, "pass");
+        True(box is { } b && b.Left > 105 && b.Right > b.Left + 20, "the word's box starts after its prefix");
+        True(VisualChecks.PaintedWordBox(Log("PASS"), 80, "pass") is null, "a word above the instructions is not read");
+    }
+
+    [Test]
+    public static void VisualChecks_FirstLineColorReadsTheGlyphsCoreInk()
+    {
+        // first-line-selector-001: antialiased green text blends toward white, so a component's
+        // own colour can read #219021; the core ink is the stated green.
+        SkiaSharp.SKBitmap Lines(SkiaSharp.SKColor first, SkiaSharp.SKColor rest) => Render(c =>
+        {
+            using var font = new SkiaSharp.SKFont(SkiaSharp.SKTypeface.Default, 16);
+            using var a = new SkiaSharp.SKPaint { Color = first, IsAntialias = true };
+            using var b = new SkiaSharp.SKPaint { Color = rest, IsAntialias = true };
+            c.DrawText("Filler Text Filler Text", 8, 40, font, a);
+            c.DrawText("Filler Text Filler Text", 8, 60, font, b);
+            c.DrawText("Filler Text", 8, 80, font, b);
+        });
+        var green = new SkiaSharp.SKColor(0, 0x80, 0);
+        var check = new VisualCheck("first-line-color", Color: "green");
+        var good = Lines(green, SkiaSharp.SKColors.Black);
+        True(Judge(good, check, good).Passed, "green first line, black rest");
+        var allGreen = Lines(green, green);
+        True(!Judge(allGreen, check, allGreen).Passed, "the other lines are green too");
+        var black = Lines(SkiaSharp.SKColors.Black, SkiaSharp.SKColors.Black);
+        True(!Judge(black, check, black).Passed, "the first line is not green");
+    }
+
+    [Test]
+    public static void VisualChecks_SameWidthCornerReadsTheBoxesInsideTheBlackContainer()
+    {
+        // block-replaced-width-003: a black-bordered container encloses a blue box in its upper
+        // left and an orange box of the same width below it; neither box is top-level.
+        SkiaSharp.SKBitmap Page(int blueLeft, int blueWidth, int orangeWidth, bool inside = true) => Render(c =>
+        {
+            using var ring = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 3 };
+            c.DrawRect(new SkiaSharp.SKRect(10, 10, 290, 290), ring);
+            var y = inside ? 13 : 0;
+            c.DrawRect(new SkiaSharp.SKRect(blueLeft, y, blueLeft + blueWidth, y + 60), Fill(SkiaSharp.SKColors.Blue));
+            c.DrawRect(new SkiaSharp.SKRect(13, 73, 13 + orangeWidth, 133), Fill(SkiaSharp.SKColors.Orange));
+        });
+        var check = new VisualCheck("same-width-corner", ColorB: "orange");
+        var good = Page(13, 150, 150);
+        True(VisualChecks.SameWidthCorner(check, good, 0).Passed, "same widths, blue in the upper-left corner");
+        var narrow = Page(13, 150, 100);
+        True(!VisualChecks.SameWidthCorner(check, narrow, 0).Passed, "the orange box is narrower");
+        var centred = Page(130, 150, 150);
+        True(!VisualChecks.SameWidthCorner(check, centred, 0).Passed, "the blue box is not in the upper-left corner");
+        var outside = Render(c =>
+        {
+            using var ring = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.Black, Style = SkiaSharp.SKPaintStyle.Stroke, StrokeWidth = 3 };
+            c.DrawRect(new SkiaSharp.SKRect(10, 150, 290, 290), ring);
+            c.DrawRect(new SkiaSharp.SKRect(13, 10, 163, 70), Fill(SkiaSharp.SKColors.Blue));
+            c.DrawRect(new SkiaSharp.SKRect(13, 80, 163, 140), Fill(SkiaSharp.SKColors.Orange));
+        });
+        True(!VisualChecks.SameWidthCorner(check, outside, 0).Passed, "no container encloses the blue box");
+    }
+
+    [Test]
     public static void VisualChecks_CornersNeedFourSquaresOnAllCorners()
     {
         var corner = Render(c =>
@@ -1188,6 +1343,41 @@ public static class Css21CoverageTests
                 c.DrawRect(new SkiaSharp.SKRect(x, y, x + 20, y + 20), Fill(SkiaSharp.SKColors.Blue));
         });
         True(!Judge(missing, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), missing).Passed);
+        // box-offsets-*-pos-001: a white label cuts each 25px square into touching pieces; each
+        // square still counts once.
+        SkiaSharp.SKBitmap Labelled(Action<SkiaSharp.SKCanvas>? extra = null) => Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 40, 240, 240), Fill(SkiaSharp.SKColors.Yellow));
+            foreach (var (x, y) in new[] { (28, 28), (228, 28), (28, 228), (228, 228) })
+            {
+                c.DrawRect(new SkiaSharp.SKRect(x, y, x + 25, y + 25), Fill(SkiaSharp.SKColors.Blue));
+                // A 'T': its bar reaches the square's left edge and its stem splits the rest.
+                c.DrawRect(new SkiaSharp.SKRect(x, y + 6, x + 18, y + 8), Fill(SkiaSharp.SKColors.White));
+                c.DrawRect(new SkiaSharp.SKRect(x + 8, y + 6, x + 10, y + 25), Fill(SkiaSharp.SKColors.White));
+            }
+            extra?.Invoke(c);
+        });
+        var labelled = Labelled();
+        True(Judge(labelled, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), labelled).Passed,
+            "labelled squares count once each");
+        // Fail closed: a fifth, separate square is still one too many, and a blue strip that
+        // grows a corner past the 40px square bound is no square.
+        var fifth = Labelled(c => c.DrawRect(new SkiaSharp.SKRect(130, 130, 150, 150), Fill(SkiaSharp.SKColors.Blue)));
+        True(!Judge(fifth, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), fifth).Passed, "five squares");
+        var grown = Labelled(c => c.DrawRect(new SkiaSharp.SKRect(53, 28, 80, 53), Fill(SkiaSharp.SKColors.Blue)));
+        True(!Judge(grown, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), grown).Passed, "a 52px corner");
+        // Squares inside the corners (offsets 0 in the padding box) sit at the corners; a square
+        // moved 20px along an edge does not.
+        SkiaSharp.SKBitmap Inside(int shift) => Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(40, 40, 240, 240), Fill(SkiaSharp.SKColors.Yellow));
+            foreach (var (x, y) in new[] { (40 + shift, 40), (215, 40), (40, 215), (215, 215) })
+                c.DrawRect(new SkiaSharp.SKRect(x, y, x + 25, y + 25), Fill(SkiaSharp.SKColors.Blue));
+        });
+        var inside = Inside(0);
+        True(Judge(inside, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), inside).Passed, "squares inside the corners");
+        var moved = Inside(20);
+        True(!Judge(moved, new VisualCheck("corners", Color: "blue", BoxColor: "yellow"), moved).Passed, "a square off its corner");
     }
 
     // ------------------------------------------------------------------
@@ -2022,6 +2212,23 @@ public static class Css21CoverageTests
         True(!Judge(three, columns, three).Passed, "three columns are not the stated two");
         // Without the stated columns the line reading is unchanged: one band, not two lines.
         True(!Judge(same, new VisualCheck("look-same"), same).Passed, "two lines are not two columns");
+    }
+
+    [Test]
+    public static void VisualChecks_ScrollToTextAnchorsOnTheNamedTextNotTheInstructions()
+    {
+        var style = Parser.ParseFragment("<div></div>")[0].Style;
+        LayoutNode Text(string text) => new(null, "#text", text, style);
+        var instructions = Text("Test passes if this page can be scrolled to the words \"Bottom of page\".");
+        var named = Text("Bottom of  page");
+        var root = Node("BODY", "block", Node("P", "block", instructions), Node("DIV", "block", named));
+        // viewport-002/003: the instruction line quotes the words first; the named text wins.
+        True(ReferenceEquals(VisualChecks.FindTextBelow(root, "Bottom of page"), named), "the exact text is the anchor");
+        // Without an exact node the first containing one still anchors, and nothing matches nothing.
+        var only = Node("BODY", "block", Node("P", "block", instructions));
+        True(ReferenceEquals(VisualChecks.FindTextBelow(only, "Bottom of page"), instructions), "containing fallback");
+        True(VisualChecks.FindTextBelow(root, "Top of page") is null, "absent text finds no anchor");
+        True(VisualChecks.FindTextBelow(root, "  ") is null, "an empty needle finds no anchor");
     }
 
     [Test]

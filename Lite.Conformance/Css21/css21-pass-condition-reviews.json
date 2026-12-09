@@ -2255,6 +2255,17 @@
    "note": "the stated condition (\"The rightmost half of the rightmost compound on the first line below should be blue. Except for color the two lines below should be identical.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/selectors/bidi-first-letter-005.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "edge-letter",
+    "side": "leftmost",
+    "needle": "א",
+    "color": "blue"
+   },
+   "note": "reviewed route (lane J, batch 7): the case states 'The א below should be blue' (§5.12.2 :first-letter picks the first LOGICAL letter; §9.10 unicode-bidi: bidi-override with direction: ltr paints the letters in logical order, left to right). So א is the leftmost glyph of p.test, and the check reads the leftmost ink of the element rendering it. The template left the side empty, which reads as rightmost and found the black ב. Diagnosis from lane Bd (batch 6)"
+  },
+  {
    "path": "css/CSS2/selectors/bidi-first-letter-006.xht",
    "condition": "manual",
    "manualPending": true,
@@ -2388,6 +2399,15 @@
    "note": "the stated condition (\"Test passes if both lines of \"Filler Text\" below are green.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/syntax/character-representation-001.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "look-same",
+    "variant": "columns"
+   },
+   "note": "reviewed route (lane J, batch 7): 'Test passes if the two characters below are identical.' (§4.1.3: the CSS escape of U+611B in content and the character reference &#24859; denote the same character U+611B). The two glyphs sit side by side on one line, so the generated lines-same check (two LINES) read the strokes of one 16px CJK glyph as five ink bands. The columns variant of look-same splits the line on its horizontal gap and needs exactly two columns that compare pixel-wise"
+  },
+  {
    "path": "css/CSS2/tables/border-collapse-004.xht",
    "condition": "manual",
    "manualPending": true,
@@ -2409,7 +2429,8 @@
    "path": "css/CSS2/tables/border-conflict-example-001.xht",
    "condition": "manual",
    "manualPending": true,
-   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The page renders CSS 2.1 17.6.2.1's own example, whose 'td { border: 1px solid red }' cell borders are red by design (the reference image below shows them pink); the case stays manual-pending, never a pass.",
+   "redScan": false
   },
   {
    "path": "css/CSS2/tables/border-conflict-example-002.xht",
@@ -3770,6 +3791,17 @@
    "note": "the stated condition (\"The rightmost half of the rightmost compound on the first line below should be blue. Except for color the two lines below should be identical.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/bidi-first-letter-005.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "edge-letter",
+    "side": "leftmost",
+    "needle": "א",
+    "color": "blue"
+   },
+   "note": "reviewed route (lane J, batch 7): the case states 'The א below should be blue' (§5.12.2 :first-letter picks the first LOGICAL letter; §9.10 unicode-bidi: bidi-override with direction: ltr paints the letters in logical order, left to right). So א is the leftmost glyph of p.test, and the check reads the leftmost ink of the element rendering it. The template left the side empty, which reads as rightmost and found the black ב. Diagnosis from lane Bd (batch 6)"
+  },
+  {
    "path": "css21-official/html4/bidi-first-letter-006.htm",
    "condition": "manual",
    "manualPending": true,
@@ -3923,7 +3955,8 @@
    "path": "css21-official/html4/border-conflict-example-001.htm",
    "condition": "manual",
    "manualPending": true,
-   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "the stated condition (\"Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image might appear slightly faded.)\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The page renders CSS 2.1 17.6.2.1's own example, whose 'td { border: 1px solid red }' cell borders are red by design (the reference image below shows them pink); the case stays manual-pending, never a pass.",
+   "redScan": false
   },
   {
    "path": "css21-official/html4/border-conflict-example-002.htm",
@@ -4409,6 +4442,15 @@
    "note": "the stated condition (\"Test passes if there is a hollow green box below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/character-representation-001.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "look-same",
+    "variant": "columns"
+   },
+   "note": "reviewed route (lane J, batch 7): 'Test passes if the two characters below are identical.' (§4.1.3: the CSS escape of U+611B in content and the character reference &#24859; denote the same character U+611B). The two glyphs sit side by side on one line, so the generated lines-same check (two LINES) read the strokes of one 16px CJK glyph as five ink bands. The columns variant of look-same splits the line on its horizontal gap and needs exactly two columns that compare pixel-wise"
+  },
+  {
    "path": "css21-official/html4/clip-inherit-001.htm",
    "condition": "manual",
    "manualPending": true,
@@ -4443,6 +4485,13 @@
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"Test passes if the \"Filler Text\" below is green and if there is a green marker bullet on the left-hand side of the text.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css21-official/html4/colors-006.htm",
+   "condition": "visual",
+   "twin": "css/CSS2/syntax/colors-006.xht",
+   "redScan": false,
+   "note": "reviewed route (lane J, batch 7): 'Test passes if the first row of boxes below match the second row of boxes below.' The rows are the sixteen CSS 2.1 4.3.6 keyword colours, so red (and maroon) boxes are test content, not failure red (the calibration-found oracle class, docs/css21-model-review-calibration.md). The red scan is off and the maintained twin's reftest decides."
   },
   {
    "path": "css21-official/html4/column-border-001.htm",
@@ -4850,7 +4899,8 @@
    "path": "css21-official/html4/dom-hover-001.htm",
    "condition": "manual",
    "manualPending": true,
-   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The at-rest page paints 'This should end up green.' red by design until the hover and its scripted removal run, as its WPT copy's entry already records; the case stays manual-pending, never a pass.",
+   "redScan": false
   },
   {
    "path": "css21-official/html4/dom-hover-002.htm",
@@ -5541,6 +5591,54 @@
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"Test passes if there is space between the blue and orange lines below and the orange line has a marker bullet to the left-hand side of it. (Note the marker bull\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-012.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-012.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px inline-block box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to inline-block). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-013.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-013.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px table box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to table). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-014.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-014.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px inline-table box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to inline-table). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
+  },
+  {
+   "path": "css21-official/html4/margin-bottom-applies-to-015.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "lines-spaced",
+    "colorA": "blue",
+    "colorB": "orange",
+    "marker": false
+   },
+   "twinDefect": "the WPT twin css/CSS2/margin-padding-clear/margin-bottom-applies-to-015.xht links margin-bottom-applies-to-009-ref.xht, a full-width orange bar right under the text, while this page draws a 200px table-caption box with a 10px orange bottom border; no conforming render of the page can match it (ruled defective, batch 7 sheet row 1, 9 December 2026)",
+   "note": "reviewed route (lane J, batch 7; user ruling 2026-12-09, row 1): the case states 'Test passes if there is space between the blue and orange lines below' (§8.3: margin-bottom applies to table-caption). The stated lines-spaced check reads the orange and blue horizontal lines and the space between them, instead of the defective twin reftest"
   },
   {
    "path": "css21-official/html4/margin-collapse-117.htm",

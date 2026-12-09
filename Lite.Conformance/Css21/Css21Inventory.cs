@@ -8,7 +8,7 @@ using Lite.Conformance.Wpt;
 namespace Lite.Conformance.Css21;
 
 internal sealed record Css21Readiness(bool Ready, IReadOnlyList<string> Blockers, int Requirements, int Tests,
-    IReadOnlyList<string>? Exclusions = null);
+    IReadOnlyList<string>? Exclusions = null, IReadOnlyList<string>? NoMachineOracle = null);
 
 /// <summary>CSS readiness is derived from reviewed inventories and executed evidence, never a sample pass rate.</summary>
 internal static class Css21Inventory
@@ -18,6 +18,12 @@ internal static class Css21Inventory
     internal const string ApplicabilityFile = "Css21/css21-applicability.json";
     internal const string CuratedManifestFile = "Css21/css21-manifest.txt";
     internal static readonly string[] DefectKinds = ["missing-input", "self-contradiction", "contradicts-target", "superseded-in-profile"];
+    /// <summary>The residue exclusion: a case whose stated condition no machine check can read
+    /// (README "Route queue: machine judges only", 8 December 2026). It leaves the matrix only
+    /// under a recorded user ruling, never on a lane's own say.</summary>
+    internal const string NoMachineOracle = "no-machine-oracle";
+    internal static readonly string[] Classifications =
+        ["unreviewed", "applicable", "later-feature", "informative", "optional", "defective", NoMachineOracle];
     internal const string ArchiveSha256 = "ef072758dbf8618d2f6fe2fc60afd7cf4a73dc3b566ca39f06f4a6a297dbea60";
     private const string SectionIndex = "9b700634ebe4e6f2a7b2f0c61e8ef5b0fb70ba8134b9d3e32975137978f27ea1";
     private const string PropertyIndex = "07c417ff194c6999477932340d0521560b9ab067c8bc2462d39f3744881ca7b9";
@@ -54,12 +60,12 @@ internal static class Css21Inventory
             throw new InvalidDataException($"CSS {field} index differs from the pinned Recommendation; reimport it.");
     }
 
-    internal static Css21Readiness Evaluate(string media, IReadOnlyList<TestEvidence> evidence)
+    internal static Css21Readiness Evaluate(string media, IReadOnlyList<TestEvidence> evidence, JsonObject? applicability = null)
     {
         if (media is not ("screen" or "print")) throw new ArgumentException("CSS media must be screen or print.", nameof(media));
         var blockers = new List<string>();
         var requirements = Read(RequirementsFile);
-        var applicability = Read(ApplicabilityFile);
+        applicability ??= Read(ApplicabilityFile);
         ValidateReviews(requirements, applicability);
         var requirementsById = requirements["requirements"]!.AsArray().OfType<JsonObject>()
             .ToDictionary(r => Text(r, "id"), StringComparer.Ordinal);
@@ -185,7 +191,17 @@ internal static class Css21Inventory
                 if (!HasEvidence(evidence, Text(replacement, "suite"), Text(replacement, "path"), media, hash))
                     blockers.Add($"css21-defective-without-passing-replacement:{media}:{path}:{Text(replacement, "path")}");
         }
-        return new(blockers.Count == 0, blockers.Distinct().ToArray(), applicableRequirements.Length, count, exclusions);
+        // A no-machine-oracle case is excluded by its ruling alone (it has no replacement to
+        // prove), and is published apart from the defective exclusions so the two never blur.
+        var residue = reviews.Values.Where(r => Text(r, "classification") == NoMachineOracle && Strings(r, "media").Contains(media))
+            .OrderBy(r => Text(r, "path"), StringComparer.Ordinal)
+            .Select(r =>
+            {
+                var oracle = r[NoMachineOracleField]!.AsObject();
+                var ruling = oracle["ruling"]!.AsObject();
+                return $"{Text(r, "path")} ({NoMachineOracle}) ruled {Text(ruling, "date")} {Text(ruling, "sheet")} row {Text(ruling, "row")}";
+            }).ToArray();
+        return new(blockers.Count == 0, blockers.Distinct().ToArray(), applicableRequirements.Length, count, exclusions, residue);
     }
 
     /// <summary>An obligation mapping whose assertion is "*" is satisfied by the whole case
@@ -241,7 +257,9 @@ internal static class Css21Inventory
         return derived;
     }
 
-    internal static void ValidateReviews(JsonObject requirements, JsonObject applicability)
+    /// <param name="readSheet">Reads a ruling sheet by its repository-relative path (null when
+    /// it does not exist); the default reads the repository's own docs.</param>
+    internal static void ValidateReviews(JsonObject requirements, JsonObject applicability, Func<string, string?>? readSheet = null)
     {
         foreach (var data in new[] { requirements, applicability })
             if (data["schemaVersion"]?.GetValue<int>() != 1 || Text(data, "target") != Target ||
@@ -281,8 +299,7 @@ internal static class Css21Inventory
         foreach (var row in tests.OfType<JsonObject>())
         {
             var classification = Text(row, "classification");
-            if (!WptCatalog.ValidPath(Text(row, "path")) || !paths.Add(Text(row, "path")) ||
-                classification is not ("unreviewed" or "applicable" or "later-feature" or "informative" or "optional" or "defective"))
+            if (!WptCatalog.ValidPath(Text(row, "path")) || !paths.Add(Text(row, "path")) || !Classifications.Contains(classification))
                 throw new InvalidDataException("Invalid or duplicate CSS test review.");
             if (classification != "unreviewed" && string.IsNullOrWhiteSpace(Text(row, "rationale")))
                 throw new InvalidDataException("Reviewed CSS tests need a rationale.");
@@ -291,6 +308,9 @@ internal static class Css21Inventory
                 throw new InvalidDataException("Applicable CSS tests need obligation mappings.");
             if (row["permits"] is not null && (classification != "optional" || string.IsNullOrWhiteSpace(Text(row, "permits"))))
                 throw new InvalidDataException($"Only optional CSS tests cite a permitting sentence: {Text(row, "path")}");
+            if (classification == NoMachineOracle) ValidateNoMachineOracle(row, readSheet);
+            else if (row[NoMachineOracleField] is not null)
+                throw new InvalidDataException($"Only {NoMachineOracle} CSS tests carry a {NoMachineOracleField} record: {Text(row, "path")}");
             // A defect is excluded only through a reviewed equivalent that carries the same
             // obligation; anything else stays a blocker (validated across rows below).
             if (classification != "defective")
@@ -311,6 +331,70 @@ internal static class Css21Inventory
         ValidateReplacements(tests.OfType<JsonObject>().ToDictionary(r => Text(r, "path")));
         if (rows.Any(n => n is not JsonObject) || tests.Any(n => n is not JsonObject))
             throw new InvalidDataException("CSS inventory rows must be objects.");
+    }
+
+    /// <summary>The profile report's css21Exclusions: each exclusion kind listed and counted
+    /// apart, so residue never inflates (or hides inside) the defective count.</summary>
+    internal static JsonObject ExclusionsReport(Css21Readiness readiness) => new()
+    {
+        ["counts"] = new JsonObject
+        {
+            ["defective"] = (readiness.Exclusions ?? []).Count,
+            [NoMachineOracleField] = (readiness.NoMachineOracle ?? []).Count,
+        },
+        ["defective"] = new JsonArray((readiness.Exclusions ?? []).Select(e => (JsonNode?)JsonValue.Create(e)).ToArray()),
+        [NoMachineOracleField] = new JsonArray((readiness.NoMachineOracle ?? []).Select(e => (JsonNode?)JsonValue.Create(e)).ToArray()),
+    };
+
+    internal const string NoMachineOracleField = "noMachineOracle";
+    private static readonly System.Text.RegularExpressions.Regex RulingSheet =
+        new(@"^docs/[A-Za-z0-9._/-]+\.md$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static string? ReadRepositoryFile(string relative)
+    {
+        var file = Path.GetFullPath(Path.Combine(ConformancePaths.ProjectRoot, "..", relative));
+        return File.Exists(file) ? File.ReadAllText(file) : null;
+    }
+
+    /// <summary>A residue exclusion states the sentence no check can read, why, and the checks
+    /// tried, and it names the user ruling that accepted it: a real date, a ruling sheet in the
+    /// repository whose ruling table holds that row, and a rationale that records the ruling
+    /// ("Reviewed {date} (user ruling"). The case keeps its media and obligations, so the
+    /// exclusion stays traceable to what it no longer evidences.</summary>
+    private static void ValidateNoMachineOracle(JsonObject row, Func<string, string?>? readSheet)
+    {
+        var path = Text(row, "path");
+        InvalidDataException Invalid(string why) =>
+            new($"A {NoMachineOracle} CSS test needs {why}: {path}");
+        if (Strings(row, "media").Length == 0 || Strings(row, "requirementIds").Length == 0)
+            throw Invalid("its media and obligations");
+        if (row[NoMachineOracleField] is not JsonObject oracle)
+            throw Invalid($"a {NoMachineOracleField} record");
+        if (oracle.Any(kv => kv.Key is not ("sentence" or "reason" or "attemptedChecks" or "ruling")))
+            throw Invalid("only sentence, reason, attemptedChecks and ruling in its record");
+        if (oracle["sentence"] is not JsonValue || string.IsNullOrWhiteSpace(Text(oracle, "sentence")) ||
+            oracle["reason"] is not JsonValue || string.IsNullOrWhiteSpace(Text(oracle, "reason")))
+            throw Invalid("the stated sentence and the reason no check reads it");
+        if (oracle["attemptedChecks"] is not JsonArray { Count: > 0 } attempted ||
+            attempted.Any(a => a is not JsonValue v || !v.TryGetValue<string>(out var s) || string.IsNullOrWhiteSpace(s)) ||
+            Strings(oracle, "attemptedChecks").Distinct(StringComparer.Ordinal).Count() != attempted.Count)
+            throw Invalid("the distinct checks it tried");
+        if (oracle["ruling"] is not JsonObject ruling || ruling.Any(kv => kv.Key is not ("date" or "sheet" or "row")) ||
+            ruling["date"] is not JsonValue || ruling["sheet"] is not JsonValue || ruling["row"] is not JsonValue)
+            throw Invalid("a recorded user ruling {date, sheet, row}");
+        var date = Text(ruling, "date");
+        var sheet = Text(ruling, "sheet");
+        var rulingRow = Text(ruling, "row");
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out _) ||
+            !RulingSheet.IsMatch(sheet) || sheet.Contains("..", StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(rulingRow) || rulingRow.Contains('|'))
+            throw Invalid("a ruling with an ISO date, a docs/*.md sheet and a row");
+        if (!Text(row, "rationale").Contains($"Reviewed {date} (user ruling", StringComparison.Ordinal))
+            throw Invalid($"a rationale that records the ruling (\"Reviewed {date} (user ruling\")");
+        var text = (readSheet ?? ReadRepositoryFile)(sheet);
+        if (text is null || !text.Split('\n').Any(l => l.TrimStart().StartsWith($"| {rulingRow.Trim()} |", StringComparison.Ordinal)))
+            throw Invalid($"its ruling row {rulingRow} in {sheet}");
     }
 
     /// <summary>A replacement stands in for a defective case only if it is itself evidence

@@ -217,7 +217,7 @@ internal static partial class VisualChecks
             "bar-stack" => BarStack(check, bitmap, top, path),
             "text-marker" => TextMarker(check, bitmap, root, top, path),
             "numbers-present" => NumbersPresent(check, root, top, path),
-            "text-ink" => TextInk(check, bitmap, root, top, path),
+            "text-ink" => TextInk(check, bitmap, root, top, path, renders.Paint),
             "words-and-box" => WordsAndBox(check, bitmap, root, top, path),
             "align-center" => AlignCenter(check, bitmap, root, top, sentence, path),
             "lines-spaced" => LinesSpaced(check, bitmap, top, path),
@@ -552,17 +552,46 @@ internal static partial class VisualChecks
         return hits >= minHits ? new SKRectI(minL, minT, maxR, maxB) : null;
     }
 
-    /// <summary>The first layout node whose text contains the needle (whitespace-normalized),
-    /// walking document order — the anchor of a scroll-to-text judge.</summary>
-    private static LayoutNode? FindTextBelow(LayoutNode node, string needle)
+    /// <summary>The CORE ink in a rect: the pixel farthest from the white page. Antialiasing
+    /// blends a glyph's edges toward the background, so on a small glyph the blends outnumber
+    /// the core and a most-frequent-pixel read returns the blend; the deepest pixel is the
+    /// ink the sentence is about. Shared by the generated-content and text families.</summary>
+    internal static SKColor CoreColor(SKBitmap bitmap, Component component)
     {
-        var normalized = string.Join(' ', needle.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (node.DisplayText is { } text && text.Replace('\u00A0', ' ').Contains(normalized, StringComparison.Ordinal) &&
-            text.Length >= needle.Length)
-            return node;
-        foreach (var child in node.Children)
-            if (FindTextBelow(child, needle) is { } hit) return hit;
-        return null;
+        var pixels = bitmap.Pixels;
+        var width = bitmap.Width;
+        var best = default(SKColor);
+        var bestDistance = -1f;
+        for (var y = component.Top; y < component.Bottom; y++)
+        for (var x = component.Left; x < component.Right; x++)
+        {
+            var p = pixels[y * width + x];
+            var d = Distance(p, SKColors.White);
+            if (d > bestDistance) { bestDistance = d; best = p; }
+        }
+        return new SKColor(best.Red, best.Green, best.Blue);
+    }
+
+    /// <summary>The anchor of a scroll-to-text judge: the first layout node whose whole text
+    /// is the needle (whitespace-normalized), else the first whose text contains it, walking
+    /// document order. The exact match comes first because the instructions quote the words
+    /// they name ("...scrolled to the words "Bottom of page"."): the first containing node is
+    /// then the instruction line itself, not the named text (viewport-002/003).</summary>
+    internal static LayoutNode? FindTextBelow(LayoutNode node, string needle)
+    {
+        static string Normalize(string s) =>
+            string.Join(' ', s.Replace('\u00A0', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        var normalized = Normalize(needle);
+        LayoutNode? Find(LayoutNode n, bool exact)
+        {
+            if (n.DisplayText is { } text && (exact ? Normalize(text) == normalized
+                    : text.Replace('\u00A0', ' ').Contains(normalized, StringComparison.Ordinal) && text.Length >= needle.Length))
+                return n;
+            foreach (var child in n.Children)
+                if (Find(child, exact) is { } hit) return hit;
+            return null;
+        }
+        return normalized.Length == 0 ? null : Find(node, exact: true) ?? Find(node, exact: false);
     }
 
     // ------------------------------------------------------------------

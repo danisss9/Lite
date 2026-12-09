@@ -547,24 +547,27 @@ internal static partial class VisualChecks
 
     /// <summary>"The blue and orange boxes below are the same width, and the blue box is in
     /// the upper-left corner of the black box": both clauses, read from the components.</summary>
-    private static WptRunner.RunResult SameWidthCorner(VisualCheck check, SKBitmap bitmap, int top)
+    internal static WptRunner.RunResult SameWidthCorner(VisualCheck check, SKBitmap bitmap, int top)
     {
         var components = Components(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
-        var shapes = TopLevel(components);
         var assertion = Describe(check);
         var colorA = check.ColorA ?? "blue";
         var colorB = check.ColorB ?? "orange";
-        var aShapes = shapes.Where(s => Matches(colorA, s.Color)).ToList();
-        var bShapes = shapes.Where(s => Matches(colorB, s.Color)).ToList();
+        // The boxes sit inside the black container, whose border ring encloses them, so they
+        // are never top-level components: take each colour's outermost shapes among all the
+        // components (block-replaced-width-003/004, inline-block-/inline-replaced-width-004).
+        var aShapes = TopLevel(components.Where(s => Matches(colorA, s.Color)).ToList());
+        var bShapes = TopLevel(components.Where(s => Matches(colorB, s.Color)).ToList());
         if (aShapes.Count != 1 || bShapes.Count != 1)
             return Fail2(assertion, $"{aShapes.Count} {colorA} and {bShapes.Count} {colorB} box(es)");
         if (Math.Abs(aShapes[0].Width - bShapes[0].Width) > EdgeTolerance)
             return Fail2(assertion, $"widths differ: {colorA} {aShapes[0].Width}px vs {colorB} {bShapes[0].Width}px");
         // The corner clause: the {colorA} box sits inside the (larger) black container's
-        // upper-left region.
-        var container = shapes.Where(s => s.Width > aShapes[0].Width + 20 && s.Height > aShapes[0].Height + 20 &&
-            s.Contains(aShapes[0])).ToList();
+        // upper-left region. The container is the smallest other-coloured shape enclosing it.
+        var container = components.Where(s => !Matches(colorA, s.Color) && !Matches(colorB, s.Color) &&
+            s.Width > aShapes[0].Width + 20 && s.Height > aShapes[0].Height + 20 && s.Contains(aShapes[0]))
+            .OrderBy(s => (long)s.Width * s.Height).ToList();
         if (container.Count == 0)
             return Fail2(assertion, $"no container box around the {colorA} box");
         var host = container[0];
@@ -818,7 +821,13 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         if (box.Width == 0)
             box = pool.FirstOrDefault(s => !s.Rectangular && (long)s.Width * s.Height >= 10000 &&
                 (check.BoxColor is null || Matches(check.BoxColor, s.Color)));
-        var squares = pool.Where(s => Math.Max(s.Width, s.Height) <= 40 && Matches(check.Color!, s.Color)).ToList();
+        // A square that carries a label (box-offsets-*-pos-001's white TL/TR/BL/BR) splits into
+        // several components around the glyphs; its pieces touch or overlap, so count each
+        // cluster of touching pieces once, by its bounding box. Every piece of the colour joins
+        // (a larger shape too), and a cluster must still fit the 40px square bound, so a square
+        // grown into a larger shape, or pieces spread over a larger area, never count.
+        var squares = MergeTouching(pool.Where(s => Matches(check.Color!, s.Color)).ToList())
+            .Where(s => Math.Max(s.Width, s.Height) <= 40).ToList();
         if (box.Width == 0)
             return new(WptRunner.Cat.Fail, $"{assertion}: no box below the instructions", 1, 1, [new(assertion, 1, "no box")], 0);
         if (squares.Count != 4)
@@ -828,13 +837,38 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         foreach (var (name, x, y) in new[] { ("upper-left", box.Left, box.Top), ("upper-right", box.Right, box.Top),
                                             ("lower-left", box.Left, box.Bottom), ("lower-right", box.Right, box.Bottom) })
         {
-            if (squares.Any(s => Math.Abs((s.Left + s.Right) / 2 - x) <= 12 && Math.Abs((s.Top + s.Bottom) / 2 - y) <= 12))
+            // "At" a corner: the square covers the corner point (within 2px), whether it is
+            // centred on it or sits inside it (box-offsets-*-pos-001: left/top/right/bottom: 0
+            // put each 25px square inside the padding box's corner, its centre 12.5px away).
+            if (squares.Any(s => s.Left - 2 <= x && x <= s.Right + 2 && s.Top - 2 <= y && y <= s.Bottom + 2))
                 covered.Add(name);
         }
         return covered.Count == 4
             ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
             : new(WptRunner.Cat.Fail, $"{assertion}: corners not covered: {string.Join(", ", new[] { "upper-left", "upper-right", "lower-left", "lower-right" }.Except(covered))}", 1, 1,
                 [new(assertion, 1, $"{covered.Count}/4 corners")], 0);
+    }
+
+    /// <summary>Components merged into clusters whose bounding boxes touch or overlap
+    /// (within 1px), each cluster reported as one component spanning its pieces.</summary>
+    internal static List<Component> MergeTouching(List<Component> pieces)
+    {
+        var clusters = pieces.Select(p => p).ToList();
+        for (var merged = true; merged;)
+        {
+            merged = false;
+            for (var i = 0; i < clusters.Count && !merged; i++)
+                for (var j = i + 1; j < clusters.Count && !merged; j++)
+                {
+                    var (a, b) = (clusters[i], clusters[j]);
+                    if (a.Left > b.Right + 1 || b.Left > a.Right + 1 || a.Top > b.Bottom + 1 || b.Top > a.Bottom + 1) continue;
+                    clusters[i] = new(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right),
+                        Math.Max(a.Bottom, b.Bottom), a.Rectangular && b.Rectangular, a.Color);
+                    clusters.RemoveAt(j);
+                    merged = true;
+                }
+        }
+        return clusters;
     }
 
     /// <summary>Two bars of colorA with a colorB bar of the same width between them.</summary>

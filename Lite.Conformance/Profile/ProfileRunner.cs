@@ -140,7 +140,7 @@ internal static class ProfileRunner
         var releaseReady = inventoryComplete && blockers.Count == 0 && claim == "conforming";
         var report = new JsonObject
         {
-            ["reportFormatVersion"] = 3,
+            ["reportFormatVersion"] = 4,
             ["profileName"] = profile["name"]!.GetValue<string>(),
             ["claim"] = claim,
             ["profileSha256"] = Sha256(profilePath),
@@ -158,9 +158,10 @@ internal static class ProfileRunner
             ["css21ProfileReady"] = cssReady,
             ["css21ScreenBlockers"] = JsonSerializer.SerializeToNode(cssScreen.Blockers.Concat(evidenceBlockers).Distinct()),
             ["css21PrintBlockers"] = JsonSerializer.SerializeToNode(cssPrint.Blockers.Concat(evidenceBlockers).Distinct()),
-            // Reviewed defective tests excluded from the screen matrix, each with the
-            // replacements whose passing evidence keeps the exclusion valid.
-            ["css21Exclusions"] = JsonSerializer.SerializeToNode(cssScreen.Exclusions ?? []),
+            // Cases excluded from the screen matrix, counted per kind: reviewed defective tests,
+            // each with the replacements whose passing evidence keeps the exclusion valid, and
+            // no-machine-oracle residue, each with the user ruling that accepted it.
+            ["css21Exclusions"] = Css21Inventory.ExclusionsReport(cssScreen),
             ["css21Coverage"] = JsonSerializer.SerializeToNode(new { screen = new { cssScreen.Requirements, cssScreen.Tests },
                 print = new { cssPrint.Requirements, cssPrint.Tests } }, ExecutionEvidence.JsonOptions),
             ["html5ProfileReady"] = htmlReady,

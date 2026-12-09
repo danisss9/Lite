@@ -7,6 +7,109 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 7 (9 December)
+
+Base `9dc8e277`, branch `css21/b7-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue: the batch-7 ruling sheet's "record now" rows, the residue exclusion kind, the calibration-found oracle bugs, then the judge misreads on `J.txt`.
+
+### 1. Rulings recorded (`css21-applicability.json`)
+
+- `1e03b073`, rows 2–7, 9–11, 13–17, 20, 21, 23–25, 27, 28: 40 rows, each with the rationale "Reviewed 2026-12-09 (user ruling, batch 7 sheet): …". `media`/`requirementIds` are cleared on the optional and later-feature rows.
+  - **optional:** `table-sizing-with-adjacent-floats`, `font-matching-rule-009` ×2, `bidi-alt-001` ×2, official `first-line-pseudo-012/013`.
+  - **later-feature:** `table-anonymous-objects-211`, `floats-wrap-bfc-with-margin-006/007.tentative`, `float-percentage-resolution-quirks-mode`, the 8 `floats-clear-multicol` cases (the 4 passing siblings included), `content-inherit-002`, `first-child-selector-003`, `syntax/colors-007.html`.
+  - **defective, superseded-in-profile:**
+    - official `border-width-011/012` and `outline-width-096` (their WPT twins);
+    - official `first-letter-punctuation-184` (official -183/-185);
+    - official `text-indent-percent-001` (its WPT twin).
+  - **defective, self-contradiction:**
+    - WPT `pseudo-007` (its official copy);
+    - `s-11-1-1b-002/003/004` (-001/005/006/008/009);
+    - `letter-spacing-080` ×2, `position-relative-035` ×2 and `z-index-abspos-009` ×2, each replaced by a case in its own corpus.
+  - **defective, contradicts-target:**
+    - `bidi-003` ×2 (`white-space-collapsing-bidi-003`);
+    - `border-conflict-element-001d` (-001/001a/b/c).
+- Row 1:
+  - `c8dc9fb0`: twinDefect route for official `margin-bottom-applies-to-012..015`, with `lines-spaced` blue/orange (fail → pass ×4).
+  - `507a655a`: the WPT copies are recorded defective, self-contradiction, each replaced by its official copy (authored-equivalent).
+- `ValidateReviews` passes. Every replacement passes in `baseline-e5b48342` (official -012..015 after `c8dc9fb0`).
+- Obligation replay of the baseline against the new applicability file (scratch script, because the generator refuses stale evidence):
+  - screen: failing 83 → 74, implemented 42 → 44 (`css21.5.11.1`, `css21.9.8.2`), untested 62 → 69;
+  - **`css21.10.3` is left with no mapped case**: its only case was ruled out of profile (row 21). It is a new untested blocker, for the integrator.
+- **Left for later recording:** rows 12, 22 and 26 (they wait on lane fixes).
+
+### 2. Residue exclusion kind `no-machine-oracle` (`62da84cf`, `28d5bca5`)
+
+- The schema, `Css21Inventory.ValidateReviews` and `Evaluate` accept the kind **only** with a recorded user ruling. The validator checks:
+  - a `noMachineOracle` record holding `sentence`, `reason`, distinct non-empty `attemptedChecks`, and `ruling {date, sheet, row}`;
+  - that the date is a valid `yyyy-MM-dd`;
+  - that the sheet is a `docs/….md` path without `..`, and holds a `| {row} |` line;
+  - that the rationale cites "Reviewed {date} (user ruling".
+- The record on any other classification is rejected.
+- `Evaluate` lists these cases apart from the others.
+- The profile's `css21Exclusions` counts `defective` and `noMachineOracle` separately; `reportFormatVersion` goes 3 → 4. This edit is outside my owned files: `ProfileRunner.cs`, in its own commit.
+- Unit test: `Review_NoMachineOracleNeedsARecordedUserRulingAndCountsApart`. No case is recorded under the kind yet.
+
+### 3. Calibration-found oracle bugs
+
+Neither reproduces at `e5b48342`:
+- `padding-top-applies-to-008/010` (×4) pass through `lines-spaced` horizontal lines (`226b1460`, batch 6);
+- official `c5525-fltmult-000` has a reviewed `redScan: false` + cross-section route since `0ddf80af` (23 Nov), which postdates the calibration baseline (21 Nov). Both copies pass.
+
+The same class (red that is test content) still failed four `J.txt` cases. `491ad420` gives them reviewed `redScan: false` entries:
+- official `colors-006`: its twin's reftest decides (fail → pass);
+- `border-conflict-example-001` ×2 and official `dom-hover-001`: fail → manual-pending, never a pass.
+
+### 4. Judge misreads (fail closed, a unit test for every check changed)
+
+| Commit | Judge | Cases (fail → pass) |
+|---|---|---|
+| `bdf1d950` | `FindTextBelow` (core): an exact normalized match first, then contains | `viewport-002/003` ×4 |
+| `888189ca` | reviewed `edge-letter` leftmost `א` route | `bidi-first-letter-005` ×2 |
+| `b533a684` | `corners` (R4 `Flow.cs`): merge the touching pieces of a colour, then read squares covering each corner point | `box-offsets-abs/rel-pos-001` ×4 |
+| `5322a74a` | `same-width-corner` (R4 `Flow.cs`): the top-level A/B boxes inside the smallest container | WPT `block-replaced-width-003/004`, `inline-block-replaced-width-004`, `inline-replaced-width-004` |
+| `a154571c` + `36135096` | `CoreColor` moved to core (R5 `Generated.cs`, pure move); `first-line-color` (R2 `Text.cs`) reads the core ink, not the antialiased blend | `first-line-selector-001` ×2 |
+| `5eb5acef` | reviewed `look-same` columns route | `character-representation-001` ×2 |
+| `5b3be886` | `text-ink`'s bullet clause (R2 `Text.cs`) locates the word in the paint log's visual text | `bidi-override-003/004` ×2 |
+
+### Edits outside owned files
+
+- `Lite.Conformance/Profile/ProfileRunner.cs` (`28d5bca5`): adds `css21Exclusions` and bumps the report version.
+- `VisualChecks.Flow.cs`, lane R4 (`b533a684`, `5322a74a`): `Corners`, `MergeTouching`, `SameWidthCorner` (made internal).
+- `VisualChecks.Generated.cs`, lane R5 (`a154571c`): `CoreColor` moved out, no behaviour change.
+- `VisualChecks.Text.cs`, lane R2 (`36135096`, `5b3be886`): `DominantOf`; `TextInk`'s bullet-right branch and `PaintedWordBox`.
+
+R2, R4 and R5's pass lists were run (readings below).
+
+### Still failing on `J.txt`, and why
+
+- **Harness/vendor prerequisites** (not judges):
+  - official `cascade-001/004/006/010/011`: `html4/support/cascade.css` is missing from the vendored 2011 snapshot. `scripts/restore-css21-support.py` collects only `<link>`/`src`/`url()`/`@import` references, never the PREREQUISITE `<a href>`, so `UserStyleSession` finds no sheet. Their WPT copies pass with `css/CSS2/cascade/support/cascade.css`.
+  - WPT `html-precedence-004/005`: the user sheet is given inline in a `<pre>` ("set your user stylesheet to the following"), with no link, so `UserStyleSession` returns null.
+  - Both are proposals for the integrator: restore the support file, and teach `UserStyleSession` to read the `<pre>`.
+- **Engine, to hand over:**
+  - `table-anonymous-block-015` ×2: heights 200 vs 18 (TbG);
+  - `text-align-white-space-007`: red visible (T);
+  - `content-counters-018`: only one line renders (G);
+  - `c64-uri-000`: the background `url()` lines paint red (S).
+- **Serving divergence:** `content-177`, `abspos-001`.
+- **Ruled or waiting on lanes:** the remaining cases. Rows 12, 22 and 26 are recorded once their lanes land.
+
+### Readings
+
+All on the final commit `5b3be886`, one conformance process at a time:
+
+- **Units:** 1034 passed, 0 failed.
+- **Curated gates:** css21 52 passed, 0 expected-fail; wpt 86 passed, 2 expected-fail.
+- **`J.txt` (77):**
+  - 27 fail → pass and 3 fail → manual-pending (`border-conflict-example-001` ×2, official `dom-hover-001`);
+  - 47 still fail (see above).
+- **`J-pass.txt`:** 416/416.
+- **`J-route.txt`:** 58 manual-pending, no new fail.
+- **Canary:** 958/958.
+- **Pass lists of the lanes whose files I edited:** R2-pass 2380/2380, R4-pass 5004/5004, R5-pass 3304/3304.
+- **Losses:** 0.
+- **`gen_css21_obligation_status.py --dry-run`:** it refuses to decide without evidence reports. The scratch replay of the `e5b48342` baseline against the new applicability file is the reading above (failing 74, implemented 44, untested 69). The judge moves add to it on the next full run; statuses were not written.
+- **`css21-pass-conditions.json`:** regenerated locally and not committed (the integrator regenerates it).
+
 ## Batch 6 opens with (3 December)
 
 Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue: `J.txt` (51 failing). Route list: `J-route.txt` (run it, no new fail). Read "Handed in" first.
