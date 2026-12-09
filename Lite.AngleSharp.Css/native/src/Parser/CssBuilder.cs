@@ -518,9 +518,12 @@ namespace AngleSharp.Css.Parser
         public CssStyleRule CreateStyle(CssStyleRule rule, CssToken current)
         {
             CollectTrivia(rule.Owner, ref current);
-            // Lite patch 001: a selector runs to its block - a ';' does not end it - and one
-            // holding a BAD_STRING or BAD_URI drops the whole rule, block included.
-            var selectorText = GetArgument(ref current, CssContentMode.RulePrelude, out var badPrelude);
+            // Lite patch 001 / 019: a selector runs to its block - a ';' does not end it, and at
+            // top level a stray '}' is an ordinary token of the malformed prelude rather than
+            // ending the rule early (font-family-invalid-characters-003). One holding a BAD_STRING
+            // or BAD_URI drops the whole rule, block included.
+            var preludeMode = _groupDepth == 0 ? CssContentMode.TopLevelRulePrelude : CssContentMode.RulePrelude;
+            var selectorText = GetArgument(ref current, preludeMode, out var badPrelude);
 
             if (badPrelude || !TryNormalizeAndValidateSelector(selectorText, out selectorText))
             {

@@ -2665,7 +2665,8 @@ internal static partial class Parser
             if (c is ')' or ']') { depth = Math.Max(0, depth - 1); continue; }
             if (depth > 0) continue;
             if (c == '{') return (start, i);
-            if (c == '}' || (c == ';' && css.AsSpan(start, i - start).TrimStart().StartsWith("@")))
+            if ((c == '}' && css.AsSpan(start, i - start).IsWhiteSpace()) ||
+                (c == ';' && css.AsSpan(start, i - start).TrimStart().StartsWith("@")))
                 start = i + 1;
         }
         return (start, -1);
@@ -2691,7 +2692,10 @@ internal static partial class Parser
 
     private static int MatchingBrace(string s, int open)
     {
-        var depth = 0;
+        // CSS 2.1 §4.2: matching pairs (), [], {} close only with their own closer; a '}'
+        // inside an open '(' or '[' does not end the enclosing rule block
+        // (font-family-invalid-characters-002/004).
+        var closers = new Stack<char>();
         var quote = '\0';
         for (var i = open; i < s.Length; i++)
         {
@@ -2699,8 +2703,14 @@ internal static partial class Parser
             if (c == '\\') { i++; continue; }
             if (quote != '\0') { if (c == quote) quote = '\0'; continue; }
             if (c is '"' or '\'') { quote = c; continue; }
-            if (c == '{') depth++;
-            else if (c == '}' && --depth == 0) return i;
+            if (c == '{') closers.Push('}');
+            else if (c == '(') closers.Push(')');
+            else if (c == '[') closers.Push(']');
+            else if (closers.Count > 0 && c == closers.Peek())
+            {
+                closers.Pop();
+                if (closers.Count == 0) return i;
+            }
         }
         return -1;
     }
@@ -2897,6 +2907,7 @@ internal static partial class Parser
     private static string? RescuedBackgroundFor(ICssStyleRule styleRule)
     {
         if (string.IsNullOrEmpty(styleRule.SelectorText)) return null;
+        if (OriginOf(styleRule) != AngleSharp.Css.Dom.CascadeOrigin.Author) return null;
         if (!s_rawBackgrounds.TryGetValue(CanonicalSelectorList(styleRule.SelectorText), out var raw))
             return null;
         if (raw.Count != 1) return null;

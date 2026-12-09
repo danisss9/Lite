@@ -86,8 +86,8 @@ namespace AngleSharp.Css.Parser
             while (current != Symbols.EndOfFile)
             {
                 if (closers.Count == 0 &&
-                    (current == Symbols.CurlyBracketClose ||
-                     current == Symbols.Semicolon && mode != CssContentMode.RulePrelude ||
+                    (current == Symbols.CurlyBracketClose && mode != CssContentMode.TopLevelRulePrelude ||
+                     current == Symbols.Semicolon && mode != CssContentMode.RulePrelude && mode != CssContentMode.TopLevelRulePrelude ||
                      current == Symbols.CurlyBracketOpen && mode != CssContentMode.Value))
                 {
                     break;

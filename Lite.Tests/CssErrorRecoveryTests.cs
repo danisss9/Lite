@@ -412,4 +412,33 @@ public static class CssErrorRecoveryTests
         Equal("rgba(0, 128, 0, 1)", Declared(sheet, "a", "color"));
         Equal("rgba(0, 128, 0, 1)", Declared(sheet, "b", "color"));
     }
+
+    [Test]
+    public static void TopLevelStrayCloseBrace_StaysInMalformedRulePrelude()
+    {
+        // Patch 019, CSS 2.1 §4.2 ("Malformed statements"): a top-level stray '}' in a rule
+        // prelude is an ordinary token of that prelude, so the following '{ background: red }'
+        // block belongs to the invalid selector and is dropped (font-family-invalid-characters-003).
+        var sheet = Parse(
+            "#div3 { font-family: test}foo, Ahem; }\n" +
+            "body { background: red; }\n" +
+            "#ok { color: green; }");
+        Equal(null, Declared(sheet, "body", "background-color"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "#ok", "color"));
+
+        // Matching pairs inside a declaration block: an open '(' or '[' must not let an inner '}'
+        // close the rule in either the CSS parser or the raw-background rescue
+        // (font-family-invalid-characters-002/004).
+        var html =
+            "<!DOCTYPE html><style>" +
+            "#div2 { font-family: test(foo, Ahem; } body { background: red;}) }" +
+            "#div3 { font-family: test[foo, Ahem; } body { background: red;}] }" +
+            "</style><body><div id='div2'>2</div></body>";
+        var page = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 800, 600);
+        Lite.Models.LayoutNode? body = null;
+        void Walk(Lite.Models.LayoutNode n) { if (n.TagName == "BODY") body = n; foreach (var c in n.Children) Walk(c); }
+        Walk(page.Root);
+        True(body != null, "expected BODY node");
+        Equal(SkiaSharp.SKColors.Transparent.ToString(), Lite.Extensions.StyleExtensions.GetBackgroundColor(body!).ToString());
+    }
 }
