@@ -5,13 +5,13 @@ from .core import COLOR, rule
 
 
 TEXT_DECORATION = re.compile(
-    r"^the\s+[\"']filler\s+text[\"'](?:\s+below)?\s+(does\s+not\s+have|has)\s+a\s+line\s+under\s+it$"
+    r"^the\s+(?:words\s+)?[\"']filler\s+text[\"'](?:\s+below)?\s+(does\s+not\s+have|has|have)\s+a\s+line\s+(under|over)\s+it$"
     r"|^the\s+[\"']filler\s+text[\"'](?:\s+below)?\s+has\s+a\s+line\s+over\s+it,\s+a\s+line\s+under\s+it\s+and\s+a\s+line\s+through\s+it"
     r"(?:\.\s+user\s+agents\s+may\s+also\s+blink\s+the\s+text\s+on\s+and\s+off\s+the\s+screen\.?)?$")
 ALIGN_RIGHT = re.compile(r"^the\s+[\"']filler\s+text[\"'](?:\s+below)?\s+is\s+aligned\s+to\s+the\s+right\s+side\s+of\s+the\s+box$")
 TWO_SIZE = re.compile(r'^there\s+is\s+a\s+(?:small\s+and\s+large|large\s+and\s+small)\s+box\s+on\s+the\s+page$')
-LETTER_X = re.compile(r'^there\s+is\s+a\s+letter\s+[\""]x[\""]\s+below$')
-BOX_ABOVE_X = re.compile(r'^there\s+is\s+a\s+box\s+above\s+the\s+letter\s+[\""]x[\""]\s+below$')
+LETTER_X = re.compile(r'^there\s+is\s+a\s+letter\s+["\']x["\']\s+below$')
+BOX_ABOVE_X = re.compile(r'^there\s+is\s+a\s+box\s+above\s+the\s+letter\s+["\']x["\']\s+below$')
 NO_THROUGH = re.compile(r'^there\s+must\s+not\s+be\s+a\s+line\s+through\s+the\s+text\s+below$')
 SLANTED = re.compile(r'^there\s+is\s+a\s+box\s+below\s+that\s+appears\s+to\s+be\s+slanted\s+to\s+one\s+side$')
 TEXT_VISIBLE = re.compile(
@@ -27,7 +27,8 @@ WORDS_AND_BOX = re.compile(
     rf'^the\s+words\s+["\'](.+?)["\']\s+appear\s+below\s+and\s+there\s+is\s+a\s+{COLOR}\s+box\s+below$')
 TEXT_CENTERED = re.compile(
     r'^this\s+text\s+should\s+be\s+cente ?re ?d\s+horizontally\s+on\s+the\s+page$'
-    r'|^["\']filler\s+text["\']\s+below\s+is\s+horizontally\s+cente ?re ?d\s+within\s+the\s+box$')
+    r'|^["\']filler\s+text["\']\s+below\s+is\s+horizontally\s+cente ?re ?d\s+within\s+the\s+box$'
+    rf'|^the\s+words\s+["\']filler\s+text["\']\s+below\s+are\s+aligned\s+in\s+the\s+center,\s+inside\s+the\s+{COLOR}\s+box$')
 LINES_IDENTICAL = re.compile(
     r'^(?:the\s+(?:lines|two\s+lines|three\s+lines|next\s+(?:2|two|three)\s+lines)\s+below'
     r'|these\s+lines|the\s+next\s+(?:2|two|three)\s+lines|the\s+following)'
@@ -41,20 +42,22 @@ FIRST_LINE_COLOR = re.compile(
 JUSTIFY = re.compile(
     r'^the\s+text\s+in\s+the\s+box\s+below\s+should\s+be\s+justified[:]\s+the\s+text\s+should\s+line\s+up\s+with\s+the\s+box\s+edges'
     r'\s+on\s+both\s+the\s+left\s+and\s+right\s+sides$'
-    r'|^the\s+text\s+below\s+should\s+be\s+justified\s+to\s+fit\s+in\s+the\s+box\s+\(straight\s+edges\s+on\s+all\s+sides\)$')
+    r'|^the\s+text\s+below\s+should\s+be\s+justified\s+to\s+fit\s+in\s+the\s+box(?:\s+\(straight\s+edges\s+on\s+all\s+sides\))?$'
+    rf'|^the\s+words\s+["\']filler\s+text["\']\s+are\s+justified\s+and\s+spaced\s+out\s+on\s+the\s+first\s+two\s+lines\s+of\s+text\s+inside\s+the\s+{COLOR}\s+box\.'
+    r'\s+the\s+final\s+line\s+of\s+text\s+does\s+not\s+have\s+to\s+be\s+justified\s+but\s+can\s+be\s+based\s+on\s+user\s+agent\s+implementation$')
 EDGE_LETTER = re.compile(
     rf'^the\s+(rightmost|leftmost)\s+letter\s+\S+\s+in\s+the\s+line\s+below\s+should\s+be\s+{COLOR}$'
     rf'|^the\s+(\S+)\s+below\s+should\s+be\s+{COLOR}$')
 TEXT_DECORATION_EXTENT = re.compile(
     r'^the\s+["\']filler\s+text["\']\s+below\s+has\s+a\s+line\s+(above|below|through|under)\s+it'
     r'(?:\s+which\s+starts\s+at\s+the\s+beginning\s+of\s+the\s+text\s+and\s+continues\s+until\s+the\s+end'
-    r'(?:\.\s+the\s+line\s+also\s+cannot\s+extend\s+beyond\s+the\s+text)?)?'
+    r'(?:\.\s+(?:the\s+line\s+also|it)\s+cannot\s+extend\s+beyond\s+the\s+text)?)?'
     r'(?:,\s+spaces\s+as\s+well\s+as\s+characters)?$')
 TEXT_DECORATION_PAIR = re.compile(
-    r'^the\s+["\']filler\s+text["\']\s+below\s+has\s+a\s+line\s+(over|under|through)\s+it\s+and\s+a\s+line\s+(over|under|through)\s+it'
+    r'^the\s+(?:words\s+)?["\']filler\s+text["\']\s+below\s+(?:has|have)\s+a\s+line\s+(over|under|through)\s+it\s+and\s+a\s+line\s+(over|under|through)\s+it'
     r'(?:,\s+and\s+user\s+agents\s+may\s+also\s+blink\s+the\s+text\s+on\s+and\s+off\s+the\s+screen\.?)?$')
 TEXT_MARKER_MATCH = re.compile(
-    rf'^the\s+lines\s+of\s+["\']filler\s+text["\']\s+below\s+match\s+styles\s+and\s+the\s+bottom\s+["\']filler\s+text["\']\s+has\s+a\s+marker\s+bullet\s+on\s+the\s+left-hand\s+side$')
+    rf'^the\s+(?:2\s+)?lines\s+of\s+["\']filler\s+text["\'](?:\s+below)?\s+match\s+styles\s+and\s+the\s+bottom\s+["\']filler\s+text["\']\s+has\s+a\s+marker\s+bullet\s+on\s+(?:the|its)\s+left-hand\s+side$')
 
 # Paint-log checks: the stated condition names glyphs a bitmap cannot read. The harness
 # records the text the painter draws (the paint log) and the judges read that: list-marker
@@ -71,7 +74,7 @@ PAINTED_TEXT = re.compile(
     r'|^there\s+is\s+a\s+bullet\s+\((.)\)\s+in\s+the\s+box\s+below$')
 PAINTED_ORDER = re.compile(r'^test\s+passes\s+if\s+characters\s+are\s+in\s+the\s+same\s+order\.?$')
 PAINTED_FONT = re.compile(
-    r'^this\s+text\s+should\s+be\s+(\d+)px\s+([a-z-]+)\s*(?:,\s*)?(.*?)(?:\.\s+there\s+should\s+be\s+(\d+)px\s+between\s+baselines.*)?$'
+    r'^this\s+(?:text|test)\s+should\s+be\s+(\d+)px,?\s+([a-z-]+)\s*(?:,\s*)?(.*?)(?:\.\s+there\s+should\s+be\s+(\d+)px\s+between\s+baselines.*)?$'
     r'|^this\s+text\s+should\s+be\s+small\s+and\s+cursive,?\s+with\s+double\s+line\s+spacing')
 BULLET_GLYPH_SHAPES = {'•': 'round-dot', '◦': 'hollow-circle', '■': 'tiny-square', '▪': 'tiny-square'}
 SQUARE_BULLET_GLYPHS = {'■', '▪'}
@@ -95,7 +98,7 @@ def painted_check(clause: str) -> dict | None:
         if family and family not in ('small', 'cursive'):
             check['shape'] = family
         for word, mode in (('small-caps', 'small-caps'), ('italicized', 'italic'), ('italic', 'italic'),
-                           ('very bold', 'bold'), ('bold', 'bold')):
+                           ('very bold', 'bold'), ('bold', 'bold'), ('light', 'normal')):
             if word in style_blob:
                 check['mode'] = mode
                 break
@@ -123,8 +126,8 @@ def painted_check(clause: str) -> dict | None:
 @rule('clause', 130)
 def text_decoration(clause: str) -> dict | None:
     if m := TEXT_DECORATION.match(clause):
-        if m.group(1):  # "has [not] a line under it" — the group carries the polarity
-            return {'kind': 'text-decoration', 'under': m.group(1) == 'has'}
+        if m.group(1):  # "has [not] a line under/over it"
+            return {'kind': 'text-decoration', m.group(2): m.group(1) != 'does not have'}
         return {'kind': 'text-decoration', 'over': True, 'under': True, 'through': True}
 
 
@@ -334,3 +337,49 @@ def painted_font_2(clause: str) -> dict | None:
     if re.match(r'^this\s+(?:sentence|text|paragraph)\s+should\s+be\s+(?:in\s+)?(?:bold|italic|italics|normal)$', clause):
         mode = clause.rsplit(' ', 1)[-1]
         return {'kind': 'painted-font', 'mode': 'italic' if mode == 'italics' else mode}
+
+
+# --- Batch 7 (lane R2): existing-judge templates for text, font, linebox and bidi families. ---
+
+@rule('sentence', 150)
+def bidi_these_lines_identical(sentence: str) -> dict | None:
+    if re.match(r'^these\s+lines\s+should\s+be\s+identical\s*:?$', sentence.strip(), re.I):
+        return {'kind': 'lines-same', 'count': 2}
+
+
+@rule('clause', 1330)
+def r2_same_dimension(clause: str) -> dict | None:
+    if re.match(r'^the\s+3\s+black\s+squares\s+(?:below\s+should\s+)?have\s+the\s+same\s+width\s+and\s+the\s+same\s+height$', clause):
+        return {'kind': 'same-dimension', 'dimension': 'size', 'count': 3}
+    if re.match(r'^the\s+2\s+small\s+black\s+squares\s+have\s+the\s+same\s+height$', clause):
+        return {'kind': 'same-dimension', 'dimension': 'height', 'count': 2}
+    if re.match(r'^the\s+4\s+blue\s+rectangles\s+have\s+the\s+same\s+size$', clause):
+        return {'kind': 'same-dimension', 'dimension': 'size', 'count': 4}
+    if re.match(rf'^the\s+{COLOR}\s+and\s+{COLOR}\s+rectangle\s+have\s+the\s+same\s+height$', clause):
+        return {'kind': 'same-dimension', 'dimension': 'height', 'count': 2}
+    if m := re.match(rf'^the\s+{COLOR}\s+box\s+and\s+the\s+{COLOR}\s+box\s+are\s+the\s+same\s+size$', clause):
+        return {'kind': 'same-dimension', 'dimension': 'size', 'count': 2, 'colorA': m.group(1), 'colorB': m.group(2)}
+    if re.match(r'^there\s+are\s+(?:2|two)\s+parallel\s+(?:black\s+)?bars\s+of\s+equal\s+width(?:\s+on\s+the\s+page)?$', clause):
+        return {'kind': 'same-dimension', 'dimension': 'width', 'count': 2}
+
+
+@rule('clause', 1335)
+def r2_one_shape_and_lines(clause: str) -> dict | None:
+    if m := re.match(rf'^there\s+is\s+a\s+(?:large|small\s+filled)\s+{COLOR}\s+rectangle$', clause):
+        return {'kind': 'one-shape', 'shape': 'rectangle', 'color': m.group(1)}
+    if m := re.match(rf'^there\s+is\s+a\s+{COLOR}\s+stripe$', clause):
+        return {'kind': 'one-shape', 'shape': 'bar', 'color': m.group(1)}
+    if m := re.match(rf'^there\s+should\s+be\s+a\s+single\s+{COLOR}\s+rectangle\s+with\s+perfectly\s+straight\s+sides\s+below$', clause):
+        return {'kind': 'one-shape', 'shape': 'rectangle', 'color': m.group(1)}
+    if re.match(r'^there\s+is\s+a\s+box\s+below\s+and\s+the\s+top\s+edge\s+is\s+not\s+jagged$', clause):
+        return {'kind': 'one-shape', 'shape': 'box'}
+    if re.match(r'^there\s+is\s+a\s+box\s+below\s+that\s+appears\s+upright,\s+and\s+not\s+slanted\s+to\s+one\s+side$', clause):
+        return {'kind': 'one-shape', 'shape': 'box'}
+    if m := re.match(rf'^there\s+is\s+a\s+short\s+and\s+narrow\s+vertical\s+line\s+of\s+{COLOR}$', clause):
+        return {'kind': 'solid-line', 'color': m.group(1), 'dimension': 'vertical'}
+    if m := re.match(rf'^there\s+is\s+one\s+and\s+only\s+one\s+short\s+straight\s+horizontal\s+{COLOR}\s+line$', clause):
+        return {'kind': 'solid-line', 'color': m.group(1), 'dimension': 'horizontal'}
+    if m := re.match(rf'^there\s+is\s+a\s+small\s+{COLOR}\s+square\s+and\s+a\s+marker\s+bullet\s+on\s+its\s+left-hand\s+side$', clause):
+        return {'kind': 'marker-bullet', 'shape': 'square', 'color': m.group(1)}
+    if re.match(r'^there\s+should\s+be\s+no\s+red\s+below,\s+merely\s+two\s+big\s+identical\s+green\s+blocks$', clause):
+        return {'kind': 'look-same'}
