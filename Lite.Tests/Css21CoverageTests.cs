@@ -2393,7 +2393,7 @@ public static class Css21CoverageTests
                      "painted-font", "painted-only", "painted-bullet", "painted-columns", "painted-sequence",
                      "cross-section", "striped-fill", "same-alignment", "page-background",
                      "presence", "cats-on-bar", "middle-cell-color", "gradient-lighter", "spans-stack", "text-in-corner",
-                     "text-in-box", "box-beside-text", "hanging-indent", "no-scrollbar", "scrollbar-visible",
+                     "text-in-box", "first-line-wider", "box-beside-text", "hanging-indent", "no-scrollbar", "scrollbar-visible",
                      "same-width-corner", "slant-pair", "line-below", "hollow-circle", "tiny-square", "first-letter-color",
                      "scroll-cats-bottom", "scroll-cats-moved", "scroll-cats-bottom-moved", "scroll-cats-top-moved",
                      "scroll-cats-still", "scroll-box-text", "scroll-box-edges-visible", "scroll-no-red",
@@ -2525,5 +2525,139 @@ public static class Css21CoverageTests
         }
         var glyph = new VisualChecks.Component(12, 5, 24, 17, false, SkiaSharp.SKColors.Black);
         True(VisualChecks.Parallelogram(letter, glyph) is not null, "a letter's crossing strokes are not a sheared box");
+    }
+
+    /// <summary>Lane R2: ColorBlendMatches admits pure and antialiased blends of the stated
+    /// colour over the background, and fails closed on wrong hues or background.</summary>
+    [Test]
+    public static void ColorBlendMatches_AdmitsAntialiasedBlendsAndRejectsWrongHues()
+    {
+        var white = SkiaSharp.SKColors.White;
+        var orange = new SkiaSharp.SKColor(0xff, 0xa5, 0x00);
+        var halfOrange = new SkiaSharp.SKColor(0xff, 0xd2, 0x80);
+        var blue = new SkiaSharp.SKColor(0x00, 0x00, 0xff);
+        True(VisualChecks.ColorBlendMatches("orange", orange, white), "pure orange matches");
+        True(VisualChecks.ColorBlendMatches("orange", halfOrange, white), "50% blended orange matches");
+        True(!VisualChecks.ColorBlendMatches("orange", blue, white), "blue must not match orange");
+        True(!VisualChecks.ColorBlendMatches("orange", SkiaSharp.SKColors.Black, white), "black must not match orange");
+        True(!VisualChecks.ColorBlendMatches("orange", white, white), "background must not match");
+        True(VisualChecks.ColorBlendMatches("green", new SkiaSharp.SKColor(0x00, 0xff, 0x00), white), "lime matches green");
+    }
+
+    /// <summary>Lane R2: CheckContiguousUnderline requires an unbroken, uniform-thickness
+    /// underline across the whole text span; gaps or thickness steps fail closed.</summary>
+    [Test]
+    public static void CheckContiguousUnderline_RejectsGapsAndThicknessSteps()
+    {
+        var w = 60;
+        var h = 30;
+        var white = SkiaSharp.SKColors.White;
+        var black = SkiaSharp.SKColors.Black;
+        SkiaSharp.SKColor[] Blank() => Enumerable.Repeat(white, w * h).ToArray();
+
+        // Solid 2px-thick underline across x=10..50 at y=22..23.
+        var solid = Blank();
+        for (var y = 22; y <= 23; y++)
+            for (var x = 10; x < 50; x++)
+                solid[y * w + x] = black;
+        True(VisualChecks.CheckContiguousUnderline(solid, w, h, 10, 50, 20, white, null) is null, "solid uniform underline passes");
+
+        // Broken underline (gap at x=30).
+        var broken = (SkiaSharp.SKColor[])solid.Clone();
+        broken[22 * w + 30] = white;
+        broken[23 * w + 30] = white;
+        True(VisualChecks.CheckContiguousUnderline(broken, w, h, 10, 50, 20, white, null) is not null, "broken underline must fail");
+
+        // Thickness jump (2px on left half, 5px on right half).
+        var stepped = (SkiaSharp.SKColor[])solid.Clone();
+        for (var y = 24; y <= 26; y++)
+            for (var x = 30; x < 50; x++)
+                stepped[y * w + x] = black;
+        True(VisualChecks.CheckContiguousUnderline(stepped, w, h, 10, 50, 20, white, null) is not null, "varying thickness must fail");
+
+        // Wrong color when color is stated.
+        True(VisualChecks.CheckContiguousUnderline(solid, w, h, 10, 50, 20, white, "orange") is not null, "black line must not pass orange check");
+    }
+
+    /// <summary>Lane R2: BandDarkness measures per-line ink density; SlantPair and LineBelow
+    /// variants enforce vertical gaps, top alignment, and width ordering fail-closed.</summary>
+    [Test]
+    public static void R2_LineBoxAndFontVariants_FailClosedOnMisalignedOrInvertedShapes()
+    {
+        var orange = new SkiaSharp.SKColor(0xff, 0xa5, 0x00);
+        var blue = new SkiaSharp.SKColor(0x00, 0x00, 0xff);
+        var black = SkiaSharp.SKColors.Black;
+
+        // BandDarkness: denser band scores strictly higher than sparse band.
+        var bands = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 10, 40, 12), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(10, 30, 40, 38), Fill(black));
+        });
+        True(VisualChecks.BandDarkness(bands, 28, 40) > VisualChecks.BandDarkness(bands, 8, 16) * 2,
+            "darker band must measure higher darkness");
+
+        // LineBelow 'above': orange above blue passes even without horizontal overlap; inverted fails.
+        var above = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(60, 20, 100, 60), Fill(orange));
+            c.DrawRect(new SkiaSharp.SKRect(10, 70, 30, 90), Fill(blue));
+        });
+        True(Judge(above, new VisualCheck("line-below", Variant: "above", ColorA: "orange", ColorB: "blue")).Passed);
+        True(!Judge(above, new VisualCheck("line-below", Variant: "above", ColorA: "blue", ColorB: "orange")).Passed);
+
+        // LineBelow 'gap-below': vertical white space between blue line and orange square.
+        var gap = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(20, 20, 80, 22), Fill(blue));
+            c.DrawRect(new SkiaSharp.SKRect(20, 30, 60, 70), Fill(orange));
+        });
+        True(Judge(gap, new VisualCheck("line-below", Variant: "gap-below", ColorA: "orange", ColorB: "blue")).Passed);
+        True(!Judge(gap, new VisualCheck("line-below", Variant: "gap-above", ColorA: "orange", ColorB: "blue")).Passed);
+
+        // SlantPair 'same-height-tops': equal heights with aligned tops pass; shifted top fails.
+        var aligned = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 50, 60), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(70, 20, 110, 60), Fill(black));
+        });
+        True(Judge(aligned, new VisualCheck("slant-pair", Variant: "same-height-tops")).Passed);
+        var shifted = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 50, 60), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(70, 30, 110, 70), Fill(black));
+        });
+        True(!Judge(shifted, new VisualCheck("slant-pair", Variant: "same-height-tops")).Passed);
+
+        // SlantPair 'wider-or-equal': black wider than blue passes; narrower fails.
+        var wider = Render(c =>
+        {
+            c.DrawRect(new SkiaSharp.SKRect(10, 20, 90, 40), Fill(black));
+            c.DrawRect(new SkiaSharp.SKRect(10, 50, 60, 70), Fill(blue));
+        });
+        True(Judge(wider, new VisualCheck("slant-pair", Variant: "wider-or-equal", ColorA: "black", ColorB: "blue")).Passed);
+        True(!Judge(wider, new VisualCheck("slant-pair", Variant: "wider-or-equal", ColorA: "blue", ColorB: "black")).Passed);
+    }
+
+    /// <summary>Lane R2: GroupWordClusters splits horizontally separated words cleanly and
+    /// merges close glyph components within a word.</summary>
+    [Test]
+    public static void R2_GroupWordClusters_SplitsSeparatedWordsAndMergesGlyphs()
+    {
+        var black = SkiaSharp.SKColors.Black;
+        var blue = new SkiaSharp.SKColor(0, 0, 0xff);
+        var comps = new List<VisualChecks.Component>
+        {
+            new(10, 10, 18, 24, false, black),
+            new(20, 10, 28, 24, false, black), // gap 2 <= 4 -> word 1
+            new(40, 10, 52, 24, false, blue),  // gap 12 > 4 -> word 2
+            new(65, 10, 75, 24, false, black), // word 3
+            new(90, 10, 105, 24, false, blue), // word 4
+        };
+        var words = VisualChecks.GroupWordClusters(comps, gap: 4);
+        True(words.Count == 4, $"expected 4 words, got {words.Count}");
+        True(words[0].Left == 10 && words[0].Right == 28, "word 1 spans merged glyphs");
+        True(words[1].Members.All(m => m.Color == blue), "word 2 is blue");
+        True(words[3].Members.All(m => m.Color == blue), "word 4 is blue");
     }
 }

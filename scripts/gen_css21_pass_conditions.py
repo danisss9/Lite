@@ -131,8 +131,17 @@ def main() -> None:
     entries = []
 
     def add(suite: str, path: str, file: Path, kind: str) -> None:
-        if path in reviews:
-            review = reviews[path]
+        review = reviews.get(path)
+        # Batch 7 route lanes: a manual-pending review that carries no check (the fallback route
+        # of gen_css21_manual_reviews.py: "no strict machine reading in the current judge set")
+        # yields to a machine check a family template now reads. Its proposal passes the same
+        # gate as an unreviewed case's; without a check the review stands.
+        if review is not None and review.get('manualPending') and 'check' not in review:
+            proposal = propose(suite, path, file, kind)
+            if 'check' in proposal:
+                entries.append(proposal)
+                return
+        if review is not None:
             entry = dict(existing.get(path) or {
                 'path': path, 'suite': suite, 'condition': 'unstated', 'sentence': None, 'twin': None,
             })
@@ -152,6 +161,9 @@ def main() -> None:
         if existing.get(path, {}).get('reviewed'):
             entries.append(existing[path])
             return
+        entries.append(propose(suite, path, file, kind))
+
+    def propose(suite: str, path: str, file: Path, kind: str) -> dict:
         text = read(file)
         flags = (flags_re.search(text).group(1).split() if flags_re.search(text) else [])
         sentence = pass_sentence(text)
@@ -196,7 +208,7 @@ def main() -> None:
                     or check == {'kind': 'text-decoration', 'over': False, 'under': False, 'through': False}:
                 check.pop('routeQueue', None)
                 entry['check'] = check
-        entries.append(entry)
+        return entry
 
     catalog = json.loads(official_catalog.read_text(encoding='utf-8-sig'))
     for case in catalog['cases']:
