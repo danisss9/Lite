@@ -1588,8 +1588,10 @@ internal static class TableEngine
         var elementWidths = ColumnElementWidths(table, colCount, availW);
         for (var c = 0; c < colCount; c++)
         {
+            if (elementWidths[c] <= 0f) continue;
+            // The column 'width' is its preferred width too (see ComputeColumnWidths).
             colMin[c] = Math.Max(colMin[c], elementWidths[c]);
-            colMax[c] = Math.Max(colMax[c], elementWidths[c]);
+            colMax[c] = colMin[c];
         }
 
         var spacingTotal = spacing * (colCount + 1);
@@ -1811,13 +1813,16 @@ internal static class TableEngine
                 hasContent[p.Col + k] = true;
             }
         }
-        // A column (group) 'width' is a minimum for its column in automatic layout.
+        // §17.5.2.2: a column (group) 'width' is a minimum for its column in automatic layout,
+        // and it is also the column's preferred width: the content's wider max-content does
+        // not widen it (CSS Tables 3 §3.9.3, as browsers lay it out). A 'col { width: 80px }'
+        // over a long line wraps the line inside 80px (vertical-align-baseline-003's reference).
         var elementWidths = columnElementWidths;
         foreach (var c in autoCols)
             if (elementWidths[c] > 0f)
             {
                 colMin[c] = Math.Max(colMin[c], elementWidths[c]);
-                colMax[c] = Math.Max(colMax[c], elementWidths[c]);
+                colMax[c] = colMin[c];
                 hasContent[c] = true;
             }
 

@@ -1065,6 +1065,19 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void ColumnWidth_IsTheColumnsPreferredWidth()
+    {
+        // §17.5.2.2 (vertical-align-baseline-003's reference): 'col { width: 80px }' over a
+        // long line keeps the column 80px wide in an auto-width table; the line wraps inside it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0}" +
+            " col#m{width:80px}</style><table><col><col id='m'><col>" +
+            "<tr><td>a</td><td id='c'>Filler Text Filler Text Filler Text Filler Text</td><td>b</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box.BorderBox;
+        True(Math.Abs(c.Width - 80f) < 0.5f, $"the column is its 80px width, got {c.Width}");
+        True(c.Height > 30f, $"the text wraps inside it, got height {c.Height}");
+    }
+
+    [Test]
     public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
     {
         // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an
