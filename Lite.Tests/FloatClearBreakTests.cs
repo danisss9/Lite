@@ -35,6 +35,25 @@ public static class FloatClearBreakTests
     }
 
     [Test]
+    public static void InRunFloat_DropsBelowALineHeldUpByABottomAlignedBox()
+    {
+        // §9.5.1 rule 7 with §10.8.1: a left float that does not fit beside the line's content
+        // goes below the line box, and that box's height counts its 'bottom'-aligned
+        // inline-block (here a 25px margin box: 100px tall with margin-bottom -75px). The float
+        // was dropped by a 1px line height instead and overlapped the inline-block
+        // (z-index-020's blue float at y 51 instead of 75).
+        var root = Layout("<!DOCTYPE html><body style='margin:0'>" +
+            "<div style='width:200px;font-size:0;line-height:0'>" +
+            "<div id='ib' style='display:inline-block;vertical-align:bottom;width:100px;height:100px;margin:0 0 -75px 50px'></div>" +
+            "<div id='f' style='float:left;width:100px;height:100px;margin-left:75px'></div></div></body>");
+        var ib = FindNode(root, n => n.Id == "ib")!;
+        var f = FindNode(root, n => n.Id == "f")!;
+        True(Math.Abs(ib.Box.BorderBox.Top) < 0.5f, $"the inline-block starts the line at y 0, got {ib.Box.BorderBox.Top}");
+        True(Math.Abs(f.Box.BorderBox.Top - 25f) < 0.5f,
+            $"the float goes below the 25px line box, got y {f.Box.BorderBox.Top}");
+    }
+
+    [Test]
     public static void ClearedBr_StartsNextFloatGroupBelowPreviousFloats()
     {
         // border-conflict-style-107's shape: two 50x50 floated tables (25px collapsed borders
