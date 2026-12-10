@@ -765,9 +765,8 @@ internal static partial class Drawer
 
             case "OBJECT":
                 // A loaded <object> is a replaced element (paint its background/border, then the
-                // image); an unloaded one renders its fallback child content. (Only a bitmap
-                // loads into an <object>; an SVG document keeps its fallback, see Parser.)
-                if (node.Image != null)
+                // image); an unloaded one renders its fallback child content.
+                if (node.Image != null || node.Vector != null)
                 {
                     PaintBlockDecorations(canvas, node);
                     PaintImage(canvas, node);

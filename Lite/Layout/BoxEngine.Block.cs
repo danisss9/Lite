@@ -538,7 +538,8 @@ internal static partial class BoxEngine
         // attributes' (300x150 by default).
         node.TagName == "VIDEO" ||
         node.TagName == "SVG" ||
-        (node.TagName == "OBJECT" && node.Image != null) ||
+        // An <object> whose data loaded as a bitmap or an SVG document (ruling 12, batch 7).
+        (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null)) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));
 
     internal static (float Width, float Height)? TryResolveReplacedSize(

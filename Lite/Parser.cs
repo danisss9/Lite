@@ -1669,13 +1669,8 @@ internal static partial class Parser
         // <object>: a replaced element that renders its `data` resource, falling back to its
         // child content (which may be a nested <object>) when the resource cannot be displayed
         // (CSS2.1/HTML4 §13.3). Acid2's eyes are a 3-deep object chain: unknown type → 404 →
-        // the eyes PNG. We only render BITMAPS here; any non-image `type` (e.g. text/html), an
-        // SVG document or a resource that fails to decode falls through to the fallback content.
-        // An SVG in an <img> is a replaced element (ResourceLoader.FetchSvgImage below), but not
-        // yet in an <object>: replaced-intrinsic-002 (official + WPT, passing) wants an SVG with
-        // no intrinsic size in an <object> to stay under its green square, and only a fallback
-        // content does that; a 300x150 default-sized object (CSS 2.1 §10.3.2, what browsers do)
-        // shows its red. That case's hold is proposed to the judge lane.
+        // the eyes PNG. We only render images here; any non-image `type` (e.g. text/html) or a
+        // resource that fails to decode falls through to the fallback content.
         bool objectShowsImage = false;
         if (tag == "OBJECT")
         {
@@ -1686,9 +1681,13 @@ internal static partial class Parser
             if (!string.IsNullOrEmpty(data) && couldBeImage)
             {
                 var img = ResourceLoader.FetchImage(data, _baseUrl, Session);
-                if (img is not null)
+                // An SVG document (type image/svg+xml, or sniffed) is a vector image: the object
+                // is a replaced element sized from its intrinsic dimensions (CSS 2.1 §10.3.2).
+                var vector = img is null ? ResourceLoader.FetchSvgImage(data, _baseUrl, Session) : null;
+                if (img is not null || vector is not null)
                 {
                     node.Image = img;
+                    node.Vector = vector;
                     node.Attributes["src"] = data;   // so the replaced-element paint path fires
                     objectShowsImage = true;          // suppress fallback content
                     // HTML §15.4.3: an object's width/height attributes map to the 'width' and
