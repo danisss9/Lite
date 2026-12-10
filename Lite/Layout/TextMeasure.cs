@@ -610,6 +610,12 @@ internal static class TextMeasure
             : MeasureWithSpacing(text, font, ls, ws, node: node);
     }
 
+    /// <summary>The float noise a box width picks up on its way through an <c>SKRect</c>
+    /// (Right - Left): a column sized to a line's exact max-content width read back a few
+    /// millionths narrower, and the painter then wrapped the line the layout kept whole
+    /// (table-height-algorithm-017's 20pt "Filler Text"). Far below any glyph advance.</summary>
+    private const float WrapSlack = 0.001f;
+
     private static List<TextLine> WrapCollapsed(string text, float maxWidth, SKFont font, float lineHeight,
         IReadOnlyList<float>? lineWidths = null, LayoutNode? node = null)
     {
@@ -618,7 +624,7 @@ internal static class TextMeasure
 
         // Fast path: text already fits — return it verbatim so that leading/trailing
         // spaces (significant in inline runs like " and ") are preserved.
-        if (MeasureLaidOut(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth))
+        if (MeasureLaidOut(text, font, node) <= LineWidthAt(lineWidths, 0, maxWidth) + WrapSlack)
         {
             var (nh, na) = NormalLineMetrics(text, font, lineHeight, node);
             lines.Add(new TextLine(text, MeasureLaidOut(text, font, node), nh, na));
@@ -635,7 +641,7 @@ internal static class TextMeasure
         foreach (var word in words)
         {
             var candidate = sb.Length == 0 ? word : sb + " " + word;
-            if (MeasureLaidOut(candidate, font, node) > limit && sb.Length > 0)
+            if (MeasureLaidOut(candidate, font, node) > limit + WrapSlack && sb.Length > 0)
             {
                 var lineText = sb.ToString();
                 var (nh, na) = NormalLineMetrics(lineText, font, lineHeight, node);
