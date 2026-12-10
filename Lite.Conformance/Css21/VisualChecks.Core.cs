@@ -263,6 +263,8 @@ internal static partial class VisualChecks
             "resize-no-red" => Passed("no red at this window width"),
             // Batch 7 route lane R1: the table kinds dispatch inside VisualChecks.Tables.cs.
             _ when TableKinds.Contains(check.Kind) => TableCheck(check, renders, bitmap, root, top, sentence, path),
+            // Batch 7 route lane R3: the border/outline/background kinds dispatch inside VisualChecks.Visual.cs.
+            _ when VisualKinds.Contains(check.Kind) => VisualRouteCheck(check, bitmap, top),
             _ => ComponentCheck(check, bitmap, top, path),
         };
         // Same switch as the reftest survey's failure dumps: read the render, not the numbers.
