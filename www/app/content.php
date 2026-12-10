@@ -16,6 +16,7 @@ return [
     ],
 
     'nav' => [
+        ['#why', 'Why Lite'],
         ['#features', 'Features'],
         ['#how', 'How it works'],
         ['#standards', 'Standards'],
@@ -82,6 +83,94 @@ return [
         ['100%', 'of required ES2020 Test262 runs', '67,235 executions pass'],
         ['3 / 3', 'Acid render checks', 'Acid1 and Acid2, gated in CI'],
         ['0', 'embedded browsers', 'no WebView2, CEF or Chromium'],
+    ],
+
+    // Why Lite: advantages, and a comparison with the usual ways to put HTML in a desktop app.
+    // Lite's size is measured from a Release build on win-x64 (Lite.dll ~1.6 MB, litequickjs ~1.2 MB,
+    // libSkiaSharp ~9-11 MB, AngleSharp). Third-party figures are deliberately rounded and hedged.
+    'why' => [
+        'advantages' => [
+            ['unlock', 'Open source, all the way down', 'Every stage, from the HTML parser to the pixels, is on GitHub under the MIT license. There is no proprietary runtime, no license fee and no closed binary between your markup and the screen.'],
+            ['layers', 'Consistent across operating systems', 'Windows and Linux run the same layout and painting code, so a page lays out the same way on both. No juggling WebView2, WebKitGTK and WKWebView quirks per platform.'],
+            ['feather', 'Light in size and memory', 'About 15 MB per platform, most of it SkiaSharp’s native renderer; <code>Lite.dll</code> itself is around 1.6 MB. Pages render inside your own process, with no browser, GPU or renderer helper processes.'],
+            ['box', 'No browser engine inside', 'Lite does not embed or require Chromium, WebKit, Gecko or the WebView2 runtime. Nothing extra to install on the user’s machine, and no engine that updates underneath your app: the version you test is the version you ship.'],
+            ['globe', 'Follows web standards', 'Plain HTML, CSS and JavaScript, with no proprietary markup dialect. Conformance is measured against CSS 2.1, Test262 and the Web Platform Tests, so the same UI also runs in any browser.'],
+            ['puzzle', 'Embeddable', 'One NuGet package that runs in your .NET process. No IPC bridge, no separate runtime, and a managed codebase you can step through, extend and debug like the rest of your app.'],
+        ],
+
+        // Each cell is [state, text]; state is good, bad, mixed or '' (neutral) and only colours the marker.
+        'columns' => ['Lite', 'WebView2', 'Tauri', 'Electron', 'CEF / CefSharp'],
+        'rows' => [
+            ['What renders the page', [
+                ['', 'Lite’s own engine, written in C#'],
+                ['', 'Microsoft Edge (Chromium)'],
+                ['', 'The OS webview: WebView2, WKWebView or WebKitGTK'],
+                ['', 'Bundled Chromium, plus Node.js'],
+                ['', 'Bundled Chromium'],
+            ]],
+            ['Browser engine inside', [
+                ['good', 'None'],
+                ['bad', 'Yes, the shared Evergreen runtime'],
+                ['bad', 'Yes, the system’s'],
+                ['bad', 'Yes, shipped with every app'],
+                ['bad', 'Yes, shipped with every app'],
+            ]],
+            ['Same engine on every OS', [
+                ['good', 'Yes, on Windows and Linux'],
+                ['mixed', 'Windows only'],
+                ['bad', 'No, a different engine per OS'],
+                ['good', 'Yes'],
+                ['good', 'Yes'],
+            ]],
+            ['Added to your app', [
+                ['good', '≈ 15 MB'],
+                ['mixed', 'Small, but needs the system-wide runtime'],
+                ['good', 'A few MB, using the system webview'],
+                ['bad', '100 MB or more'],
+                ['bad', '100 MB or more'],
+            ]],
+            ['Processes per window', [
+                ['good', 'One: your app'],
+                ['bad', 'Several: browser, renderer, GPU'],
+                ['bad', 'Several, owned by the webview'],
+                ['bad', 'Several: main, renderer, GPU'],
+                ['bad', 'Several: browser, renderer, GPU'],
+            ]],
+            ['Engine version', [
+                ['good', 'Pinned with your app'],
+                ['mixed', 'Auto-updates, unless you ship a fixed runtime'],
+                ['mixed', 'Whatever the OS provides'],
+                ['good', 'Pinned per Electron release'],
+                ['good', 'Pinned per CEF build'],
+            ]],
+            ['Open source', [
+                ['good', 'Yes, MIT'],
+                ['bad', 'No, the runtime is proprietary'],
+                ['mixed', 'Framework yes; WebView2 on Windows is not'],
+                ['good', 'Yes, MIT'],
+                ['good', 'Yes, BSD'],
+            ]],
+            ['Host language', [
+                ['', 'C# and .NET'],
+                ['', 'C++, .NET, WinRT'],
+                ['', 'Rust'],
+                ['', 'JavaScript (Node.js)'],
+                ['', 'C/C++, .NET via CefSharp'],
+            ]],
+            ['Web platform coverage', [
+                ['mixed', 'A practical subset, measured'],
+                ['good', 'Full, modern Chromium'],
+                ['good', 'Full, varies by OS webview'],
+                ['good', 'Full, modern Chromium'],
+                ['good', 'Full, modern Chromium'],
+            ]],
+        ],
+
+        'others' => [
+            ['Ultralight', 'A lightweight engine built on WebKit’s WebCore with its own GPU renderer. Small and fast, but distributed under a proprietary license with commercial terms.'],
+            ['Sciter', 'A compact embeddable engine with its own HTML/CSS implementation. Closed source, and built around Sciter-specific CSS and DOM extensions rather than the standards alone.'],
+            ['litehtml', 'An open-source C++ HTML/CSS layout library. No JavaScript or DOM API, and you write the painting and font backend yourself.'],
+        ],
     ],
 
     'features' => [

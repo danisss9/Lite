@@ -4,7 +4,7 @@
 <section class="section" id="features" aria-labelledby="features-title">
   <div class="container">
     <header class="section-head">
-      <p class="eyebrow">Why Lite</p>
+      <p class="eyebrow">Features</p>
       <h2 id="features-title">A browser engine you can read end to end</h2>
       <p class="section-lede">
         Lite is a small managed rendering stack: parsing, styling, layout, painting and scripting,

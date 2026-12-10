@@ -73,5 +73,12 @@ const ICONS = [
     'layout' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
     'brush' => '<path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13l-2.5 2.5a2.1 2.1 0 0 0 0 3 2.1 2.1 0 0 0 3 0L9 16"/><path d="M14.5 4.5 17 2l5 5-2.5 2.5"/>',
     'image' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>',
+    'minus' => '<path d="M6 12h12"/>',
+    'unlock' => '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+    'layers' => '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    'feather' => '<path d="M20 4c-7 0-12 5-12 12v4"/><path d="M20 4c0 7-5 12-12 12"/><path d="M4 20 14 10"/>',
+    'box' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 9 6 6M15 9l-6 6"/>',
+    'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    'puzzle' => '<path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/>',
     'loop' =>'<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
 ];

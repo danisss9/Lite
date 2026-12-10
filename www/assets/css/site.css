@@ -472,7 +472,7 @@ pre {
   display: block;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 999px) {
   .nav-toggle {
     display: inline-flex;
   }
@@ -911,6 +911,118 @@ pre {
 .feature p {
   color: var(--text-2);
   font-size: 0.9375rem;
+}
+
+/* ------------------------------------------------------------- why / compare */
+
+.compare-title {
+  margin: 44px 0 14px;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.compare-wrap {
+  overflow-x: auto;
+}
+
+.compare {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.compare th,
+.compare td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.compare thead th {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.compare th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 170px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.compare .is-lite {
+  background: var(--blue-soft);
+}
+
+.compare thead .is-lite {
+  color: var(--blue);
+  border-top: 3px solid var(--accent);
+}
+
+.cmp {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.cmp .icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  stroke-width: 2.25;
+}
+
+.cmp-good .icon {
+  color: var(--green);
+}
+
+.cmp-bad .icon {
+  color: var(--text-muted);
+}
+
+.cmp-mixed .icon {
+  color: var(--amber-border);
+}
+
+.is-lite .cmp {
+  color: var(--text);
+}
+
+.others-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.other {
+  padding: 18px 20px;
+}
+
+.other h4 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.other p {
+  color: var(--text-2);
+  font-size: 0.9rem;
 }
 
 /* ------------------------------------------------------------- how it works */
