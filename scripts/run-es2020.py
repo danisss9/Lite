@@ -46,8 +46,12 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
 
     def runtime_hashes():
-        native = (dll.parent / "runtimes/win-x64/native/litequickjs.dll" if os.name == "nt"
-            else dll.parent / f"runtimes/linux-{NATIVE_ARCH}/native/liblitequickjs.so")
+        if os.name == "nt":
+            native = dll.parent / "runtimes/win-x64/native/litequickjs.dll"
+        elif sys.platform == "darwin":
+            native = dll.parent / f"runtimes/osx-{NATIVE_ARCH}/native/liblitequickjs.dylib"
+        else:
+            native = dll.parent / f"runtimes/linux-{NATIVE_ARCH}/native/liblitequickjs.so"
         candidates = [dll, dll.with_suffix(".deps.json"), dll.parent / "Lite.dll",
             dll.parent / "Lite.QuickJs.dll", native, native.with_name(native.name + ".build.json")]
         if any(not path.is_file() for path in candidates):

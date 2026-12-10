@@ -8,26 +8,33 @@
     <Version>0.4.0</Version>
     <PackageId>danisss9.Lite.QuickJs</PackageId>
     <Authors>danisss9</Authors>
-    <Description>QuickJS native bridge and managed runtime for Lite on Windows x64 and Linux x64.</Description>
-    <PackageTags>quickjs;javascript;lite;win32;linux</PackageTags>
+    <Description>QuickJS native bridge and managed runtime for Lite on Windows x64, Linux x64, and macOS (arm64/x64).</Description>
+    <PackageTags>quickjs;javascript;lite;win32;linux;macos;osx</PackageTags>
     <RepositoryUrl>https://github.com/danisss9/Lite</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
   <!-- The native bridge is built for the host OS: MinGW litequickjs.dll on Windows (win-x64),
-       gcc liblitequickjs.so on Linux (linux-<arch>). A package built on one OS also carries the
-       other OS's asset when CI has dropped it into runtimes/ before packing. -->
+       gcc liblitequickjs.so on Linux (linux-<arch>), clang liblitequickjs.dylib on macOS
+       (osx-<arch>). A package built on one OS also carries the other OSes' assets when CI has
+       dropped them into runtimes/ before packing. -->
   <PropertyGroup>
     <QuickJsWindowsNative>$(MSBuildProjectDirectory)\runtimes\win-x64\native\litequickjs.dll</QuickJsWindowsNative>
     <QuickJsLinuxNative>$(MSBuildProjectDirectory)/runtimes/linux-x64/native/liblitequickjs.so</QuickJsLinuxNative>
+    <QuickJsMacArm64Native>$(MSBuildProjectDirectory)/runtimes/osx-arm64/native/liblitequickjs.dylib</QuickJsMacArm64Native>
+    <QuickJsMacX64Native>$(MSBuildProjectDirectory)/runtimes/osx-x64/native/liblitequickjs.dylib</QuickJsMacX64Native>
     <QuickJsHostArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</QuickJsHostArch>
   </PropertyGroup>
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <QuickJsNativeRid>win-x64</QuickJsNativeRid>
     <QuickJsNativeFile>litequickjs.dll</QuickJsNativeFile>
   </PropertyGroup>
-  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <QuickJsNativeRid>osx-$(QuickJsHostArch)</QuickJsNativeRid>
+    <QuickJsNativeFile>liblitequickjs.dylib</QuickJsNativeFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
     <QuickJsNativeRid>linux-$(QuickJsHostArch)</QuickJsNativeRid>
     <QuickJsNativeFile>liblitequickjs.so</QuickJsNativeFile>
   </PropertyGroup>
@@ -53,6 +60,12 @@
   </ItemGroup>
   <ItemGroup Condition="'$(QuickJsNativeRid)' != 'linux-x64' And Exists('$(QuickJsLinuxNative)')">
     <None Include="$(QuickJsLinuxNative);$(QuickJsLinuxNative).build.json" Pack="true" PackagePath="runtimes\linux-x64\native\" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(QuickJsNativeRid)' != 'osx-arm64' And Exists('$(QuickJsMacArm64Native)')">
+    <None Include="$(QuickJsMacArm64Native);$(QuickJsMacArm64Native).build.json" Pack="true" PackagePath="runtimes\osx-arm64\native\" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(QuickJsNativeRid)' != 'osx-x64' And Exists('$(QuickJsMacX64Native)')">
+    <None Include="$(QuickJsMacX64Native);$(QuickJsMacX64Native).build.json" Pack="true" PackagePath="runtimes\osx-x64\native\" />
   </ItemGroup>
 
   <!-- Default: build the bridge from the pinned archive + patches (MinGW-w64 gcc on Windows,
@@ -86,7 +99,7 @@
 
   <Target Name="_VerifyQuickJsPrebuiltImpl" Condition="'$(LiteQuickJsPrebuilt)' == 'true'">
     <Error Condition="!$([MSBuild]::IsOSPlatform('Windows'))"
-           Text="LiteQuickJsPrebuilt is supported on Windows only; on Linux install gcc and build without it." />
+           Text="LiteQuickJsPrebuilt is supported on Windows only; on Linux/macOS install gcc or clang and build without it." />
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\verify-quickjs-prebuilt.ps1&quot; -OutputPath &quot;$(QuickJsNativeOutput)&quot; -PrebuiltSource &quot;$(LiteQuickJsPrebuiltSource)&quot;" />
   </Target>
 

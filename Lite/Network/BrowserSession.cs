@@ -8,13 +8,16 @@ namespace Lite.Network;
 internal sealed class BrowserSession : IDisposable
 {
     /// <summary>The OS token browsers report for this host: navigator.platform's value.</summary>
-    internal static readonly string Platform = OperatingSystem.IsWindows()
-        ? "Win32"
+    internal static readonly string Platform =
+        OperatingSystem.IsWindows() ? "Win32"
+        : OperatingSystem.IsMacOS() ? "MacIntel"
         : "Linux " + (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture ==
             System.Runtime.InteropServices.Architecture.Arm64 ? "aarch64" : "x86_64");
 
     internal static readonly string UserAgent = "Mozilla/5.0 (" +
-        (OperatingSystem.IsWindows() ? "Windows NT 10.0; Win64; x64" : "X11; " + Platform) +
+        (OperatingSystem.IsWindows() ? "Windows NT 10.0; Win64; x64"
+         : OperatingSystem.IsMacOS() ? "Macintosh; Intel Mac OS X 10_15_7"
+         : "X11; " + Platform) +
         ") AppleWebKit/537.36 (KHTML, like Gecko) Lite/1.0";
 
     private readonly CookieContainer _cookies = new();

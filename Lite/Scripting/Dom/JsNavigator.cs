@@ -32,7 +32,10 @@ public class JsNavigator
     }
     public string appCodeName { get; } = "Mozilla";
     public string appName { get; } = "Netscape";
-    public string appVersion { get; } = OperatingSystem.IsWindows() ? "5.0 (Windows)" : "5.0 (X11)";
+    public string appVersion { get; } =
+        OperatingSystem.IsWindows() ? "5.0 (Windows)"
+        : OperatingSystem.IsMacOS() ? "5.0 (Macintosh)"
+        : "5.0 (X11)";
     public string platform { get; } = Lite.Network.BrowserSession.Platform;
     public string product { get; } = "Gecko";
     public string vendor { get; } = "";

@@ -10,21 +10,33 @@ namespace Lite.Layout;
 internal static class PlatformFonts
 {
     /// <summary>The family for <c>system-ui</c> and friends.</summary>
-    public static string SystemUi { get; } = OperatingSystem.IsWindows() ? "Segoe UI" : Resolve("sans-serif", "DejaVu Sans");
+    public static string SystemUi { get; } =
+        OperatingSystem.IsWindows() ? "Segoe UI"
+        : OperatingSystem.IsMacOS() ? Resolve("Helvetica Neue", "Helvetica")
+        : Resolve("sans-serif", "DejaVu Sans");
 
     /// <summary>The family for the <c>serif</c> generic keyword. Skia's manager has no family
     /// literally named "serif", so asking it directly returns the DEFAULT face (Segoe UI on
     /// Windows) — a sans face whose ascent+descent (1.33em) overflows a 1.2 line-height and
     /// paints descenders outside their boxes. Browsers ship Times New Roman here (1.107em
     /// fits), and the CSS 2.1 suite's references assume a serif face of that class.</summary>
-    public static string Serif { get; } = OperatingSystem.IsWindows() ? "Times New Roman" : Resolve("serif", "DejaVu Serif");
+    public static string Serif { get; } =
+        OperatingSystem.IsWindows() ? "Times New Roman"
+        : OperatingSystem.IsMacOS() ? Resolve("Times New Roman", "Times")
+        : Resolve("serif", "DejaVu Serif");
 
     /// <summary>The family for <c>monospace</c>, <c>Courier</c> and text-entry controls.</summary>
-    public static string Monospace { get; } = OperatingSystem.IsWindows() ? "Consolas" : Resolve("monospace", "DejaVu Sans Mono");
+    public static string Monospace { get; } =
+        OperatingSystem.IsWindows() ? "Consolas"
+        : OperatingSystem.IsMacOS() ? Resolve("Menlo", "Monaco")
+        : Resolve("monospace", "DejaVu Sans Mono");
 
     /// <summary>Families with broad symbol coverage, tried when the chosen font lacks a glyph.</summary>
-    public static string[] SymbolFallbacks { get; } = OperatingSystem.IsWindows()
-        ? ["Segoe UI Symbol", "Segoe UI Emoji", "Arial Unicode MS", "Lucida Sans Unicode"]
+    public static string[] SymbolFallbacks { get; } =
+        OperatingSystem.IsWindows()
+            ? ["Segoe UI Symbol", "Segoe UI Emoji", "Arial Unicode MS", "Lucida Sans Unicode"]
+        : OperatingSystem.IsMacOS()
+            ? ["Apple Symbols", "Apple Color Emoji", "Arial Unicode MS", "Lucida Grande", "Zapf Dingbats"]
         : ["Noto Sans Symbols", "Noto Sans Symbols2", "Noto Color Emoji", "DejaVu Sans", "Symbola"];
 
     private static string Resolve(string alias, string fallback)

@@ -1,6 +1,6 @@
 # Lite
 
-Lite is an experimental HTML, CSS, and JavaScript rendering engine for Windows and Linux, written in C#. It turns a URL into a native window (Win32 on Windows, X11 on Linux) without embedding WebView2 or another browser engine.
+Lite is an experimental HTML, CSS, and JavaScript rendering engine for Windows, macOS, and Linux, written in C#. It turns a URL into a native window (Win32 on Windows, Cocoa on macOS, X11 on Linux) without embedding WebView2 or another browser engine.
 
 HTML and CSS are parsed with AngleSharp, layout is calculated by Lite's own layout engine, pixels are drawn with SkiaSharp, and JavaScript runs in QuickJS through Lite's native bridge. The project is intended for developers exploring browser internals, building constrained HTML-driven interfaces, or experimenting with a small managed rendering stack.
 
@@ -14,7 +14,7 @@ HTML and CSS are parsed with AngleSharp, layout is calculated by Lite's own layo
 
 ## Highlights
 
-- Native Win32 (Windows) and X11 (Linux) hosts with mouse, keyboard, scrolling, navigation, and page transitions
+- Native Win32 (Windows), Cocoa (macOS), and X11 (Linux) hosts with mouse, keyboard, scrolling, navigation, and page transitions
 - Custom block, inline, flex, table, float, absolute, and fixed-position layout
 - CSS cascade, selectors, media queries, custom properties, generated content, transforms, transitions, and keyframe animations
 - DOM APIs, events, timers, promises, `fetch`, XMLHttpRequest, Web Storage, history, and ES modules
@@ -25,12 +25,12 @@ HTML and CSS are parsed with AngleSharp, layout is calculated by Lite's own layo
 
 ## Requirements
 
-- Windows x64, or Linux x64 with an X11 display (Wayland desktops work through XWayland)
+- Windows x64, macOS (arm64 or x64), or Linux x64 with an X11 display (Wayland desktops work through XWayland)
 - .NET 6, 7, 8, 9, or 10 (consumers); .NET 10 SDK to build the multi-targeted repository
-- To build the repository's QuickJS native library: MinGW-w64 GCC on Windows; `gcc`, `git`, `curl`, and `xz` on Linux
+- To build the repository's QuickJS native library: MinGW-w64 GCC on Windows; Xcode Command Line Tools (`clang`, `git`, `curl`, `tar`) on macOS; `gcc`, `git`, `curl`, and `xz` on Linux
 - An HTTP or HTTPS URL to render
 
-On Linux, Lite talks to `libX11.so.6` directly (install `libx11-6` on minimal systems). `<input type=file>` and `alert()` use `zenity` or `kdialog` when one is installed; without them the file picker is unavailable and alerts go to stderr. Local pages should be served over HTTP; the example project includes a small static-file server for that purpose.
+On macOS, Lite talks to AppKit and CoreGraphics directly (native `NSWindow`, `NSAlert`, and `NSOpenPanel`). On Linux, Lite talks to `libX11.so.6` directly (install `libx11-6` on minimal systems). `<input type=file>` and `alert()` use `zenity` or `kdialog` when one is installed; without them the file picker is unavailable and alerts go to stderr. Local pages should be served over HTTP; the example project includes a small static-file server for that purpose.
 
 ## Install
 
@@ -62,7 +62,7 @@ var window = new BrowserWindow(
 window.Run();
 ```
 
-`BrowserWindow.Run()` loads the document, creates the native window, and enters the platform's message loop (Win32 on Windows, X11 on Linux). It blocks the calling thread until the window closes, so call it from the application's main UI thread.
+`BrowserWindow.Run()` loads the document, creates the native window, and enters the platform's message loop (Win32 on Windows, Cocoa on macOS, X11 on Linux). It blocks the calling thread until the window closes, so call it from the application's main UI thread.
 
 The constructor is:
 
@@ -97,7 +97,7 @@ Real audio and video playback use LibVLC when its native libraries are available
 
 | Area | Responsibility |
 | --- | --- |
-| `BrowserWindow` | Owns input dispatch, navigation, animation timing, and the JavaScript event-loop pump; a platform host (`Win32WindowHost` or `X11WindowHost`) owns the native window and message loop |
+| `BrowserWindow` | Owns input dispatch, navigation, animation timing, and the JavaScript event-loop pump; a platform host (`Win32WindowHost`, `CocoaWindowHost`, or `X11WindowHost`) owns the native window and message loop |
 | `Parser` | Downloads and parses documents, stylesheets, scripts, and modules into Lite's layout tree |
 | `StyleResolver` | Resolves the cascade and reapplies styles after DOM mutations |
 | `BoxEngine` | Calculates block, inline, flex, table, float, and positioned layouts |

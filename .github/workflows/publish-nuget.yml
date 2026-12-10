@@ -29,8 +29,38 @@ jobs:
             Lite.QuickJs/runtimes/linux-x64/native/liblitequickjs.so.build.json
           if-no-files-found: error
 
+  macos-native:
+    # Contributes both macOS QuickJS bridges (osx-arm64 natively and osx-x64 via Apple Clang
+    # -arch x86_64) so danisss9.Lite.QuickJs carries runtimes/osx-arm64 and runtimes/osx-x64.
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build macOS QuickJS bridges (arm64 and x64)
+        run: |
+          bash Lite.QuickJs/build-quickjs.sh --arch arm64
+          bash Lite.QuickJs/build-quickjs.sh --arch x64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quickjs-osx-arm64
+          path: |
+            Lite.QuickJs/runtimes/osx-arm64/native/liblitequickjs.dylib
+            Lite.QuickJs/runtimes/osx-arm64/native/liblitequickjs.dylib.build.json
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quickjs-osx-x64
+          path: |
+            Lite.QuickJs/runtimes/osx-x64/native/liblitequickjs.dylib
+            Lite.QuickJs/runtimes/osx-x64/native/liblitequickjs.dylib.build.json
+          if-no-files-found: error
+
   build:
-    needs: linux-native
+    needs: [linux-native, macos-native]
     runs-on: windows-latest
     # The official CSS 2.1 snapshot is committed to the repo; the fetch step only clones
     # WPT/test262 (or restores them from cache) and verifies hash pins.
@@ -184,6 +214,18 @@ jobs:
         with:
           name: quickjs-linux-x64
           path: Lite.QuickJs/runtimes/linux-x64/native
+
+      - name: Download macOS arm64 QuickJS bridge
+        uses: actions/download-artifact@v8
+        with:
+          name: quickjs-osx-arm64
+          path: Lite.QuickJs/runtimes/osx-arm64/native
+
+      - name: Download macOS x64 QuickJS bridge
+        uses: actions/download-artifact@v8
+        with:
+          name: quickjs-osx-x64
+          path: Lite.QuickJs/runtimes/osx-x64/native
 
       - name: Pack QuickJS bridge
         run: dotnet pack Lite.QuickJs/Lite.QuickJs.csproj --configuration Release --no-build /p:Version=${{ steps.version.outputs.VERSION }} --output nupkg

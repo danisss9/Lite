@@ -184,8 +184,9 @@ public class BrowserWindow
     private IWindowHost CreateHost()
     {
         if (OperatingSystem.IsWindows()) return new Win32WindowHost(this);
+        if (OperatingSystem.IsMacOS()) return new CocoaWindowHost(this);
         if (OperatingSystem.IsLinux()) return new X11WindowHost(this);
-        throw new PlatformNotSupportedException("Lite supports Windows (Win32) and Linux (X11) windows.");
+        throw new PlatformNotSupportedException("Lite supports Windows (Win32), macOS (Cocoa), and Linux (X11) windows.");
     }
 
     // ---- Host callbacks -------------------------------------------------------------------

@@ -89,6 +89,7 @@ public static class HostObjectTests
         Contains("Lite", Global(e, "__ua")?.ToString());
         var platform = Global(e, "__plat")?.ToString();
         if (OperatingSystem.IsWindows()) Equal("Win32", platform);
+        else if (OperatingSystem.IsMacOS()) Equal("MacIntel", platform);
         else True(platform?.StartsWith("Linux ", StringComparison.Ordinal) == true, $"unexpected platform {platform}");
     }
 
