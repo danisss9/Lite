@@ -1,52 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <!-- Source of og-image.png (1200×630). Re-render after editing; see www/README.md. -->
-  <defs>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c5cff"/>
-      <stop offset="1" stop-color="#ff8a4c"/>
-    </linearGradient>
-    <linearGradient id="headline" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#b6a6ff"/>
-      <stop offset="1" stop-color="#ffb072"/>
-    </linearGradient>
-    <radialGradient id="glow-a" cx="0.22" cy="0.3" r="0.55">
-      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.36"/>
-      <stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glow-b" cx="0.88" cy="0.12" r="0.5">
-      <stop offset="0" stop-color="#ff8a4c" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#ff8a4c" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
-    </pattern>
-  </defs>
+  <rect width="1200" height="630" fill="#f1f5f9"/>
+  <rect x="0" y="0" width="1200" height="8" fill="#1d4ed8"/>
 
-  <rect width="1200" height="630" fill="#0c0c12"/>
-  <rect width="1200" height="630" fill="url(#grid)"/>
-  <rect width="1200" height="630" fill="url(#glow-a)"/>
-  <rect width="1200" height="630" fill="url(#glow-b)"/>
+  <!-- Main white card frame echoing Lite.Example -->
+  <rect x="48" y="48" width="1104" height="534" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
 
-  <g transform="translate(80 76)">
-    <rect width="64" height="64" rx="16" fill="url(#mark)"/>
-    <path d="M22 17V47H43" fill="none" stroke="#fff" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="43" cy="21" r="5.2" fill="#fff"/>
-    <text x="88" y="45" fill="#ecebf3" font-family="Segoe UI, system-ui, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.5">Lite</text>
+  <!-- Header row: brand mark + domain -->
+  <g transform="translate(96 96)">
+    <rect width="56" height="56" rx="12" fill="#1d4ed8"/>
+    <rect x="7" y="7" width="42" height="8.75" rx="3.5" fill="#eff6ff" fill-opacity="0.24"/>
+    <path d="M18.4 20.1V41.1H37.6" fill="none" stroke="#ffffff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="31.5" y="21.9" width="7.9" height="7.9" rx="2.1" fill="#93c5fd"/>
+    <text x="74" y="41" fill="#0f172a" font-family="Segoe UI, system-ui, sans-serif" font-size="36" font-weight="700" letter-spacing="-0.5">Lite</text>
   </g>
 
-  <g font-family="Segoe UI, system-ui, sans-serif" font-weight="800" font-size="84" letter-spacing="-3">
-    <text x="76" y="300" fill="#ecebf3">The web platform,</text>
-    <text x="76" y="396" fill="url(#headline)">rendered natively in C#.</text>
+  <g transform="translate(906 104)">
+    <rect width="198" height="40" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+    <text x="99" y="27" text-anchor="middle" fill="#1d4ed8" font-family="Cascadia Code, Consolas, monospace" font-size="20" font-weight="600">liteengine.dev</text>
   </g>
 
-  <g font-family="Segoe UI, system-ui, sans-serif" font-size="26" font-weight="600" fill="#ecebf3">
-    <rect x="80" y="476" width="262" height="60" rx="12" fill="#15141f" stroke="#27243a"/>
-    <text x="104" y="515"><tspan fill="#b0a1ff">94%</tspan> of CSS 2.1</text>
-    <rect x="358" y="476" width="300" height="60" rx="12" fill="#15141f" stroke="#27243a"/>
-    <text x="382" y="515"><tspan fill="#b0a1ff">100%</tspan> ES2020 Test262</text>
-    <rect x="674" y="476" width="322" height="60" rx="12" fill="#15141f" stroke="#27243a"/>
-    <text x="698" y="515">No embedded browser</text>
+  <!-- Headline -->
+  <g font-family="Segoe UI, system-ui, sans-serif" font-weight="800" font-size="76" letter-spacing="-2.4">
+    <text x="96" y="276" fill="#0f172a">The web platform,</text>
+    <text x="96" y="364" fill="#1d4ed8">rendered natively in C#.</text>
   </g>
 
-  <text x="1120" y="118" text-anchor="end" fill="#9390a8" font-family="Cascadia Code, Consolas, monospace" font-size="24">liteengine.dev</text>
+  <!-- Subtitle -->
+  <text x="96" y="418" fill="#64748b" font-family="Segoe UI, system-ui, sans-serif" font-size="25" font-weight="400">
+    Win32 &amp; X11 native windows · Custom layout · SkiaSharp · QuickJS · No WebView2
+  </text>
+
+  <!-- Stat cards -->
+  <g font-family="Segoe UI, system-ui, sans-serif" font-size="23" font-weight="600" fill="#1e293b">
+    <rect x="96" y="466" width="286" height="68" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+    <text x="120" y="509"><tspan fill="#1d4ed8" font-weight="700">94%</tspan> official CSS 2.1</text>
+
+    <rect x="400" y="466" width="328" height="68" rx="8" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+    <text x="424" y="509" fill="#166534"><tspan font-weight="700">100%</tspan> ES2020 Test262</text>
+
+    <rect x="746" y="466" width="358" height="68" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+    <text x="770" y="509"><tspan fill="#1d4ed8" font-weight="700">0</tspan> embedded browsers</text>
+  </g>
 </svg>

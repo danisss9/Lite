@@ -12,7 +12,7 @@ $meter = static function (Conformance $r, string $class = ''): string {
         . '</svg>';
 };
 ?>
-<section class="section section-alt" id="standards" aria-labelledby="standards-title">
+<section class="section" id="standards" aria-labelledby="standards-title">
   <div class="container">
     <header class="section-head">
       <p class="eyebrow">Standards</p>
@@ -26,22 +26,23 @@ $meter = static function (Conformance $r, string $class = ''): string {
     <ul class="standards-grid">
       <?php foreach ($c['standards'] as $track): ?>
       <?php $main = $track['main']; ?>
-      <li class="card track">
+      <?php $done = (bool) $track['done']; ?>
+      <li class="card track<?= $done ? ' track-done' : '' ?>">
         <div class="track-head">
           <h3><?= e($track['name']) ?></h3>
-          <span class="badge<?= $track['done'] ? ' badge-done' : '' ?>">
-            <?= $track['done'] ? icon('check') : '' ?><?= e($track['status']) ?>
+          <span class="badge<?= $done ? ' badge-done' : '' ?>">
+            <?= $done ? icon('check') : '' ?><?= e($track['status']) ?>
           </span>
         </div>
 
-        <p class="track-rate grad-text"><?= e($main->label) ?></p>
+        <p class="track-rate"><?= e($main->label) ?></p>
         <p class="track-suite"><?= e($main->suite) ?> · <?= e($main->counts) ?></p>
-        <?= $meter($main) ?>
+        <?= $meter($main, $done ? 'meter-done' : '') ?>
 
         <?php foreach ($track['more'] as $more): ?>
         <div class="track-more">
           <p><span><?= e($more->suite) ?></span><span><?= e($more->counts) ?> · <?= e($more->label) ?></span></p>
-          <?= $meter($more, 'meter-sm') ?>
+          <?= $meter($more, $done ? 'meter-sm meter-done' : 'meter-sm') ?>
         </div>
         <?php endforeach; ?>
 

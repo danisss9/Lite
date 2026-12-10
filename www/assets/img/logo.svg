@@ -1,11 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <defs>
-    <linearGradient id="lite-logo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c5cff"/>
-      <stop offset="1" stop-color="#ff8a4c"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="8" fill="url(#lite-logo)"/>
-  <path d="M11 8.5V23.5H21.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="21.5" cy="10.5" r="2.6" fill="#fff"/>
+  <rect width="32" height="32" rx="7" fill="#1d4ed8"/>
+  <rect x="4" y="4" width="24" height="5" rx="2" fill="#eff6ff" fill-opacity="0.22"/>
+  <path d="M10.5 11.5V23.5H21.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="12.5" width="4.5" height="4.5" rx="1.2" fill="#93c5fd"/>
 </svg>

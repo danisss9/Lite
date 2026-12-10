@@ -5,9 +5,9 @@
   <div class="container">
     <dl class="stats-grid">
       <?php foreach ($c['stats'] as [$value, $label, $source]): ?>
-      <div class="stat">
+      <div class="card stat">
         <dt><?= e($label) ?></dt>
-        <dd class="stat-value grad-text"><?= e($value) ?></dd>
+        <dd class="stat-value"><?= e($value) ?></dd>
         <dd class="stat-source"><?= e($source) ?></dd>
       </div>
       <?php endforeach; ?>

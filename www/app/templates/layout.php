@@ -48,9 +48,8 @@ $jsonLd = [
 <?php else: ?>
 <meta name="robots" content="noindex">
 <?php endif; ?>
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0c0c12" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f1f5f9">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

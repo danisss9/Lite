@@ -11,26 +11,31 @@ $hero = $c['hero'];
       </a>
       <h1 id="hero-title">
         <span><?= e($hero['title'][0]) ?></span>
-        <span class="grad-text"><?= e($hero['title'][1]) ?></span>
+        <span class="accent-text"><?= e($hero['title'][1]) ?></span>
       </h1>
       <p class="lede"><?= e($hero['lede']) ?></p>
 
       <div class="cta-row">
         <?php view('partials/command', ['command' => $hero['command']]); ?>
-        <a class="btn btn-primary" href="#start"><span>Get started</span><?= icon('arrow') ?></a>
-        <a class="btn btn-ghost" href="<?= e(Site::REPO) ?>"><?= icon('star') ?><span>Star on GitHub</span></a>
+        <div class="cta-buttons">
+          <a class="btn btn-primary" href="#start"><span>Get started</span><?= icon('arrow') ?></a>
+          <a class="btn btn-secondary" href="<?= e(Site::REPO) ?>"><?= icon('star') ?><span>Star on GitHub</span></a>
+        </div>
       </div>
 
-      <p class="hero-note">
+      <p class="notice">
         <?= e($hero['note']) ?>
         <a href="#standards">See the conformance numbers</a>.
       </p>
     </div>
 
     <div class="hero-demo">
-      <div class="window">
+      <div class="native-window">
         <div class="window-bar">
-          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window-title">
+            <img src="<?= e(asset('assets/img/logo.svg')) ?>" width="16" height="16" alt="">
+            <span>Lite Browser</span>
+          </span>
           <div class="tabs" role="tablist" aria-label="Lite in code and on screen">
             <?php foreach ($hero['tabs'] as $i => $tab): ?>
             <button class="tab" type="button" role="tab" id="tab-<?= e($tab['id']) ?>"
@@ -40,7 +45,8 @@ $hero = $c['hero'];
           </div>
         </div>
         <?php foreach ($hero['tabs'] as $tab): ?>
-        <div class="tabpanel" role="tabpanel" id="panel-<?= e($tab['id']) ?>" aria-labelledby="tab-<?= e($tab['id']) ?>" tabindex="0">
+        <div class="tabpanel<?= isset($tab['image']) ? ' tabpanel-media' : '' ?>" role="tabpanel"
+             id="panel-<?= e($tab['id']) ?>" aria-labelledby="tab-<?= e($tab['id']) ?>" tabindex="0">
           <p class="panel-label"><?= e($tab['label']) ?></p>
           <?php if (isset($tab['image'])): ?>
           <img class="shot" src="<?= e(asset($tab['image'])) ?>" width="<?= e($tab['width']) ?>" height="<?= e($tab['height']) ?>"

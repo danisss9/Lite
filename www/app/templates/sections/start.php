@@ -24,9 +24,9 @@
     <ul class="docs-grid">
       <?php foreach ($c['docs'] as [$path, $title, $text]): ?>
       <li>
-        <a class="doc-link" href="<?= e(Site::repo($path)) ?>">
-          <?= icon('book') ?>
-          <span><strong><?= e($title) ?></strong><span><?= e($text) ?></span></span>
+        <a class="card doc-link" href="<?= e(Site::repo($path)) ?>">
+          <span class="doc-icon"><?= icon('book') ?></span>
+          <span class="doc-body"><strong><?= e($title) ?></strong><span><?= e($text) ?></span></span>
         </a>
       </li>
       <?php endforeach; ?>

@@ -7,11 +7,11 @@ final class Page
 {
     /**
      * Runs in <head> before first paint: flags that JS is available and restores
-     * a theme the visitor picked earlier. Allowed by its hash in the CSP, so it
-     * must be printed byte for byte as written here.
+     * a saved theme preference (light is the default). Allowed by its SHA-256
+     * hash in the CSP, so it must be printed byte for byte as written here.
      */
     public const string THEME_SCRIPT = "(()=>{const d=document.documentElement;d.classList.add('js');"
-        . "try{const t=localStorage.getItem('lite-theme');if(t==='light'||t==='dark')d.dataset.theme=t}catch{}})();";
+        . "try{const t=localStorage.getItem('lite-theme');if(t==='dark'||t==='light')d.dataset.theme=t}catch{}})();";
 
     private const array STATUS_TEXT = [
         404 => ['Page not found', 'There is nothing at this address. The whole site is one page.'],

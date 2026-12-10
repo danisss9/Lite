@@ -9,7 +9,7 @@
     </header>
     <div class="faq-list">
       <?php foreach ($c['faq'] as [$question, $answer]): ?>
-      <details class="faq">
+      <details class="card faq">
         <summary><?= e($question) ?></summary>
         <div class="faq-body"><p><?= $answer ?></p></div>
       </details>

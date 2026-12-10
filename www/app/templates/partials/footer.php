@@ -6,9 +6,9 @@
     <div class="footer-brand">
       <a class="brand" href="/">
         <img src="<?= e(asset('assets/img/logo.svg')) ?>" width="24" height="24" alt="">
-        <span><?= e(Site::NAME) ?></span>
+        <span class="brand-name"><?= e(Site::NAME) ?></span>
       </a>
-      <p>An HTML, CSS &amp; JavaScript engine, written in C#.</p>
+      <p class="footer-tagline">An HTML, CSS &amp; JavaScript engine, written in C#.</p>
     </div>
     <nav aria-label="Footer">
       <ul class="footer-links">

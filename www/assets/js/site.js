@@ -10,16 +10,19 @@
     window.setTimeout(() => { live.textContent = message; }, 50);
   };
 
-  // Theme: dark by default, the OS preference next, an explicit choice wins.
-  const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
-  const currentTheme = () => root.dataset.theme || (prefersLight.matches ? 'light' : 'dark');
+  // Theme: light by default (Lite UI style), optional dark Slate mode via toggle.
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const currentTheme = () => (root.dataset.theme === 'dark' ? 'dark' : 'light');
   const themeToggle = document.querySelector('[data-theme-toggle]');
 
-  const syncThemeToggle = () => {
-    if (!themeToggle) return;
-    const next = currentTheme() === 'dark' ? 'light' : 'dark';
-    themeToggle.setAttribute('aria-label', `Switch to ${next} theme`);
-    themeToggle.title = `Switch to ${next} theme`;
+  const syncThemeUI = () => {
+    const isDark = currentTheme() === 'dark';
+    const next = isDark ? 'light' : 'dark';
+    if (themeMeta) themeMeta.setAttribute('content', isDark ? '#0f172a' : '#f1f5f9');
+    if (themeToggle) {
+      themeToggle.setAttribute('aria-label', `Switch to ${next} theme`);
+      themeToggle.title = `Switch to ${next} theme`;
+    }
   };
 
   themeToggle?.addEventListener('click', () => {
@@ -28,13 +31,12 @@
     try {
       localStorage.setItem('lite-theme', next);
     } catch {
-      // Storage can be unavailable (private mode, blocked site data); the choice
-      // still applies for this page view.
+      // Storage can be unavailable; the choice still applies for this page view.
     }
-    syncThemeToggle();
+    syncThemeUI();
+    announce(`Switched to ${next} theme`);
   });
-  prefersLight.addEventListener('change', syncThemeToggle);
-  syncThemeToggle();
+  syncThemeUI();
 
   // Copy-to-clipboard buttons.
   const selectText = (element) => {
@@ -56,7 +58,6 @@
         window.clearTimeout(timer);
         timer = window.setTimeout(() => button.classList.remove('is-copied'), 1800);
       } catch {
-        // No clipboard access: select the command so it can be copied by hand.
         const code = button.parentElement?.querySelector('code');
         if (code) selectText(code);
         announce('Command selected, press Ctrl+C or Cmd+C to copy');
@@ -121,7 +122,7 @@
     if (event.matches) setMenu(false);
   });
 
-  // Header border once the page scrolls.
+  // Subtle header shadow once the page scrolls.
   const onScroll = () => root.classList.toggle('scrolled', window.scrollY > 8);
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
