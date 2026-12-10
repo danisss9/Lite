@@ -116,6 +116,7 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   or call it after itself. Probed on `67a2c2bf`: `Parser.OnStyleSheetToggled` on the `<style>`,
   then `StyleResolver.Apply` on `#q2`, make `quotes` current, and the existing refresh rebuilds both
   boxes to `<1>` and `</1>`. From lane G (batch 6, wave 2).
+- `content-counters-018` (official): AngleSharp keeps only the last `content` declaration of a block (`ruleStyle.CssText`, `Parser.Cascade.cs`). The block's last declaration, `counters(f, ".", unknowntype)`, is invalid and should be dropped at parse time, so the earlier valid `counters(c, ".")` should win. Instead it replaces it, and the page shows one shape where the stated condition compares two. The cascade needs per-declaration validity at parse time. `SplitCounterArgs` also cannot tell a quoted separator from an unquoted one. From lane TbG (batch 7).
 
 ## Edits outside owned files
 
