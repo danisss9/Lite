@@ -284,7 +284,7 @@ internal static partial class Drawer
     }
 
     /// <summary>§12.4/§12.6.2 (ruling 18): a generated box whose content is one
-    /// <c>counter(…, disc|circle|square)</c> paints the list marker's figure where its glyph
+    /// <c>counter(…, square)</c> paints the list marker's figure where its glyph
     /// sits, placed as an inside marker's figure is in its slot, so <c>counter(c, square)</c>
     /// renders the same square as <c>list-style-type: square</c> (content-counter-004).</summary>
     private static bool TryPaintCounterBullet(SKCanvas canvas, LayoutNode node, SKFont font, SKPaint paint)
@@ -299,6 +299,8 @@ internal static partial class Drawer
         };
         var slot = node.Box.ContentBox;
         DrawBulletMarker(canvas, type, slot.Left + font.Size * 0.3f, slot.Top + font.Size * 0.55f, font.Size, paint);
+        // The paint log records the box's text (the counter's U+25AA), which the figure shows.
+        Rendering.PaintLog.Record(node.RenderedText(), slot.Left, slot.Top - font.Metrics.Ascent, font, SKTextAlign.Left);
         return true;
     }
 
