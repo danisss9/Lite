@@ -2841,6 +2841,34 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void AbsPos_VerticalAutoMarginsStayEqualWhenNegative()
+    {
+        // CSS 2.1 §10.6.4: with 'top', 'height' and 'bottom' all given and both vertical margins
+        // auto, "solve the equation under the extra constraint that the two margins get equal
+        // values". Unlike §10.3.7 there is no "unless this would make them negative" clause, so a
+        // 100px box between 'top: 50%' and 'bottom: 50%' of a 100px block takes −50px margins and
+        // sits at 0..100 (absolute-non-replaced-height-013). The horizontal axis keeps its clause:
+        // there the negative remainder still goes to the end side.
+        var box = Block(new()
+        {
+            ["position"] = "absolute", ["top"] = "50%", ["bottom"] = "50%",
+            ["left"] = "0", ["right"] = "0",
+            ["width"] = "500px", ["height"] = "100px",
+            ["margin-top"] = "auto", ["margin-bottom"] = "auto",
+            ["margin-left"] = "auto", ["margin-right"] = "auto",
+        });
+        var outer = Block(new() { ["position"] = "relative", ["width"] = "400px", ["height"] = "100px" }, box);
+        LayoutTree(outer);
+
+        var top = box.Box.ContentBox.Top - outer.Box.ContentBox.Top;
+        True(Math.Abs(top) < 0.5f, $"equal −50px margins put the box's top at 0, got {top}");
+        True(Math.Abs(box.Box.Margin.Top - box.Box.Margin.Bottom) < 0.01f && Math.Abs(box.Box.Margin.Top + 50f) < 0.5f,
+            $"both vertical margins are −50, got {box.Box.Margin.Top} and {box.Box.Margin.Bottom}");
+        True(Math.Abs(box.Box.ContentBox.Left - outer.Box.ContentBox.Left) < 0.5f,
+            $"horizontally the −100 remainder goes to margin-right (§10.3.7), left stays at 0, got {box.Box.ContentBox.Left - outer.Box.ContentBox.Left}");
+    }
+
+    [Test]
     public static void AbsPos_RtlContainingBlockPlacesTheStaticPositionOnTheRight()
     {
         // §10.3.7 rule 1: with left and right both auto the box takes its static position, and

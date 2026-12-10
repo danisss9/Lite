@@ -416,11 +416,13 @@ internal static partial class BoxEngine
                 var slack = cbRect.Height - top - bottom - contentH
                             - border.Top - border.Bottom - padding.Top - padding.Bottom
                             - (mtAuto ? 0f : margin.Top) - (mbAuto ? 0f : margin.Bottom);
-                if (mtAuto && mbAuto)
-                {
-                    if (slack >= 0f) margin.Top = margin.Bottom = slack / 2f;
-                    else { margin.Top = 0f; margin.Bottom = slack; }
-                }
+                // §10.6.4 (and §10.6.5 for a replaced box): "solve the equation under the extra
+                // constraint that the two margins get equal values" — with NO "unless this would
+                // make them negative" clause, unlike §10.3.7. An over-tall box therefore overflows
+                // both edges equally (absolute-non-replaced-height-013: a 100px box between
+                // 'top: 50%' and 'bottom: 50%' of a 100px block takes −50px margins and sits at
+                // 0..100, not at 50..150).
+                if (mtAuto && mbAuto) margin.Top = margin.Bottom = slack / 2f;
                 else if (mtAuto) margin.Top = slack;
                 else margin.Bottom = slack;
             }
