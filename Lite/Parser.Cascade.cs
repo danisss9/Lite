@@ -1114,6 +1114,7 @@ internal static partial class Parser
         if (element.Owner?.StyleSheets is null) return;
 
         _ruleOrder = 0;
+        _inlineCacheElement = null;
         _staticMatches.Clear();
         _pendingLinkOverrides.Clear();
         _pendingBackgroundRescues.Clear();
@@ -1363,6 +1364,26 @@ internal static partial class Parser
         return value;
     }
 
+    private static readonly List<(CascadeEntry Entry, HashSet<string> Names)> s_noStatics = [];
+
+    /// <summary>The element's style attribute and the property names it declares, cached per
+    /// element for the rule loop (null when it has none or it does not parse).</summary>
+    private static (ICssStyleDeclaration? Style, HashSet<string>? Names) InlineDeclarationsOf(IElement element)
+    {
+        if (ReferenceEquals(_inlineCacheElement, element)) return (_inlineCacheStyle, _inlineCacheNames);
+        ICssStyleDeclaration? inline = null;
+        try { if (element.HasAttribute("style")) inline = element.GetStyle(); }
+        catch { inline = null; }
+        _inlineCacheElement = element;
+        _inlineCacheStyle = inline;
+        _inlineCacheNames = inline is null ? null : DeclaredNames(inline);
+        return (_inlineCacheStyle, _inlineCacheNames);
+    }
+
+    [ThreadStatic] private static IElement? _inlineCacheElement;
+    [ThreadStatic] private static ICssStyleDeclaration? _inlineCacheStyle;
+    [ThreadStatic] private static HashSet<string>? _inlineCacheNames;
+
     /// <summary>True when a declaration of <paramref name="property"/> from another matching
     /// rule (or the style attribute) outranks <paramref name="entry"/>: §6.4.1 origin and
     /// !important, then §6.4.3 specificity and source order. A shorthand is shadowed when any
@@ -1485,8 +1506,17 @@ internal static partial class Parser
                 // shorthand; ParseCssTextForListStyle below is authoritative for both the
                 // shorthand and any explicit longhands, in declaration order.
                 var rawListStyle = ParseCssTextToDict(styleRule.Style.CssText).ContainsKey("list-style");
+                // §6.4.3: the style attribute outranks every normal rule declaration. Writing a
+                // matched rule's value into the override channel let it beat the attribute,
+                // which reaches layout only through AngleSharp's computed style:
+                // 'p { float: left }' won over '<p style="float: right">' (c5525-fltwidth-003).
+                var ruleEntry = new CascadeEntry(styleRule.Style, default, _ruleOrder, OriginOf(styleRule));
+                var (inlineStyle, inlineNames) = InlineDeclarationsOf(element);
                 foreach (var prop in s_extraProps)
                 {
+                    if (inlineStyle is not null
+                        && IsShadowed(prop, ruleEntry, s_noStatics, inlineStyle, inlineNames))
+                        continue;
                     if (rawListStyle && prop is "list-style" or "list-style-type" or "list-style-position")
                         continue;
                     // With no 'list-style' in the source, AngleSharp's shorthand getter
@@ -1500,7 +1530,8 @@ internal static partial class Parser
                     if (!string.IsNullOrEmpty(val))
                         StoreProp(node, prop, val);
                 }
-                ParseCssTextForFlexProps(styleRule.Style.CssText, node);
+                ParseCssTextForFlexProps(styleRule.Style.CssText, node, prop => inlineStyle is not null
+                    && IsShadowed(prop, ruleEntry, s_noStatics, inlineStyle, inlineNames));
                 // AngleSharp drops a whole 'align-content' declaration written with a Box
                 // Alignment keyword ('align-content: start'): the raw source is the only record.
                 // Deferred like the background rescue, so it cannot stomp a more specific rule.
@@ -1907,7 +1938,8 @@ internal static partial class Parser
     /// Parses the raw CssText of a rule's style declaration to extract flex properties
     /// that AngleSharp.Css may not expose via GetPropertyValue.
     /// </summary>
-    private static void ParseCssTextForFlexProps(string cssText, LayoutNode node)
+    private static void ParseCssTextForFlexProps(string cssText, LayoutNode node,
+        Func<string, bool>? shadowedByStyleAttribute = null)
     {
         if (string.IsNullOrEmpty(cssText)) return;
 
@@ -1941,7 +1973,7 @@ internal static partial class Parser
             // AngleSharp-dropped rescue (see ProcessRules), or a lower-specificity rule's
             // expansion would stomp a higher-specificity rule's background-color
             // (table-visual-layout-012).
-            if (Array.IndexOf(s_extraProps, prop) >= 0)
+            if (Array.IndexOf(s_extraProps, prop) >= 0 && shadowedByStyleAttribute?.Invoke(prop) != true)
                 StoreProp(node, prop, val);
         }
     }

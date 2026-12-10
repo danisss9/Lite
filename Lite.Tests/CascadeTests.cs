@@ -70,6 +70,23 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void StyleAttribute_OutranksAMatchedRuleInTheOverrideChannel()
+    {
+        // §6.4.3: the style attribute outranks every normal rule declaration. The rule pass
+        // wrote 'p { float: left }' into the override channel, which layout reads first, so
+        // <p style="float: right"> floated left (c5525-fltwidth-003).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>p { float: left; width: 50% }</style>" +
+            "<body><div><p id=a style=\"float: right\">a</p></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? Find(LayoutNode n, string id) { if (n.Id == id) return n; foreach (var c in n.Children) if (Find(c, id) is { } f) return f; return null; }
+        var a = Find(page.Root, "a")!;
+        True(a.GetFloat() == FloatType.Right, $"the style attribute floats the p right, got {a.GetFloat()}");
+        BoxEngine.Layout(page.Root, 800, 600);
+        True(Math.Abs(a.Box.ContentBox.Left - 400f) < 1f, $"the right float sits at x=400, got {a.Box.ContentBox.Left}");
+    }
+
+    [Test]
     public static void IllegalDeclarationRightAfterTheBrace_DropsOnlyItself()
     {
         // CSS 2.1 §8.4 (negative padding is illegal) and §4.2 (an illegal declaration is
