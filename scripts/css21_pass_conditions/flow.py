@@ -265,3 +265,169 @@ def no_scrollbar(clause: str) -> dict | None:
 def scrollbar_visible(clause: str) -> dict | None:
     if re.match(rf'^there\s+is\s+a\s+(?:{COLOR}\s+)?(?:square|rectangle)\s+and\s+no\s+red\s*\.?\s*such\s+(?:square|rectangle)\s+should\s+have\s+active\s+horizontal\s+and\s+vertical\s+scrollbars$', clause):
         return {'kind': 'scrollbar-visible'}
+
+
+# --- Batch 7 route lane R4: route-queue templates. Each check carries 'routeQueue' so it
+# --- supersedes a reviewed manual-pending fallback (gen_css21_pass_conditions.route_queue_check);
+# --- the marker never reaches the JSON. Orders 2000+ run after every older template.
+
+EDGE_BOX = re.compile(
+    rf'^there\s+is\s+an?\s+(?:(filled)\s+)?(?:(?:{COLOR})\s+)?(box|square|stripe)\s+'
+    r'(?:(?:at|on)\s+the\s+(top|bottom|left|right)(\s+side)?\s+of\s+the\s+page|(below)\s+this\s+text)'
+    r'(?:\s+and\s+(?:there\s+is\s+)?a\s+marker\s+bullet\s+'
+    r'(?:(on)\s+(?:its|the)\s+left-hand\s+side(?:\s+of\s+the\s+box)?|(inside)\s+(?:it|the\s+box)))?$')
+# overflow-applies-to-010: the box, no red, and an optional list marker.
+EDGE_BOX_OPTIONAL_MARKER = re.compile(
+    rf'^there\s+is\s+an?\s+(?:short\s+)?{COLOR}\s+(box|bar)(?:\s+below)?\s+and\s+(?:there\s+is\s+)?no\s+red(?:\s+visible\s+on\s+the\s+page)?'
+    r'\s*\.\s+to\s+the\s+left\s+of\s+the\s+(?:box|bar),?\s+(?:there\s+)?can\s+be\s+(?:a\s+)?list\s+marker\s+but\s+'
+    r'(?:it\s+is|is\s+it)\s+not\s+required$')
+
+
+@rule('clause', 2010)
+def edge_box(clause: str) -> dict | None:
+    """The *-applies-to-008/010 offsets, float and clear family (VisualChecks.Flow 'edge-box')."""
+    if m := EDGE_BOX.match(clause):
+        filled, color, shape, edge, side, below, on, inside = m.groups()
+        check = {'kind': 'edge-box', 'edge': edge or below}
+        if color:
+            check['color'] = color
+        if shape != 'box':
+            check['shape'] = shape
+        if filled:
+            check['mode'] = 'filled'
+        if edge in ('left', 'right'):
+            check['variant'] = 'side' if side or ' on the ' in clause else 'at'
+        if on or inside:
+            check['bullet'] = 'left' if on else 'inside'
+        check['routeQueue'] = True
+        return check
+    if m := EDGE_BOX_OPTIONAL_MARKER.match(clause):
+        check = {'kind': 'edge-box', 'color': m.group(1), 'routeQueue': True}
+        if m.group(2) == 'bar':
+            check['shape'] = 'bar'
+        return check
+    return None
+
+
+LINES_MARKER = re.compile(
+    rf'^there\s+is\s+space\s+between\s+the\s+{COLOR}\s+and\s+{COLOR}\s+lines(?:\s+below)?(\s+on\s+all\s+four\s+sides)?'
+    r'(?:\s+and\s+(?:there\s+is\s+a\s+marker\s+bullet\s+'
+    rf'(?:(between)\s+the\s+{COLOR}\s+and\s+{COLOR}\s+lines|(?:on|to)\s+the\s+left-hand\s+side\s+(?:of|fo)\s+the\s+{COLOR}\s+(?:box|line))'
+    rf'|the\s+{COLOR}\s+line\s+has\s+a\s+marker\s+bullet\s+to\s+(?:the|its)\s+left-hand\s+side(?:\s+of\s+it)?))?$')
+
+
+@rule('clause', 2020)
+def lines_marker(clause: str) -> dict | None:
+    """margin-*/padding-*-applies-to-008/010: the stated lines (or four-sided rings) with space
+    between them and a marker bullet where the sentence puts it (VisualChecks.Flow 'lines-spaced')."""
+    if not (m := LINES_MARKER.match(clause)):
+        return None
+    color_a, color_b, rings, between, _, _, left_of, has_marker = m.groups()
+    check = {'kind': 'lines-spaced', 'colorA': color_a, 'colorB': color_b, 'marker': False}
+    if rings:
+        check['variant'] = 'rings'
+    owner = left_of or has_marker
+    if between:
+        check.update(marker=True, bullet='between')
+    elif owner:
+        if owner not in (color_a, color_b):
+            return None
+        check.update(marker=True, bullet='left-of-a' if owner == color_a else 'left-of-b')
+    elif not rings:
+        return None  # the plain sentence is the older 'lines-spaced' template's
+    check['routeQueue'] = True
+    return check
+
+
+@rule('clause', 2030)
+def marker_beside(clause: str) -> dict | None:
+    """List-item markers beside a box or text (§12.5.1), read by the older marker judges:
+    'marker-bullet' (one box, one bullet on its left), 'text-marker' (a bullet left of the
+    text) and 'edge-box' (a bullet on the page's background left of the stated box)."""
+    if m := re.match(rf'^there\s+is\s+a\s+{COLOR}\s+square\s+and\s+a\s+marker\s+bullet\s+on\s+its\s+left-hand\s+side$', clause):
+        return {'kind': 'marker-bullet', 'color': m.group(1), 'routeQueue': True}
+    if re.match(r'^there\s+is\s+no\s+red\s+visible\s+on\s+the\s+page\s+and\s+there\s+is\s+a\s+marker\s+bullet\s+on\s+the'
+                r'\s+left-hand\s+side\s+of\s+the\s+box$', clause):
+        return {'kind': 'marker-bullet', 'color': None, 'routeQueue': True}
+    if re.match(r'^the\s+"filler\s+text"(?:\s+below)?\s+has\s+(?:a\s+marker\s+next\s+to\s+it|a\s+bullet\s+list-marker'
+                r'\s+\(filled\s+disc\)\s+on\s+its\s+left-hand\s+side)$', clause):
+        return {'kind': 'text-marker', 'needle': 'filler text', 'routeQueue': True}
+    if m := re.match(rf'^there\s+is\s+a\s+marker\s+to\s+the\s+left\s+of\s+the\s+"filler\s+text"\s+and\s+the\s+marker\s+does\s+not'
+                     rf'\s+have\s+a\s+{COLOR}\s+background$', clause):
+        return {'kind': 'edge-box', 'color': m.group(1), 'bullet': 'left', 'routeQueue': True}
+    return None
+
+
+@rule('clause', 2040)
+def shape_relations(clause: str) -> dict | None:
+    """Route-queue sentences the older shape judges read, worded outside their templates:
+    a corner of a 'rectangle', 'on the right-hand side of', a 'filled' one-shape square, and
+    the stacking order joined with 'and if they are'."""
+    if m := re.match(rf'^(?:a|the)\s+(?:filled\s+)?{COLOR}\s+square\s+is\s+in\s+the\s+(upper-right|upper-left|lower-right|lower-left)'
+                     rf'\s+corner\s+of\s+the\s+{COLOR}\s+rectangle$', clause):
+        return {'kind': 'shape-relation', 'relation': f'corner-{m.group(2)}', 'colorA': m.group(1), 'colorB': m.group(3),
+                'routeQueue': True}
+    if m := re.match(rf'^an?\s+{COLOR}\s+square\s+is\s+on\s+the\s+right-hand\s+side\s+of\s+an?\s+{COLOR}\s+square$', clause):
+        return {'kind': 'shape-relation', 'relation': 'right-of', 'colorA': m.group(1), 'colorB': m.group(2), 'routeQueue': True}
+    # blocks-027/028: one rectangular shape of the colour (its pieces merge when they touch). The
+    # pages paint navy for "blue", so the reading is the hue-preserving shade one.
+    if m := re.match(rf'^there\s+must\s+be\s+a\s+perfectly\s+rectangular\s+{COLOR}\s+box\s+below$', clause):
+        return {'kind': 'one-shape', 'shape': 'box', 'color': m.group(1), 'shades': True, 'routeQueue': True}
+    if m := re.match(rf'^there\s+is\s+a\s+filled\s+{COLOR}\s+square(?:\s+below)?$', clause):
+        return {'kind': 'one-shape', 'shape': 'square', 'color': m.group(1), 'routeQueue': True}
+    if m := re.match(rf'^the\s+boxes\s+are\s+partially\s+stacked\s+on\s+top\s+of\s+each\s+other\s+and\s+if\s+they\s+are\s+stacked\s+in'
+                     rf'\s+the\s+following\s+order\s+from\s+bottom\s+to\s+top:\s+{COLOR},\s+{COLOR},\s+{COLOR}\s*$', clause):
+        return {'kind': 'stack-order', 'colors': [m.group(1), m.group(2), m.group(3)], 'routeQueue': True}
+    return None
+
+
+@rule('clause', 2050)
+def test_control_pair(clause: str) -> dict | None:
+    """margin-collapse-141/164: a test box beside or above its control box, compared pixel for
+    pixel by the 'look-same' judge (two top-level shapes, same size, same pixels). Not
+    margin-collapse-151 ("the next two blocks"): its two shrink-to-fit floats land at different
+    sub-pixel offsets, so identical text antialiases differently and a pixel reading misreads it."""
+    if re.match(r'^(?:the\s+two\s+boxes\s+below\s+should\s+look\s+identical'
+                r'|the\s+following\s+two\s+boxes\s+should\s+be\s+identical,\s+with\s+no\s+red\s+present)$', clause):
+        return {'kind': 'look-same', 'routeQueue': True}
+    return None
+
+
+@rule('clause', 2060)
+def box_relation(clause: str) -> dict | None:
+    """position-001/002 and visibility-001 (VisualChecks.Flow 'box-relation')."""
+    shape = r'(?:box|bar|square|rectangle)'
+    hollow = r'(?:(?:wide\s+)?(?:hollow\s+)?)'
+    if m := re.match(rf'^the\s+{COLOR}\s+{shape}\s+fills\s+the\s+entire\s+area\s+of\s+the\s+{hollow}{COLOR}\s+{shape}$', clause):
+        return {'kind': 'box-relation', 'relation': 'fills', 'colorA': m.group(1), 'colorB': m.group(2), 'routeQueue': True}
+    if m := re.match(rf'^the\s+{COLOR}\s+{shape}\s+is\s+completely\s+shifted\s+below\s+the\s+{hollow}{COLOR}\s+{shape}$', clause):
+        return {'kind': 'box-relation', 'relation': 'below', 'colorA': m.group(1), 'colorB': m.group(2), 'routeQueue': True}
+    if m := re.match(rf'^there\s+is\s+a\s+{COLOR}\s+box\s+above\s+a\s+{COLOR}\s+box\s+below$', clause):
+        return {'kind': 'box-relation', 'relation': 'above', 'colorA': m.group(1), 'colorB': m.group(2), 'routeQueue': True}
+    return None
+
+
+NUMBER = {'two': 2, 'three': 3, 'four': 4}
+
+
+@rule('clause', 2070)
+def color_bands(clause: str) -> dict | None:
+    """margin-collapse-117/118 (VisualChecks.Flow 'color-bands') and -143 (one green band:
+    the 'one-shape' judge)."""
+    if m := re.match(r'^the\s+following\s+(?:square|box)\s+should\s+contain\s+exactly\s+(two|three|four)\s+bands,\s+(.+?)(?:,\s+with\s+absolutely\s+no\s+red\s+visible)?$', clause):
+        colors = re.findall(rf'one\s+{COLOR}', m.group(2))
+        rest = re.sub(rf'(?:,?\s*(?:and\s+)?one\s+{COLOR})', '', m.group(2)).strip(' ,')
+        if len(colors) == NUMBER[m.group(1)] and not rest:
+            return {'kind': 'color-bands', 'colors': colors, 'routeQueue': True}
+    if m := re.match(rf'^there\s+should\s+be\s+a\s+single\s+{COLOR}\s+band\s+below,\s+and\s+no\s+red\s+anywhere$', clause):
+        return {'kind': 'one-shape', 'shape': 'box', 'color': m.group(1), 'routeQueue': True}
+    return None
+
+
+@rule('clause', 2080)
+def same_width_centered(clause: str) -> dict | None:
+    """block-replaced-width-001: the corner judge's sibling, both boxes centred in the container."""
+    if m := re.match(rf'^the\s+blue\s+and\s+{COLOR}\s+(?:boxes|squares)(?:\s+below)?\s+(?:are|have)\s+the\s+same\s+width,?\s+and\s+'
+                     r'(?:they\s+)?are\s+horizontally\s+centered\s+inside\s+the\s+black\s+(?:hollow\s+)?(?:box|square)$', clause):
+        return {'kind': 'same-width-corner', 'colorB': m.group(1), 'variant': 'centered', 'routeQueue': True}
+    return None
