@@ -34,23 +34,23 @@ Templates also map onto existing kinds: `box-count` ("two solid green boxes"), `
 
 ### Commit: route kinds and templates (first batch)
 
-`R3.txt` (regenerated pass conditions, not committed): **73 pass, 13 fail, 16 unsupported, 92 manual-pending**
+`R3.txt` (regenerated pass conditions, not committed): **75 pass, 13 fail, 14 unsupported, 92 manual-pending**
 (was 0 pass / 182 manual-pending / 12 unsupported).
 
 - **Pass (73):** border-applies-to-008/010, border-*-applies-to-010 (line + marker, 11 WPT), border-bottom/top-width-
   applies-to-008/010, border-color-applies-to-010, border-style-applies-to-010/013/014, border-width-applies-to-010,
   border-*-width-014/036/047/092/093/094, border-style-001..009, border-style-inset/outset-001/002 (both copies),
   border-top-016/017, border-width-comparison-001, double-border-width-001, clip-inherit-001, outline-style-002/003,
-  outline-color-176, background-repeat-applies-to-010 (official and WPT copies where present).
+  outline-color-176, outline-width-applies-to-008 (both), background-repeat-applies-to-010 (official and WPT copies
+  where present).
 - **Fail (13), handed in below.**
-- **Unsupported:** outline-style-010 ×2 (outline painted past the left page edge), outline-width-039/040/061/062 ×2
-  (content past the viewport), outline-width-applies-to-008 ×2 was a pass in the first run and must be re-read
-  after the left-edge guard was narrowed to rings/bevels; the 4 same-color cases (unchanged).
+- **Unsupported (14):** outline-style-010 ×2 (outline painted past the left page edge), outline-width-039/040/061/062
+  ×2 (content past the viewport), and the 4 same-color cases (unchanged, handed to J).
 
 Readings:
 - units for R3 kinds 8/8 (`Css21VisualRouteChecksTests`, each with deliberately broken renders);
-- full units, gates, `R3-pass.txt` and `canary.txt`: **run started, result not yet recorded** (log
-  `verify1.log` in the session scratchpad) — the integrator must re-run them before merging;
+- units 1,070/1,070; curated gates css21 52/0, wpt 86 + 2 expected-fail;
+- `R3-pass.txt` 3,900/3,900 (2,366 official, 1,534 WPT), `canary.txt` 960/960: no loss;
 - cross-family: 61 cases outside R3 gain a check (JSON diff). Run: 55 pass, 4 fail. Every case on a pass list
   (R3/V/F/FP/P/R4/T/R2-pass) still passes; `replaced-intrinsic-004/005` (F's failing list) still fail on their
   twin; `table-valign-001` ×2 (R1's queue) now **fail** honestly (handed to TbG). Newly passing route cases of
