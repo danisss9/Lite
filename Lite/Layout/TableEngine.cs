@@ -143,13 +143,15 @@ internal static class TableEngine
                 var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh, node: cell);
                 contentH = lines.Sum(l => l.Height);
             }
-            // A cell's explicit height acts as a minimum for its content height. In the
-            // collapsing model (§17.6.2) the cell's box holds only half of each collapsed
-            // border, and its specified height also covers those half-borders: they are
-            // ADDED to the content minimum. §17.5.3/§17.6.2 leave the interplay open; the
-            // maintained official reference of border-collapse-offset-001 (height 34px for a
-            // 30px collapsed cell with 4px borders) fixes it, and ruling 22 (batch 7) adopts
-            // that reading over the WPT checkout's stale Mozilla reference (height 30px).
+            // A cell's explicit height acts as a minimum for its content height; the collapsed
+            // half-borders are NOT added to it (§17.6.2 puts them in the cell's box, outside
+            // its content). Ruling 22 (batch 7) asked for the addition after the maintained
+            // official reference of border-collapse-offset-001 (34px for a 30px collapsed
+            // cell with 4px borders), but border-applies-to-007 and border-color-applies-to-007
+            // (both suites: a collapsed 1in x 1in cell with its own medium border, whose
+            // reference is a square) only hold without it, and no reading satisfies both:
+            // adding the half-borders to the width as well breaks offset-001's 100px width.
+            // Parked for the integrator (Tb-tables.md, Batch 7 'Handed in').
             // §17.5.3: 'middle'/'bottom' align the cell's CONTENT, so the natural content
             // height is kept apart from the specified-height minimum below (data-alignment-001's
             // 'height: 10em; vertical-align: bottom' cell left its text at the top).
@@ -157,7 +159,6 @@ internal static class TableEngine
             if (!cell.IsAutoHeight())
             {
                 var explicitCellH = cell.GetHeight(0f, 0f, viewportH);
-                if (collapse) explicitCellH += cellBord.Top + cellBord.Bottom;
                 if (explicitCellH > contentH) contentH = explicitCellH;
             }
 

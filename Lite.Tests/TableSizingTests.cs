@@ -1049,18 +1049,19 @@ public static class TableSizingTests
     }
 
     [Test]
-    public static void CollapsedCellHeight_CoversItsHalfBorders()
+    public static void CollapsedCellHeight_AddsNoHalfBordersToItsHeight()
     {
-        // §17.6.2, ruling 22 (border-collapse-offset-001's maintained official reference): a
-        // collapsed cell's specified height is a content minimum with its half-borders added,
-        // so a 30px cell with 4px borders renders as tall as a separated 34px one.
-        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse}" +
-            " td{border:4px solid orange;height:30px;padding:0;width:100px}</style>" +
-            "<table id='t'><tr><td id='c'>x</td></tr></table>");
-        var c = Find(root, "TD", "c")!.Box;
-        True(Math.Abs(c.BorderBox.Height - 38f) < 0.5f, $"the cell is 30 + 2 + 2 of content and 2 + 2 of half-borders, got {c.BorderBox.Height}");
-        var t = Find(root, "TABLE", "t")!.Box.BorderBox;
-        True(Math.Abs(t.Height - 42f) < 0.5f, $"the table is 34 + 8 tall, got {t.Height}");
+        // §17.6.2 (border-applies-to-007): a collapsed 1in x 1in cell with its own medium
+        // border is as tall as it is wide; its specified height is a content minimum and the
+        // half-borders sit outside it, as they do for its width.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            " #t{border-collapse:collapse;display:table;table-layout:fixed} #r{display:table-row}" +
+            " #c{border:solid green;display:table-cell;height:1in;width:1in}</style>" +
+            "<div id='t'><div id='r'><div id='c'></div></div></div>");
+        var c = Find(root, "DIV", "c")!.Box.BorderBox;
+        True(Math.Abs(c.Height - c.Width) < 0.5f, $"the cell is square, got {c.Width} x {c.Height}");
+        var t = Find(root, "DIV", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - t.Width) < 0.5f, $"the table is square, got {t.Width} x {t.Height}");
     }
 
     [Test]
