@@ -2841,6 +2841,33 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void InlineSvg_SizesFromItsViewBoxRatioOrTheDefaultObjectSize()
+    {
+        // §10.3.2 / §10.6.2 with SVG 1.1 §7.12: an <svg> root's intrinsic ratio is its viewBox's
+        // when its width/height are not both absolute. 'height="100%"' of an auto-height block
+        // computes to auto (§10.5), so a 'width="100%"' square viewBox is as tall as it is wide
+        // (inline-svg-100-percent-in-body). With no attributes at all it is 300x150; with only
+        // 'height="50"' it is 300 wide (absolute-replaced-width-030/032).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><body style=\"margin:0\">" +
+            "<svg id=\"a\" viewBox=\"0 0 100 100\" width=\"100%\" height=\"100%\" style=\"display:block\"></svg>" +
+            "<svg id=\"b\" style=\"display:block\"></svg>" +
+            "<svg id=\"c\" height=\"50\" style=\"display:block\"></svg>" +
+            "<div style=\"width:200px\"><svg id=\"d\" viewBox=\"0 0 4 1\" style=\"display:block\"></svg></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        SKRect Box(string id) => FindNode(page.Root, n => n.Id == id)!.Box.ContentBox;
+        True(Math.Abs(Box("a").Width - 800f) < 0.5f && Math.Abs(Box("a").Height - 800f) < 0.5f,
+            $"a 100% square viewBox is 800x800, got {Box("a").Width}x{Box("a").Height}");
+        True(Math.Abs(Box("b").Width - 300f) < 0.5f && Math.Abs(Box("b").Height - 150f) < 0.5f,
+            $"no intrinsics: 300x150, got {Box("b").Width}x{Box("b").Height}");
+        True(Math.Abs(Box("c").Width - 300f) < 0.5f && Math.Abs(Box("c").Height - 50f) < 0.5f,
+            $"height only: 300x50, got {Box("c").Width}x{Box("c").Height}");
+        True(Math.Abs(Box("d").Width - 200f) < 0.5f && Math.Abs(Box("d").Height - 50f) < 0.5f,
+            $"a 4:1 viewBox alone fills the 200px block: 200x50, got {Box("d").Width}x{Box("d").Height}");
+    }
+
+    [Test]
     public static void AbsPos_OwnRtlDirectionDoesNotMoveAnLtrStaticPosition()
     {
         // §10.3.7 rule 1: the static position follows the 'direction' of the element that

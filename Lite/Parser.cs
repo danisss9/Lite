@@ -1866,19 +1866,20 @@ internal static partial class Parser
             {
                 var svgW = element.GetAttribute("width");
                 var svgH = element.GetAttribute("height");
-                if (string.IsNullOrEmpty(svgW)) svgW = "300";
-                if (string.IsNullOrEmpty(svgH)) svgH = "150";
                 // A bare number is px; a percentage or unit length stays as written ('50%px' was invalid).
                 static string Length(string v) => double.TryParse(v, System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out _) ? v + "px" : v;
-                svgW = Length(svgW.Trim());
-                svgH = Length(svgH.Trim());
                 // The attributes are presentational hints: an author 'width'/'height' wins
                 // (absolute-replaced-width-003's svg { height: 100px } with no height attribute
-                // kept the 150px default).
+                // kept the 150px default). A MISSING attribute is no hint at all: the dimension
+                // stays 'auto' and replaced sizing (BoxEngine.SvgRootIntrinsics) takes it from
+                // the viewBox ratio, else §10.3.2/§10.6.2's 300x150. Writing 300/150 in its place
+                // made a viewBox-only svg 300px wide instead of its containing block's width.
                 static bool Declared(string? v) => !string.IsNullOrWhiteSpace(v) && v.Trim() != "auto";
-                if (!Declared(elementStyle.GetPropertyValueSafe("width"))) node.StyleOverrides["width"] = svgW;
-                if (!Declared(elementStyle.GetPropertyValueSafe("height"))) node.StyleOverrides["height"] = svgH;
+                if (!string.IsNullOrWhiteSpace(svgW) && !Declared(elementStyle.GetPropertyValueSafe("width")))
+                    node.StyleOverrides["width"] = Length(svgW.Trim());
+                if (!string.IsNullOrWhiteSpace(svgH) && !Declared(elementStyle.GetPropertyValueSafe("height")))
+                    node.StyleOverrides["height"] = Length(svgH.Trim());
             }
         }
 
