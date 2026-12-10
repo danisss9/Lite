@@ -7,6 +7,92 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 7 (lane FP)
+
+Lanes F and P folded (README, "Batch 7"). Branch `css21/b7-fp`, worktree `C:\Repos\Lite\.claude\worktrees\b4-f`,
+base `ff765717`. Queue `FP.txt` (30 failing: 9 official, 21 WPT, from the `e3c6af6f` baseline), pass list
+`FP-pass.txt` (4,951), route list `FP-route.txt` (275). Owned files: this note's and
+[P-positioning.md](P-positioning.md)'s lists together. Reports: `Lite.Conformance/artifacts/b7fp/`
+(`a1` = the inline-SVG commits, `b1` = ruling 12, `c1` = the branch tip, including every lane's pass list).
+
+### Commits
+
+| commit | what | spec | moved |
+| --- | --- | --- | --- |
+| `b004bb56` | equal vertical auto margins even when negative (ruling 19) | §10.6.4, §10.6.5 | `absolute-non-replaced-height-013` |
+| `91f16a42` | an abspos box's static position follows its parent's 'direction', the over-constrained and negative-margin rules its containing block's | §10.3.7, §10.1 | with the two below: `absolute-replaced-width-030/031/032` |
+| `95f835c4` | an inline `<svg>` root sizes from its width/height/viewBox like an SVG image; a missing attribute is no 300/150 hint | §10.3.2, §10.6.2, SVG 1.1 §7.12 | `inline-svg-100-percent-in-body`, `-intrinsic-size-100-percent-1/2`, `-margin-padding-border` (with the next) |
+| `ae96be14` | inline `<svg>` painting: its own background/border/padding, percentage lengths, preserveAspectRatio | §8.3–§8.5, SVG 1.1 §7.8, §7.10 | (ruling 8, with the above) |
+| `7c746814` | revert of `41dd2679`: an SVG document in an `<object>` is a replaced element again (ruling 12) | §10.3.2 | `replaced-intrinsic-003/004/005` ×2; `-002` ×2 turns red (ruled) |
+| `692e48c6` | the style attribute outranks a matched rule's override-channel write | §6.4.3 | `c5525-fltwidth-003` ×2 |
+| `a1e9364e` | an in-run float that does not fit drops below the line's top/bottom-aligned boxes too | §9.5.1 rule 7, §10.8.1 | `z-index-020` ×2 |
+
+Each commit has its unit test, named in its message. Each test asserts the geometry or pixel the
+old code got wrong; they were not re-run against the pre-fix engine.
+
+### Edits outside owned files, for the merge
+
+| file | owner | commit | edit |
+| --- | --- | --- | --- |
+| `Lite/Parser.cs` | – | `95f835c4` | SVG branch: a missing width/height attribute writes no override |
+| | | `7c746814` | `<object>` branch: an SVG document loads as `node.Vector` (revert of `41dd2679`) |
+| `Lite/Rendering/SvgRenderer.cs` | – | `ae96be14` | viewBox fit (`ApplyViewBox`), percentage lengths (`GetLength*`) |
+| `Lite/Drawer.cs` (shared painting) | – | `ae96be14` | the SVG case paints `PaintBlockDecorations` first |
+| | | `7c746814` | the OBJECT case paints a vector too (revert) |
+| `Lite/Extensions/DrawCommandExtensions.cs` | – | `7c746814` | the object table-column fix-up counts a vector (revert) |
+| `Lite/Parser.Cascade.cs` | S | `692e48c6` | `ProcessRules`/`ParseCssTextForFlexProps` skip a property the style attribute declares (`IsShadowed`, `InlineDeclarationsOf`) |
+| `Lite/Layout/BoxEngine.Inline.cs` | T | `a1e9364e` | both `PlaceInRunFloat` calls pass `max(.., maxTopH, maxBottomH)` as the line height |
+
+Shared painting (`Drawer.cs`) and the cascade (`Parser.Cascade.cs`) changed, so every lane's pass list
+was read on the tip (below).
+
+### Readings (branch tip `a1e9364e`, `b7fp/c1-*`)
+
+All with `--suite css21-full --media screen --filter @…` unless named otherwise. One conformance process
+at a time; no `wpt serve`, no baseline, no HTML5 gate.
+
+| check | reading |
+| --- | --- |
+| units | 1,068 passed, 0 failed |
+| gate css21 | 52 passed, 0 failed, 0 expected-fail, 0 unexpected-pass |
+| gate wpt | 86 passed, 0 failed, 2 expected-fail, 0 unexpected-pass |
+| `FP.txt` | 19 of 30 pass (was 0); `completed: true` |
+| `FP-route.txt` | 267 manual-pending, 8 unsupported, no fail |
+| `canary.txt` | 960 of 960 |
+| every lane's pass list (FP, T, S, TbG, J, R1–R5; union 16,741) | 16,739 pass; the 2 fails are `replaced-intrinsic-002` official + WPT, the case ruling 12 calls defective |
+
+Earlier readings: `a1` (after `b004bb56`..`ae96be14`): units 1,067/0, gates 52/0 and 86/0/2, `FP` 9/30,
+`FP-pass` 4,951/4,951, canary 960/960, route 267+8. `b1` (after `7c746814`): units 1,066/0, `FP-pass`
+4,949/4,951 (only `replaced-intrinsic-002` ×2), canary 960/960, `FP` 14/30, route 267+8. The readings
+of `91f16a42`, `95f835c4` and `ae96be14` were taken on the three together (ruling 8 needs all three).
+All seven ruling-8 cases also `--compare` MATCH 0 px against their references.
+
+### Handed in (for the integrator)
+
+- **Ruling 12, `replaced-intrinsic-001..005`** (after `7c746814`; official and WPT behave alike):
+  - pass: `replaced-intrinsic-003`, `-004`, `-005` (×2 each);
+  - fail: `replaced-intrinsic-001` (×2) — still fails, it failed before `41dd2679` too;
+  - turn red: `replaced-intrinsic-002` (×2) — was in `FP-pass`, the case the ruling names defective.
+  - `visudet/replaced-elements-all-auto` stays green. `css21-applicability.json` is not edited; row 12 is
+    the integrator's.
+
+### Still failing in `FP.txt` (11), with causes
+
+| case | cause | goes to |
+| --- | --- | --- |
+| `abspos-024` ×2 | positioning is now right (green stripe at the right edge, no red: `--compare` differs only in the text line). The paragraph in `<body dir="rtl">` ends with ".": UAX #9 rule N1/N2 resolves that neutral to the paragraph's RTL direction, so it shows at the line's left (".Test passes …"); Lite keeps it at the right | Bd (bidi reordering of a trailing neutral) |
+| `root-box-002` ×2 | `html` is a `display: table` with a 1em red top border, `html:before` its `table-caption` with `margin: 0 auto -1.2em` and a white background that must cover the border. Lite shrinks the caption to its min-content width (offsetWidth 16, one word a line) instead of the table's 200px, so red shows either side of it. The reference shrinks the same way, so only the red differs | Tb (§17.4: a caption's auto width with auto margins fills the table wrapper's width) |
+| `root-canvas-001` ×2 | needs an `<object type="text/html">` embedded document (a nested browsing context); Lite renders only images and SVG in `<object>` | parked: embedded documents (the iframe `ChildPage` path is where it would start) |
+| `overflow-propagation-001b/c` | the setup script does `b.style = "…"`, which needs WebIDL `[PutForwards=cssText]` on `style`; confirmed in the source | parked: HTML track (script) |
+| `inherit-static-offset-003` | `top: inherit` from an ancestor declaring `3.125em`: the cascade hands the child the ancestor's *specified* "3.125em", resolved against the child's font (§6.2 says the computed value is inherited). Stamping `inherit` for top/right/bottom/left in `StampOwnInheritOverRelativeLengths` fixes it but reopens `dynamic-top-change-002/003` (official + WPT: the script's later `top` change no longer reaches `#red`), so it was reverted | S (cascade: inherited offsets as computed lengths without freezing a later dynamic change) |
+| `replaced-intrinsic-001` ×2 | ruling 12 outcome above | integrator |
+
+### Found, not fixed (for S)
+
+`ParseCssTextForFlexProps` stores a raw declaration value with `!important` still attached
+(`clear: both !important` → override "both !important" → `GetClear` None). Seen while writing the
+`692e48c6` unit; the unit does not assert it.
+
 ## Batch 6, second sitting (4 December)
 
 "Continue" after the stop below. Same branch, worktree, queue and rules. The queue then held 23
