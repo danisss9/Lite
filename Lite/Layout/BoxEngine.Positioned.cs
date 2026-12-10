@@ -205,6 +205,18 @@ internal static partial class BoxEngine
         var (fixDx, fixDy) = node.GetPosition() == PositionType.Fixed
             ? AncestorRelativeShift(node) : (0f, 0f);
 
+        // Two 'direction's steer §10.3.7, and neither is necessarily the box's own:
+        // - rule 1's static position follows "the element establishing the static-position
+        //   containing block" — the parent whose flow recorded StaticX (its right edge under rtl);
+        // - the over-constrained and negative-auto-margin rules follow "the 'direction' property
+        //   of the containing block".
+        // Reading the box's own 'direction' for both put an rtl box whose parent and containing
+        // block are ltr one box-width left of its static position, off the page
+        // (absolute-replaced-width-030: '#div1 { direction: rtl; position: absolute }' in an
+        // ltr body).
+        var staticRtl = (node.Parent ?? node).GetDirection() == "rtl";
+        var isRtl = AbsoluteContainingBlockDirection(node) == "rtl";
+
         // §10.3.7 / §10.6.4: an 'auto' margin resolves to zero unless its axis's constraint
         // equation is over-determined (offsets AND size all given — then the leftover is
         // shared out below). GetMargin's generic 'auto' (centre in the containing block) is
@@ -264,7 +276,7 @@ internal static partial class BoxEngine
             // edge and that point (abspos-block-level-001: the rtl green box wrapped to a third of
             // its text width).
             else if (node.StaticX is { } sx)
-                availW -= node.GetDirection() == "rtl"
+                availW -= staticRtl
                     ? Math.Max(0f, cbRect.Right - (sx + fixDx))
                     : Math.Max(0f, sx + fixDx - cbRect.Left);
             contentW = IntrinsicSizer.ShrinkToFit(node, Math.Max(0f, availW), viewportHeight);
@@ -279,7 +291,6 @@ internal static partial class BoxEngine
         // space left over — two of them split it equally, which is how an absolutely positioned
         // box is centred in its containing block. Auto margins used to compute to zero, so such a
         // box sat at its 'left' offset instead.
-        var isRtl = node.GetDirection() == "rtl";
         if (!float.IsNaN(left) && !float.IsNaN(right))
         {
             var mlAuto = node.IsAutoMarginLeft();
@@ -320,7 +331,7 @@ internal static partial class BoxEngine
             contentX = cbRect.Left + left + margin.Left + border.Left + padding.Left;
         else if (!float.IsNaN(right))
             contentX = cbRect.Right - right - margin.Right - border.Right - padding.Right - contentW;
-        else if (isRtl)
+        else if (staticRtl)
             // StaticX records the hypothetical box's band RIGHT edge under rtl (the flow point
             // where the box would have been) — the box hangs its right margin edge there, not at
             // the containing block's edge (the static position lives inside the flow, e.g. inside
@@ -622,6 +633,23 @@ internal static partial class BoxEngine
                    && !float.IsNaN(a.GetOffsetBottom(0f, a.GetFontSize()));
         }
         return true; // the root: its containing block is the initial containing block
+    }
+
+    /// <summary>The 'direction' of an absolutely positioned box's containing block (§10.1 items
+    /// 3 and 4): the nearest positioned ancestor's, or — for a fixed box, or with no positioned
+    /// ancestor — the initial containing block's, which §10.1 gives the root element's
+    /// 'direction'.</summary>
+    private static string AbsoluteContainingBlockDirection(LayoutNode node)
+    {
+        var root = node;
+        var fixedBox = node.GetPosition() == PositionType.Fixed;
+        for (var a = node.Parent; a is not null; a = a.Parent)
+        {
+            if (a.TagName.Length > 0 && a.TagName[0] == '#') continue;
+            root = a;
+            if (!fixedBox && a.IsPositioned()) return a.GetDirection();
+        }
+        return root.GetDirection();
     }
 
     /// <summary>The 'direction' of a relatively positioned box's containing block (§10.1 item

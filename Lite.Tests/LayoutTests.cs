@@ -2841,6 +2841,25 @@ public static class LayoutTests
     }
 
     [Test]
+    public static void AbsPos_OwnRtlDirectionDoesNotMoveAnLtrStaticPosition()
+    {
+        // §10.3.7 rule 1: the static position follows the 'direction' of the element that
+        // establishes the static-position containing block (here the ltr body), and the
+        // over-constrained rule follows the containing block's. An absolutely positioned
+        // 'direction: rtl' box with 'left'/'right' auto in an ltr body sits at the body's left
+        // content edge; reading its OWN direction hung it off the page's left edge
+        // (absolute-replaced-width-030's '#div1').
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><body style=\"margin:8px\">" +
+            "<div id=\"a\" style=\"position:absolute;direction:rtl;width:100px;height:10px\"></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var a = FindNode(page.Root, n => n.Id == "a")!;
+        True(Math.Abs(a.Box.ContentBox.Left - 8f) < 0.5f,
+            $"the box takes the ltr static position at x=8, got {a.Box.ContentBox.Left}");
+    }
+
+    [Test]
     public static void AbsPos_VerticalAutoMarginsStayEqualWhenNegative()
     {
         // CSS 2.1 §10.6.4: with 'top', 'height' and 'bottom' all given and both vertical margins
