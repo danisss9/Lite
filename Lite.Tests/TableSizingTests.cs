@@ -1078,6 +1078,22 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void IntrinsicWidth_ForcedBreaksEndTheLineInsideAnInlineBox()
+    {
+        // §16.6 (content-173): preserved newlines in a ::before end its line; only its last
+        // line shares a line box with the ::after's first line, so the cell is as wide as the
+        // widest line (4ch), not the two boxes' widest lines summed (8ch).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " td{padding:0;font:16px/16px monospace} div{white-space:pre}" +
+            " div::before{content:'aaaa\\A b'} div::after{content:'c\\A dddd'}</style>" +
+            "<table><tr><td id='c'><div></div></td></tr></table>" +
+            "<span id='w' style='font:16px monospace;white-space:pre'>aaaa</span>");
+        var c = Find(root, "TD", "c")!.Box.BorderBox;
+        var w = Find(root, "SPAN", "w")!.Box.BorderBox;
+        True(Math.Abs(c.Width - w.Width) < 1f, $"the cell is one 4ch line wide ({w.Width}), got {c.Width}");
+    }
+
+    [Test]
     public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
     {
         // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an

@@ -1918,7 +1918,13 @@ internal static class TableEngine
     /// boundary space: re-joining a leaf's words dropped the spaces of <c>&lt;span&gt; X
     /// &lt;/span&gt;É</c> and white-space-normal-004's last line measured 3em short, wrapping
     /// its final word onto a red line.</summary>
-    private readonly record struct InlineIntrinsic(float Min, float Max, bool LeadingSpace, bool TrailingSpace);
+    /// <para><c>FirstLine</c>/<c>LastLine</c> are set when the box's own content holds a forced
+    /// break (a preserved newline, §16.6): its first line joins the text before it on one line
+    /// box and its last line the text after it, so a run does not add the box's widest line to
+    /// its neighbours' (content-173's pre ::before and ::after shared one line, and their two
+    /// widest lines summed made the cell twice as wide).</para>
+    private readonly record struct InlineIntrinsic(float Min, float Max, bool LeadingSpace, bool TrailingSpace,
+        float? FirstLine = null, float? LastLine = null);
 
     private static InlineIntrinsic MeasureInlineIntrinsic(LayoutNode node, float viewportH)
     {
@@ -1928,6 +1934,7 @@ internal static class TableEngine
             return new InlineIntrinsic(width, width, false, false);
         }
         float min = 0f, max = 0f;
+        float? ownFirst = null, ownLast = null;
         bool? leadingSpace = null;
         // A whitespace-only text leaf arms the run's boundary flag instead of measuring: the
         // space between two rendered atoms counts exactly once (by the atom that follows, when
@@ -1960,7 +1967,13 @@ internal static class TableEngine
                 // cell grew to the full container width against a 21-char widest line).
                 if (preserves)
                 {
-                    foreach (var line in raw.Split('\n'))
+                    var hardLines = raw.Split('\n');
+                    if (hardLines.Length > 1)
+                    {
+                        ownFirst = IntrinsicSizer.Advance(hardLines[0], font, node);
+                        ownLast = IntrinsicSizer.Advance(hardLines[^1], font, node);
+                    }
+                    foreach (var line in hardLines)
                     {
                         var w = IntrinsicSizer.Advance(line, font, node);
                         max = Math.Max(max, w);
@@ -1981,6 +1994,10 @@ internal static class TableEngine
         }
         float runMin = 0f, runMax = 0f;
         var runHasContent = false;
+        // An inline box whose children hold a forced break passes its own first and last
+        // line widths up the same way (content-173's ::before holds its text in a #text).
+        float? runFirst = null;
+        var blockChild = false;
 
         void FlushInlineRun()
         {
@@ -2072,16 +2089,33 @@ internal static class TableEngine
                 }
                 pendingBoundarySpace = plainInline && measured.TrailingSpace;
                 runMin = Math.Max(runMin, cMin + boxExtra);
-                runMax += cMax + boxExtra;
+                if (plainInline && measured is { FirstLine: { } first, LastLine: { } last })
+                {
+                    // §16.6: the child's forced breaks end the current line inside it; only its
+                    // first line continues the run and its last line starts the next one.
+                    runMax += first + boxExtra;
+                    runFirst ??= runMax;
+                    max = Math.Max(max, Math.Max(runMax, cMax));
+                    runMax = last;
+                }
+                else runMax += cMax + boxExtra;
                 runHasContent = true;
                 continue;
             }
             FlushInlineRun();
+            blockChild = true;
             pendingBoundarySpace = false;
             min = Math.Max(min, cMin + boxExtra);
             max = Math.Max(max, cMax + boxExtra);
         }
+        var runLast = runMax;
         FlushInlineRun();
-        return new InlineIntrinsic(min, max, leadingSpace ?? pendingBoundarySpace, pendingBoundarySpace);
+        if (node.Children.Count > 0)
+        {
+            ownFirst = blockChild ? null : runFirst;
+            ownLast = blockChild || runFirst is null ? null : runLast;
+        }
+        return new InlineIntrinsic(min, max, leadingSpace ?? pendingBoundarySpace, pendingBoundarySpace,
+            ownFirst, ownLast);
     }
 }
