@@ -653,6 +653,7 @@ internal static partial class Parser
             InheritHintProperties(node, pseudoNode);
             PopulatePseudoContent(pseudoNode, beforeRuns);
             NormalizeGeneratedWhitespace(pseudoNode);
+            MarkCounterBullet(pseudoNode, node.BeforeStyles!["content"]);
             pseudoNode.Parent = node;
             // §12.5.1: the list marker precedes ::before. A rebuilt box finds the marker already
             // in place, so it lands after it rather than in front of it.
@@ -680,6 +681,7 @@ internal static partial class Parser
             InheritHintProperties(node, pseudoNode);
             PopulatePseudoContent(pseudoNode, afterRuns);
             NormalizeGeneratedWhitespace(pseudoNode);
+            MarkCounterBullet(pseudoNode, node.AfterStyles!["content"]);
             pseudoNode.Parent = node;
             node.Children.Add(pseudoNode);
         }
@@ -1299,6 +1301,28 @@ internal static partial class Parser
     /// result of strings, counters, attr() and quotes) or a <c>url()</c> token, which §12.2
     /// makes a replaced inline box in its own right.</summary>
     private readonly record struct ContentRun(bool IsImage, string Text);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LayoutNode, string> s_counterBullets = new();
+
+    /// <summary>§12.4/§12.6.2 (ruling 18, batch 7): a generated box whose whole content is one
+    /// <c>counter(name, disc|circle|square)</c> shows the counter in the bullet style, and the
+    /// bullet styles are the marker's figures, not the font's glyphs: the box keeps the glyph's
+    /// width in its line and the painter draws the list marker's figure over it, so
+    /// <c>counter(c, square)</c> and <c>list-style-type: square</c> look the same
+    /// (content-counter-004). A literal bullet character in a string stays a glyph.</summary>
+    private static void MarkCounterBullet(LayoutNode pseudoNode, string content)
+    {
+        s_counterBullets.Remove(pseudoNode);
+        var m = System.Text.RegularExpressions.Regex.Match(content.Trim(),
+            @"^counter\(\s*[^,()\s]+\s*,\s*(disc|circle|square)\s*\)$");
+        if (m.Success && pseudoNode.Image is null && pseudoNode.Children.Count == 0)
+            s_counterBullets.Add(pseudoNode, m.Groups[1].Value);
+    }
+
+    /// <summary>The bullet figure ('disc', 'circle' or 'square') a generated box paints in place
+    /// of its counter glyph, or null (see <see cref="MarkCounterBullet"/>).</summary>
+    internal static string? CounterBulletOf(LayoutNode node) =>
+        s_counterBullets.TryGetValue(node, out var style) ? style : null;
 
     /// <summary>The text a run list renders (image runs contribute nothing).</summary>
     private static string TextOf(List<ContentRun>? runs) =>

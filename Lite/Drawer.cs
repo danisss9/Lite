@@ -935,10 +935,11 @@ internal static partial class Drawer
             // carries the §16.6.1 line-start strip the raw RenderedText has not been through
             // (an XML-served document keeps " First " raw; layout laid out "First ").
             var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
-            DrawWrappedText(canvas, node, paintedText,
-                node.Box.ContentBox.Left, node.Box.ContentBox.Top,
-                node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
-                font, paint, lineAligned: true);
+            if (!TryPaintCounterBullet(canvas, node, font, paint))
+                DrawWrappedText(canvas, node, paintedText,
+                    node.Box.ContentBox.Left, node.Box.ContentBox.Top,
+                    node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
+                    font, paint, lineAligned: true);
             return;
         }
 
@@ -1769,10 +1770,11 @@ internal static partial class Drawer
             // FRAGMENT text — the laid-out slice with the §16.6.1 line-start strip applied —
             // not the raw RenderedText an XML-served document still carries.
             var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
-            DrawWrappedText(canvas, node, paintedText,
-                node.Box.ContentBox.Left, node.Box.ContentBox.Top,
-                node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
-                font, paint, lineAligned: true);
+            if (!TryPaintCounterBullet(canvas, node, font, paint))
+                DrawWrappedText(canvas, node, paintedText,
+                    node.Box.ContentBox.Left, node.Box.ContentBox.Top,
+                    node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
+                    font, paint, lineAligned: true);
         }
         // §18.4 outlines apply to inline elements too (outline-pseudo-selector-002's hovered
         // span): around the unsplit border box, or each fragment a boxless wrapper assembled.
