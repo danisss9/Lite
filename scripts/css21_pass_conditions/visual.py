@@ -386,3 +386,185 @@ def scroll_no_red(clause: str) -> dict | None:
 def scroll_box_edges_visible(clause: str) -> dict | None:
     if m := re.match(rf'^the\s+box\s+below\s+can\s+be\s+scrolled\s+to\s+the\s+{COLOR}\s+square\s+in\s+the\s+bottom-right\s+corner$', clause):
         return {'kind': 'scroll-box-edges-visible', 'color': m.group(1), 'scroll': {'to': 'bottom-right'}}
+
+
+# --- Batch 7 route queue (lane R3, 10 December). Every template below marks its check
+# --- 'routeQueue', so it also supersedes a reviewed manual-pending fallback entry (see
+# --- route_queue_check in gen_css21_pass_conditions.py). Orders 1600+ run after every older
+# --- template, so they only read sentences nothing else matched.
+
+def routed(check: dict) -> dict:
+    return {**{k: v for k, v in check.items() if v is not None}, 'routeQueue': True}
+
+
+MARKER_TAIL = (r'(?:,\s+|\s+with\s+|\s+and\s+(?:if\s+)?(?:there\s+is\s+)?)a\s+marker\s+bullet'
+               r'(?:\s+slightly)?\s+(?:(above|below)\s+and\s+)?on\s+(?:its|the)\s+left-hand\s+side'
+               r'(?:\s+(above|below)\s+the\s+square|\s+of\s+the\s+(?:box|boxes|blue\s+box|black\s+square|square))?')
+
+
+@rule('clause', 1600)
+def line_marker_r3(clause: str) -> dict | None:
+    """border-*-applies-to-010: "a short horizontal green line and a marker bullet on its
+    left-hand side" (the existing line-marker judge, now with the stated orientation)."""
+    if m := re.match(rf'^there\s+is\s+a\s+(?:short\s+)?(?:(horizontal|vertical)\s+)?(?:{COLOR}\s+)?(?:(dashed|dotted)\s+)?line'
+                     r'\s+and\s+(?:a\s+)?marker\s+bullet\s+on\s+its\s+left-hand\s+side$', clause):
+        return routed({'kind': 'line-marker', 'dimension': m.group(1), 'color': m.group(2), 'shape': m.group(3)})
+
+
+def subject_reading(subject: str) -> dict | None:
+    """The stated box the 'subject-box' judge reads (CSS 2.1 §8.5 borders, §18.4 outlines,
+    §14.2 backgrounds): its shape, fill, colour and ring style."""
+    subject = re.sub(r'^(?:an?|one\s+and\s+only\s+1|1\s+and\s+only\s+1)\s+', '', subject)
+    if m := re.match(rf'^(?:(?:small|short)\s+)?(?:(filled|hollow|empty|solid)\s+)?(?:{COLOR}\s+)?(?:(filled)\s+)?(box|square|rectangle)(?:\s+rectangle)?(?:\s+below)?$', subject):
+        mode = m.group(1) or m.group(3)
+        mode = {'empty': 'hollow', 'solid': 'filled'}.get(mode, mode)
+        return {'variant': 'box', 'color': m.group(2), 'mode': mode, 'span': 'square' if m.group(4) == 'square' else None}
+    if m := re.match(rf'^(?:large\s+)?square\s+with\s+four\s+{COLOR}\s+sides\s+that\s+have\s+the\s+same\s+thickness$', subject):
+        return {'variant': 'ring', 'shape': 'uniform', 'color': m.group(1), 'span': 'square'}
+    if m := re.match(r'^(dashed|dotted)\s+lined\s+box(?:\s+below)?$', subject):
+        return {'variant': 'ring', 'shape': m.group(1)}
+    return None
+
+
+@rule('clause', 1610)
+def subject_marker(clause: str) -> dict | None:
+    """*-applies-to-010: a list-item box and its marker bullet on the left-hand side (§12.5)."""
+    m = re.match(rf'^there\s+is\s+(.+?){MARKER_TAIL}$', clause)
+    if m:
+        reading = subject_reading(m.group(1))
+        side = m.group(2) or m.group(3) or 'left'
+    elif m := re.match(rf'^the\s+box\s+below\s+(?:is\s+{COLOR}|has\s+a\s+(dashed|dotted)\s+border){MARKER_TAIL}$', clause):
+        reading = ({'variant': 'box', 'color': m.group(1)} if m.group(1) else {'variant': 'ring', 'shape': m.group(2)})
+        side = m.group(3) or m.group(4) or 'left'
+    elif m := re.match(r'^there\s+is\s+a\s+marker\s+bullet\s+on\s+the\s+left-hand\s+side\s+of\s+(?:the\s+)?'
+                       rf'(?:box\s+below\s+and\s+all\s+four\s+sides\s+are\s+the\s+same\s+width'
+                       rf'|large\s+square\s+with\s+four\s+{COLOR}\s+sides\s+that\s+have\s+the\s+same\s+thickness)$', clause):
+        reading = {'variant': 'ring', 'shape': 'uniform', 'color': m.group(1), 'span': 'square' if m.group(1) else None}
+        side = 'left'
+    else:
+        return None
+    if reading is None:
+        return None
+    return routed({'kind': 'subject-box', 'marker': True, 'side': side, **reading})
+
+
+@rule('clause', 1620)
+def subject_plain(clause: str) -> dict | None:
+    """A single stated box with no marker: "a hollow green square", "a black filled
+    rectangle", "an empty green square below", "a green box below that does not span the
+    entire width of the page", "a filled orange square or a filled black square"."""
+    if m := re.match(rf'^there\s+is\s+a\s+filled\s+{COLOR}\s+square\s+or\s+a\s+filled\s+{COLOR}\s+square$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'box', 'mode': 'filled', 'span': 'square',
+                       'colors': [m.group(1), m.group(2)]})
+    if m := re.match(rf'^there\s+is\s+a\s+{COLOR}\s+box\s+below\s+that\s+does\s+not\s+span\s+the\s+entire\s+width\s+of\s+the\s+page$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'box', 'color': m.group(1), 'edge': 'narrow'})
+    # border-color-applies-to-008 states "a hollow green square" for an inline "Filler Text"
+    # box with a border: every conforming render paints a 76x24 rectangle, so the stated
+    # square is not a reading of the render (an exclusion proposal in R3-visual.md).
+    if clause == 'there is a hollow green square':
+        return None
+    if m := re.match(r'^there\s+(?:is|must\s+be)\s+(an?\s+.+)$', clause):
+        subject = m.group(1)
+        # Only the shapes the sentence qualifies (hollow, filled, empty, solid) — a bare "a
+        # green box" is the existing one-shape reading's.
+        if not re.search(r'\b(?:hollow|filled|empty|solid)\b', subject):
+            return None
+        if (reading := subject_reading(subject)) is not None:
+            return routed({'kind': 'subject-box', **reading})
+    return None
+
+
+@rule('clause', 1625)
+def must_be_box(clause: str) -> dict | None:
+    # clip-inherit-001: "There must be a green box below and no red."
+    if m := re.match(rf'^there\s+must\s+be\s+a\s+{COLOR}\s+box\s+below$', clause):
+        return routed({'kind': 'one-shape', 'shape': 'box', 'color': m.group(1)})
+
+
+@rule('clause', 1630)
+def boxes_count_r3(clause: str) -> dict | None:
+    # border-left/right-width-036: "two solid green boxes below".
+    if m := re.match(rf'^there\s+are\s+two\s+solid\s+{COLOR}\s+boxes\s+below$', clause):
+        return routed({'kind': 'box-count', 'count': 2, 'color': m.group(1)})
+
+
+LINE_WORDS = r'(?:(?:short|wide|thin|thick|solid|and|horizontal|vertical)\s+)*'
+
+
+@rule('clause', 1640)
+def lines_r3(clause: str) -> dict | None:
+    """border-*-width-014/047/092..094, border-top-016/017: solid or dashed lines with the
+    stated count, orientation, colour and thin/thick/wide qualifiers."""
+    m = re.match(rf'^there\s+(?:is\s+(?:a\s+)?|are\s+(two)\s+)({LINE_WORDS})(?:{COLOR}\s+)?(?:(dashed|dotted)\s+)?(?:{COLOR}\s+)?lines?(?:\s+below)?$', clause)
+    if not m:
+        return None
+    words = m.group(2).split()
+    count = 2 if m.group(1) else None
+    if count is None and clause.rstrip().endswith('lines'):
+        return None
+    orientation = next((w for w in words if w in ('horizontal', 'vertical')), None)
+    thickness = 'thin' if 'thin' in words else 'thick' if 'thick' in words else None
+    color = m.group(3) or m.group(5)
+    if m.group(4):
+        if words:
+            return None
+        return routed({'kind': 'line-style', 'shape': m.group(4), 'color': color, 'count': count})
+    return routed({'kind': 'solid-line', 'color': color, 'count': count, 'dimension': orientation,
+                   'mode': thickness, 'variant': 'short' if 'short' in words else None,
+                   'span': 'wide' if 'wide' in words else None})
+
+
+@rule('clause', 1650)
+def lines_thicker(clause: str) -> dict | None:
+    # border-width-comparison-001: thin < medium < thick (§8.5.1).
+    if re.match(r'^the\s+three\s+lines\s+get\s+(?:wider|thicker)\s+from\s+top\s+to\s+bottom$', clause):
+        return routed({'kind': 'lines-thicker', 'count': 3})
+
+
+@rule('clause', 1660)
+def edge_aligned(clause: str) -> dict | None:
+    # double-border-width-001: the double border's two bands span the reference box exactly.
+    if m := re.match(rf'^the\s+top\s+edge\s+of\s+the\s+top-most\s+{COLOR}\s+box\s+is\s+aligned\s+with\s+the\s+top\s+of\s+the\s+{COLOR}\s+box'
+                     rf'\s+and\s+the\s+bottom\s+edge\s+of\s+the\s+bottom-most\s+{COLOR}\s+box\s+is\s+aligned\s+with\s+the\s+bottom\s+edge\s+of\s+the\s+{COLOR}\s+box$', clause):
+        if m.group(1) == m.group(3) and m.group(2) == m.group(4):
+            return routed({'kind': 'edge-aligned', 'colorA': m.group(1), 'colorB': m.group(2)})
+
+
+@rule('clause', 1670)
+def border_styles_r3(clause: str) -> dict | None:
+    """border-style-001..008, -applies-to-013/014, outline-style-002/003/005/010."""
+    # The subject-box ring reading is the border-ring judge plus the viewport-edge guard (an
+    # outline painted past the page's left edge is unreadable, not a misshapen side).
+    if m := re.match(r'^there\s+is\s+a\s+box\s+with\s+(dashed|dotted|double)\s+borders\s+below$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'ring', 'shape': m.group(1)})
+    if m := re.match(r'^there\s+is\s+a\s+single\s+(dashed|dotted)\s+lined\s+box$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'ring', 'shape': m.group(1)})
+    if m := re.match(r'^there\s+is\s+(?:an?\s+)?(dashed|dotted)\s+box\s+below$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'ring', 'shape': m.group(1)})
+    # outline-style-005: a double outline paints as two concentric boxes.
+    if re.match(r'^there\s+is\s+are\s+two\s+boxes\s+below$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'nested', 'count': 2})
+    # "a box with dashed top and bottom borders …": the per-side reading without "below".
+    if clause.startswith('there is a box with '):
+        if check := border_sides_check('there is a box below with ' + clause[len('there is a box with '):]):
+            return routed(check)
+    return None
+
+
+@rule('clause', 1680)
+def bevel(clause: str) -> dict | None:
+    """§8.5.3 three-dimensional border styles, read by their stated look: inset "looks as
+    though it were embedded in the canvas", outset "coming out of the canvas", groove "carved
+    into the canvas", ridge the opposite of groove. (§17.6.2: in the collapsing model inset
+    is ridge and outset is groove — border-style-inset-002 / -outset-002.)"""
+    if re.match(r'^there\s+is\s+a\s+box\s+with\s+(groove|ridge)\s+borders$', clause):
+        return routed({'kind': 'bevel', 'variant': re.match(r'^there\s+is\s+a\s+box\s+with\s+(\w+)', clause).group(1)})
+    if re.match(r'^the\s+box\s+below\s+looks\s+like\s+it\s+is\s+embedded\s+into\s+the\s+surface\s+of\s+the\s+page$', clause):
+        return routed({'kind': 'bevel', 'variant': 'inset'})
+    if re.match(r'^the\s+box\s+below\s+looks\s+like\s+it\s+sticks\s+out\s+of\s+the\s+surface\s+of\s+the\s+page$', clause):
+        return routed({'kind': 'bevel', 'variant': 'outset'})
+    if m := re.match(r'^the\s+two\s+boxes\s+below\s+have\s+identical\s+borders\s+that\s+look\s+as\s+if\s+they\s+are\s+'
+                     r'(popping\s+out\s+of|carved\s+into)\s+the\s+canvas$', clause):
+        return routed({'kind': 'bevel', 'variant': 'ridge' if m.group(1).startswith('popping') else 'groove',
+                       'count': 2, 'mode': 'identical'})
+    return None

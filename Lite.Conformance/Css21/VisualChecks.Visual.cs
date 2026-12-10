@@ -471,6 +471,21 @@ internal static partial class VisualChecks
 
     private static string? LineStyle(VisualCheck check, IReadOnlyList<Component> shapes)
     {
+        // Batch 7 (R3): "two dashed blue lines" — the stated count of rows, each read alone.
+        if (check.Count is > 1 and var rows)
+        {
+            var groups = new List<List<Component>>();
+            foreach (var s in shapes.OrderBy(s => s.Top))
+            {
+                if (groups.Count > 0 && Math.Abs(s.Top - groups[^1][0].Top) <= EdgeTolerance) groups[^1].Add(s);
+                else groups.Add([s]);
+            }
+            if (groups.Count != rows) return $"{groups.Count} rows of segments below the instructions (needs {rows} lines)";
+            foreach (var group in groups)
+                if (LineStyle(check with { Count = null, Dimension = "horizontal" }, group) is { } rowFailure)
+                    return $"line at y {group[0].Top}: {rowFailure}";
+            return null;
+        }
         if (shapes.Count < 3) return $"{shapes.Count} segments below the instructions (a {check.Shape} line has at least 3)";
         int top = shapes.Min(s => s.Top), bottom = shapes.Max(s => s.Bottom);
         int left = shapes.Min(s => s.Left), right = shapes.Max(s => s.Right);
@@ -528,6 +543,16 @@ internal static partial class VisualChecks
             var limit = check.Variant == "short" ? 3 : 8;
             if (thin > 30 || along < limit * thin)
                 return $"the shape {line.Width}x{line.Height} is not a line";
+            // Batch 7 (R3): the stated orientation, thickness and extent. "thin"/"thick" read
+            // against the UA's keyword widths (§8.5.1 leaves them to the UA; Lite paints
+            // 1/3/5px): a thin line is at most 2px thick, a thick one at least 4px. "wide"
+            // spans at least half the harness's 800px page.
+            if (check.Dimension == "horizontal" && line.Width < line.Height ||
+                check.Dimension == "vertical" && line.Height < line.Width)
+                return $"the line {line.Width}x{line.Height} is not {check.Dimension}";
+            if (check.Mode == "thin" && thin > 2) return $"the line is {thin}px thick, not thin";
+            if (check.Mode == "thick" && thin < 4) return $"the line is {thin}px thick, not thick";
+            if (check.Span == "wide" && along < 400) return $"the line is {along}px long, not wide";
         }
         for (var i = 1; i < lines.Count; i++)
         {
@@ -964,6 +989,10 @@ internal static partial class VisualChecks
                 [new(assertion, 1, "no line-shaped component")], 0);
         var segments = line.Value.Segments;
         var box = line.Value.Box;
+        // Batch 7 (R3): "a short horizontal/vertical … line" states the line's orientation.
+        if (check.Dimension == "horizontal" && box.Width < box.Height || check.Dimension == "vertical" && box.Height < box.Width)
+            return new(WptRunner.Cat.Fail, $"{assertion}: the line {box.Width}x{box.Height} is not {check.Dimension}", 1, 1,
+                [new(assertion, 1, "wrong orientation")], 0);
         var bullets = shapes.Where(s => !segments.Contains(s) && Math.Max(s.Width, s.Height) <= 24 &&
             s.Right <= box.Left + EdgeTolerance && s.Left < box.Right).ToList();
         if (bullets.Count == 0)
@@ -1371,5 +1400,303 @@ internal static partial class VisualChecks
                 counts[(uint)pixel] = counts.GetValueOrDefault((uint)pixel) + 1;
         }
         return counts.Count == 0 ? background : new SKColor(counts.MaxBy(kv => kv.Value).Key);
+    }
+
+    // ------------------------------------------------------------------
+    // Batch 7 route lane R3 (10 December): the route-queue kinds of the border, outline and
+    // background family. Each reads the render below the instructions and fails closed: a
+    // shape it cannot find is a fail, ink clipped at the viewport edge is unsupported.
+    // ------------------------------------------------------------------
+
+    /// <summary>The R3 kinds <see cref="Evaluate"/> hands to <see cref="VisualRouteCheck"/>.</summary>
+    internal static readonly HashSet<string> VisualKinds = ["subject-box", "bevel", "lines-thicker", "edge-aligned"];
+
+    private static WptRunner.RunResult VisualRouteCheck(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        var components = Components(bitmap, top, out var clipped, keepThin: check.Kind == "lines-thicker");
+        if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+        // An outline painted past the page's left edge (outline-style-010: a 15px outline
+        // around a box at the 8px body margin) loses part of its side: a styled side (a ring's
+        // dots, a bevel's bands) cannot be read there. A plain box still reads as a box.
+        if (check.Kind == "bevel" || check.Variant is "ring" or "nested" ? components.Any(c => c.Left == 0) : false)
+            return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport's left edge", 0, 0);
+        var assertion = $"Stated pass condition holds ({DescribeRoute(check)})";
+        var failure = check.Kind switch
+        {
+            "subject-box" => SubjectBox(check, components, bitmap),
+            "bevel" => Bevel(check, TopLevel(components), bitmap),
+            "lines-thicker" => LinesThicker(check, TopLevel(components)),
+            "edge-aligned" => EdgeAligned(check, TopLevel(components)),
+            _ => throw new InvalidDataException($"Unknown visual check kind: {check.Kind}"),
+        };
+        return failure is null
+            ? new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0)
+            : new(WptRunner.Cat.Fail, $"{assertion}: {failure}", 1, 1, [new(assertion, 1, failure)], 0);
+    }
+
+    private static string DescribeRoute(VisualCheck check) =>
+        string.Join(' ', DescribeRouteWords(check).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private static string DescribeRouteWords(VisualCheck check) => check.Kind switch
+    {
+        "subject-box" => $"one {check.Mode ?? ""} {check.Color ?? (check.Colors is { } cs ? string.Join(" or ", cs) : "")} " +
+                         $"{(check.Variant == "ring" ? $"{check.Shape}-bordered box" : check.Variant == "nested" ? $"set of {check.Count} nested boxes" : check.Span == "square" ? "square" : "box")}" +
+                         $"{(check.Edge == "narrow" ? " narrower than the page" : "")}" +
+                         $"{(check.Marker ? $" with a marker bullet on its left{(check.Side is "above" or "below" ? $", {check.Side} it" : "")}" : "")}",
+        "bevel" => $"{(check.Count is 2 ? "two boxes with identical" : "a box with")} {check.Variant} borders",
+        "lines-thicker" => $"{check.Count} horizontal lines, each thicker than the one above",
+        "edge-aligned" => $"the {check.ColorA} bands span the {check.ColorB} box's top and bottom edges",
+        _ => check.Kind,
+    };
+
+    private static SKRectI Extent(IReadOnlyList<Component> shapes) =>
+        new(shapes.Min(s => s.Left), shapes.Min(s => s.Top), shapes.Max(s => s.Right), shapes.Max(s => s.Bottom));
+
+    /// <summary>The fraction of the pixels in <paramref name="area"/> within the ink threshold of
+    /// <paramref name="colour"/>.</summary>
+    private static double ColourFraction(SKBitmap bitmap, SKRectI area, SKColor colour)
+    {
+        area.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        if (area.Width <= 0 || area.Height <= 0) return 0;
+        var pixels = bitmap.Pixels;
+        long hit = 0;
+        for (var y = area.Top; y < area.Bottom; y++)
+        for (var x = area.Left; x < area.Right; x++)
+            if (Distance(pixels[y * bitmap.Width + x], colour) <= InkThreshold) hit++;
+        return hit / (double)(area.Width * area.Height);
+    }
+
+    /// <summary><c>subject-box</c>: the one box a sentence states (CSS 2.1 §8.5 borders, §18.4
+    /// outlines, §14.2 backgrounds), optionally with its list-item marker (§12.5). With
+    /// <c>Marker</c>, exactly one small compact shape must sit wholly left of every other shape
+    /// (the marker box lies outside the principal box), at the stated <c>Side</c>: <c>left</c>
+    /// — its centre within the box's height; <c>above</c>/<c>below</c> — its centre above the
+    /// box's top / below its bottom (an empty list item's marker sits on the line box beside
+    /// the content edge, which a 1in top or bottom border leaves below or above the square).
+    /// The rest is the subject, read by <c>Variant</c>: <c>box</c> — one rectangular component
+    /// in the stated colour (<c>Colors</c>: any of them); <c>Mode</c> <c>filled</c> needs 97%
+    /// of its area in that colour, <c>hollow</c> none of its central half; <c>ring</c> — the
+    /// <c>border-ring</c> reading of the stated <c>Shape</c> (dashed, dotted, uniform);
+    /// <c>nested</c> — exactly <c>Count</c> rectangular rings of one colour, each inside the
+    /// last (a double outline). <c>Span</c> <c>square</c> needs equal sides (±2px);
+    /// <c>Edge</c> <c>narrow</c> needs the box narrower than three quarters of the page.</summary>
+    private static string? SubjectBox(VisualCheck check, List<Component> components, SKBitmap bitmap)
+    {
+        var shapes = TopLevel(components);
+        if (shapes.Count == 0) return "nothing is painted below the instructions";
+        Component? bullet = null;
+        if (check.Marker)
+        {
+            var candidates = shapes.Where(s => Math.Max(s.Width, s.Height) <= 16 && Math.Abs(s.Width - s.Height) <= 3 &&
+                shapes.Count > 1 && shapes.Where(o => o != s).All(o => s.Right <= o.Left)).ToList();
+            if (shapes.Count == 1) return $"only one shape ({shapes[0].Width}x{shapes[0].Height}) below the instructions: no box beside a marker";
+            if (candidates.Count != 1) return $"{candidates.Count} marker bullets left of the box (needs exactly 1)";
+            bullet = candidates[0];
+            shapes = shapes.Where(s => s != bullet).ToList();
+            components = components.Where(c => c != bullet && !bullet.Value.Contains(c)).ToList();
+        }
+        var extent = Extent(shapes);
+        var failure = check.Variant switch
+        {
+            "box" => SubjectFill(check, shapes, bitmap),
+            "ring" => BorderRing(new VisualCheck("border-ring", check.Shape, check.Color, Count: check.Count), shapes, bitmap),
+            "nested" => NestedRings(check, components),
+            _ => $"unknown subject reading '{check.Variant}'",
+        };
+        if (failure is not null) return failure;
+        if (check.Span == "square" && Math.Abs(extent.Width - extent.Height) > 2)
+            return $"the box is {extent.Width}x{extent.Height}, not a square";
+        if (check.Edge == "narrow" && extent.Width > 0.75 * bitmap.Width)
+            return $"the box is {extent.Width}px wide on a {bitmap.Width}px page";
+        if (bullet is { } b)
+        {
+            var centre = (b.Top + b.Bottom) / 2.0;
+            var where = check.Side switch
+            {
+                "above" => centre < extent.Top,
+                "below" => centre > extent.Bottom,
+                _ => centre >= extent.Top && centre <= extent.Bottom,
+            };
+            if (!where)
+                return $"the marker bullet at y {b.Top}..{b.Bottom} is not {check.Side switch { "above" => "above", "below" => "below", _ => "beside" }} the box at y {extent.Top}..{extent.Bottom}";
+        }
+        return null;
+    }
+
+    private static string? SubjectFill(VisualCheck check, List<Component> shapes, SKBitmap bitmap)
+    {
+        if (shapes.Count != 1) return $"{shapes.Count} shapes where the sentence states one box";
+        var box = shapes[0];
+        if (!box.Rectangular) return $"the shape at ({box.Left},{box.Top}) {box.Width}x{box.Height} is not rectangular";
+        if (check.Color is { } name && !Matches(name, box.Color)) return $"the box is {box.Color}, not {name}";
+        if (check.Color is null && check.Colors is { Count: > 0 } names && !names.Any(n => Matches(n, box.Color)))
+            return $"the box is {box.Color}, none of {string.Join(", ", names)}";
+        if (check.Mode == "filled")
+        {
+            var fill = ColourFraction(bitmap, new SKRectI(box.Left + 1, box.Top + 1, box.Right - 1, box.Bottom - 1), box.Color);
+            if (fill < 0.97) return $"the box is only {fill:P0} {box.Color} inside, not filled";
+        }
+        if (check.Mode == "hollow")
+        {
+            if (box.Width < 8 || box.Height < 8) return $"the box is {box.Width}x{box.Height}, too small to be hollow";
+            var centre = new SKRectI(box.Left + box.Width / 4, box.Top + box.Height / 4, box.Right - box.Width / 4, box.Bottom - box.Height / 4);
+            var fill = ColourFraction(bitmap, centre, box.Color);
+            if (fill > 0.02) return $"the box's centre is {fill:P0} {box.Color}, not hollow";
+        }
+        return null;
+    }
+
+    private static string? NestedRings(VisualCheck check, List<Component> components)
+    {
+        var want = check.Count ?? 2;
+        if (components.Count != want) return $"{components.Count} shapes below the instructions (needs {want} nested boxes)";
+        var rings = components.OrderByDescending(c => c.Width * c.Height).ToList();
+        for (var k = 0; k < rings.Count; k++)
+        {
+            if (!rings[k].Rectangular) return $"box {k + 1} is not rectangular";
+            if (rings[k].Color != rings[0].Color) return $"box {k + 1} is {rings[k].Color}, not {rings[0].Color}";
+            if (k > 0 && !rings[k - 1].Contains(rings[k])) return $"box {k + 1} is not inside box {k}";
+        }
+        return null;
+    }
+
+    /// <summary><c>bevel</c>: CSS 2.1 §8.5.3's three-dimensional styles, read at each side's
+    /// midpoint across the border's thickness (from the outer edge to the first background
+    /// pixel). <c>inset</c>/<c>outset</c>: one band per side, the top and left sides darker
+    /// (inset) or lighter (outset) than the bottom and right; <c>groove</c>/<c>ridge</c>: two
+    /// bands per side, the top and left sides' outer band darker (groove) or lighter (ridge)
+    /// than their inner band and the bottom and right sides the other way round. A <c>Count</c>
+    /// of two splits the shapes into two boxes on a vertical gap; <c>Mode</c>
+    /// <c>identical</c> then needs equal thicknesses (±1px) and side colours.</summary>
+    private static string? Bevel(VisualCheck check, List<Component> shapes, SKBitmap bitmap)
+    {
+        if (shapes.Count == 0) return "nothing is painted below the instructions";
+        var groups = new List<List<Component>>();
+        foreach (var s in shapes.OrderBy(s => s.Top))
+        {
+            if (groups.Count > 0 && s.Top < groups[^1].Max(o => o.Bottom) + 4) groups[^1].Add(s);
+            else groups.Add([s]);
+        }
+        var want = check.Count ?? 1;
+        if (groups.Count != want) return $"{groups.Count} boxes below the instructions (needs {want})";
+        var reads = new List<(int[] Thickness, SKColor[] Outer, SKColor[] Inner)>();
+        foreach (var group in groups)
+        {
+            var extent = Extent(group);
+            if (extent.Width < 12 || extent.Height < 12) return $"the box {extent.Width}x{extent.Height} is too small to read";
+            var region = extent;
+            region.Inflate(8, 8);
+            var background = CropBackground(bitmap, region);
+            var thickness = new int[4];
+            var outer = new SKColor[4];
+            var inner = new SKColor[4];
+            string[] names = ["top", "right", "bottom", "left"];
+            for (var side = 0; side < 4; side++)
+            {
+                var profile = new List<SKColor>();
+                var limit = Math.Min(extent.Width, extent.Height) / 2;
+                for (var d = 0; d < limit; d++)
+                {
+                    var (x, y) = side switch
+                    {
+                        0 => ((extent.Left + extent.Right) / 2, extent.Top + d),
+                        1 => (extent.Right - 1 - d, (extent.Top + extent.Bottom) / 2),
+                        2 => ((extent.Left + extent.Right) / 2, extent.Bottom - 1 - d),
+                        _ => (extent.Left + d, (extent.Top + extent.Bottom) / 2),
+                    };
+                    var pixel = bitmap.GetPixel(x, y);
+                    if (Distance(pixel, background) <= InkThreshold) break;
+                    profile.Add(pixel);
+                }
+                if (profile.Count < 2) return $"the {names[side]} side has no border to read ({profile.Count}px)";
+                thickness[side] = profile.Count;
+                outer[side] = DominantColour(profile.Take(profile.Count / 2));
+                inner[side] = DominantColour(profile.Skip((profile.Count + 1) / 2));
+            }
+            var twoBand = check.Variant is "groove" or "ridge";
+            for (var side = 0; side < 4; side++)
+            {
+                var split = Distance(outer[side], inner[side]) > 24;
+                if (split != twoBand)
+                    return $"the {names[side]} side reads {(split ? "two bands" : "one band")} ({Hex(outer[side])} outside, {Hex(inner[side])} inside), not {check.Variant}";
+            }
+            // Darker/lighter by at least 8 luma steps; the light sides are the bottom/right
+            // (inset, groove's outer band) or the top/left (outset, ridge's outer band).
+            bool Darker(SKColor a, SKColor b) => Luma(a) + 8 <= Luma(b);
+            string? problem = check.Variant switch
+            {
+                "inset" => Darker(outer[0], outer[2]) && Darker(outer[3], outer[1]) ? null : "the top/left sides are not darker than the bottom/right",
+                "outset" => Darker(outer[2], outer[0]) && Darker(outer[1], outer[3]) ? null : "the top/left sides are not lighter than the bottom/right",
+                "groove" => Darker(outer[0], inner[0]) && Darker(outer[3], inner[3]) && Darker(inner[2], outer[2]) && Darker(inner[1], outer[1])
+                    ? null : "the bands are not dark-outside on the top/left and light-outside on the bottom/right",
+                "ridge" => Darker(inner[0], outer[0]) && Darker(inner[3], outer[3]) && Darker(outer[2], inner[2]) && Darker(outer[1], inner[1])
+                    ? null : "the bands are not light-outside on the top/left and dark-outside on the bottom/right",
+                _ => $"unknown bevel style '{check.Variant}'",
+            };
+            if (problem is not null)
+                return $"{problem} (outer bands top {Hex(outer[0])}, right {Hex(outer[1])}, bottom {Hex(outer[2])}, left {Hex(outer[3])})";
+            reads.Add((thickness, outer, inner));
+        }
+        if (check.Mode == "identical" && reads.Count == 2)
+        {
+            for (var side = 0; side < 4; side++)
+            {
+                if (Math.Abs(reads[0].Thickness[side] - reads[1].Thickness[side]) > 1)
+                    return $"side {side}: thickness {reads[0].Thickness[side]}px vs {reads[1].Thickness[side]}px";
+                if (Distance(reads[0].Outer[side], reads[1].Outer[side]) > 24 || Distance(reads[0].Inner[side], reads[1].Inner[side]) > 24)
+                    return $"side {side}: colours differ between the two boxes";
+            }
+        }
+        return null;
+
+        static double Luma(SKColor c) => 0.299 * c.Red + 0.587 * c.Green + 0.114 * c.Blue;
+        static string Hex(SKColor c) => $"#{c.Red:X2}{c.Green:X2}{c.Blue:X2}";
+    }
+
+    private static SKColor DominantColour(IEnumerable<SKColor> colours)
+    {
+        var counts = new Dictionary<uint, int>();
+        foreach (var c in colours) counts[(uint)c] = counts.GetValueOrDefault((uint)c) + 1;
+        return counts.Count == 0 ? SKColors.Transparent : new SKColor(counts.MaxBy(kv => kv.Value).Key);
+    }
+
+    /// <summary><c>lines-thicker</c>: exactly <c>Count</c> horizontal lines stacked top to
+    /// bottom, each strictly thicker than the one above (§8.5.1: thin ≤ medium ≤ thick, and the
+    /// sentence states the strict order).</summary>
+    private static string? LinesThicker(VisualCheck check, List<Component> shapes)
+    {
+        var want = check.Count ?? 3;
+        if (shapes.Count != want) return $"{shapes.Count} shapes below the instructions (needs {want} lines)";
+        var lines = shapes.OrderBy(s => s.Top).ToList();
+        for (var k = 0; k < lines.Count; k++)
+        {
+            var line = lines[k];
+            if (line.Width < 8 * line.Height) return $"shape {k + 1} ({line.Width}x{line.Height}) is not a horizontal line";
+            if (k == 0) continue;
+            if (line.Top < lines[k - 1].Bottom) return $"lines {k} and {k + 1} overlap";
+            if (line.Height <= lines[k - 1].Height)
+                return $"line {k + 1} is {line.Height}px thick, not thicker than line {k} ({lines[k - 1].Height}px)";
+        }
+        return null;
+    }
+
+    /// <summary><c>edge-aligned</c>: two or more <c>ColorA</c> bands stacked over each other
+    /// beside one <c>ColorB</c> box; the top-most band's top and the bottom-most band's bottom
+    /// sit on the box's top and bottom edges (±1px).</summary>
+    private static string? EdgeAligned(VisualCheck check, List<Component> shapes)
+    {
+        var bands = shapes.Where(s => Matches(check.ColorA, s.Color)).OrderBy(s => s.Top).ToList();
+        var boxes = shapes.Where(s => Matches(check.ColorB, s.Color)).ToList();
+        if (boxes.Count != 1) return $"{boxes.Count} {check.ColorB} boxes (needs 1)";
+        if (bands.Count < 2) return $"{bands.Count} {check.ColorA} boxes (needs a top-most and a bottom-most)";
+        if (bands.Count + boxes.Count != shapes.Count) return $"{shapes.Count - bands.Count - 1} shapes of another colour";
+        for (var k = 1; k < bands.Count; k++)
+            if (bands[k].Top < bands[k - 1].Bottom) return $"the {check.ColorA} boxes overlap";
+        var box = boxes[0];
+        if (Math.Abs(bands[0].Top - box.Top) > EdgeTolerance)
+            return $"the top-most {check.ColorA} box's top {bands[0].Top} is not the {check.ColorB} box's top {box.Top}";
+        if (Math.Abs(bands[^1].Bottom - box.Bottom) > EdgeTolerance)
+            return $"the bottom-most {check.ColorA} box's bottom {bands[^1].Bottom} is not the {check.ColorB} box's bottom {box.Bottom}";
+        return null;
     }
 }
