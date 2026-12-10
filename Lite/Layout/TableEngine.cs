@@ -54,7 +54,8 @@ internal static class TableEngine
         LayoutNode table,
         float contentX, float contentY,
         float contentW,
-        float viewportW, float viewportH)
+        float viewportW, float viewportH,
+        float percentHeightBasis = 0f)
     {
         // §10.3.7 / §10.6.4: an abs-pos child of the table needs a static position (6.D).
         BoxEngine.RecordTableStaticPositions(table, contentX, contentY, contentW);
@@ -142,16 +143,21 @@ internal static class TableEngine
                 var lines = TextMeasure.WrapText(cell.RenderedText(), Math.Max(cw, 1f), font, cell.GetWhiteSpace(), lh, node: cell);
                 contentH = lines.Sum(l => l.Height);
             }
-            // A cell's explicit height acts as a minimum for its content height. NOTE: the
-            // collapsing-model interplay is left undefined by §17.5.3 and the two corpora
-            // disagree — the maintained official ref of border-collapse-offset-001 (height
-            // 34px for a 30px collapsed cell) wants the half-borders ADDED to the content
-            // minimum, while the WPT checkout's stale mozilla ref (height 30px) wants them
-            // excluded. The official twin passes with the addition but its WPT twin then
-            // loses; parked until the stale ref is ruled on (see Tb-tables.md).
+            // A cell's explicit height acts as a minimum for its content height. In the
+            // collapsing model (§17.6.2) the cell's box holds only half of each collapsed
+            // border, and its specified height also covers those half-borders: they are
+            // ADDED to the content minimum. §17.5.3/§17.6.2 leave the interplay open; the
+            // maintained official reference of border-collapse-offset-001 (height 34px for a
+            // 30px collapsed cell with 4px borders) fixes it, and ruling 22 (batch 7) adopts
+            // that reading over the WPT checkout's stale Mozilla reference (height 30px).
+            // §17.5.3: 'middle'/'bottom' align the cell's CONTENT, so the natural content
+            // height is kept apart from the specified-height minimum below (data-alignment-001's
+            // 'height: 10em; vertical-align: bottom' cell left its text at the top).
+            p.NaturalContentH = contentH;
             if (!cell.IsAutoHeight())
             {
                 var explicitCellH = cell.GetHeight(0f, 0f, viewportH);
+                if (collapse) explicitCellH += cellBord.Top + cellBord.Bottom;
                 if (explicitCellH > contentH) contentH = explicitCellH;
             }
 
@@ -200,9 +206,13 @@ internal static class TableEngine
         // Like browsers, an HTML TABLE's height covers its border box — the CAPTION is not part of
         // the table box (§17.4 it lives in the wrapper), so it does not consume the height
         // (fixed-table-layout-002a's 100px table under a caption kept 100px of rows).
-        // Percentages need a definite containing block and are left alone.
-        if (rowCount > 0 && !table.IsAutoHeight() &&
-            !(table.TryResolveStyle("height", out var tableHeightRaw) ? tableHeightRaw : table.Style.GetPropertyValueSafe("height")).Contains('%'))
+        // §10.5: a percentage resolves against the containing block's height when that height
+        // is specified (the caller passes it as percentHeightBasis); otherwise it computes to
+        // 'auto' and is left alone. A 'height: 50%' table in a 400px div kept its 18px content
+        // height (table-anonymous-block-015).
+        var tableHeightPercent = (table.TryResolveStyle("height", out var tableHeightRaw) ? tableHeightRaw
+            : table.Style.GetPropertyValueSafe("height"))?.Contains('%') == true;
+        if (rowCount > 0 && !table.IsAutoHeight() && (!tableHeightPercent || percentHeightBasis > 0f))
         {
             var tableBorder = table.GetBorderWidth();
             // §17.6.2: a collapsed table has no padding — the height distributed to the rows
@@ -217,7 +227,7 @@ internal static class TableEngine
             // a bordered 'display: table' root with 'height: 100px' was 80px tall inside).
             var borderBoxHeight = table.TagName == "TABLE"
                 || table.Style.GetPropertyValueSafe("box-sizing") == "border-box";
-            var target = table.GetHeight(0f, 0f, viewportH);
+            var target = table.GetHeight(tableHeightPercent ? percentHeightBasis : 0f, 0f, viewportH);
             if (borderBoxHeight)
                 target -= tableBorder.Top + tableBorder.Bottom + tablePadding.Top + tablePadding.Bottom;
             var used = rowHeights.Sum() + verticalSpacing * (rowCount + 1);
@@ -322,8 +332,8 @@ internal static class TableEngine
                 var rowNode = p.Row < rows.Count ? rows[p.Row].Row : null;
                 var definiteHeight = !cell.IsAutoHeight() || rowNode is { } rn && !rn.IsAutoHeight()
                     || !table.IsAutoHeight();
-                BoxEngine.LayoutChildrenPublic(cell.Children, cx, cy, cw, viewportW, viewportH,
-                    definiteHeight ? finalH : 0f);
+                p.HeightBasis = definiteHeight ? finalH : 0f;
+                BoxEngine.LayoutChildrenPublic(cell.Children, cx, cy, cw, viewportW, viewportH, p.HeightBasis);
 
                 // §17.5.1 dynamic effects: a cell SPANNING a collapsed column paints only the
                 // visible columns' slices — the intersecting slice is clipped. The stored
@@ -749,10 +759,16 @@ internal static class TableEngine
         public int Row, Col, ColSpan, RowSpan;
         public float MeasuredOuterH;
         public float MeasuredCW;
+        /// <summary>The content height before a specified cell height floors it (§17.5.3).</summary>
+        public float NaturalContentH;
+        /// <summary>The percentage-height basis the commit pass laid the content out with (§10.5).</summary>
+        public float HeightBasis;
         public EdgeSizes Pad, Bord, Marg;
     }
 
-    private record RowInfo(LayoutNode Row, List<LayoutNode> Cells);
+    /// <summary>A grid row, with the row group it belongs to (null for a row that is a direct
+    /// table child); a cell's row span ends with its group (§17.2.1).</summary>
+    private record RowInfo(LayoutNode Row, List<LayoutNode> Cells, LayoutNode? Group = null);
 
     // ─────────────────────────────────────────────────────────────────────────
     // Collapsing border conflict resolution (CSS 2.1 §17.6.2.1)
@@ -1124,6 +1140,18 @@ internal static class TableEngine
                 // Clamp to available
                 if (col + cs > colCount) cs = colCount - col;
 
+                // §17.2.1/§17.5: rows are grouped, and a cell spans rows only inside its own
+                // row group (HTML's rowspan clamps at the group's end the same way). A
+                // rowspan="2" cell in a tbody's last row reached into the next tbody, over
+                // that group's cell (table-visual-layout-016).
+                if (rs > 1)
+                {
+                    var groupEnd = r;
+                    while (groupEnd + 1 < rows.Count && ReferenceEquals(rows[groupEnd + 1].Group, rows[r].Group))
+                        groupEnd++;
+                    rs = Math.Min(rs, groupEnd - r + 1);
+                }
+
                 // Extend rowCount if needed
                 if (r + rs > rowCount)
                     rowCount = r + rs;
@@ -1210,20 +1238,20 @@ internal static class TableEngine
     private static void AlignCellVerticalAlignment(List<CellPlacement> placements,
         float[] rowYs, float[] rowHeights, int rowCount, float viewportW, float viewportH, Action recommit)
     {
-        var byPosition = new Dictionary<(int Row, int Col), CellPlacement>(placements.Count);
-        foreach (var p in placements) byPosition[(p.Row, p.Col)] = p;
-
+        // Every row's baseline shifts and growths are found first and the content moves after
+        // one re-commit: a re-commit re-lays every cell, so a growth found at a later row used
+        // to undo the shifts already applied to the rows above it.
+        var growths = new Dictionary<int, float>();
+        var shifts = new List<(CellPlacement P, float Delta)>();
         for (var r = 0; r < rowCount; r++)
         {
-            var rowCells = placements.Where(p => p.Row == r && p.RowSpan == 1).ToList();
-            if (rowCells.Count == 0 && !placements.Any(p => p.Row == r && p.RowSpan > 1)) continue;
-
             // §17.5.3: a cell spanning rows r..n aligns its first-line baseline with ROW r's
             // baseline, and it helps establish that baseline alongside the cells originating
             // in the row (table-height-algorithm-012: a large-text rowspan=2 cell anchored in
             // row 0 set the row's baseline; excluding it left the two filler texts' bottoms
             // 4px apart).
             var baselineCandidates = placements.Where(p => p.Row == r).ToList();
+            if (baselineCandidates.Count == 0) continue;
 
             float? rowBaseline = null;
             var baselineCells = new List<(CellPlacement P, float BaselineY, float ContentH)>();
@@ -1255,8 +1283,6 @@ internal static class TableEngine
                         break;
                 }
             }
-            var growths = new Dictionary<int, float>();
-            var shifts = new List<(CellPlacement P, float Delta)>();
             foreach (var (p, b, contentH) in baselineCells)
             {
                 var delta = rowBaseline!.Value - b;
@@ -1272,37 +1298,41 @@ internal static class TableEngine
                 if (lastSpanned + 1 >= rowCount)
                     growths[lastSpanned] = Math.Max(growths.GetValueOrDefault(lastSpanned), cellBottomEdge - spanBottom);
             }
-            var grew = false;
-            foreach (var (growRow, g) in growths)
-            {
-                if (g <= 0.5f) continue;
-                rowHeights[growRow] += g;
-                // Rows below the grown one move down.
-                for (var rr = growRow + 1; rr < rowCount; rr++) rowYs[rr] += g;
-                grew = true;
-            }
-            if (grew) recommit();
-            foreach (var (p, delta) in shifts)
-            {
-                if (delta <= 0f) continue;
-                ShiftCellContent(p, delta, viewportW, viewportH);
-            }
+        }
+        var grew = false;
+        foreach (var (growRow, g) in growths)
+        {
+            if (g <= 0.5f) continue;
+            rowHeights[growRow] += g;
+            // Rows below the grown one move down.
+            for (var rr = growRow + 1; rr < rowCount; rr++) rowYs[rr] += g;
+            grew = true;
+        }
+        if (grew) recommit();
+        foreach (var (p, delta) in shifts)
+        {
+            if (delta <= 0f) continue;
+            ShiftCellContent(p, delta, viewportW, viewportH);
+        }
 
-            // middle / bottom cells
-            foreach (var p in rowCells)
-            {
-                var va = p.Cell.GetVerticalAlign();
-                if (va is not (VerticalAlignType.Middle or VerticalAlignType.Bottom)) continue;
-                // The content's NATURAL height: the committed content box already fills the row,
-                // which made every shift zero (background-043-ref's bottom-aligned stripe).
-                var contentH = p.MeasuredOuterH - p.Marg.Top - p.Bord.Top - p.Pad.Top
-                               - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom;
-                var rowH = rowHeights[r] - p.Pad.Top - p.Bord.Top - p.Pad.Bottom - p.Bord.Bottom
-                           - p.Marg.Top - p.Marg.Bottom;
-                var delta = va == VerticalAlignType.Middle ? (rowH - contentH) / 2f : rowH - contentH;
-                if (delta <= 0.5f) continue;
-                ShiftCellContent(p, delta, viewportW, viewportH);
-            }
+        // 'middle' / 'bottom' cells, a row-spanning cell included: §17.5.3 aligns the content
+        // within the cell box, which for a spanning cell runs over every spanned row (a rowspan
+        // cell kept its content at the top, table-height-algorithm-016/018).
+        foreach (var p in placements)
+        {
+            var va = p.Cell.GetVerticalAlign();
+            if (va is not (VerticalAlignType.Middle or VerticalAlignType.Bottom)) continue;
+            // The content's NATURAL height: the committed content box already fills the row,
+            // which made every shift zero (background-043-ref's bottom-aligned stripe), and a
+            // specified cell height is a floor on the cell, not content (data-alignment-001).
+            var contentH = p.NaturalContentH;
+            var lastSpanned = Math.Min(p.Row + p.RowSpan - 1, rowCount - 1);
+            var spanH = rowYs[lastSpanned] + rowHeights[lastSpanned] - rowYs[p.Row];
+            var rowH = spanH - p.Pad.Top - p.Bord.Top - p.Pad.Bottom - p.Bord.Bottom
+                       - p.Marg.Top - p.Marg.Bottom;
+            var delta = va == VerticalAlignType.Middle ? (rowH - contentH) / 2f : rowH - contentH;
+            if (delta <= 0.5f) continue;
+            ShiftCellContent(p, delta, viewportW, viewportH);
         }
     }
 
@@ -1311,8 +1341,13 @@ internal static class TableEngine
     private static void ShiftCellContent(CellPlacement p, float delta, float viewportW, float viewportH)
     {
         var cy = p.Cell.Box.ContentBox.Top + delta;
-        BoxEngine.LayoutChildrenPublic(p.Cell.Children, p.Cell.Box.ContentBox.Left, cy,
-            p.Cell.Box.ContentBox.Width, viewportW, viewportH, p.Cell.Box.ContentBox.Height);
+        // The content re-lays at the commit pass's own origin, width and height basis: the
+        // stored content box is clamped to the column area (CommitPlacements), and a width a
+        // rounding step narrower wrapped table-height-algorithm-017's max-content line in two.
+        var cx = p.Cell.Box.ContentBox.Left - p.Cell.Box.Padding.Left - p.Cell.Box.Border.Left
+                 + p.Pad.Left + p.Bord.Left;
+        BoxEngine.LayoutChildrenPublic(p.Cell.Children, cx, cy,
+            p.MeasuredCW, viewportW, viewportH, p.HeightBasis);
         // The shift becomes used top padding: the cell box still fills its row and only the
         // content moves (moving the content box alone dragged the cell's border down with it).
         var padding = p.Cell.Box.Padding;
@@ -1375,7 +1410,7 @@ internal static class TableEngine
         };
     }
 
-    private static void CollectRowsFrom(IEnumerable<LayoutNode> children, List<RowInfo> rows)
+    private static void CollectRowsFrom(IEnumerable<LayoutNode> children, List<RowInfo> rows, LayoutNode? group = null)
     {
         foreach (var child in children)
         {
@@ -1384,11 +1419,11 @@ internal static class TableEngine
                 var cells = child.Children
                     .Where(c => c.GetDisplay() == DisplayType.TableCell)
                     .ToList();
-                rows.Add(new RowInfo(child, cells));
+                rows.Add(new RowInfo(child, cells, group));
             }
             else if (child.GetDisplay() == DisplayType.TableRowGroup || child.TagName is "TBODY" or "THEAD" or "TFOOT")
             {
-                CollectRowsFrom(child.Children, rows);
+                CollectRowsFrom(child.Children, rows, child);
             }
         }
     }

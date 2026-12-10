@@ -972,6 +972,127 @@ public static class TableSizingTests
         True(Math.Abs(b.Top - a.Top - 70f) < 0.5f, $"the second line's table is 70px lower, got {b.Top - a.Top}");
     }
 
+    [Test]
+    public static void VerticalAlign_CellWithOwnHeight_AlignsItsContent()
+    {
+        // §17.5.3 (data-alignment-001/003): 'height: 10em' floors the cell, not its content, so
+        // 'bottom' and 'middle' still move the one-line content inside the 160px cell.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " td{height:160px;width:160px;padding:0;font:20px/20px Ahem} #b{vertical-align:bottom} #m{vertical-align:middle}</style>" +
+            "<table><tr><td id='b'><span id='bs'>X</span></td><td id='m'><span id='ms'>X</span></td></tr></table>");
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        var bs = Find(root, "SPAN", "bs")!.Box.BorderBox;
+        True(Math.Abs(bs.Bottom - b.Bottom) < 1f, $"bottom: the text ends at the cell bottom {b.Bottom}, got {bs.Bottom}");
+        var ms = Find(root, "SPAN", "ms")!.Box.BorderBox;
+        True(Math.Abs(ms.Top - 70f) < 1f, $"middle: the 20px line is centred at 70, got {ms.Top}");
+    }
+
+    [Test]
+    public static void VerticalAlign_RowSpanningCell_AlignsOverItsSpan()
+    {
+        // §17.5.3 (table-height-algorithm-016/018): a rowspan cell's box runs over both rows,
+        // and 'bottom' pins its content to the second row's bottom.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " td{padding:0;font:20px/20px Ahem;vertical-align:bottom} tr{height:50px}</style>" +
+            "<table><tr><td></td><td rowspan='2' id='c'><span id='s'>X</span></td></tr><tr><td>X</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box.BorderBox;
+        var s = Find(root, "SPAN", "s")!.Box.BorderBox;
+        True(Math.Abs(c.Height - 100f) < 1f, $"the cell spans both 50px rows, got {c.Height}");
+        True(Math.Abs(s.Bottom - c.Bottom) < 1f, $"the text ends at the span's bottom {c.Bottom}, got {s.Bottom}");
+    }
+
+    [Test]
+    public static void VerticalAlign_MiddleShiftKeepsTheMaxContentLineWhole()
+    {
+        // table-height-algorithm-017: the middle shift re-lays the content at the commit's own
+        // width; a width one rounding step narrower wrapped the max-content line in two.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{height:100px}" +
+            " td{border:1px solid black;vertical-align:middle} #m{font-size:20pt} #s{font-size:10pt} #l{font-size:30pt}</style>" +
+            "<table><tr><td><div id='s'>Filler Text</div></td><td><div id='m'>Filler Text</div></td>" +
+            "<td><div id='l'>Filler Text</div></td></tr></table>");
+        foreach (var id in new[] { "s", "m", "l" })
+        {
+            var div = Find(root, "DIV", id)!;
+            var lines = div.Box.ContentBox.Height;
+            True(lines < div.GetFontSize() * 1.6f, $"#{id} must stay on one line, got {lines}px");
+        }
+    }
+
+    [Test]
+    public static void WrapText_ToleratesFloatNoiseAtTheExactLineWidth()
+    {
+        // table-height-algorithm-017: a column sized to a line's exact max-content width reads
+        // back a few millionths narrower through SKRect (Right - Left); the painter re-wraps at
+        // that width and must keep the line whole, as the layout did.
+        using var font = new SkiaSharp.SKFont(SkiaSharp.SKTypeface.Default, 26.666666f);
+        var w = TextMeasure.WrapText("Filler Text", 10000f, font)[0].Width;
+        var lines = TextMeasure.WrapText("Filler Text", w - 0.00001f, font);
+        True(lines.Count == 1, $"the line must not wrap a float ulp short of its width, got {lines.Count} lines");
+        True(TextMeasure.WrapText("Filler Text", w - 1f, font).Count == 2, "a whole pixel short still wraps");
+    }
+
+    [Test]
+    public static void CollapsedJunction_WiderRowGroupBorderWinsOverInnerCellEdges()
+    {
+        // §17.6.2.1 (collapsing-table-borders-011): the 10px blue thead border is continuous;
+        // the 1px black inner cell edges stop at its band instead of crossing it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;margin:20px}" +
+            " td{border:1px solid black;width:50px;height:50px;padding:0} thead{border:10px solid blue}</style>" +
+            "<table><thead><tr><td id='a'></td><td></td></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        using var bitmap = Drawer.DrawToBitmap(300, 300, root, new Viewport { ViewportHeight = 300 });
+        var x = (int)MathF.Round(a.Right);
+        for (var y = (int)MathF.Ceiling(a.Top - 4); y <= (int)MathF.Floor(a.Top + 4); y++)
+            True(bitmap.GetPixel(x, y) == SkiaSharp.SKColors.Blue, $"the junction at ({x},{y}) must be blue, got {bitmap.GetPixel(x, y)}");
+        var mid = (int)MathF.Round((a.Top + a.Bottom) / 2);
+        True(bitmap.GetPixel(x, mid) == SkiaSharp.SKColors.Black, $"the inner edge still paints below the band, got {bitmap.GetPixel(x, mid)}");
+    }
+
+    [Test]
+    public static void CollapsedCellHeight_CoversItsHalfBorders()
+    {
+        // §17.6.2, ruling 22 (border-collapse-offset-001's maintained official reference): a
+        // collapsed cell's specified height is a content minimum with its half-borders added,
+        // so a 30px cell with 4px borders renders as tall as a separated 34px one.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse}" +
+            " td{border:4px solid orange;height:30px;padding:0;width:100px}</style>" +
+            "<table id='t'><tr><td id='c'>x</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box;
+        True(Math.Abs(c.BorderBox.Height - 38f) < 0.5f, $"the cell is 30 + 2 + 2 of content and 2 + 2 of half-borders, got {c.BorderBox.Height}");
+        var t = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - 42f) < 0.5f, $"the table is 34 + 8 tall, got {t.Height}");
+    }
+
+    [Test]
+    public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
+    {
+        // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an
+        // auto-height div it computes to 'auto'.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0;height:50%} td{padding:0}</style>" +
+            "<div style='height:400px'><table id='a'><tr><td>X</td></tr></table></div>" +
+            "<div><table id='b'><tr><td id='bc'>X</td></tr></table></div>");
+        var a = Find(root, "TABLE", "a")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 200f) < 0.5f, $"the table is half its 400px containing block, got {a.Height}");
+        var b = Find(root, "TABLE", "b")!.Box.BorderBox;
+        var bc = Find(root, "TD", "bc")!.Box.BorderBox;
+        True(Math.Abs(b.Height - bc.Height) < 0.5f && b.Height < 50f, $"an auto containing block leaves the table at its content, got {b.Height}");
+    }
+
+    [Test]
+    public static void RowSpan_EndsWithItsRowGroup()
+    {
+        // §17.2.1/§17.5 (table-visual-layout-016): a rowspan="2" cell in a tbody's last row
+        // cannot reach into the next tbody; that group's own cell gets its box.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0;width:20px;height:20px}</style>" +
+            "<table><tbody><tr><td id='a' rowspan='2'></td><td></td></tr></tbody>" +
+            "<tbody><tr><td id='b'></td><td></td></tr></tbody></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 20f) < 0.5f, $"the spanning cell stops at its group's end, got height {a.Height}");
+        True(Math.Abs(b.Left - a.Left) < 0.5f && Math.Abs(b.Top - a.Bottom) < 0.5f,
+            $"the next group's cell takes the first column below it, got {b} under {a}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
