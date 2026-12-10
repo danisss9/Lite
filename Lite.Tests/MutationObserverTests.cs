@@ -130,4 +130,17 @@ public static class MutationObserverTests
         e.FlushMicrotasks();
         Equal(0, Convert.ToInt32(Global(e, "__fired")));
     }
+
+    [Test]
+    public static void Observe_NullTarget_ThrowsTypeError()
+    {
+        var e = NewEngine();
+        e.Execute(@"
+            globalThis.__err = null;
+            var mo = new MutationObserver(function () {});
+            try { mo.observe(null, { childList: true }); }
+            catch (err) { globalThis.__err = (err && err.name === 'TypeError' && err.constructor === TypeError) ? 'TypeError' : String(err); }
+        ");
+        Equal("TypeError", Global(e, "__err")?.ToString());
+    }
 }

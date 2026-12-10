@@ -62,6 +62,8 @@ public class JsMutationObserver
 
     public void observe(JsElement target, JsValue? options = null)
     {
+        if (target is null)
+            throw JsErrors.Native(_engine, "TypeError", "MutationObserver.observe: target must be a Node");
         bool childList = false, attributes = false, characterData = false,
              subtree = false, attrOld = false, cdOld = false;
         if (options is not null && options.IsObject())

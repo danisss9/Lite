@@ -257,7 +257,7 @@ internal static class Es2020HostRunner
         ["jobs-and-readiness-failures"] = site =>
         {
             site.Routes["/jobs-failures.html"] = """
-                <!doctype html><script>
+                <!doctype html><body><script>
                 globalThis.__events = [];
                 document.addEventListener('DOMContentLoaded', () => __events.push('dom'));
                 addEventListener('load', () => { __events.push('load'); globalThis.__readyStateAfterLoad = document.readyState; });
