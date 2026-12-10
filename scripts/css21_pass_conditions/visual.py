@@ -568,3 +568,104 @@ def bevel(clause: str) -> dict | None:
         return routed({'kind': 'bevel', 'variant': 'ridge' if m.group(1).startswith('popping') else 'groove',
                        'count': 2, 'mode': 'identical'})
     return None
+
+
+# --- R3 batch 2: element areas (backgrounds under borders, nested fills, the page canvas). ---
+
+FILLER = r'(?:the\s+)?["\']filler\s+text["\']'
+
+
+@rule('clause', 1700)
+def element_fill(clause: str) -> dict | None:
+    """§14.2: the background covers the border box. background-cover-002/003,
+    background-image-cover-003, background-transparency-001."""
+    if m := re.match(rf'^the\s+box\s+below\s+is\s+{COLOR}\s+with\s+a\s+{COLOR}\s+border$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'bordered', 'shape': 'solid',
+                       'color': m.group(1), 'colorA': m.group(2)})
+    if m := re.match(rf'^the\s+background\s+of\s+{FILLER}\s+and\s+the\s+space\s+between\s+the\s+dots\s+in\s+the\s+border'
+                     rf'\s+are\s+{COLOR}$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'bordered', 'shape': 'dotted', 'color': m.group(1)})
+    if m := re.match(rf'^the\s+background\s+of\s+{FILLER}(?:\s+below)?\s+is\s+{COLOR},\s+everything\s+within\s+the\s+{COLOR}'
+                     r'\s+border\s+as\s+well\s+as\s+the\s+spaces\s+between\s+the\s+dots\s+of\s+the\s+border$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'bordered', 'shape': 'dotted',
+                       'color': m.group(1), 'colorA': m.group(2)})
+    if m := re.match(rf'^the\s+background\s+of\s+{FILLER}\s+below\s+is\s+{COLOR}$', clause):
+        return routed({'kind': 'text-on-background', 'boxColor': m.group(1)})
+    return None
+
+
+@rule('clause', 1710)
+def nested_fill(clause: str) -> dict | None:
+    # background-cover-004: the inner element's margin shows the outer's (white) background.
+    if m := re.match(rf'^there\s+is\s+an?\s+{COLOR}\s+box\s+within\s+a\s+{COLOR}\s+box\s+within\s+a\s+{COLOR}\s+box$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'nested-fill', 'colors': list(m.groups())})
+    if m := re.match(rf'^there\s+is\s+an?\s+{COLOR}\s+bar\s+within\s+a\s+{COLOR}\s+area\s+within\s+a\s+wide\s+hollow\s+{COLOR}'
+                     r'\s+rectangle$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'nested-fill', 'colors': list(m.groups()), 'edge': 'wide'})
+    return None
+
+
+@rule('clause', 1720)
+def page_canvas(clause: str) -> dict | None:
+    """background-body-002 (the root's repeat-x image behind the instruction text),
+    background-html-body-001 / background-root-003 (§14.2: the root background covers the
+    canvas; the body's paints only its own box)."""
+    if m := re.match(rf'^this\s+text\s+is\s+within\s+the\s+{COLOR}\s+box$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'text-within', 'color': m.group(1)})
+    if m := re.match(rf'^the\s+background\s+of\s+the\s+entire\s+page\s+is\s+{COLOR}\s+and\s+there\s+is\s+a\s+{COLOR}'
+                     r'\s+(box\s+on\s+the\s+page|bar)$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'page-box', 'color': m.group(1), 'colorA': m.group(2),
+                       'edge': 'wide' if m.group(3) == 'bar' else None})
+    if m := re.match(rf'^the\s+whole\s+area\s+of\s+this\s+page\s+should\s+be\s+{COLOR}\s+and\s+only\s+this\s+text\s+should'
+                     r'\s+be\s+in\s+a\s+bright\s+green\s+box$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'page-box', 'color': m.group(1), 'colorA': 'lime', 'mode': 'text'})
+    return None
+
+
+@rule('clause', 1730)
+def outline_around_r3(clause: str) -> dict | None:
+    # outline-019: the static form of outline-020's reading (no window resize).
+    if m := re.match(rf'^a\s+thick\s+{COLOR}\s+border\s+should\s+be\s+drawn\s+around\s+each\s+of\s+the\s+(\d+)\s+small\s+{COLOR}'
+                     r'\s+rectangles\.\s+each\s+of\s+the\s+\w+\s+rectangles\s+must\s+not\s+protrude\s+out\s+of\s+each\s+of'
+                     r'\s+their\s+respective\s+\w+\s+borders$', clause):
+        return routed({'kind': 'outline-around', 'colorA': m.group(1), 'count': int(m.group(2)), 'colorB': m.group(3)})
+    return None
+
+
+@rule('clause', 1740)
+def subject_stack_and_word(clause: str) -> dict | None:
+    """background-attachment-applies-to-008/010 (a fixed repeat-x image shows only where the
+    box overlaps it), background-006a (the image's word over the background colour),
+    background-position-applies-to-003a (one small square)."""
+    if m := re.match(rf'^there\s+is\s+a\s+(?:short\s+)?{COLOR}\s+(?:box|rectangle|stripe)\s+above\s+a\s+(?:taller|tall)\s+{COLOR}'
+                     rf'\s+(?:box|rectangle)(?:\s+below)?(?:{MARKER_TAIL})?$', clause):
+        marker = 'marker bullet' in clause
+        if marker and (m.group(3) or m.group(4)):
+            return None
+        return routed({'kind': 'subject-box', 'variant': 'stack', 'colors': [m.group(1), m.group(2)],
+                       'marker': True if marker else None, 'side': 'left' if marker else None})
+    if m := re.match(rf'^there\s+is\s+the\s+word\s+"(\w+)"\s+in\s+{COLOR}\s+inside\s+a\s+filled\s+{COLOR}\s+rectangle$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'word-in-box', 'color': m.group(3), 'colorA': m.group(2),
+                       'count': len(m.group(1))})
+    if m := re.match(rf'^there\s+is\s+one\s+and\s+only\s+1\s+small\s+filled\s+{COLOR}\s+square$', clause):
+        return routed({'kind': 'subject-box', 'variant': 'box', 'mode': 'filled', 'span': 'square', 'edge': 'small',
+                       'color': m.group(1)})
+    return None
+
+
+@rule('clause', 1750)
+def outline_pair(clause: str) -> dict | None:
+    """outline-016/017/018 (outline: inherit): the child's outline matches its parent's."""
+    if m := re.match(rf'^there\s+is\s+a\s+{COLOR}\s+outline\s+closely\s+surrounding\s+the\s+"filler\s+text"\.\s+that\s+outline'
+                     r'\s+needs\s+to\s+be\s+is\s+the\s+same\s+size,\s+style\s+and\s+colou?r\s+as\s+the\s+outline\s+surrounding\s+the'
+                     r'\s+blue\s+box$', clause):
+        return routed({'kind': 'outline-pair', 'color': m.group(1)})
+    if m := re.match(rf'^there\s+is\s+a\s+(dotted|dashed|solid)\s+{COLOR}\s+outline\s+closely\s+surrounding\s+both\s+blue\s+boxes\.'
+                     rf'\s+both\s+{COLOR}\s+outlines\s+need\s+to\s+be\s+the\s+same\s+width,\s+style\s+and\s+colou?r$', clause):
+        if m.group(2) != m.group(3):
+            return None
+        return routed({'kind': 'outline-pair', 'shape': m.group(1), 'color': m.group(2)})
+    # outline-overlap-001: outlines take no space (§18.4), so the span's outline overlaps the line above.
+    if m := re.match(rf'^the\s+"filler\s+text"\s+below\s+is\s+overlapped\s+by\s+the\s+{COLOR}\s+box$', clause):
+        return routed({'kind': 'outline-overlap', 'color': m.group(1)})
+    return None

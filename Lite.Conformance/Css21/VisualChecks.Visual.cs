@@ -1409,10 +1409,33 @@ internal static partial class VisualChecks
     // ------------------------------------------------------------------
 
     /// <summary>The R3 kinds <see cref="Evaluate"/> hands to <see cref="VisualRouteCheck"/>.</summary>
-    internal static readonly HashSet<string> VisualKinds = ["subject-box", "bevel", "lines-thicker", "edge-aligned"];
+    internal static readonly HashSet<string> VisualKinds = ["subject-box", "bevel", "lines-thicker", "edge-aligned",
+        "outline-pair", "outline-overlap"];
 
-    private static WptRunner.RunResult VisualRouteCheck(VisualCheck check, SKBitmap bitmap, int top)
+    /// <summary>The <c>subject-box</c> variants that read an element of the layout tree (its
+    /// border, padding and margin areas) or the whole canvas instead of the ink components below
+    /// the instructions.</summary>
+    private static readonly HashSet<string> ElementVariants = ["bordered", "nested-fill", "text-within", "page-box"];
+
+    private static WptRunner.RunResult VisualRouteCheck(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
     {
+        if (check.Kind is "outline-pair" or "outline-overlap" ||
+            check.Kind == "subject-box" && check.Variant is { } ev && ElementVariants.Contains(ev))
+        {
+            var elementAssertion = $"Stated pass condition holds ({DescribeRoute(check)})";
+            var (category, elementFailure) = check.Kind switch
+            {
+                "outline-pair" => OutlinePair(check, bitmap, root, top),
+                "outline-overlap" => OutlineOverlap(check, bitmap, root, top),
+                _ => SubjectElement(check, bitmap, root, top),
+            };
+            return category switch
+            {
+                WptRunner.Cat.Unsupported => new(WptRunner.Cat.Unsupported, $"Visual check: {elementFailure}", 0, 0),
+                _ when elementFailure is null => new(WptRunner.Cat.Pass, elementAssertion, 1, 0, [new(elementAssertion, 0, null)], 0),
+                _ => new(WptRunner.Cat.Fail, $"{elementAssertion}: {elementFailure}", 1, 1, [new(elementAssertion, 1, elementFailure)], 0),
+            };
+        }
         var components = Components(bitmap, top, out var clipped, keepThin: check.Kind == "lines-thicker");
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         // An outline painted past the page's left edge (outline-style-010: a 15px outline
@@ -1439,10 +1462,23 @@ internal static partial class VisualChecks
 
     private static string DescribeRouteWords(VisualCheck check) => check.Kind switch
     {
+        "subject-box" when check.Variant == "bordered" =>
+            $"the filler text's box is {check.Color} with a {check.Shape} {check.ColorA ?? ""} border{(check.Shape == "dotted" ? ", the gaps between the dots " + check.Color : "")}",
+        "subject-box" when check.Variant == "nested-fill" =>
+            $"a {check.Colors![0]} box within a {check.Colors[1]} area within a {check.Colors[2]} box",
+        "subject-box" when check.Variant == "text-within" => $"the instruction text lies within a {check.Color} box",
+        "subject-box" when check.Variant == "page-box" =>
+            $"the whole page is {check.Color} with one {check.ColorA} box{(check.Mode == "text" ? " holding the instruction text" : "")}",
+        "subject-box" when check.Variant == "stack" => $"a short {check.Colors![0]} box on top of a taller {check.Colors[1]} box" +
+            $"{(check.Marker ? " with a marker bullet on the left" : "")}",
+        "subject-box" when check.Variant == "word-in-box" => $"a {check.ColorA} word of {check.Count} letters inside one filled {check.Color} rectangle",
         "subject-box" => $"one {check.Mode ?? ""} {check.Color ?? (check.Colors is { } cs ? string.Join(" or ", cs) : "")} " +
                          $"{(check.Variant == "ring" ? $"{check.Shape}-bordered box" : check.Variant == "nested" ? $"set of {check.Count} nested boxes" : check.Span == "square" ? "square" : "box")}" +
-                         $"{(check.Edge == "narrow" ? " narrower than the page" : "")}" +
+                         $"{(check.Edge == "narrow" ? " narrower than the page" : check.Edge == "small" ? " (small)" : "")}" +
                          $"{(check.Marker ? $" with a marker bullet on its left{(check.Side is "above" or "below" ? $", {check.Side} it" : "")}" : "")}",
+        "outline-pair" => $"{(check.Shape is { } st ? st + " " : "")}{check.Color} outlines of the same width, style and colour " +
+                          "closely surround the filler text's box and its parent's",
+        "outline-overlap" => $"the {check.Color} outline paints over the filler text",
         "bevel" => $"{(check.Count is 2 ? "two boxes with identical" : "a box with")} {check.Variant} borders",
         "lines-thicker" => $"{check.Count} horizontal lines, each thicker than the one above",
         "edge-aligned" => $"the {check.ColorA} bands span the {check.ColorB} box's top and bottom edges",
@@ -1501,6 +1537,8 @@ internal static partial class VisualChecks
             "box" => SubjectFill(check, shapes, bitmap),
             "ring" => BorderRing(new VisualCheck("border-ring", check.Shape, check.Color, Count: check.Count), shapes, bitmap),
             "nested" => NestedRings(check, components),
+            "stack" => SubjectStack(check, shapes),
+            "word-in-box" => WordInBox(check, shapes, components, bitmap),
             _ => $"unknown subject reading '{check.Variant}'",
         };
         if (failure is not null) return failure;
@@ -1508,6 +1546,9 @@ internal static partial class VisualChecks
             return $"the box is {extent.Width}x{extent.Height}, not a square";
         if (check.Edge == "narrow" && extent.Width > 0.75 * bitmap.Width)
             return $"the box is {extent.Width}px wide on a {bitmap.Width}px page";
+        // "small": at most half an inch (48px) on a side.
+        if (check.Edge == "small" && Math.Max(extent.Width, extent.Height) > 48)
+            return $"the box is {extent.Width}x{extent.Height}, not small";
         if (bullet is { } b)
         {
             var centre = (b.Top + b.Bottom) / 2.0;
@@ -1544,6 +1585,81 @@ internal static partial class VisualChecks
             if (fill > 0.02) return $"the box's centre is {fill:P0} {box.Color}, not hollow";
         }
         return null;
+    }
+
+    /// <summary><c>stack</c>: <c>Colors</c> [upper, lower] — exactly two shapes, the upper one
+    /// directly on top of the lower one (touching, same left and right edges ±2px) and shorter
+    /// than it (background-attachment: fixed shows the image only where the box overlaps it).</summary>
+    private static string? SubjectStack(VisualCheck check, List<Component> shapes)
+    {
+        if (check.Colors is not { Count: 2 } cs) return "the stack reading needs two colours";
+        if (shapes.Count != 2) return $"{shapes.Count} shapes where the sentence states two stacked boxes";
+        var upper = shapes.OrderBy(s => s.Top).First();
+        var lower = shapes.OrderBy(s => s.Top).Last();
+        if (!Matches(cs[0], upper.Color) || !Matches(cs[1], lower.Color))
+            return $"the upper box is {upper.Color} and the lower {lower.Color}, not {cs[0]} above {cs[1]}";
+        if (!upper.Rectangular || !lower.Rectangular) return "the stacked boxes are not rectangles";
+        if (Math.Abs(upper.Bottom - lower.Top) > 1) return $"the {cs[0]} box (bottom {upper.Bottom}) does not sit on the {cs[1]} box (top {lower.Top})";
+        if (Math.Abs(upper.Left - lower.Left) > 2 || Math.Abs(upper.Right - lower.Right) > 2)
+            return $"the {cs[0]} box spans x {upper.Left}..{upper.Right}, the {cs[1]} box x {lower.Left}..{lower.Right}";
+        if (upper.Height >= lower.Height) return $"the {cs[0]} box ({upper.Height}px) is not shorter than the {cs[1]} box ({lower.Height}px)";
+        return null;
+    }
+
+    /// <summary><c>word-in-box</c>: one filled rectangle of <c>Color</c> holding the
+    /// <c>ColorA</c> word its background image paints, read per pixel inside the rectangle
+    /// (antialiased glyph edges blend into the fill, so connected components merge letters
+    /// with the box): the <c>ColorA</c> pixels span at least half the box's width and a
+    /// quarter of its height, every pixel is the fill, the ink or a blend of the two (no canvas
+    /// white, no third colour), and no <c>ColorA</c> ink lies outside the box. The glyphs'
+    /// identity is the image's content, not the engine's: its obligation is the colour and the
+    /// image over it (§14.2.1).</summary>
+    private static string? WordInBox(VisualCheck check, List<Component> shapes, List<Component> components, SKBitmap bitmap)
+    {
+        if (shapes.Count != 1) return $"{shapes.Count} shapes where the sentence states one box";
+        var box = shapes[0];
+        if (!box.Rectangular || check.Color is not { } boxName || !Matches(boxName, box.Color) ||
+            check.ColorA is not { } inkName || !Named.TryGetValue(inkName, out var ink) || !Named.TryGetValue(boxName, out var fill))
+            return $"the shape at ({box.Left},{box.Top}) is not a {check.Color} rectangle";
+        var pixels = bitmap.Pixels;
+        int l = int.MaxValue, t = int.MaxValue, r = -1, b = -1;
+        long inked = 0, stray = 0, total = 0;
+        for (var y = box.Top; y < box.Bottom; y++)
+        for (var x = box.Left; x < box.Right; x++)
+        {
+            var p = pixels[y * bitmap.Width + x];
+            total++;
+            if (Distance(p, ink) <= InkThreshold)
+            {
+                inked++;
+                l = Math.Min(l, x); t = Math.Min(t, y); r = Math.Max(r, x + 1); b = Math.Max(b, y + 1);
+            }
+            else if (Distance(p, fill) > InkThreshold && !IsBlend(p, fill, ink)) stray++;
+        }
+        if (inked == 0) return $"the box holds no {inkName} word";
+        if (r - l < box.Width / 2 || b - t < box.Height / 4)
+            return $"the {inkName} word spans only {r - l}x{b - t} of the {box.Width}x{box.Height} box";
+        if (stray > total / 200) return $"{stray}/{total} px in the box are neither {boxName}, {inkName} nor a blend of the two";
+        for (var y = 0; y < bitmap.Height; y++)
+        for (var x = 0; x < bitmap.Width; x++)
+            if ((x < box.Left || x >= box.Right || y < box.Top || y >= box.Bottom) && y >= box.Top - 2 &&
+                Distance(pixels[y * bitmap.Width + x], ink) <= InkThreshold)
+                return $"{inkName} ink at ({x},{y}) lies outside the {boxName} box";
+        return null;
+    }
+
+    /// <summary>A pixel on the segment between two colours (an antialiased edge), within the
+    /// ink threshold of the nearest mix.</summary>
+    private static bool IsBlend(SKColor p, SKColor a, SKColor b)
+    {
+        var best = int.MaxValue;
+        for (var k = 0; k <= 32; k++)
+        {
+            var mix = new SKColor((byte)(a.Red + (b.Red - a.Red) * k / 32), (byte)(a.Green + (b.Green - a.Green) * k / 32),
+                (byte)(a.Blue + (b.Blue - a.Blue) * k / 32));
+            best = Math.Min(best, Distance(p, mix));
+        }
+        return best <= InkThreshold;
     }
 
     private static string? NestedRings(VisualCheck check, List<Component> components)
@@ -1698,5 +1814,391 @@ internal static partial class VisualChecks
         if (Math.Abs(bands[^1].Bottom - box.Bottom) > EdgeTolerance)
             return $"the bottom-most {check.ColorA} box's bottom {bands[^1].Bottom} is not the {check.ColorB} box's bottom {box.Bottom}";
         return null;
+    }
+
+    // ------------------------------------------------------------------
+    // R3 batch 2: element-area readings (§14.2 backgrounds paint the border box; §18.4 / §8.5)
+    // ------------------------------------------------------------------
+
+    /// <summary>Per-pixel tally of an area against a fill colour and an optional second colour;
+    /// <c>White</c> counts the canvas white, <c>Other</c> everything else.</summary>
+    private readonly record struct AreaTally(long Fill, long Second, long White, long Other)
+    {
+        public long Total => Fill + Second + White + Other;
+    }
+
+    private static AreaTally Tally(SKBitmap bitmap, SKRectI area, SKColor fill, SKColor? second)
+    {
+        area.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        long f = 0, s = 0, w = 0, o = 0;
+        var pixels = bitmap.Pixels;
+        for (var y = area.Top; y < area.Bottom; y++)
+        for (var x = area.Left; x < area.Right; x++)
+        {
+            var p = pixels[y * bitmap.Width + x];
+            if (Distance(p, fill) <= InkThreshold) f++;
+            else if (second is { } c && Distance(p, c) <= InkThreshold) s++;
+            else if (Distance(p, SKColors.White) <= InkThreshold) w++;
+            else o++;
+        }
+        return new(f, s, w, o);
+    }
+
+    /// <summary>The four bands between an outer and an inner rectangle (top, bottom, left, right).</summary>
+    private static SKRectI[] Bands(SKRectI outer, SKRectI inner) =>
+    [
+        new(outer.Left, outer.Top, outer.Right, inner.Top),
+        new(outer.Left, inner.Bottom, outer.Right, outer.Bottom),
+        new(outer.Left, inner.Top, inner.Left, inner.Bottom),
+        new(inner.Right, inner.Top, outer.Right, inner.Bottom),
+    ];
+
+    private static readonly string[] SideNames = ["top", "bottom", "left", "right"];
+
+    /// <summary>
+    /// <c>subject-box</c> element variants: the stated box is read at the element the sentence
+    /// names, through its layout boxes, with the colours read from the pixels.
+    /// <list type="bullet">
+    /// <item><c>bordered</c> — the Filler Text element's background is <c>Color</c> and it has a
+    /// <c>Shape</c> (solid/dotted) border: each border band is wholly <c>ColorA</c> (solid), or
+    /// holds both dots and <c>Color</c> gaps with no canvas white (dotted; §14.2: the background
+    /// extends under the border); the padding area is mostly <c>Color</c>.</item>
+    /// <item><c>nested-fill</c> — <c>Colors</c> [inner, middle, outer]: the outer Filler Text
+    /// element's border is the outer colour, its padding area around the inner element (at least
+    /// 4px on every side) is the middle colour, and the inner element is filled with the inner
+    /// colour.</item>
+    /// <item><c>text-within</c> — the instruction paragraph's ink lies inside a <c>Color</c> box:
+    /// no canvas white within 3px of the ink.</item>
+    /// <item><c>page-box</c> — the canvas is <c>Color</c> everywhere outside one <c>ColorA</c>
+    /// box; <c>Mode</c> text: the instruction ink lies in the box.</item>
+    /// </list>
+    /// </summary>
+    private static (WptRunner.Cat Category, string? Failure) SubjectElement(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        (WptRunner.Cat, string?) Fail(string detail) => (WptRunner.Cat.Fail, detail);
+        (WptRunner.Cat, string?) Unsupported(string detail) => (WptRunner.Cat.Unsupported, detail);
+        (WptRunner.Cat, string?) Pass() => (WptRunner.Cat.Pass, null);
+        var page = new SKRectI(0, 0, bitmap.Width, bitmap.Height);
+        bool TryNamed(string? name, out SKColor colour)
+        {
+            colour = default;
+            return name is not null && VisualChecks.Named.TryGetValue(name, out colour);
+        }
+
+        switch (check.Variant)
+        {
+            case "bordered":
+            {
+                if (!TryNamed(check.Color, out var fill) || check.Shape is not ("solid" or "dotted"))
+                    return Unsupported("the bordered reading needs a named fill and a solid/dotted border");
+                SKColor? borderColour = TryNamed(check.ColorA, out var bc) ? bc : null;
+                var node = FindFiller(root, top);
+                if (node is null) return Fail("no element renders the filler text below the instructions");
+                var outer = SKRectI.Round(node.Box.BorderBox);
+                var inner = SKRectI.Round(node.Box.PaddingBox);
+                if (outer.Left <= 0 || outer.Top <= 0 || outer.Right >= bitmap.Width || outer.Bottom >= bitmap.Height)
+                    return Unsupported("the filler text's box reaches the viewport edge");
+                var bands = Bands(outer, inner);
+                for (var i = 0; i < 4; i++)
+                {
+                    if (bands[i].Width <= 0 || bands[i].Height <= 0) return Fail($"the filler text's box has no {SideNames[i]} border");
+                    // Dots and gaps alternate along the side; the dot ink is the stated border colour
+                    // (or, unstated, anything but the fill and the canvas).
+                    var t = Tally(bitmap, bands[i], fill, borderColour);
+                    var dots = borderColour is null ? t.Other : t.Second;
+                    var stray = borderColour is null ? 0 : t.Other;
+                    if (check.Shape == "solid")
+                    {
+                        if (borderColour is null) return Unsupported("a solid border reading needs the border colour");
+                        if (t.Second < t.Total * 0.95)
+                            return Fail($"the {SideNames[i]} border is not solid {check.ColorA} ({t.Second}/{t.Total} px)");
+                        continue;
+                    }
+                    if (t.White > t.Total * 0.02)
+                        return Fail($"the gaps of the {SideNames[i]} border show the canvas, not {check.Color} ({t.White}/{t.Total} white px)");
+                    if (dots < t.Total * 0.15)
+                        return Fail($"the {SideNames[i]} border paints no dots ({dots}/{t.Total} px)");
+                    if (t.Fill < t.Total * 0.10)
+                        return Fail($"the {SideNames[i]} border has no {check.Color} gaps ({t.Fill}/{t.Total} px)");
+                    if (stray > t.Total * 0.15)
+                        return Fail($"the {SideNames[i]} border holds {stray}/{t.Total} px that are neither {check.ColorA} nor {check.Color}");
+                }
+                var padding = Tally(bitmap, inner, fill, null);
+                return padding.Fill >= padding.Total * 0.6 && padding.White <= padding.Total * 0.02
+                    ? Pass()
+                    : Fail($"the filler text's background is not {check.Color} ({padding.Fill}/{padding.Total} px, {padding.White} white)");
+            }
+            case "nested-fill":
+            {
+                if (check.Colors is not { Count: 3 } cs || !TryNamed(cs[0], out var innerColour) ||
+                    !TryNamed(cs[1], out var middleColour) || !TryNamed(cs[2], out var outerColour))
+                    return Unsupported("the nested reading needs three named colours");
+                var outerNode = FindFiller(root, top);
+                var innerNode = DeepestWithText(root, top, "filler text");
+                if (outerNode is null || innerNode is null) return Fail("no element renders the filler text below the instructions");
+                if (ReferenceEquals(outerNode, innerNode)) return Fail("the filler text has no nested element");
+                var outer = SKRectI.Round(outerNode.Box.BorderBox);
+                var outerPadding = SKRectI.Round(outerNode.Box.PaddingBox);
+                var inner = SKRectI.Round(innerNode.Box.BorderBox);
+                if (outer.Left <= 0 || outer.Top <= 0 || outer.Right >= bitmap.Width || outer.Bottom >= bitmap.Height)
+                    return Unsupported("the outer box reaches the viewport edge");
+                if (check.Edge == "wide" && outer.Width < 2 * outer.Height)
+                    return Fail($"the outer box is {outer.Width}x{outer.Height}, not wide");
+                var borders = Bands(outer, outerPadding);
+                for (var i = 0; i < 4; i++)
+                {
+                    if (borders[i].Width <= 0 || borders[i].Height <= 0) return Fail($"the outer box has no {SideNames[i]} border");
+                    var t = Tally(bitmap, borders[i], outerColour, null);
+                    if (t.Fill < t.Total * 0.95) return Fail($"the outer {SideNames[i]} border is not {cs[2]} ({t.Fill}/{t.Total} px)");
+                }
+                var gaps = Bands(outerPadding, inner);
+                for (var i = 0; i < 4; i++)
+                {
+                    if (Math.Min(gaps[i].Width, gaps[i].Height) < 4)
+                        return Fail($"no {cs[1]} area between the boxes on the {SideNames[i]} side");
+                    var t = Tally(bitmap, gaps[i], middleColour, null);
+                    if (t.Fill < t.Total * 0.97) return Fail($"the area {SideNames[i]} of the inner box is not {cs[1]} ({t.Fill}/{t.Total} px)");
+                }
+                var fillTally = Tally(bitmap, inner, innerColour, null);
+                return fillTally.Fill >= fillTally.Total * 0.6
+                    ? Pass()
+                    : Fail($"the inner box is not {cs[0]} ({fillTally.Fill}/{fillTally.Total} px)");
+            }
+            case "text-within":
+            case "page-box":
+            {
+                if (!TryNamed(check.Color, out var colour)) return Unsupported("the reading needs a named colour");
+                var paragraph = FirstParagraph(root);
+                SKRectI? textInk = null;
+                if (paragraph is not null)
+                {
+                    var box = SKRectI.Round(paragraph.Box.BorderBox);
+                    box.Intersect(page);
+                    // The text ink: pixels that are neither the stated box colour(s) nor the canvas.
+                    SKColor? other = check.Variant == "page-box" && TryNamed(check.ColorA, out var a) ? a : null;
+                    int l = int.MaxValue, t = int.MaxValue, r = -1, b = -1;
+                    var pixels = bitmap.Pixels;
+                    for (var y = box.Top; y < box.Bottom; y++)
+                    for (var x = box.Left; x < box.Right; x++)
+                    {
+                        var p = pixels[y * bitmap.Width + x];
+                        if (Distance(p, colour) <= InkThreshold || Distance(p, SKColors.White) <= InkThreshold ||
+                            other is { } o && Distance(p, o) <= InkThreshold) continue;
+                        l = Math.Min(l, x); t = Math.Min(t, y); r = Math.Max(r, x + 1); b = Math.Max(b, y + 1);
+                    }
+                    if (r > l) textInk = new SKRectI(l, t, r, b);
+                }
+                if (check.Variant == "text-within")
+                {
+                    if (textInk is not { } ink) return Fail("the instruction paragraph painted no text ink");
+                    var around = new SKRectI(ink.Left - 3, ink.Top - 3, ink.Right + 3, ink.Bottom + 3);
+                    if (!page.Contains(around)) return Unsupported("the instruction text reaches the viewport edge");
+                    var t = Tally(bitmap, around, colour, null);
+                    return t.White == 0 && t.Fill >= t.Total * 0.3
+                        ? Pass()
+                        : Fail($"the instruction text is not within a {check.Color} box ({t.White} canvas-white px around it, {t.Fill}/{t.Total} {check.Color})");
+                }
+                if (!TryNamed(check.ColorA, out var boxColour)) return Unsupported("the page-box reading needs a named box colour");
+                // The box: the bounding box of the box-colour pixels, which it must fill.
+                var canvas = bitmap.Pixels; // one copy: SKBitmap.Pixels copies the whole bitmap on each read
+                int bl = int.MaxValue, bt = int.MaxValue, br = -1, bb = -1;
+                long boxPixels = 0;
+                for (var y = 0; y < bitmap.Height; y++)
+                for (var x = 0; x < bitmap.Width; x++)
+                    if (Distance(canvas[y * bitmap.Width + x], boxColour) <= InkThreshold)
+                    {
+                        boxPixels++;
+                        bl = Math.Min(bl, x); bt = Math.Min(bt, y); br = Math.Max(br, x + 1); bb = Math.Max(bb, y + 1);
+                    }
+                if (boxPixels == 0) return Fail($"no {check.ColorA} box on the page");
+                var boxRect = new SKRectI(bl, bt, br, bb);
+                if (boxRect.Width < 20 || boxRect.Height < 10) return Fail($"the {check.ColorA} area is {boxRect.Width}x{boxRect.Height}, not a box");
+                if (boxRect.Left == 0 || boxRect.Top == 0 || boxRect.Right == bitmap.Width || boxRect.Bottom == bitmap.Height)
+                    return Fail($"the {check.ColorA} area reaches the page edge: it is not a box on a {check.Color} page");
+                if (check.Edge == "wide" && boxRect.Width < 2 * boxRect.Height)
+                    return Fail($"the {check.ColorA} box is {boxRect.Width}x{boxRect.Height}, not a bar");
+                // One box: its bounding box is mostly the box colour and shows (almost) none of the
+                // page colour; its text (white, black) is the box's own content.
+                var inside = Tally(bitmap, boxRect, boxColour, colour);
+                if (inside.Second > inside.Total * 0.03 || inside.Fill < inside.Total * 0.6)
+                    return Fail($"the {check.ColorA} area is not one box ({inside.Fill}/{inside.Total} px {check.ColorA}, {inside.Second} {check.Color})");
+                long pageHit = 0, pageTotal = 0;
+                for (var y = 0; y < bitmap.Height; y++)
+                for (var x = 0; x < bitmap.Width; x++)
+                {
+                    if (boxRect.Contains(x, y)) continue;
+                    pageTotal++;
+                    if (Distance(canvas[y * bitmap.Width + x], colour) <= InkThreshold) pageHit++;
+                }
+                if (pageHit < pageTotal * 0.995)
+                    return Fail($"the page outside the {check.ColorA} box is not {check.Color} ({pageHit}/{pageTotal} px)");
+                if (check.Mode == "text")
+                {
+                    if (textInk is not { } ink) return Fail("the instruction paragraph painted no text ink");
+                    if (!boxRect.Contains(ink)) return Fail($"the instruction text lies outside the {check.ColorA} box");
+                }
+                return Pass();
+            }
+        }
+        return Unsupported($"unknown subject-box element variant {check.Variant}");
+    }
+
+    private static LayoutNode? FirstParagraph(LayoutNode root)
+    {
+        if (root.TagName == "P" && root.Box.BorderBox.Width > 0) return root;
+        foreach (var child in root.Children)
+            if (FirstParagraph(child) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>The outline painted just outside one side of a border box: its thickness (rows
+    /// or columns from the edge with ink over at least 15% of the side), the gap before it, its
+    /// mean ink coverage (solid ≈ 1, dotted about half) and its dominant ink colour.</summary>
+    private readonly record struct SideOutline(int Gap, int Thickness, double Coverage, SKColor Colour, bool Clipped);
+
+    private static SideOutline ReadSideOutline(SKColor[] pixels, int width, int height, SKRectI box, int side)
+    {
+        // side: 0 top, 1 bottom, 2 left, 3 right; step d = 1.. away from the edge.
+        double Fraction(int d, Dictionary<uint, int> colours)
+        {
+            int inked = 0, total = 0;
+            var horizontal = side < 2;
+            var line = side switch { 0 => box.Top - d, 1 => box.Bottom - 1 + d, 2 => box.Left - d, _ => box.Right - 1 + d };
+            var (from, to) = horizontal ? (box.Left, box.Right) : (box.Top, box.Bottom);
+            for (var k = from; k < to; k++)
+            {
+                var p = pixels[horizontal ? line * width + k : k * width + line];
+                total++;
+                if (Distance(p, SKColors.White) <= InkThreshold) continue;
+                inked++;
+                colours[(uint)p] = colours.GetValueOrDefault((uint)p) + 1;
+            }
+            return total == 0 ? 0 : inked / (double)total;
+        }
+        var counts = new Dictionary<uint, int>();
+        int gap = 0, thickness = 0;
+        double coverage = 0;
+        var clipped = false;
+        for (var d = 1; d <= 40; d++)
+        {
+            var line = side switch { 0 => box.Top - d, 1 => box.Bottom - 1 + d, 2 => box.Left - d, _ => box.Right - 1 + d };
+            if (line < 0 || line >= (side < 2 ? height : width))
+            {
+                clipped = true;
+                break;
+            }
+            var f = Fraction(d, counts);
+            if (f < 0.15)
+            {
+                if (thickness > 0) break;
+                gap++;
+                continue;
+            }
+            thickness++;
+            coverage += f;
+        }
+        var colour = counts.Count == 0 ? SKColors.White : (SKColor)counts.MaxBy(kv => kv.Value).Key;
+        return new(gap, thickness, thickness == 0 ? 0 : coverage / thickness, colour, clipped);
+    }
+
+    /// <summary><c>outline-pair</c> (outline-016/017/018: <c>outline: inherit</c>): the
+    /// innermost Filler Text element and its outermost ancestor below the instructions each
+    /// carry an outline that starts at the border edge ("closely", gap ≤ 1px) on all four sides,
+    /// in the stated <c>Color</c> (and <c>Shape</c> when stated); the eight sides share one
+    /// thickness (±1px), one style class (solid: coverage ≥ 90%, dotted/dashed: 15–80%) and one
+    /// colour; and no red paints anywhere (the sentence's "no red visible").</summary>
+    private static (WptRunner.Cat, string?) OutlinePair(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        var inner = DeepestWithText(root, top, "filler text");
+        var outer = FindFiller(root, top);
+        if (inner is null || outer is null) return (WptRunner.Cat.Fail, "no element renders the filler text below the instructions");
+        if (ReferenceEquals(inner, outer)) return (WptRunner.Cat.Fail, "the filler text has no outlined parent box");
+        if (check.Color is not { } name || !Named.ContainsKey(name))
+            return (WptRunner.Cat.Unsupported, "the outline pair needs a named colour");
+        var pixels = bitmap.Pixels;
+        if (pixels.Any(p => Distance(p, new SKColor(0xff, 0, 0)) <= InkThreshold)) return (WptRunner.Cat.Fail, "red paints on the page");
+        var sides = new List<(string Where, SideOutline Outline)>();
+        foreach (var (node, label) in new[] { (inner, "filler text's"), (outer, "parent's") })
+        {
+            var box = SKRectI.Round(node.Box.BorderBox);
+            if (box.Left < 1 || box.Top < 1 || box.Right >= bitmap.Width || box.Bottom >= bitmap.Height)
+                return (WptRunner.Cat.Unsupported, $"the {label} box reaches the viewport edge");
+            for (var side = 0; side < 4; side++)
+            {
+                var read = ReadSideOutline(pixels, bitmap.Width, bitmap.Height, box, side);
+                if (read.Clipped) return (WptRunner.Cat.Unsupported, $"the {label} {SideNames[side]} outline reaches the viewport edge");
+                sides.Add(($"{label} {SideNames[side]}", read));
+            }
+        }
+        foreach (var (where, o) in sides)
+        {
+            if (o.Thickness == 0) return (WptRunner.Cat.Fail, $"no outline on the {where} side");
+            if (o.Gap > 1) return (WptRunner.Cat.Fail, $"the {where} outline starts {o.Gap}px from the border edge, not closely");
+            if (!Matches(name, o.Colour)) return (WptRunner.Cat.Fail, $"the {where} outline is {o.Colour}, not {name}");
+        }
+        var first = sides[0].Outline;
+        string Style(SideOutline o) => o.Coverage >= 0.9 ? "solid" : o.Coverage <= 0.8 ? "broken" : "unclear";
+        foreach (var (where, o) in sides)
+        {
+            if (Math.Abs(o.Thickness - first.Thickness) > 1)
+                return (WptRunner.Cat.Fail, $"the {where} outline is {o.Thickness}px, the {sides[0].Where} one {first.Thickness}px");
+            if (Style(o) == "unclear" || Style(o) != Style(first))
+                return (WptRunner.Cat.Fail, $"the {where} outline's style ({o.Coverage:P0} coverage) differs from the {sides[0].Where} one ({first.Coverage:P0})");
+            if (Distance(o.Colour, first.Colour) > 24)
+                return (WptRunner.Cat.Fail, $"the {where} outline's colour {o.Colour} differs from {first.Colour}");
+        }
+        if (check.Shape is "dotted" or "dashed" && Style(first) != "broken")
+            return (WptRunner.Cat.Fail, $"the outlines are solid, not {check.Shape}");
+        if (check.Shape == "solid" && Style(first) != "solid")
+            return (WptRunner.Cat.Fail, "the outlines are broken, not solid");
+        return (WptRunner.Cat.Pass, null);
+    }
+
+    /// <summary><c>outline-overlap</c> (outline-overlap-001, §18.4: outlines take up no space
+    /// and may overlap other content): the <c>Color</c> outline paints over the filler text's
+    /// glyphs. Read where the glyphs meet the outline: the outline's top lies above the bottom
+    /// of the filler text's own line box (layout), and in at least 10 columns the glyph ink runs
+    /// straight into the outline (a dark pixel directly above an outline pixel) — the covered
+    /// part of each glyph is hidden under it.</summary>
+    private static (WptRunner.Cat, string?) OutlineOverlap(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        if (check.Color is not { } name || !Named.TryGetValue(name, out var colour))
+            return (WptRunner.Cat.Unsupported, "the overlap reading needs a named colour");
+        LayoutNode? run = null;
+        void Walk(LayoutNode n)
+        {
+            if (run is not null) return;
+            if (n.TagName.StartsWith('#') && n.Box.BorderBox.Top >= top && Normalize(n.DisplayText).Contains("filler text", StringComparison.Ordinal))
+            {
+                run = n;
+                return;
+            }
+            foreach (var c in n.Children) Walk(c);
+        }
+        Walk(root);
+        if (run is null) return (WptRunner.Cat.Fail, "no text run renders the filler text below the instructions");
+        var line = SKRectI.Round(run.Box.BorderBox);
+        line.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        if (line.IsEmpty) return (WptRunner.Cat.Unsupported, "the filler text lies outside the render");
+        var pixels = bitmap.Pixels;
+        var outlineTop = int.MaxValue;
+        for (var y = top; y < bitmap.Height && outlineTop == int.MaxValue; y++)
+        for (var x = 0; x < bitmap.Width; x++)
+            if (Distance(pixels[y * bitmap.Width + x], colour) <= InkThreshold) { outlineTop = y; break; }
+        if (outlineTop == int.MaxValue) return (WptRunner.Cat.Fail, $"no {name} outline paints below the instructions");
+        if (outlineTop >= line.Bottom)
+            return (WptRunner.Cat.Fail, $"the {name} outline starts at y {outlineTop}, below the filler text's line (bottom {line.Bottom})");
+        var cut = 0;
+        for (var x = line.Left; x < line.Right; x++)
+        for (var y = Math.Max(line.Top, top) + 1; y < line.Bottom; y++)
+            if (Distance(pixels[y * bitmap.Width + x], colour) <= InkThreshold &&
+                Distance(pixels[(y - 1) * bitmap.Width + x], SKColors.Black) <= 96)
+            {
+                cut++;
+                break;
+            }
+        return cut >= 10
+            ? (WptRunner.Cat.Pass, null)
+            : (WptRunner.Cat.Fail, $"the {name} outline does not paint over the filler text's glyphs ({cut} columns where the glyph ink runs into it)");
     }
 }
