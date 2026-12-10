@@ -62,14 +62,14 @@ namespace AngleSharp.Dom
             };
         }
 
-        public IDocument CreateHtmlDocument(String title)
+        public IDocument CreateHtmlDocument(String? title)
         {
             var document = new HtmlDocument(_owner.Context);
             document.AppendChild(new DocumentType(document, TagNames.Html));
             document.AppendChild(document.CreateElement(TagNames.Html));
             document.DocumentElement.AppendChild(document.CreateElement(TagNames.Head));
 
-            if (!String.IsNullOrEmpty(title))
+            if (title != null)
             {
                 var titleElement = document.CreateElement(TagNames.Title);
                 titleElement.AppendChild(document.CreateTextNode(title));

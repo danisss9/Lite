@@ -14,6 +14,11 @@ public class JsDocument
     // bound to the source document's element, so there is no <title> element to reflect.
     private string? _title;
     internal bool HasAuthoritativeDom => _document is not null;
+    private LayoutNode? _documentBoundaryNode;
+    /// <summary>Dedicated sentinel LayoutNode representing #document itself (distinct from RootNode,
+    /// which represents &lt;html&gt;) so Range boundary points on #document vs &lt;html&gt; never collide.</summary>
+    internal LayoutNode DocumentBoundaryNode =>
+        _documentBoundaryNode ??= new LayoutNode(null, "#document", "", _root.Style) { DomNode = _document };
 
     /// <summary>Whether this facade presents the page's own document (as opposed to an
     /// implementation-created or standalone document, which the Web IDL brand reports as
@@ -409,10 +414,10 @@ public class JsDocument
     private IElement CreateDomElement(IDocument document, string tagName)
     {
         var type = contentType;
-        if (string.Equals(type, "text/html", StringComparison.OrdinalIgnoreCase))
-            return document.CreateElement(tagName);
-        var isHtmlNamespace = type is "application/xhtml+xml" or "application/xhtml";
-        return document.CreateElement(isHtmlNamespace ? "http://www.w3.org/1999/xhtml" : null, tagName);
+        var isHtmlNamespace = string.Equals(type, "text/html", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "application/xhtml", StringComparison.OrdinalIgnoreCase);
+        return document.CreateElementLocal(isHtmlNamespace ? "http://www.w3.org/1999/xhtml" : null, tagName);
     }
 
     public JsElement createElementNS(string? ns, string tagName)
@@ -562,7 +567,7 @@ public class JsDocument
     }
 
     /// <summary>document.createRange() — the document's Range factory (DOM4 §5).</summary>
-    public JsRange createRange() => new(_engine);
+    public JsRange createRange() => new(_engine, DocumentBoundaryNode);
 
     /// <summary>The document's live selection (one per document, shared by all windows of the
     /// context through the engine).</summary>
@@ -608,16 +613,16 @@ public class JsDocument
 
     public void addEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         var (capture, once) = EventDispatcher.ParseListenerOptions(options, readOnce: true);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         if (_listeners.Any(l => l.EventType == type && Equals(l.Handler, handler) && l.Capture == capture)) return;
         _listeners.Add(new EventListenerEntry(type, handler, null, capture, once));
     }
 
     public void removeEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         var (capture, _) = EventDispatcher.ParseListenerOptions(options, readOnce: false);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         _listeners.RemoveAll(l => l.EventType == type && Equals(l.Handler, handler) && l.Capture == capture);
     }
 
@@ -638,21 +643,33 @@ public class JsDocument
                 "Failed to execute 'dispatchEvent': The event is already being dispatched.");
         evt.isTrusted = false;
         evt.target = this;
-        evt.currentTarget = this;
         evt.Dispatching = true;
-        evt.eventPhase = 2;
         var report = JsEngine.For(_engine);
-        var evtVal = JsValue.FromObject(_engine, evt);
+        var includeWindow = report is not null && ReferenceEquals(report.DocumentFacade, this) && evt.type != "load";
         try
         {
-            foreach (var listener in _listeners.ToList())
+            // Phase 1: CAPTURING on window (when this is the active browsing-context document).
+            if (includeWindow && !evt.PropagationStopped)
             {
-                if (listener.EventType != evt.type) continue;
-                if (evt.ImmediatePropagationStopped) break;
-                if (listener.Handler is null || !_listeners.Contains(listener)) continue;
-                if (listener.Once) _listeners.Remove(listener);
-                try { EventDispatcher.InvokeListener(report, _engine, listener.Handler, this, evtVal); }
-                catch (Exception ex) { report?.ReportListenerError(ex); }
+                evt.eventPhase = 1;
+                evt.currentTarget = _engine.GetValue("window");
+                report!.WindowPathListeners(evt.type, evt, capture: true);
+            }
+            // Phase 2: AT_TARGET on document (capture pass then bubble pass).
+            if (!evt.PropagationStopped)
+            {
+                evt.eventPhase = 2;
+                evt.currentTarget = this;
+                InvokePathListeners(evt.type, evt, capturePhase: true);
+                if (!evt.PropagationStopped && !evt.ImmediatePropagationStopped)
+                    InvokePathListeners(evt.type, evt, capturePhase: false);
+            }
+            // Phase 3: BUBBLING on window.
+            if (includeWindow && evt.bubbles && !evt.PropagationStopped && !evt.ImmediatePropagationStopped)
+            {
+                evt.eventPhase = 3;
+                evt.currentTarget = _engine.GetValue("window");
+                report!.WindowPathListeners(evt.type, evt, capture: false);
             }
         }
         finally
@@ -662,7 +679,15 @@ public class JsDocument
             evt.Dispatching = false;
             evt.ResetPropagationFlags();
         }
+        report?.FlushMicrotasks();
         return !evt.DefaultPrevented;
+    }
+
+    public JsDocument? cloneNode(bool deep = false)
+    {
+        if (_document is null) return null;
+        if (_document.Clone(deep) is not IDocument cloned) return null;
+        return JsDomImplementation.WrapDocument(_engine, cloned);
     }
 
     /// <summary>The document's slice of a node-targeted dispatch path (DOM §2.9).</summary>

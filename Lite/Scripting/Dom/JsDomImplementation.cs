@@ -62,10 +62,11 @@ public class JsDomImplementation
     }
 
     /// <summary>DOM §4.5 createHTMLDocument: an HTML document with a title, head and body.</summary>
-    public object? createHTMLDocument(string? title)
+    public object? createHTMLDocument(JsValue? title = null)
     {
         if (_document is not { } document) return null;
-        return Facade(document.Implementation.CreateHtmlDocument(title));
+        string? titleStr = title is null || title.IsUndefined() ? null : TypeConverter.ToString(title);
+        return Facade(document.Implementation.CreateHtmlDocument(titleStr));
     }
 
     private JsDocument Facade(IDocument created) => WrapDocument(_engine, created);
@@ -91,13 +92,15 @@ public class JsDomImplementation
     /// so the Web IDL brand reads Document, not HTMLDocument.</summary>
     internal static JsStandaloneDocument NewStandaloneDocument(Engine engine)
     {
-        var state = JsEngine.For(engine)?.DocumentState
+        var jsEngine = JsEngine.For(engine)
+            ?? throw new InvalidOperationException("The engine is not registered.");
+        var state = jsEngine.DocumentState
             ?? throw new InvalidOperationException("The engine has no document state.");
         var created = state.Document.Implementation.CreateDocument(null, "", null);
         var root = created.DocumentElement is { } element
             ? state.ForDomNode(element)
-            : new LayoutNode(null, "HTML", string.Empty, JsEngine.For(engine)!.DocumentFacade.RootNode.Style);
-        return new JsStandaloneDocument(engine, root, created);
+            : new LayoutNode(null, "HTML", string.Empty, jsEngine.DocumentFacade.RootNode.Style);
+        return (JsStandaloneDocument)jsEngine.RegisterFacade(created, new JsStandaloneDocument(engine, root, created));
     }
 
     private object? Wrap(INode node) => State is { } state ? JsElement.For(_engine, state.ForDomNode(node)) : null;

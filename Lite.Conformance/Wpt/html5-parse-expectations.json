@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "html5-parse-expectations",
-  "generatedUtc": "2026-11-19T00:00:00Z",
+  "generatedUtc": "2026-12-10T19:07:35.5736836Z",
   "target": "https://www.w3.org/TR/2014/REC-html5-20141028/",
   "description": "Reviewed corrections of html5lib tree-construction corpus expectations that contradict the pinned W3C HTML5 REC 2014-10-28 or record post-target behavior. A case counts as decided when the engine output equals correctedDocument for a reviewed entry; reviewed entries are never overwritten by regeneration.",
   "cases": [
@@ -1413,26 +1413,6 @@
       "clause": "8.2.5.4.15 / 8.2.5.4.16 (\"in select\", \"in select in table\")",
       "reason": "the 2014 in-select anything-else rules ignore every start and end tag outside {html, option, optgroup, select, input, keygen, textarea, script, template} (and the table tags at in-select-in-table); the corpus trees insert those elements (or, for the customizable-select button/selectedcontent cases and the select-context input fragment, follow post-target behavior the letter does not have)",
       "correctedDocument": "#document\n| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n|         \"X\"\n|       <option>\n|         selected=\"\"\n|         \"Y\"",
-      "reviewed": true
-    },
-    {
-      "file": "scripted_adoption01.dat",
-      "index": 0,
-      "fragment": null,
-      "verdict": "corpus-invalid",
-      "clause": "8.2.4.5 (reconstruct the active formatting elements)",
-      "reason": "the corpus scripted expectation freezes the formatting element attributes at insertion: the rename executes at the script stream position, before the forced </p> reconstructs the <b> around TEXT, so the reconstruction carries the element current attributes (id=\"B\") — the live DOM the script mutated — while the 2011 reference tree kept the pre-script id=\"A\"",
-      "correctedDocument": "#document\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       <b>\n|         id=\"B\"\n|         <script>\n|           \"document.getElementById(\"A\").id = \"B\"\"\n|     <b>\n|       id=\"B\"\n|       \"TEXT\"",
-      "reviewed": true
-    },
-    {
-      "file": "scripted_ark.dat",
-      "index": 0,
-      "fragment": null,
-      "verdict": "corpus-invalid",
-      "clause": "8.2.4.5 (reconstruct the active formatting elements)",
-      "reason": "the corpus scripted expectation freezes the pre-script attribute state and the 2011 reconstruction shape: the setAttribute executes at the script stream position, so the forced <p> reconstruction carries the current sizes (size=\"5\" on the script font) and the open fourth font joins the clone, while the 2011 reference tree kept size=\"4\" and a shallower stack",
-      "correctedDocument": "#document\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       <font>\n|         size=\"4\"\n|         <font>\n|           size=\"4\"\n|           <font>\n|             size=\"5\"\n|             <script>\n|               \"document.getElementsByTagName(\"font\")[2].setAttribute(\"size\", \"5\");\"\n|             <font>\n|               size=\"4\"\n|     <p>\n|       <font>\n|         size=\"4\"\n|         <font>\n|           size=\"4\"\n|           <font>\n|             size=\"5\"\n|             <font>\n|               size=\"4\"\n|               \"X\"",
       "reviewed": true
     }
   ]

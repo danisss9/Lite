@@ -40,7 +40,7 @@ namespace AngleSharp.Html.Dom
 
         #region Properties
 
-        public override IElement DocumentElement => this.FindChild<HtmlHtmlElement>()!;
+        public override IElement DocumentElement => this.FindChild<IElement>()!;
 
         public override IEntityProvider Entities => Context.GetProvider<IEntityProvider>() ?? HtmlEntityProvider.Resolver;
 

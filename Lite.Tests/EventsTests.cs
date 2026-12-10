@@ -159,4 +159,50 @@ public static class EventsTests
         // The window's on{type} property fires during the bubble phase of a node dispatch.
         Equal("window-onbang", Eval(engine, "out"));
     }
+
+    [Test]
+    public static void EventDispatch_CaptureStopPropagation_DocumentBubble_And_DetachedDocumentPath()
+    {
+        var engine = Parsed("<!doctype html><body><div id=d></div></body></html>");
+        Run(engine, """
+            var out = [];
+            // 1. new Event() with 0 args throws TypeError; throwing toString preserves exact object.
+            try { new Event(); out.push('no-throw'); } catch (e) { out.push(e.name); }
+            var sentinel = { tag: 42 };
+            try { new Event({ toString() { throw sentinel; } }); out.push('no-throw2'); }
+            catch (e) { out.push(e === sentinel ? 'exact' : 'wrapped'); }
+
+            // 2. stopPropagation in AT_TARGET capture cancels AT_TARGET bubble.
+            var d = document.getElementById('d');
+            var hitBubble = false;
+            d.addEventListener('ping', function (e) { e.stopPropagation(); }, { capture: true });
+            d.addEventListener('ping', function () { hitBubble = true; });
+            d.dispatchEvent(new Event('ping', { bubbles: true }));
+            out.push(hitBubble ? 'leaked' : 'stopped');
+
+            // 3. document.dispatchEvent bubbles to window when active.
+            var docPath = [];
+            document.addEventListener('docping', function () { docPath.push('doc'); });
+            window.addEventListener('docping', function () { docPath.push('win'); });
+            document.dispatchEvent(new Event('docping', { bubbles: true }));
+            out.push(docPath.join(','));
+
+            // 4. Detached new Document() and document.cloneNode(true) include their document in path without window.
+            var nd = new Document();
+            nd.appendChild(document.documentElement.cloneNode(true));
+            var ndPath = [];
+            nd.addEventListener('x', function () { ndPath.push('nd-cap'); }, true);
+            nd.addEventListener('x', function () { ndPath.push('nd-bub'); }, false);
+            nd.getElementById('d').dispatchEvent(new Event('x', { bubbles: true }));
+            out.push(ndPath.join(','));
+
+            // 5. Options dictionary getter is read even when listener is null.
+            var readCap = false;
+            document.addEventListener('y', null, { get capture() { readCap = true; return false; } });
+            out.push(readCap ? 'cap-read' : 'cap-skipped');
+
+            globalThis.out = out.join('|');
+            """);
+        Equal("TypeError|exact|stopped|doc,win|nd-cap,nd-bub|cap-read", Eval(engine, "out"));
+    }
 }

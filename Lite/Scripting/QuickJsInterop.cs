@@ -130,8 +130,10 @@ public sealed class Engine : IDisposable
                     // the calling realm instead of faulting the host boundary.
                     if (native.IsError)
                     {
-                        var errName = native.Get("name").ToString() ?? "Error";
-                        var errMsg = native.Get("message").ToString() ?? "";
+                        using var nVal = native.Get("name");
+                        using var mVal = native.Get("message");
+                        var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
+                        var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
                         var recreated = JsErrors.Dom(this, errName, errMsg).Error;
                         return recreated.Native!.Clone();
                     }
@@ -432,7 +434,7 @@ public sealed class Engine : IDisposable
         if (proxy.Identity != 0) _proxyByIdentity[proxy.Identity] = value;
     }
 
-    private object? UnwrapHost(QuickJsValue value)
+    internal object? UnwrapHost(QuickJsValue value)
     {
         var host = _realm.HostObjects.Unwrap<object>(value);
         if (host is null && value.Identity != 0) _proxyByIdentity.TryGetValue(value.Identity, out host);
@@ -554,7 +556,7 @@ public sealed class Engine : IDisposable
                 // value, which cascaded whole url-runner files to NOTRUN.
                 return methodSpec.IsVoid ? _realm.Undefined() : ConvertToNative(result);
             }
-            catch (TargetInvocationException error) { throw error.InnerException ?? error; }
+            catch (TargetInvocationException error) { throw RehomeException(error.InnerException ?? error); }
         });
     }
 
@@ -580,7 +582,7 @@ public sealed class Engine : IDisposable
                         $"No constructor for {type.Name} with {args.Length} arguments");
             }
             try { return ConvertToNative(constructor.Constructor.Invoke(ConvertParameters(constructor.Parameters, args))); }
-            catch (TargetInvocationException error) { throw error.InnerException ?? error; }
+            catch (TargetInvocationException error) { throw RehomeException(error.InnerException ?? error); }
         });
         // WebIDL interface constructors throw when called without new (the [Constructor]
         // shapes — Event, URL, MessageChannel, …) — only legacy constructors are callable.
@@ -680,10 +682,23 @@ public sealed class Engine : IDisposable
         // Reflection wraps the setter's own JavaScriptException in a
         // TargetInvocationException — unwrap it so the typed error object surfaces.
         catch (TargetInvocationException error) when (error.InnerException is JavaScriptException)
-        { throw error.InnerException; }
+        { throw RehomeException(error.InnerException); }
         // A property setter has no overload fallthrough: a wrong-typed value (for
         // example TreeWalker.currentNode = nonNode) must raise a catchable TypeError.
         catch (InvalidCastException error) { throw JsErrors.Native(this, "TypeError", error.Message); }
+    }
+
+    private Exception RehomeException(Exception ex)
+    {
+        if (ex is JavaScriptException jse && jse.Error.Native is { } native && !ReferenceEquals(jse.Error.Engine, this))
+        {
+            using var nVal = native.Get("name");
+            using var mVal = native.Get("message");
+            var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
+            var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
+            return JsErrors.Dom(this, errName, errMsg);
+        }
+        return ex;
     }
 
     private QuickJsValue InvokeMethodGroup(MethodGroupSpec group, object target, QuickJsValue[] args)
@@ -718,7 +733,7 @@ public sealed class Engine : IDisposable
                     // Void operations must return undefined, not null (see BindDelegate).
                     return candidate.IsVoid ? _realm.Undefined() : ConvertToNative(result);
                 }
-                catch (TargetInvocationException error) { throw error.InnerException ?? error; }
+                catch (TargetInvocationException error) { throw RehomeException(error.InnerException ?? error); }
             }
             if (hasDirectMatch) break;
         }

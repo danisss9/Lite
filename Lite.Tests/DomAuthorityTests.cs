@@ -559,4 +559,27 @@ public static class DomAuthorityTests
         // 4=FOLLOWING, 2=PRECEDING, 20=CONTAINED_BY|FOLLOWING, 10=CONTAINS|PRECEDING
         Equal("4|2|20|10|false|true|true|val|true|true", Eval(engine, "out"));
     }
+
+    [Test]
+    public static void CreateDocument_NonHtmlRoot_And_XmlCreateElementWithColon()
+    {
+        var engine = Parsed("<!doctype html><body></body></html>");
+        Run(engine, """
+            var xmlDoc = document.implementation.createDocument(null, 'foo', null);
+            var xhtmlDoc = document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'html', null);
+            var x1 = xmlDoc.createElement('f:oo');
+            var x2 = xhtmlDoc.createElement('f:oo');
+            globalThis.out = [
+                xmlDoc.documentElement !== null,
+                xmlDoc.documentElement.localName,
+                x1.localName,
+                x1.prefix === null,
+                x1.namespaceURI === null,
+                x2.localName,
+                x2.prefix === null,
+                x2.namespaceURI
+            ].join('|');
+            """);
+        Equal("true|foo|f:oo|true|true|f:oo|true|http://www.w3.org/1999/xhtml", Eval(engine, "out"));
+    }
 }

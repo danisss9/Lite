@@ -19,8 +19,8 @@ public class JsEventTarget
 
     public void addEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         var (capture, once) = ParseOptions(options, readOnce: true);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         // DOM: a duplicate (type, callback, capture) is not added again.
         if (_listeners.Any(l => l.Type == type && Equals(l.Handler, handler) && l.Capture == capture)) return;
         _listeners.Add(new Listener(type, handler, capture, once));
@@ -28,8 +28,8 @@ public class JsEventTarget
 
     public void removeEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null) return;
         var (capture, _) = ParseOptions(options, readOnce: false);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         _listeners.RemoveAll(l => l.Type == type && Equals(l.Handler, handler) && l.Capture == capture);
     }
 

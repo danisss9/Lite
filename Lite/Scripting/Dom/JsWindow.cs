@@ -79,16 +79,16 @@ internal class JsWindow
 
     public void addEventListener(string type, JsValue? fn, JsValue? options = null)
     {
-        if (fn is null || fn.IsUndefined() || fn.IsNull()) return;
         var (capture, once) = EventDispatcher.ParseListenerOptions(options, readOnce: true);
+        if (fn is null || fn.IsUndefined() || fn.IsNull()) return;
         if (_listeners.Any(l => l.EventType == type && Equals(l.Handler, fn) && l.Capture == capture)) return;
         _listeners.Add(new EventListenerEntry(type, fn, null, capture, once));
     }
 
     public void removeEventListener(string type, JsValue? fn, JsValue? options = null)
     {
-        if (fn is null || fn.IsUndefined() || fn.IsNull()) return;
         var (capture, _) = EventDispatcher.ParseListenerOptions(options, readOnce: false);
+        if (fn is null || fn.IsUndefined() || fn.IsNull()) return;
         _listeners.RemoveAll(l => l.EventType == type && Equals(l.Handler, fn) && l.Capture == capture);
     }
 

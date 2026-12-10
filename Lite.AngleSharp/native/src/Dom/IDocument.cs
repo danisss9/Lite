@@ -241,6 +241,9 @@ namespace AngleSharp.Dom
         [DomName("createElementNS")]
         IElement CreateElement(String? namespaceUri, String name);
 
+        /// <summary>Creates an element with an exact localName and prefix=null (DOM §4.5 createElement).</summary>
+        IElement CreateElementLocal(String? namespaceUri, String localName);
+
         /// <summary>
         /// Creates an Attr of the given name.
         /// </summary>

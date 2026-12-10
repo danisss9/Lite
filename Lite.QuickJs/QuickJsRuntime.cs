@@ -362,28 +362,37 @@ internal sealed class QuickJsRealm : IDisposable
         return Wrap(Native.lite_value_to_context(Handle, value.Handle));
     }
 
+    private bool _readingException;
+    internal bool IsReadingException => _readingException;
+
     internal QuickJsException Exception()
     {
         var error = Wrap(Native.lite_get_exception(Handle));
+        var prevReading = _readingException;
+        _readingException = true;
         string? name = null;
+        string message;
         try
         {
-            if (error.IsError)
+            try
             {
-                using var value = error.Get("name");
-                name = value.AsString();
+                if (error.IsError)
+                {
+                    using var value = error.Get("name");
+                    name = value.AsString();
+                }
+                else if (error.Kind == QuickJsKind.Object)
+                {
+                    using var constructor = error.Get("constructor");
+                    using var value = constructor.Get("name");
+                    if (value.AsString() == "Test262Error") name = "Test262Error";
+                }
             }
-            else if (error.Kind == QuickJsKind.Object)
-            {
-                using var constructor = error.Get("constructor");
-                using var value = constructor.Get("name");
-                if (value.AsString() == "Test262Error") name = "Test262Error";
-            }
+            catch { /* A hostile getter must not replace the original thrown value. */ }
+            try { message = error.AsString(); }
+            catch { message = "JavaScript threw a value that cannot be converted to a string"; }
         }
-        catch { /* A hostile getter must not replace the original thrown value. */ }
-        string message;
-        try { message = error.AsString(); }
-        catch { message = "JavaScript threw a value that cannot be converted to a string"; }
+        finally { _readingException = prevReading; }
         return new QuickJsException(message, name, error);
     }
 
@@ -515,7 +524,11 @@ internal sealed class QuickJsValue : IDisposable
     internal string AsString()
     {
         var text = Native.lite_to_string(Handle, out var length);
-        if (text == 0) throw new QuickJsException("JavaScript string conversion failed", "TypeError");
+        if (text == 0)
+        {
+            if (!Realm.IsReadingException) throw Realm.Exception();
+            throw new QuickJsException("JavaScript string conversion failed", "TypeError");
+        }
         try
         {
             var bytes = new byte[checked((int)length)];

@@ -3322,8 +3322,8 @@ public class JsElement
 
     public void addEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         var (capture, once) = EventDispatcher.ParseListenerOptions(options, readOnce: true);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         // Event types are case-sensitive (DOM §2.7) — "DOMContentLoaded" must not be folded.
         if (Node.EventListeners.Any(l => l.EventType == type && l.Capture == capture && Equals(l.Handler, handler))) return;
         Node.EventListeners.Add(new EventListenerEntry(type, handler, null, capture, once));
@@ -3331,8 +3331,8 @@ public class JsElement
 
     public void removeEventListener(string type, JsValue? handler, JsValue? options = null)
     {
-        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         var (capture, _) = EventDispatcher.ParseListenerOptions(options, readOnce: false);
+        if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         Node.EventListeners.RemoveAll(l =>
             l.EventType == type && l.Capture == capture && Equals(l.Handler, handler));
     }

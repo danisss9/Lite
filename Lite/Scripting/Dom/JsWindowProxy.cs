@@ -91,6 +91,8 @@ internal sealed class JsWindowProxy : IJsDynamicMembers
                 return MarshalAcrossRealms(result, fromEngine, toEngine, toRealm, "result");
             });
         }
+        if (value.Native is { } native && fromEngine.UnwrapHost(native) is { } hostObj)
+            return toEngine.ConvertToNative(hostObj);
         // Plain objects / arrays / typed values: structured-clone into the destination realm.
         try
         {

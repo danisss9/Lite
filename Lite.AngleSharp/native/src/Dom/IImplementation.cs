@@ -18,7 +18,7 @@ namespace AngleSharp.Dom
         /// </param>
         /// <returns>A new document.</returns>
         [DomName("createHTMLDocument")]
-        IDocument CreateHtmlDocument(String title);
+        IDocument CreateHtmlDocument(String? title);
 
         /// <summary>
         /// Creates and returns a document whose document element is the given qualified name in

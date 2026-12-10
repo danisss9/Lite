@@ -1122,6 +1122,21 @@ namespace AngleSharp.Dom
         }
 
         /// <inheritdoc />
+        public IElement CreateElementLocal(String? namespaceUri, String localName)
+        {
+            if (namespaceUri.Is(NamespaceNames.HtmlUri))
+            {
+                var factory = _context.GetFactory<IElementFactory<Document, HtmlElement>>();
+                var element = factory.Create(this, localName, null);
+                element.SetupElement();
+                return element;
+            }
+            var any = new AnyElement(this, localName, null, namespaceUri);
+            any.SetupElement();
+            return any;
+        }
+
+        /// <inheritdoc />
         public IElement CreateElement(String? namespaceUri, String qualifiedName)
         {
             GetPrefixAndLocalName(qualifiedName, ref namespaceUri, out var prefix, out var localName);

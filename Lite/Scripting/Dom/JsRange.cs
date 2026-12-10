@@ -19,10 +19,12 @@ public class JsRange
     internal LayoutNode EndNodeField;
     internal int EndOffsetField;
 
-    internal JsRange(Engine engine)
+    internal JsRange(Engine engine) : this(engine, null) { }
+
+    internal JsRange(Engine engine, LayoutNode? initialRoot)
     {
         _engine = engine;
-        var root = FindDocumentRoot();
+        var root = initialRoot ?? FindDocumentRoot();
         StartNodeField = root;
         EndNodeField = root;
     }
@@ -30,7 +32,7 @@ public class JsRange
     private LayoutNode FindDocumentRoot()
     {
         var jsEngine = JsEngine.For(_engine);
-        return jsEngine?.DocumentFacade?.RootNode ?? new LayoutNode(null, "#document-fragment", "", null!);
+        return jsEngine?.DocumentFacade?.DocumentBoundaryNode ?? new LayoutNode(null, "#document-fragment", "", null!);
     }
 
     internal (LayoutNode Node, int Offset) Start => (StartNodeField, StartOffsetField);
@@ -48,15 +50,9 @@ public class JsRange
         return document;
     }
 
-    /// <summary>The authoritative INode a stored boundary refers to: the document facade's
-    /// root maps to the document node, every other projection to its own DOM node.</summary>
-    private INode? DomNodeOf(LayoutNode node)
-    {
-        var jsEngine = JsEngine.For(_engine);
-        if (jsEngine is null) return null;
-        if (ReferenceEquals(node, jsEngine.DocumentFacade?.RootNode)) return jsEngine.SourceDocument;
-        return node.DomNode;
-    }
+    /// <summary>The authoritative INode a stored boundary refers to: DocumentBoundaryNode carries
+    /// the IDocument itself, every other projection carries its own DOM node.</summary>
+    private INode? DomNodeOf(LayoutNode node) => node.DomNode;
 
     /// <summary>DOM §4.2's node length: doctype/attr 0, CharacterData its data length, else
     /// the child count.</summary>
@@ -96,27 +92,36 @@ public class JsRange
     internal object? Wrap(LayoutNode node)
     {
         var jsEngine = JsEngine.For(_engine)!;
-        if (node == jsEngine.DocumentFacade?.RootNode) return jsEngine.DocumentFacade;
+        if (node.DomNode is IDocument doc)
+        {
+            if (ReferenceEquals(doc, jsEngine.SourceDocument)) return jsEngine.DocumentFacade;
+            return jsEngine.FacadeFor(doc) ?? jsEngine.DocumentFacade;
+        }
+        if (node.TagName == "#document") return jsEngine.DocumentFacade;
         return JsElement.For(jsEngine.RawEngine, node);
     }
 
     private object WrapDom(INode node)
     {
         var jsEngine = JsEngine.For(_engine)!;
-        if (ReferenceEquals(node, jsEngine.SourceDocument)) return jsEngine.DocumentFacade!;
+        if (node is IDocument doc)
+        {
+            if (ReferenceEquals(doc, jsEngine.SourceDocument)) return jsEngine.DocumentFacade!;
+            return jsEngine.FacadeFor(doc) ?? jsEngine.DocumentFacade!;
+        }
         return jsEngine.DocumentState.ForDomNode(node) is { } projection
             ? JsElement.For(jsEngine.RawEngine, projection)
             : jsEngine.DocumentFacade;
     }
 
     /// <summary>The LayoutNode a boundary argument refers to: element wrappers carry their
-    /// own node; the document facade is the document-rooted node.</summary>
+    /// own node; document facades map to their dedicated #document boundary sentinel.</summary>
     internal LayoutNode NodeOf(JsValue? value)
     {
         var obj = value?.ToObject();
         if (obj is JsElement element) return element.Node;
-        if (obj is JsDocument document) return document.RootNode;
-        throw JsErrors.Dom(_engine, "TypeError", "The value is not a Node.");
+        if (obj is JsDocument document) return document.DocumentBoundaryNode;
+        throw JsErrors.Native(_engine, "TypeError", "The value is not a Node.");
     }
 
     public void setStart(JsValue node, int offset)
@@ -157,14 +162,15 @@ public class JsRange
             throw JsErrors.Dom(_engine, "IndexSizeError", "The offset is greater than the node's length.");
         var opposite = isStart
             ? (DomNodeOf(EndNodeField)!, EndOffsetField) : (DomNodeOf(StartNodeField)!, StartOffsetField);
-        var pointAfterOpposite = PositionAfterDom((dom, offset), opposite);
-        if (pointAfterOpposite >= 0 && isStart)
+        var differentRoot = !ReferenceEquals(RootOfDom(dom), RootOfDom(opposite.Item1));
+        var pointAfterOpposite = differentRoot ? 0 : PositionAfterDom((dom, offset), opposite);
+        if ((differentRoot || pointAfterOpposite >= 0) && isStart)
         {
-            // The new start sits at or after the current end: the end moves to it.
+            // The new start is in a different tree or at/after the current end: the end moves to it.
             EndNodeField = target;
             EndOffsetField = offset;
         }
-        else if (pointAfterOpposite <= 0 && !isStart)
+        else if ((differentRoot || pointAfterOpposite <= 0) && !isStart)
         {
             StartNodeField = target;
             StartOffsetField = offset;
@@ -202,105 +208,112 @@ public class JsRange
     {
         var jsEngine = JsEngine.For(_engine)!;
         LayoutNode parentLayout;
-        if (ReferenceEquals(parentDom, jsEngine.SourceDocument))
-            parentLayout = jsEngine.DocumentFacade!.RootNode;
+        if (parentDom is IDocument parentDoc)
+        {
+            var facade = ReferenceEquals(parentDoc, jsEngine.SourceDocument)
+                ? jsEngine.DocumentFacade!
+                : (jsEngine.FacadeFor(parentDoc) ?? jsEngine.DocumentFacade!);
+            parentLayout = facade.DocumentBoundaryNode;
+        }
         else
             parentLayout = jsEngine.DocumentState.ForDomNode(parentDom);
         return (parentLayout, index);
     }
 
-    public void setStartBefore(JsElement node)
+    public void setStartBefore(JsValue? node)
     {
-        if (DomDocument() is not null)
+        var target = NodeOf(node);
+        if (DomDocument() is { } document && target.DomNode is not null)
         {
-            var (parentLayout, index) = ParentIndexDom(node.Node);
-            StartNodeField = parentLayout;
-            StartOffsetField = index;
+            var (parentLayout, index) = ParentIndexDom(target);
+            SetBoundaryDom(document, parentLayout, index, isStart: true);
             return;
         }
-        if (node.Node.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
-        SetStart(parent, parent.Children.IndexOf(node.Node));
+        if (target.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
+        SetStart(parent, parent.Children.IndexOf(target));
     }
 
-    public void setStartAfter(JsElement node)
+    public void setStartAfter(JsValue? node)
     {
-        if (DomDocument() is not null)
+        var target = NodeOf(node);
+        if (DomDocument() is { } document && target.DomNode is not null)
         {
-            var (parentLayout, index) = ParentIndexDom(node.Node);
-            StartNodeField = parentLayout;
-            StartOffsetField = index + 1;
+            var (parentLayout, index) = ParentIndexDom(target);
+            SetBoundaryDom(document, parentLayout, index + 1, isStart: true);
             return;
         }
-        if (node.Node.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
-        SetStart(parent, parent.Children.IndexOf(node.Node) + 1);
+        if (target.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
+        SetStart(parent, parent.Children.IndexOf(target) + 1);
     }
 
-    public void setEndBefore(JsElement node)
+    public void setEndBefore(JsValue? node)
     {
-        if (DomDocument() is not null)
+        var target = NodeOf(node);
+        if (DomDocument() is { } document && target.DomNode is not null)
         {
-            var (parentLayout, index) = ParentIndexDom(node.Node);
-            EndNodeField = parentLayout;
-            EndOffsetField = index;
+            var (parentLayout, index) = ParentIndexDom(target);
+            SetBoundaryDom(document, parentLayout, index, isStart: false);
             return;
         }
-        if (node.Node.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
-        SetEnd(parent, parent.Children.IndexOf(node.Node));
+        if (target.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
+        SetEnd(parent, parent.Children.IndexOf(target));
     }
 
-    public void setEndAfter(JsElement node)
+    public void setEndAfter(JsValue? node)
     {
-        if (DomDocument() is not null)
+        var target = NodeOf(node);
+        if (DomDocument() is { } document && target.DomNode is not null)
         {
-            var (parentLayout, index) = ParentIndexDom(node.Node);
-            EndNodeField = parentLayout;
-            EndOffsetField = index + 1;
+            var (parentLayout, index) = ParentIndexDom(target);
+            SetBoundaryDom(document, parentLayout, index + 1, isStart: false);
             return;
         }
-        if (node.Node.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
-        SetEnd(parent, parent.Children.IndexOf(node.Node) + 1);
+        if (target.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
+        SetEnd(parent, parent.Children.IndexOf(target) + 1);
     }
 
-    public void collapse(bool toStart = true)
+    public void collapse(bool toStart = false)
     {
         if (toStart) { EndNodeField = StartNodeField; EndOffsetField = StartOffsetField; }
         else { StartNodeField = EndNodeField; StartOffsetField = EndOffsetField; }
     }
 
-    public void selectNode(JsElement node)
+    public void selectNode(JsValue? node)
     {
-        if (DomDocument() is not null)
+        var target = NodeOf(node);
+        if (DomDocument() is not null && target.DomNode is not null)
         {
-            var (parentLayout, index) = ParentIndexDom(node.Node);
+            var (parentLayout, index) = ParentIndexDom(target);
             StartNodeField = parentLayout;
             StartOffsetField = index;
             EndNodeField = parentLayout;
             EndOffsetField = index + 1;
             return;
         }
-        if (node.Node.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
+        if (target.Parent is not { } parent) throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "No parent.");
         StartNodeField = parent;
-        StartOffsetField = parent.Children.IndexOf(node.Node);
+        StartOffsetField = parent.Children.IndexOf(target);
         EndNodeField = parent;
         EndOffsetField = StartOffsetField + 1;
     }
 
-    public void selectNodeContents(JsElement node)
+    public void selectNodeContents(JsValue? node)
     {
-        if (DomDocument() is not null && node.Node.DomNode is { } dom)
+        var target = NodeOf(node);
+        if (DomDocument() is not null && target.DomNode is { } dom)
         {
             if (dom is IDocumentType)
                 throw JsErrors.Dom(_engine, "InvalidNodeTypeError", "The container is a doctype.");
-            StartNodeField = node.Node;
+            StartNodeField = target;
             StartOffsetField = 0;
-            EndNodeField = node.Node;
+            EndNodeField = target;
             EndOffsetField = NodeLength(dom);
             return;
         }
-        StartNodeField = node.Node;
+        StartNodeField = target;
         StartOffsetField = 0;
-        EndNodeField = node.Node;
-        EndOffsetField = node.Node.Children.Count;
+        EndNodeField = target;
+        EndOffsetField = target.Children.Count;
     }
 
     private void CollapseIfNeeded()

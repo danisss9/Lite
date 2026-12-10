@@ -6,7 +6,7 @@ namespace Lite.Scripting.Dom;
 /// KeyboardEvent / CustomEvent (a superset of their properties).</summary>
 public class JsEvent
 {
-    public JsEvent() { }
+    internal JsEvent() { }
 
     /// <summary>The Web IDL interface this instance presents (MouseEvent, CustomEvent, …).
     /// Null means the plain Event interface. Feeds the exposure-time branding so instanceof
@@ -50,8 +50,10 @@ public class JsEvent
     public bool cancelable { get; internal set; }
     public double timeStamp { get; } = JsEngine.Instance?.PerformanceNow() ?? 0.0;
 
-    /// <summary>CustomEvent payload.</summary>
+    /// <summary>CustomEvent / UIEvent payload.</summary>
     public object? detail { get; internal set; }
+    /// <summary>UIEvent.view (Window or null).</summary>
+    public object? view { get; internal set; }
     public object? target { get; internal set; }
     public bool persisted { get; internal set; }
 
@@ -202,6 +204,16 @@ public class JsEvent
         DefaultPrevented = false;
         PropagationStopped = false;
         ImmediatePropagationStopped = false;
+    }
+
+    /// <summary>Legacy UIEvent.initUIEvent(type, bubbles?, cancelable?, view?, detail?).</summary>
+    public void initUIEvent(JsValue typeArg, JsValue? bubblesArg = null, JsValue? cancelableArg = null,
+        JsValue? viewArg = null, JsValue? detailArg = null)
+    {
+        initEvent(typeArg, bubblesArg, cancelableArg);
+        if (Dispatching) return;
+        if (viewArg is not null && !viewArg.IsUndefined() && !viewArg.IsNull()) view = viewArg;
+        if (detailArg is not null && detailArg.IsNumber()) detail = (int)detailArg.AsNumber();
     }
 
     /// <summary>Legacy CustomEvent.initCustomEvent(type, bubbles?, cancelable?, detail?).</summary>

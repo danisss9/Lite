@@ -71,7 +71,7 @@ internal static class EventDispatcher
                 evt.currentTarget = document;
                 if (document.InvokePathListeners(eventType, evt, capturePhase: true))
                     handled = true;
-                if (!evt.ImmediatePropagationStopped && document.InvokePathListeners(eventType, evt, capturePhase: false))
+                if (!evt.PropagationStopped && !evt.ImmediatePropagationStopped && document.InvokePathListeners(eventType, evt, capturePhase: false))
                     handled = true;
             }
             if (bubbles && !evt.PropagationStopped)
@@ -107,11 +107,38 @@ internal static class EventDispatcher
         var eventType = evt.type;
         evt.Dispatching = true;
 
-        // The target is on the document's node tree only if the ancestor walk reaches the
-        // document's root; detached fragments dispatch without the window/document entries.
-        var document = engine.DocumentFacade;
-        var attached = document is not null &&
-            WalkToRoot(targetNode, document.RootNode);
+        // Determine which document (if any) owns the target's connected tree.
+        // Active document nodes include both window (unless type == "load", DOM §2.9) and document;
+        // detached/cloned/implementation documents include that document facade without window.
+        var activeDocument = engine.DocumentFacade;
+        JsDocument? pathDocument = null;
+        var inActiveDocument = false;
+        if (activeDocument is not null && WalkToRoot(targetNode, activeDocument.RootNode))
+        {
+            pathDocument = activeDocument;
+            inActiveDocument = true;
+        }
+        else if (targetNode.DomNode is { } domNode)
+        {
+            var rootDom = domNode;
+            while (rootDom.Parent is not null) rootDom = rootDom.Parent;
+            if (rootDom is AngleSharp.Dom.IDocument ownerDoc)
+            {
+                if (activeDocument is not null && ReferenceEquals(ownerDoc, activeDocument.SourceDocument))
+                {
+                    pathDocument = activeDocument;
+                    inActiveDocument = true;
+                }
+                else
+                {
+                    pathDocument = engine.FacadeFor(ownerDoc);
+                }
+            }
+        }
+        var includeWindow = inActiveDocument && eventType != "load";
+        JsValue? pathDocumentValue = pathDocument is null
+            ? null
+            : (inActiveDocument ? engine.RawEngine.GetValue("document") : JsValue.FromObject(engine.RawEngine, pathDocument));
 
         // Build ancestor chain (root → ... → parent)
         var ancestors = new List<LayoutNode>();
@@ -121,16 +148,16 @@ internal static class EventDispatcher
 
         // Phase 1: CAPTURING (window → document → root → parent)
         evt.eventPhase = 1;
-        if (attached && !evt.PropagationStopped)
+        if (includeWindow && !evt.PropagationStopped)
         {
             evt.currentTarget = engine.RawEngine.GetValue("window");
             if (engine.WindowPathListeners(eventType, evt, capture: true))
                 handled = true;
         }
-        if (attached && !evt.PropagationStopped)
+        if (pathDocument is not null && !evt.PropagationStopped)
         {
-            evt.currentTarget = engine.RawEngine.GetValue("document");
-            if (document!.InvokePathListeners(eventType, evt, capturePhase: true))
+            evt.currentTarget = pathDocumentValue;
+            if (pathDocument.InvokePathListeners(eventType, evt, capturePhase: true))
                 handled = true;
         }
         foreach (var ancestor in ancestors)
@@ -141,19 +168,18 @@ internal static class EventDispatcher
                 handled = true;
         }
 
-        // Phase 2: AT_TARGET — capture listeners first, then non-capture, each in registration
-        // order (the pinned DOM4-era dispatch contract: dom/events/EventTarget-dispatchEvent's
-        // [1, 3, 2] ordering).
+        // Phase 2: AT_TARGET — capture pass then bubble pass (DOM §2.9).
+        // Calling stopPropagation() during the capture pass cancels the bubble pass at target.
         if (!evt.PropagationStopped)
         {
             evt.eventPhase = 2;
             evt.currentTarget = evt.target;
             if (InvokeListeners(targetNode, eventType, evt, engine, capturePhase: true))
                 handled = true;
-            if (!evt.ImmediatePropagationStopped && InvokeListeners(targetNode, eventType, evt, engine, capturePhase: false))
+            if (!evt.PropagationStopped && !evt.ImmediatePropagationStopped && InvokeListeners(targetNode, eventType, evt, engine, capturePhase: false))
                 handled = true;
             // Inline handler
-            if (!evt.ImmediatePropagationStopped && InvokeHandlerAttribute(targetNode, eventType, evt, engine))
+            if (!evt.PropagationStopped && !evt.ImmediatePropagationStopped && InvokeHandlerAttribute(targetNode, eventType, evt, engine))
                 handled = true;
         }
 
@@ -172,13 +198,13 @@ internal static class EventDispatcher
                 if (!evt.ImmediatePropagationStopped && InvokeHandlerAttribute(ancestor, eventType, evt, engine))
                     handled = true;
             }
-            if (attached && !evt.PropagationStopped)
+            if (pathDocument is not null && !evt.PropagationStopped)
             {
-                evt.currentTarget = engine.RawEngine.GetValue("document");
-                if (document!.InvokePathListeners(eventType, evt, capturePhase: false))
+                evt.currentTarget = pathDocumentValue;
+                if (pathDocument.InvokePathListeners(eventType, evt, capturePhase: false))
                     handled = true;
             }
-            if (attached && !evt.PropagationStopped && !evt.ImmediatePropagationStopped)
+            if (includeWindow && !evt.PropagationStopped && !evt.ImmediatePropagationStopped)
             {
                 evt.currentTarget = engine.RawEngine.GetValue("window");
                 if (engine.WindowPathListeners(eventType, evt, capture: false))
