@@ -813,6 +813,10 @@ internal static partial class Drawer
                 return;
 
             case "SVG":
+                // An <svg> root is a replaced box (§10.3.2): its own background, border and
+                // padding paint around the drawing like an IMG's (§8.3–§8.5;
+                // inline-svg-margin-padding-border's green 10px border was missing).
+                PaintBlockDecorations(canvas, node);
                 SvgRenderer.Render(canvas, node);
                 return;
 

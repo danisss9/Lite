@@ -18,26 +18,68 @@ internal static class SvgRenderer
         // svg:not(:root)): a 100px rect in a 50px-tall svg shows only its top 50px.
         canvas.ClipRect(new SKRect(0, 0, box.ContentBox.Width, box.ContentBox.Height));
 
-        // Parse viewBox if present
+        // The user coordinate system's viewport: the viewBox when there is one, else the
+        // content box. Percentage lengths resolve against it (SVG 1.1 §7.10).
+        var viewport = new SKSize(box.ContentBox.Width, box.ContentBox.Height);
         if (svgNode.Attributes.TryGetValue("viewBox", out var viewBox))
         {
-            var parts = viewBox.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var parts = viewBox.Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 4 &&
                 TryParseF(parts[0], out var vx) && TryParseF(parts[1], out var vy) &&
                 TryParseF(parts[2], out var vw) && TryParseF(parts[3], out var vh) &&
                 vw > 0 && vh > 0)
             {
-                var scaleX = box.ContentBox.Width / vw;
-                var scaleY = box.ContentBox.Height / vh;
-                canvas.Scale(scaleX, scaleY);
-                canvas.Translate(-vx, -vy);
+                ApplyViewBox(canvas, box.ContentBox.Width, box.ContentBox.Height, vx, vy, vw, vh,
+                    GetAttr(svgNode, "preserveAspectRatio", null));
+                viewport = new SKSize(vw, vh);
             }
         }
 
-        foreach (var child in svgNode.Children)
-            RenderElement(canvas, child);
+        var outer = _viewport;
+        _viewport = viewport;
+        try
+        {
+            foreach (var child in svgNode.Children)
+                RenderElement(canvas, child);
+        }
+        finally
+        {
+            _viewport = outer;
+        }
 
         canvas.Restore();
+    }
+
+    /// <summary>The viewport the element being drawn resolves its percentage lengths against.</summary>
+    [ThreadStatic] private static SKSize _viewport;
+
+    /// <summary>SVG 1.1 §7.7–§7.8: maps the viewBox onto the <paramref name="width"/> x
+    /// <paramref name="height"/> viewport. 'preserveAspectRatio' defaults to <c>xMidYMid meet</c>:
+    /// one uniform scale, the viewBox fitted whole and aligned in the middle; <c>slice</c> scales
+    /// it to cover instead; <c>none</c> stretches each axis on its own. Stretching unconditionally
+    /// drew a 100x200 viewBox in a 60x60 svg twice as wide as its content
+    /// (inline-svg-intrinsic-size-100-percent-1).</summary>
+    private static void ApplyViewBox(SKCanvas canvas, float width, float height,
+        float vx, float vy, float vw, float vh, string? preserveAspectRatio)
+    {
+        var words = (preserveAspectRatio ?? "").Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        var i = words.Length > 0 && words[0] == "defer" ? 1 : 0;
+        var align = words.Length > i ? words[i] : "xMidYMid";
+        var slice = words.Length > i + 1 && words[i + 1] == "slice";
+        if (align == "none")
+        {
+            canvas.Scale(width / vw, height / vh);
+            canvas.Translate(-vx, -vy);
+            return;
+        }
+        var scale = slice ? Math.Max(width / vw, height / vh) : Math.Min(width / vw, height / vh);
+        var dx = width - vw * scale;
+        var dy = height - vh * scale;
+        float tx = align.Contains("xMid") ? dx / 2 : align.Contains("xMax") ? dx : 0f;
+        float ty = align.Contains("YMid") ? dy / 2 : align.Contains("YMax") ? dy : 0f;
+        canvas.Translate(tx, ty);
+        canvas.Scale(scale);
+        canvas.Translate(-vx, -vy);
     }
 
     private static void RenderElement(SKCanvas canvas, LayoutNode node)
@@ -72,13 +114,13 @@ internal static class SvgRenderer
 
     private static void RenderRect(SKCanvas canvas, LayoutNode node)
     {
-        var x = GetAttrF(node, "x");
-        var y = GetAttrF(node, "y");
-        var w = GetAttrF(node, "width");
-        var h = GetAttrF(node, "height");
+        var x = GetLengthX(node, "x");
+        var y = GetLengthY(node, "y");
+        var w = GetLengthX(node, "width");
+        var h = GetLengthY(node, "height");
         if (w <= 0 || h <= 0) return;
-        var rx = GetAttrF(node, "rx");
-        var ry = GetAttrF(node, "ry");
+        var rx = GetLengthX(node, "rx");
+        var ry = GetLengthY(node, "ry");
         if (ry == 0) ry = rx;
         if (rx == 0) rx = ry;
 
@@ -94,29 +136,29 @@ internal static class SvgRenderer
 
     private static void RenderCircle(SKCanvas canvas, LayoutNode node)
     {
-        var cx = GetAttrF(node, "cx");
-        var cy = GetAttrF(node, "cy");
-        var r = GetAttrF(node, "r");
+        var cx = GetLengthX(node, "cx");
+        var cy = GetLengthY(node, "cy");
+        var r = GetLength(node, "r", NormalizedDiagonal());
         if (r <= 0) return;
         FillAndStroke(canvas, node, p => canvas.DrawCircle(cx, cy, r, p));
     }
 
     private static void RenderEllipse(SKCanvas canvas, LayoutNode node)
     {
-        var cx = GetAttrF(node, "cx");
-        var cy = GetAttrF(node, "cy");
-        var rx = GetAttrF(node, "rx");
-        var ry = GetAttrF(node, "ry");
+        var cx = GetLengthX(node, "cx");
+        var cy = GetLengthY(node, "cy");
+        var rx = GetLengthX(node, "rx");
+        var ry = GetLengthY(node, "ry");
         if (rx <= 0 || ry <= 0) return;
         FillAndStroke(canvas, node, p => canvas.DrawOval(cx, cy, rx, ry, p));
     }
 
     private static void RenderLine(SKCanvas canvas, LayoutNode node)
     {
-        var x1 = GetAttrF(node, "x1");
-        var y1 = GetAttrF(node, "y1");
-        var x2 = GetAttrF(node, "x2");
-        var y2 = GetAttrF(node, "y2");
+        var x1 = GetLengthX(node, "x1");
+        var y1 = GetLengthY(node, "y1");
+        var x2 = GetLengthX(node, "x2");
+        var y2 = GetLengthY(node, "y2");
         using var paint = CreateStrokePaint(node);
         canvas.DrawLine(x1, y1, x2, y2, paint);
     }
@@ -148,8 +190,8 @@ internal static class SvgRenderer
 
     private static void RenderText(SKCanvas canvas, LayoutNode node)
     {
-        var x = GetAttrF(node, "x");
-        var y = GetAttrF(node, "y");
+        var x = GetLengthX(node, "x");
+        var y = GetLengthY(node, "y");
         var text = node.DisplayText;
         if (string.IsNullOrEmpty(text)) text = string.Concat(node.Children.Select(c => c.DisplayText));
 
@@ -387,6 +429,27 @@ internal static class SvgRenderer
         v = v.Replace("px", "").Trim();
         return TryParseF(v, out var f) ? f : defaultValue;
     }
+
+    /// <summary>An SVG length attribute in user units: a number, px, or a percentage of
+    /// <paramref name="basis"/> (SVG 1.1 §7.10: a percentage of the viewport's width for an
+    /// x-axis length, of its height for a y-axis one, and of its normalized diagonal for any
+    /// other). A percentage read as 0 before, so 'width="100%"' drew nothing
+    /// (inline-svg-intrinsic-size-100-percent-2).</summary>
+    private static float GetLength(LayoutNode node, string name, float basis, float defaultValue = 0)
+    {
+        if (!node.Attributes.TryGetValue(name, out var v)) return defaultValue;
+        v = v.Trim();
+        if (v.EndsWith('%'))
+            return TryParseF(v[..^1].Trim(), out var pct) ? pct / 100f * basis : defaultValue;
+        return GetAttrF(node, name, defaultValue);
+    }
+
+    private static float GetLengthX(LayoutNode node, string name) => GetLength(node, name, _viewport.Width);
+
+    private static float GetLengthY(LayoutNode node, string name) => GetLength(node, name, _viewport.Height);
+
+    private static float NormalizedDiagonal() =>
+        MathF.Sqrt(_viewport.Width * _viewport.Width + _viewport.Height * _viewport.Height) / MathF.Sqrt(2f);
 
     private static bool TryParseF(string s, out float value) =>
         float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
