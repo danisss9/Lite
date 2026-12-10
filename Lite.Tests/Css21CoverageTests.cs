@@ -2402,6 +2402,8 @@ public static class Css21CoverageTests
             known.Add(kind);
         // Batch 7 route lane R1: the table kinds Evaluate dispatches into VisualChecks.Tables.cs.
         known.UnionWith(VisualChecks.TableKinds);
+        // Batch 7 route lane R4: the flow kinds Evaluate dispatches into VisualChecks.Flow.cs.
+        known.UnionWith(VisualChecks.FlowKinds);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in conditions["cases"]!.AsArray())
         {
