@@ -29,6 +29,7 @@ namespace AngleSharp.Html.Parser
         private readonly TDocument _document;
         private readonly List<IConstructableElement> _openElements;
         private readonly List<IConstructableElement> _formattingElements;
+        private readonly Dictionary<IConstructableElement, List<KeyValuePair<String, String>>> _formattingAttributes;
         private readonly Stack<HtmlTreeMode> _templateModes;
 
         private IConstructableElement? _currentFormElement;
@@ -77,6 +78,7 @@ namespace AngleSharp.Html.Parser
             _openElements = [];
             _templateModes = new Stack<HtmlTreeMode>();
             _formattingElements = [];
+            _formattingAttributes = new Dictionary<IConstructableElement, List<KeyValuePair<String, String>>>();
             _frameset = true;
             _currentMode = HtmlTreeMode.Initial;
             _ended = false;
@@ -394,6 +396,7 @@ namespace AngleSharp.Html.Parser
             _frameset = true;
             _openElements.Clear();
             _formattingElements.Clear();
+            _formattingAttributes.Clear();
             _templateModes.Clear();
         }
 
@@ -1298,7 +1301,7 @@ namespace AngleSharp.Html.Parser
                 ReconstructFormatting();
                 var element = _elementFactory.Create(_document, TagNames.A);
                 AddElement(element, ref tag);
-                _formattingElements.AddFormatting(element);
+                PushFormatting(element);
             }
             else if (tagName.Is(TagNames.Span))
             {
@@ -1325,7 +1328,7 @@ namespace AngleSharp.Html.Parser
             else if (TagNames.AllSemanticFormatting.Contains(tagName))
             {
                 ReconstructFormatting();
-                _formattingElements.AddFormatting(AddElement(ref tag));
+                PushFormatting(AddElement(ref tag));
             }
             else if (tagName.Is(TagNames.Script))
             {
@@ -1388,7 +1391,7 @@ namespace AngleSharp.Html.Parser
             else if (TagNames.AllClassicFormatting.Contains(tagName))
             {
                 ReconstructFormatting();
-                _formattingElements.AddFormatting(AddElement(ref tag));
+                PushFormatting(AddElement(ref tag));
             }
             else if (TagNames.AllHead.Contains(tagName))
             {
@@ -1539,7 +1542,7 @@ namespace AngleSharp.Html.Parser
                     ReconstructFormatting();
                 }
 
-                _formattingElements.AddFormatting(AddElement(ref tag));
+                PushFormatting(AddElement(ref tag));
             }
             else if (tagName.Is(TagNames.Xmp))
             {
@@ -3681,13 +3684,69 @@ namespace AngleSharp.Html.Parser
             }
         }
 
+        private void PushFormatting(IConstructableElement element)
+        {
+            var attrs = SnapshotAttributes(element);
+            _formattingAttributes[element] = attrs;
+            var count = 0;
+            for (var i = _formattingElements.Count - 1; i >= 0; i--)
+            {
+                var format = _formattingElements[i];
+                if (format is null) break;
+                if (format.NodeName.Is(element.NodeName) &&
+                    format.NamespaceUri.Is(element.NamespaceUri) &&
+                    SameSnapshotAttributes(_formattingAttributes.TryGetValue(format, out var fAttrs) ? fAttrs : SnapshotAttributes(format), attrs) &&
+                    ++count == 3)
+                {
+                    _formattingElements.RemoveAt(i);
+                    break;
+                }
+            }
+            _formattingElements.Add(element);
+        }
+
+        private static List<KeyValuePair<String, String>> SnapshotAttributes(IConstructableElement element)
+        {
+            var list = new List<KeyValuePair<String, String>>(element.Attributes.Length);
+            if (element is IElement el)
+            {
+                foreach (var a in el.Attributes)
+                    list.Add(new KeyValuePair<String, String>(a.Name, a.Value));
+            }
+            return list;
+        }
+
+        private static Boolean SameSnapshotAttributes(List<KeyValuePair<String, String>> a, List<KeyValuePair<String, String>> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (var i = 0; i < a.Count; i++)
+            {
+                var found = false;
+                for (var j = 0; j < b.Count; j++)
+                {
+                    if (a[i].Key.Is(b[j].Key) && a[i].Value.Is(b[j].Value)) { found = true; break; }
+                }
+                if (!found) return false;
+            }
+            return true;
+        }
+
         /// <summary>
-        /// Copies the element and its attributes to create a new element.
+        /// Copies the element and its original start-tag token attributes (HTML5 §13.2.4.3)
+        /// to create a new element.
         /// </summary>
         /// <param name="element">The old element (source).</param>
         /// <returns>The new element (target).</returns>
         private IConstructableElement CopyElement(IConstructableElement element)
         {
+            if (_formattingAttributes.TryGetValue(element, out var attrs))
+            {
+                var copy = _elementFactory.Create(_document, element.LocalName);
+                for (var i = 0; i < attrs.Count; i++)
+                    copy.SetOwnAttribute(attrs[i].Key, attrs[i].Value);
+                _formattingAttributes[copy] = attrs;
+                return copy;
+            }
             return (IConstructableElement)element.ShallowCopy();
         }
 
@@ -3996,6 +4055,21 @@ namespace AngleSharp.Html.Parser
                     if (node is IConstructableScriptElement script)
                     {
                         HandleScript(script);
+                        return;
+                    }
+
+                    if (node.LocalName.Is(TagNames.Script) && node.NamespaceUri.Is(NamespaceNames.SvgUri) &&
+                        tagName.Is(TagNames.Script) && !IsFragmentCase && _document is Document svgDoc &&
+                        svgDoc.Context.GetService<AngleSharp.Scripting.IExternalScriptRunner>() is { } svgRunner &&
+                        node is IElement svgScriptEl)
+                    {
+                        CloseCurrentNode();
+                        _inScriptExecution = true;
+                        _unconsumedStart = _document.Source.Index;
+                        _writeEndIndex = _document.Source.Index;
+                        svgRunner.RunExternalScript(svgDoc, svgScriptEl);
+                        _document.Source.Index = _unconsumedStart;
+                        _inScriptExecution = false;
                         return;
                     }
 
@@ -4363,10 +4437,16 @@ namespace AngleSharp.Html.Parser
                     CloseCurrentNode();
                     _currentMode = _previousMode;
 
-                    if (script is HtmlScriptElement { Source: { Length: > 0 }, IsAsync: false, IsDeferred: false } extEl &&
+                    if (script is HtmlScriptElement { Source: { Length: > 0 } } extEl &&
                         _document is Document extDoc &&
                         extDoc.Context.GetService<AngleSharp.Scripting.IExternalScriptRunner>() is { } extRunner)
                     {
+                        if (extEl.IsAsync || extEl.IsDeferred)
+                        {
+                            extRunner.RunExternalScript(extDoc, extEl);
+                            return;
+                        }
+
                         if (_liveWriteDepth > 0)
                         {
                             _pausedByExternalScript = extEl;

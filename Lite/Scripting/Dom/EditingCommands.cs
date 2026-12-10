@@ -353,6 +353,25 @@ internal static class EditingCommands
     private static LayoutNode? FindEditingHost(JsDocument document)
     {
         // selectAll targets the nearest editing host (contenteditable) or the body.
+        var engine = JsEngine.For(document.SelectionEngine);
+        if (engine?.DocumentState.ActiveElement is { } active)
+        {
+            for (var p = active; p is not null; p = p.Parent)
+                if (p.Attributes.TryGetValue("contenteditable", out var ce) && !ce.Equals("false", StringComparison.OrdinalIgnoreCase))
+                    return p;
+            if (active.DomNode is AngleSharp.Dom.IElement activeEl)
+            {
+                for (var p = activeEl; p is not null; p = p.ParentElement)
+                    if (p.GetAttribute("contenteditable") is { } ce && !ce.Equals("false", StringComparison.OrdinalIgnoreCase))
+                        return engine.DocumentState.ForDomNode(p);
+            }
+        }
+        if (document.SourceDocument is { } srcDoc && engine is not null)
+        {
+            var ceEl = srcDoc.QuerySelector("[contenteditable]");
+            if (ceEl is not null) return engine.DocumentState.ForDomNode(ceEl);
+            if (srcDoc.Body is { } bodyEl) return engine.DocumentState.ForDomNode(bodyEl);
+        }
         var root = document.RootNode;
         var host = FindFirst(root, n => n.Attributes.ContainsKey("contenteditable"));
         return host ?? FindFirst(root, n => n.TagName == "BODY") ?? root;

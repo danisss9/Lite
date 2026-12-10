@@ -68,20 +68,20 @@ public class JsDomImplementation
         return Facade(document.Implementation.CreateHtmlDocument(title));
     }
 
-    private JsDocument Facade(IDocument created)
+    private JsDocument Facade(IDocument created) => WrapDocument(_engine, created);
+
+    internal static JsDocument WrapDocument(Engine engine, IDocument created)
     {
-        if (State is not { } state)
-            throw new InvalidOperationException("The implementation is not bound to a document state.");
-        // createDocument may create a document with no document element (an empty qualified
-        // name): the facade still needs a rendering root, so a detached one over the created
-        // document's style is used — its documentElement reads null.
+        var jsEngine = JsEngine.For(engine)
+            ?? throw new InvalidOperationException("The engine is not registered.");
+        var state = jsEngine.DocumentState
+            ?? throw new InvalidOperationException("The implementation is not bound to a document state.");
+        // createDocument / DOMParser may create a document with no document element: the facade
+        // still needs a rendering root, so a detached one over the engine root's style is used.
         var root = created.DocumentElement is { } element
             ? state.ForDomNode(element)
-            : new LayoutNode(null, "HTML", string.Empty, JsEngine.For(_engine)!.DocumentFacade.RootNode.Style);
-        // The facade registry keeps one JsDocument per created IDocument: a doctype adopted
-        // into the created document and the document facade itself stay identity-stable
-        // across repeated reads (doc.doctype === doctype, element.ownerDocument === doc).
-        return JsEngine.For(_engine)!.RegisterFacade(created, new JsDocument(_engine, root, created));
+            : new LayoutNode(null, "HTML", string.Empty, jsEngine.DocumentFacade.RootNode.Style);
+        return jsEngine.RegisterFacade(created, new JsDocument(engine, root, created));
     }
 
     /// <summary>The `new Document()` factory (DOM §3.5's create-a-Document): an XML document

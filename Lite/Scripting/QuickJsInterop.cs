@@ -123,7 +123,19 @@ public sealed class Engine : IDisposable
             if (js.Native is { } native)
             {
                 if (!ReferenceEquals(js.Engine, this))
+                {
+                    // Cross-realm error objects (e.g. iframe.contentDocument.createElementNS throwing
+                    // a DOMException created in the child realm) materialize as a matching error in
+                    // the calling realm instead of faulting the host boundary.
+                    if (native.IsError)
+                    {
+                        var errName = native.Get("name").ToString() ?? "Error";
+                        var errMsg = native.Get("message").ToString() ?? "";
+                        var recreated = JsErrors.Dom(this, errName, errMsg).Error;
+                        return recreated.Native!.Clone();
+                    }
                     throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
+                }
                 return native.Clone();
             }
             value = js.Scalar;

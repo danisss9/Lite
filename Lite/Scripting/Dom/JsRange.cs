@@ -1033,8 +1033,9 @@ public class JsRange
 
     /// <summary>DOM §5.5 isPointInRange: the point must share the range's root, be a valid
     /// boundary point, and sit between the start and end.</summary>
-    public bool isPointInRange(JsElement node, int offset)
+    public bool isPointInRange(JsElement? node, int offset)
     {
+        if (node is null) throw JsErrors.Native(_engine, "TypeError", "The value is not a Node.");
         if (DomDocument() is not null)
         {
             var dom = node.Node.DomNode;
@@ -1056,8 +1057,9 @@ public class JsRange
     }
 
     /// <summary>DOM §5.5 comparePoint: −1 before the range, 0 inside, +1 after.</summary>
-    public short comparePoint(JsElement node, int offset)
+    public short comparePoint(JsElement? node, int offset)
     {
+        if (node is null) throw JsErrors.Native(_engine, "TypeError", "The value is not a Node.");
         if (DomDocument() is not null)
         {
             var dom = node.Node.DomNode ?? throw JsErrors.Dom(_engine, "WrongDocumentError", "The node is in another tree.");
@@ -1079,8 +1081,9 @@ public class JsRange
     }
 
     /// <summary>DOM §5.5 intersectsNode: whether the node's extent overlaps the range.</summary>
-    public bool intersectsNode(JsElement node)
+    public bool intersectsNode(JsElement? node)
     {
+        if (node is null) throw JsErrors.Native(_engine, "TypeError", "The value is not a Node.");
         if (DomDocument() is not null)
         {
             var dom = node.Node.DomNode;

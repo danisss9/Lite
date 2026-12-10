@@ -19,7 +19,8 @@ internal class JsWindow
         public required int Id { get; init; }
         public required long Due { get; set; }
         public required int Period { get; init; }
-        public required JsValue Fn { get; init; }
+        public JsValue? Fn { get; init; }
+        public string? SourceCode { get; init; }
         public bool OneShot => Period <= 0;
     }
     private readonly Dictionary<int, TimerEntry> _timers = [];
@@ -208,10 +209,10 @@ internal class JsWindow
     private int AddTimer(JsValue fn, int delayMs, int period)
     {
         var id = _nextTimerId++;
-        // HTML §8.6 timers: the handler is a Function or a string. A string is compiled once,
-        // at scheduling time, as a script in the global scope (the inline-handler idiom), so
-        // setTimeout('run()', 0) no longer throws (CSS 2.1 counter-increment-000 family).
-        var callback = fn.IsString() ? _engine.RawEngine.Evaluate("(function () {\n" + fn.AsString() + "\n})") : fn;
+        // HTML §8.6 timers: the handler is a Function or a string. A string is compiled and
+        // evaluated when the timer fires (so compile errors report to window.onerror asynchronously
+        // instead of throwing synchronously inside setTimeout/setInterval).
+        var isString = fn.IsString();
         lock (_timerLock)
         {
             _timers[id] = new TimerEntry
@@ -219,7 +220,8 @@ internal class JsWindow
                 Id = id,
                 Due = Stopwatch.GetTimestamp() + MsToTicks(delayMs),
                 Period = period,
-                Fn = callback,
+                Fn = isString ? null : fn,
+                SourceCode = isString ? fn.AsString() : null,
             };
             ArmTimerLocked();
         }
@@ -269,7 +271,7 @@ internal class JsWindow
     /// rest of the due batch.</summary>
     private void ProcessDueTimers()
     {
-        List<JsValue> due;
+        List<(JsValue? Fn, string? SourceCode)> due;
         lock (_timerLock)
         {
             // Stopwatch, not Environment.TickCount64: the latter's ~15.6 ms Windows resolution let
@@ -279,7 +281,7 @@ internal class JsWindow
             due = _timers.Values
                 .Where(t => t.Due <= now)
                 .OrderBy(t => t.Due).ThenBy(t => t.Id)
-                .Select(t => t.Fn)
+                .Select(t => (t.Fn, t.SourceCode))
                 .ToList();
             foreach (var timer in _timers.Values.Where(t => t.Due <= now).ToList())
             {
@@ -288,7 +290,13 @@ internal class JsWindow
             }
             ArmTimerLocked();
         }
-        foreach (var fn in due) _engine.InvokeTimerCallback(fn);
+        foreach (var (fn, sourceCode) in due)
+        {
+            if (sourceCode is not null)
+                _engine.Execute(sourceCode, _engine.CurrentUrl);
+            else if (fn is not null)
+                _engine.InvokeTimerCallback(fn);
+        }
     }
 
     public void clearTimeout(int id)

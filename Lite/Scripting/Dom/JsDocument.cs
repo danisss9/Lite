@@ -140,13 +140,45 @@ public class JsDocument
 
     // ---- hit testing (CSSOM View §4) ----
 
-    /// <summary>Node.contains over the document: true when the node is connected to this
-    /// document's tree (its ancestor chain reaches the document root).</summary>
-    public bool contains(JsElement other)
+    /// <summary>Node.contains over the document: null returns false, document.contains(document)
+    /// returns true, and any node whose authoritative ancestor chain reaches this document
+    /// returns true.</summary>
+    public bool contains(JsValue? other)
     {
-        for (var n = other.Node; n != null; n = n.Parent)
+        if (other is null || other.IsNull() || other.IsUndefined()) return false;
+        var obj = other.ToObject();
+        if (ReferenceEquals(obj, this)) return true;
+        if (obj is JsDocument otherDoc) return ReferenceEquals(otherDoc._document, _document) && _document is not null;
+        if (obj is not JsElement elem)
+            throw JsErrors.Dom(_engine, "TypeError", "Failed to execute 'contains' on 'Node': parameter 1 is not of type 'Node'.");
+        if (_document is not null && elem.Node.DomNode is { } dom)
+        {
+            for (var p = (INode?)dom; p is not null; p = p.Parent)
+                if (ReferenceEquals(p, _document)) return true;
+            return false;
+        }
+        for (var n = elem.Node; n != null; n = n.Parent)
             if (ReferenceEquals(n, _root)) return true;
         return false;
+    }
+
+    /// <summary>DOM §4.4 Node.compareDocumentPosition on Document.</summary>
+    public int compareDocumentPosition(JsValue? other)
+    {
+        if (other is null || other.IsNull() || other.IsUndefined())
+            throw JsErrors.Dom(_engine, "TypeError", "The value is not a Node.");
+        var obj = other.ToObject();
+        if (ReferenceEquals(obj, this)) return 0;
+        if (_document is not null)
+        {
+            if (obj is JsDocument otherDoc && otherDoc._document is { } od)
+                return ReferenceEquals(_document, od)
+                    ? 0
+                    : JsElement.ComparePositionDom(_document, od, _root.NodeKey, otherDoc._root.NodeKey);
+            if (obj is JsElement elem && elem.Node.DomNode is { } otherDom)
+                return JsElement.ComparePositionDom(_document, otherDom, _root.NodeKey, elem.Node.NodeKey);
+        }
+        throw JsErrors.Dom(_engine, "TypeError", "The value is not a Node.");
     }
 
     /// <summary>elementsFromPoint: the hit element and its ancestors (deepest first). The hit
@@ -705,6 +737,11 @@ public class JsDocument
             throw JsErrors.Dom(_engine, "InvalidStateError",
                 "document.write() is not allowed in XML documents.");
         var text = markup is null || markup.IsNull() ? "null" : markup.IsUndefined() ? "undefined" : markup.AsString();
+        if (_writeBuffer is not null)
+        {
+            _writeBuffer += text;
+            return;
+        }
         // K1 slice 1: a live parser script executes while the fork's parse loop is paused inside
         // HandleScript, so the spec insertion point IS the tokenizer's read position — the fork's
         // Document.Write inserts the characters into the tokenizer's source there (HTML §8.4.3),
@@ -713,11 +750,6 @@ public class JsDocument
         if (JsEngine.For(_engine) is { LiveParserMode: true } liveEngine && liveEngine.SourceDocument is { } liveDoc)
         {
             liveDoc.Write(text);
-            return;
-        }
-        if (_writeBuffer is not null)
-        {
-            _writeBuffer += text;
             return;
         }
         var engine = JsEngine.For(_engine);
@@ -1188,6 +1220,11 @@ public class JsDocument
     {
         get
         {
+            if (_document is { } doc)
+            {
+                var docTitle = doc.QuerySelector("title");
+                return docTitle is not null ? NormalizeTitleText(docTitle.TextContent ?? string.Empty) : (_title ?? string.Empty);
+            }
             if (FindFirst(_root, n => n.TagName == "TITLE") is not { } titleElement)
                 return _title ?? string.Empty;
             return TitleText(titleElement);
@@ -1211,8 +1248,31 @@ public class JsDocument
     private static string TitleText(LayoutNode titleElement) => titleElement.Text +
         string.Concat(titleElement.Children.Where(c => c.TagName == "#text").Select(c => c.Text));
 
+    /// <summary>HTML §3.1.2 strip and collapse ASCII whitespace for document.title.</summary>
+    private static string NormalizeTitleText(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return string.Empty;
+        var sb = new System.Text.StringBuilder(raw.Length);
+        var inWs = true;
+        foreach (var ch in raw)
+        {
+            if (ch is ' ' or '\t' or '\n' or '\f' or '\r')
+            {
+                if (!inWs) { sb.Append(' '); inWs = true; }
+            }
+            else
+            {
+                sb.Append(ch);
+                inWs = false;
+            }
+        }
+        if (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
+        return sb.ToString();
+    }
+
     /// <summary>The engine tree's root node, for walkers rooted at the document itself.</summary>
     internal LayoutNode RootNode => _root;
+    internal IDocument? SourceDocument => _document;
 
     /// <summary>document.location — same object as window.location. A document without a
     /// browsing context (implementation-created, new Document()) reads null.</summary>

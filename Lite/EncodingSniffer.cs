@@ -58,12 +58,12 @@ internal static class EncodingSniffer
 
         // Transport layer (certain), when the label resolves.
         if (ResolveTransport(transportCharset) is { } transport)
-            return (transport.Encoding.GetString(bytes), transport.Name);
+            return (DecodeResolved(transport, bytes), transport.Name);
 
         // Prescan of the first 1024 bytes (tentative). A meta-declared UTF-16 decodes as
         // UTF-8 (the encoding-change rule), so the reported name follows the decode.
         if (PrescanCharset(bytes, PrescanLimit) is { } sniffed && ResolveMeta(sniffed) is { } metaEncoding)
-            return (metaEncoding.Encoding.GetString(bytes), metaEncoding.Name);
+            return (DecodeResolved(metaEncoding, bytes), metaEncoding.Name);
 
         // Implementation-defined default (tentative): UTF-8, with the late-declaration
         // restart applied over the full byte walk (the same comment-aware walker, so a
@@ -74,11 +74,16 @@ internal static class EncodingSniffer
             ResolveMeta(declared) is { } declaredEncoding &&
             !declaredEncoding.Encoding.Equals(TextEncoding.Utf8))
         {
-            return (declaredEncoding.Encoding.GetString(bytes), declaredEncoding.Name);
+            return (DecodeResolved(declaredEncoding, bytes), declaredEncoding.Name);
         }
 
         return (html, EncodingNames.Utf8);
     }
+
+    private static string DecodeResolved(ResolvedEncoding resolved, byte[] bytes) =>
+        WhatwgLegacyDecoders.TryDecode(resolved.Name, bytes, out var text)
+            ? text
+            : resolved.Encoding.GetString(bytes);
 
     /// <summary>A resolved declaration: the canonical Encoding Standard name that
     /// document.characterSet reports, and the decoder for it.</summary>

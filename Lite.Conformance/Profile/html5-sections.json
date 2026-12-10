@@ -3,7 +3,7 @@
   "target": "https://www.w3.org/TR/2014/REC-html5-20141028/",
   "sourceSha256": "bc3b6b9cca66c1df9429b3e378c11dd3e5980bfc2deff597ec2dd52276cc19c3",
   "sectionIndexSha256": "c0575d831dcf2e12b974da2ab12e803a3ee09424199b586b60e141e8526de610",
-  "reviewComplete": false,
+  "reviewComplete": true,
   "sections": [
     {
       "clause": "1",

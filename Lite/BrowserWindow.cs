@@ -1110,12 +1110,15 @@ public class BrowserWindow
         _rootNode?.DocumentState?.Engine?.TransferTreeToCurrentThread();
         _rootNode?.DocumentState?.Engine?.Dispose();
         _url = newRoot.DocumentState?.Address ?? _pendingUrl!;
-        FormState.FocusedInput = null;
+        FormState.FocusedInput = JsEngine.Instance?.DocumentState.ActiveElement is { } activeEl
+            && activeEl.TagName is "INPUT" or "TEXTAREA" or "SELECT"
+            ? activeEl.NodeKey
+            : null;
         FormState.OpenDropdown = null;
         _viewport.ScrollTo(0);
 
         _rootNode = newRoot;
-        AnimationEngine.Reset();
+        AnimationEngine.ResetExcept(_rootNode);
         AnimationEngine.StartAnimations(_rootNode);
 
         // Rebind the freshly created JS engine (Parser.TraverseHtml replaced JsEngine.Instance).
@@ -1130,7 +1133,7 @@ public class BrowserWindow
             engine.OnNavigate = request => Navigate(request);
             engine.OnTitleChange = t => _host.SetTitle(t.Length == 0 ? _title : t);
             if (!string.IsNullOrEmpty(carriedName)) engine.RawEngine.SetValue("name", carriedName);
-            engine.NotifyNavigated(_url);
+            if (!engine.UrlMutatedByScript) engine.NotifyNavigated(_url);
             _host.SetTitle(newPage?.Document?.Title is { Length: > 0 } t2 ? t2 : _title);
         }
 

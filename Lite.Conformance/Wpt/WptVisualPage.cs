@@ -120,6 +120,9 @@ internal static class WptVisualPage
         (SKBitmap, IReadOnlyList<Lite.Rendering.PaintLog.Entry>) Draw()
         {
             List<Lite.Rendering.PaintLog.Entry> paint;
+            Lite.Animation.AnimationEngine.ResetExcept(root);
+            Lite.Animation.AnimationEngine.StartAnimations(root);
+            Lite.Animation.AnimationEngine.Tick(root);
             Lite.Rendering.PaintLog.Begin();
             try { var bmp = Lite.Drawer.DrawToBitmap(width, height, root, new Viewport { ViewportHeight = height, HideScrollbars = hideScrollbars }, scale); paint = Lite.Rendering.PaintLog.End(); return (bmp, paint); }
             catch { Lite.Rendering.PaintLog.End(); throw; }
@@ -169,6 +172,9 @@ internal static class WptVisualPage
         }
         List<Lite.Rendering.PaintLog.Entry> paint;
         Lite.Rendering.PaintLog.Begin();
+        Lite.Animation.AnimationEngine.ResetExcept(root);
+        Lite.Animation.AnimationEngine.StartAnimations(root);
+        Lite.Animation.AnimationEngine.Tick(root);
         try
         {
             var finalBmp = Lite.Drawer.DrawToBitmap(width, height, root, scrolledViewport, scale);

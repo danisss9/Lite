@@ -50,18 +50,57 @@ internal sealed class JsWindowProxy : IJsDynamicMembers
 
     /// <summary>The window's remaining globals, answered in the ACCESSING realm: an interface
     /// name answers a constructor whose instanceof brand-checks the host object (a cross-realm
-    /// wrapper cannot be shared as a JS value), and any other global answers its primitive
-    /// value or undefined.</summary>
+    /// wrapper cannot be shared as a JS value), and same-origin globals answer primitives or
+    /// cross-realm callable wrappers so WPT iframe helpers (contentWindow.run, parent.test,
+    /// parent.assert_*, parent.done) work across frames.</summary>
     public QuickJsValue GetMember(QuickJsRealm requesting, string name)
     {
         if (string.IsNullOrEmpty(name)) return requesting.Undefined();
         if (WebIdlInterfaces.IsInterfaceName(name))
             return Engine.BrandConstructor(requesting, name, value => IsInstanceOf(value, name));
+        if (_source.Origin != _target.Origin) return requesting.Undefined();
         var value = _target.RawEngine.GetValue(name);
-        if (value.IsBoolean()) return requesting.Bool(value.AsBoolean());
-        if (value.IsNumber()) return requesting.Number(value.AsNumber());
-        if (value.IsString()) return requesting.String(value.AsString());
-        return requesting.Undefined();
+        return MarshalAcrossRealms(value, _target.RawEngine, _source.RawEngine, requesting, name);
+    }
+
+    /// <summary>Marshals a value from <paramref name="fromEngine"/> into <paramref name="toRealm"/>
+    /// (owned by <paramref name="toEngine"/>): primitives copy by value, functions wrap as
+    /// cross-realm host callables (supporting bidirectional callbacks like parent.test(fn)),
+    /// and plain objects/arrays clone via StructuredClone.</summary>
+    private static QuickJsValue MarshalAcrossRealms(
+        JsValue value, Engine fromEngine, Engine toEngine, QuickJsRealm toRealm, string debugName = "crossRealmFn")
+    {
+        if (value.IsUndefined()) return toRealm.Undefined();
+        if (value.IsNull()) return toRealm.Null();
+        if (value.IsBoolean()) return toRealm.Bool(value.AsBoolean());
+        if (value.IsNumber()) return toRealm.Number(value.AsNumber());
+        if (value.IsString()) return toRealm.String(value.AsString());
+        if (value.IsCallable())
+        {
+            var fnCopy = value;
+            return toRealm.HostFunction(debugName, 0, (_, rawArgs) =>
+            {
+                var marshaledArgs = new object?[rawArgs.Length];
+                for (var i = 0; i < rawArgs.Length; i++)
+                {
+                    var argJs = new JsValue(toEngine, rawArgs[i].Clone());
+                    marshaledArgs[i] = new JsValue(fromEngine,
+                        MarshalAcrossRealms(argJs, toEngine, fromEngine, fromEngine.Realm, "callback"));
+                }
+                var result = fromEngine.Invoke(fnCopy, marshaledArgs);
+                return MarshalAcrossRealms(result, fromEngine, toEngine, toRealm, "result");
+            });
+        }
+        // Plain objects / arrays / typed values: structured-clone into the destination realm.
+        try
+        {
+            var cloned = StructuredClone.Clone(fromEngine, value, toEngine);
+            return toEngine.ConvertToNative(cloned);
+        }
+        catch
+        {
+            return toRealm.Undefined();
+        }
     }
 
     /// <summary>The interface-chain test behind a cross-realm <c>instanceof</c>: an element is

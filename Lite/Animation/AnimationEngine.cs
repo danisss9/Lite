@@ -133,6 +133,24 @@ public static class AnimationEngine
         _snapshot.Clear();
     }
 
+    /// <summary>Clears animations/transitions from any previous document while preserving transitions
+    /// already started during live parse on nodes belonging to <paramref name="newRoot"/>.</summary>
+    public static void ResetExcept(LayoutNode newRoot)
+    {
+        var keep = new HashSet<Guid>();
+        var stack = new Stack<LayoutNode>();
+        stack.Push(newRoot);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            keep.Add(n.NodeKey);
+            foreach (var c in n.Children) stack.Push(c);
+        }
+        foreach (var k in _transitions.Keys.Where(k => !keep.Contains(k)).ToList()) _transitions.Remove(k);
+        foreach (var k in _animations.Keys.Where(k => !keep.Contains(k)).ToList()) _animations.Remove(k);
+        _snapshot.Clear();
+    }
+
     // ── Snapshot / detection ──────────────────────────────────────────────────
 
     private static void SnapshotTree(LayoutNode root)
@@ -320,6 +338,24 @@ public static class AnimationEngine
         if (!AnimationRegistry.TryGet(animName, out var frames) || frames.Count == 0)
             return;
 
+        // CSS Animations §3: if no 0% (from) keyframe is declared, synthesize it from the
+        // element's underlying computed style so `to { ... }` animations interpolate properly.
+        if (frames.Count == 1 && frames[0].Offset > 0f)
+        {
+            var onlyFrame = frames[0];
+            var localT = Math.Clamp(offset / onlyFrame.Offset, 0f, 1f);
+            var easedT = Ease(localT, defaultEasing);
+            foreach (var (prop, tv) in onlyFrame.Props)
+            {
+                var fv = GetTargetValue(node, prop);
+                if (fv == null && prop == "background-color" && node.TagName is "INPUT" or "TEXTAREA")
+                    fv = "rgb(255,255,255)";
+                var interp = fv != null ? Interpolate(fv, tv, easedT) : tv;
+                if (interp != null) node.AnimationOverrides[prop] = interp;
+            }
+            return;
+        }
+
         // Find surrounding keyframes: largest offset ≤ current, smallest offset ≥ current
         int fromIdx = 0, toIdx = frames.Count - 1;
         for (int i = 0; i < frames.Count; i++)
@@ -372,8 +408,16 @@ public static class AnimationEngine
         if (node.AnimationOverrides.TryGetValue(prop, out var ao)) return ao;
         if (node.TryResolveStyle(prop, out var ov)) return ov;
         var sv = node.Style.GetPropertyValueSafe(prop);
+        if (!string.IsNullOrEmpty(sv) && !(prop == "background-color" && IsTransparentColor(sv) && node.TagName is "INPUT" or "TEXTAREA"))
+            return sv;
+        if (prop == "background-color" && node.TagName is "INPUT" or "TEXTAREA")
+            return "rgb(255,255,255)";
         return string.IsNullOrEmpty(sv) ? null : sv;
     }
+
+    private static bool IsTransparentColor(string val) =>
+        val.Equals("transparent", StringComparison.OrdinalIgnoreCase) ||
+        val.Replace(" ", "").Equals("rgba(0,0,0,0)", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The CSS target value after a state change — deliberately skips AnimationOverrides
@@ -402,10 +446,10 @@ public static class AnimationEngine
         // Color
         if (TryParseColor(from, out var fc) && TryParseColor(to, out var tc))
         {
-            var r = (int)(fc.Red + (tc.Red - fc.Red) * t);
-            var g = (int)(fc.Green + (tc.Green - fc.Green) * t);
-            var b = (int)(fc.Blue + (tc.Blue - fc.Blue) * t);
-            var a = (int)(fc.Alpha + (tc.Alpha - fc.Alpha) * t);
+            var r = (int)Math.Round(fc.Red + (tc.Red - fc.Red) * t, MidpointRounding.AwayFromZero);
+            var g = (int)Math.Round(fc.Green + (tc.Green - fc.Green) * t, MidpointRounding.AwayFromZero);
+            var b = (int)Math.Round(fc.Blue + (tc.Blue - fc.Blue) * t, MidpointRounding.AwayFromZero);
+            var a = (int)Math.Round(fc.Alpha + (tc.Alpha - fc.Alpha) * t, MidpointRounding.AwayFromZero);
             return $"rgba({r},{g},{b},{Math.Clamp(a, 0, 255) / 255f:F3})";
         }
 
@@ -491,8 +535,29 @@ public static class AnimationEngine
         "ease-in-out" => CubicBezier(t, 0.42f, 0.00f, 0.58f, 1.00f),
         "step-start" => t <= 0f ? 0f : 1f,
         "step-end" => t >= 1f ? 1f : 0f,
-        _ => TryParseCubicBezier(func, out var p) ? CubicBezier(t, p[0], p[1], p[2], p[3]) : t,
+        _ => TryParseSteps(func, out var steps, out var jumpStart)
+            ? Math.Clamp((MathF.Floor(t * steps) + (jumpStart ? 1f : 0f)) / steps, 0f, 1f)
+            : TryParseCubicBezier(func, out var p) ? CubicBezier(t, p[0], p[1], p[2], p[3]) : t,
     };
+
+    private static bool TryParseSteps(string func, out int steps, out bool jumpStart)
+    {
+        steps = 1;
+        jumpStart = false;
+        var trimmed = func.Trim();
+        if (!trimmed.StartsWith("steps(", StringComparison.OrdinalIgnoreCase) || !trimmed.EndsWith(')'))
+            return false;
+        var parts = trimmed[6..^1].Split(',');
+        if (parts.Length is < 1 or > 2) return false;
+        if (!int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out steps) || steps < 1)
+            return false;
+        if (parts.Length == 2)
+        {
+            var pos = parts[1].Trim().ToLowerInvariant();
+            jumpStart = pos is "start" or "jump-start";
+        }
+        return true;
+    }
 
     private static bool TryParseCubicBezier(string func, out float[] p)
     {

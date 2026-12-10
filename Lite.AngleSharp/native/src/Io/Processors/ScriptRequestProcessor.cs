@@ -50,7 +50,7 @@ namespace AngleSharp.Io.Processors
             get
             {
                 var language = _script.GetOwnAttribute(AttributeNames.Language);
-                return language != null ? "text/" + language : null;
+                return language is { Length: > 0 } ? "text/" + language : null;
             }
         }
 

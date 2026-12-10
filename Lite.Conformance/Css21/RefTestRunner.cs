@@ -336,6 +336,9 @@ internal static class RefTestRunner
                 Drawer.DrawToBitmap(width, height, root, viewport).Dispose();   // establish ContentHeight
             viewport.ScrollTo(scrollY);
         }
+        Lite.Animation.AnimationEngine.ResetExcept(root);
+        Lite.Animation.AnimationEngine.StartAnimations(root);
+        Lite.Animation.AnimationEngine.Tick(root);
         return Drawer.DrawToBitmap(width, height, root, viewport);
     }
 

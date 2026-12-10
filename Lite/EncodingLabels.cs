@@ -237,6 +237,18 @@ internal static class EncodingLabels
     internal static string? CanonicalName(string? label) =>
         label is not null && CanonicalByLabel.TryGetValue(label.Trim(), out var name) ? name : null;
 
+    /// <summary>Decodes <paramref name="bytes"/> using the WHATWG Encoding Standard decoder for
+    /// <paramref name="canonicalName"/>. The five legacy multi-byte encodings whose Windows/.NET
+    /// codepages diverge from the standard (Big5, EUC-KR, Shift_JIS, EUC-JP, ISO-2022-JP) use
+    /// our spec-exact <see cref="Lite.Encoding.WhatwgLegacyDecoders"/> tables; all others delegate
+    /// to <see cref="EncodingFor"/>.</summary>
+    internal static string Decode(string canonicalName, byte[] bytes)
+    {
+        if (WhatwgLegacyDecoders.TryDecode(canonicalName, bytes, out var text))
+            return text;
+        return (EncodingFor(canonicalName) ?? System.Text.Encoding.UTF8).GetString(bytes);
+    }
+
     /// <summary>A decoder for a canonical name. The replacement encoding and the rare
     /// ISO-8859-10/14 pages the framework does not ship decode as UTF-8: their documents are
     /// ASCII in practice, and the reported characterSet keeps the canonical name either way.</summary>

@@ -89,6 +89,57 @@ public static class EncodingSnifferTests
         True(decoded.Contains('\uFFFD'), "commented-out declaration must not apply");
     }
 
+    [Test]
+    public static void WhatwgBig5_TwoCodePointAndHkscsAndPrepend()
+    {
+        // Pointer 1133 = (0x88 - 0x81) * 157 + (0x62 - 0x40) = 1099 + 34 = 1133 -> U+00CA U+0304.
+        Equal("\u00CA\u0304", EncodingLabels.Decode("Big5", [0x88, 0x62]));
+        // Invalid trail ASCII 'A' (0x41) after 0x81 prepends 'A': emits U+FFFD then 'A'.
+        Equal("\uFFFDA", EncodingLabels.Decode("Big5", [0x81, 0x41]));
+        // Trailing lone lead at EOF emits U+FFFD.
+        Equal("x\uFFFD", EncodingLabels.Decode("Big5", [(byte)'x', 0x81]));
+    }
+
+    [Test]
+    public static void WhatwgEucKr_DecodeAndAsciiPrepend()
+    {
+        // 0xB0 0xA1 -> U+AC00 (Hangul syllable GA).
+        Equal("\uAC00", EncodingLabels.Decode("EUC-KR", [0xB0, 0xA1]));
+        // Unmapped lead + ASCII '!' (0x21 < 0x41) prepends '!'.
+        Equal("\uFFFD!", EncodingLabels.Decode("EUC-KR", [0x81, 0x21]));
+    }
+
+    [Test]
+    public static void WhatwgShiftJis_DecodeAndHalfWidthAndPua()
+    {
+        // 0x80 is preserved verbatim; 0xA1 -> U+FF61; 0x82 0xA0 -> U+3042 (Hiragana A).
+        Equal("\u0080\uFF61\u3042", EncodingLabels.Decode("Shift_JIS", [0x80, 0xA1, 0x82, 0xA0]));
+        // Invalid trail ASCII 'A' after 0x81 prepends 'A' (0x81 0x3F is out of trail range).
+        Equal("\uFFFD?", EncodingLabels.Decode("Shift_JIS", [0x81, 0x3F]));
+    }
+
+    [Test]
+    public static void WhatwgEucJp_DecodeJis0208AndJis0212AndKatakana()
+    {
+        // 0xA4 0xA2 -> U+3042; 0x8E 0xA1 -> U+FF61; 0x8F 0xA2 0xAF -> JIS0212 ptr (1*94+14=108).
+        var decoded = EncodingLabels.Decode("EUC-JP", [0xA4, 0xA2, 0x8E, 0xA1]);
+        Equal("\u3042\uFF61", decoded);
+        // Invalid 0x8F followed by ASCII 'a' prepends 'a'.
+        Equal("\uFFFDa", EncodingLabels.Decode("EUC-JP", [0x8F, (byte)'a']));
+    }
+
+    [Test]
+    public static void WhatwgIso2022Jp_EscapeStatesAndInvalidPrepend()
+    {
+        // ESC $ B -> JIS0208 (0x24 0x22 -> U+3042), ESC ( J -> Roman (0x5C -> yen), ESC ( B -> ASCII.
+        var bytes = new byte[] { 0x1B, 0x24, 0x42, 0x24, 0x22, 0x1B, 0x28, 0x4A, 0x5C, 0x1B, 0x28, 0x42, (byte)'A' };
+        Equal("\u3042\u00A5A", EncodingLabels.Decode("ISO-2022-JP", bytes));
+        // Consecutive escape sequences with no output between them emit U+FFFD on the second escape.
+        Equal("\uFFFDA", EncodingLabels.Decode("ISO-2022-JP", [0x1B, 0x28, 0x4A, 0x1B, 0x28, 0x42, (byte)'A']));
+        // Invalid escape ESC ( Z prepends '(' and 'Z' to ASCII state.
+        Equal("\uFFFD(Z", EncodingLabels.Decode("ISO-2022-JP", [0x1B, 0x28, (byte)'Z']));
+    }
+
     private static byte[] Combine(byte[] first, byte[] second)
     {
         var result = new byte[first.Length + second.Length];

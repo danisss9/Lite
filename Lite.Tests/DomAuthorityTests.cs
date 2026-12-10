@@ -465,4 +465,98 @@ public static class DomAuthorityTests
         // comes from a null second argument (explicit, not the default).
         Equal("true|true|true|true|true|[object NodeIterator]|0", Eval(engine, "out"));
     }
+
+    [Test]
+    public static void DocumentElement_RemovedByLiveScript_DoesNotCrash()
+    {
+        // Regression for dom/nodes/crashtests/documentElement-remove-descendant-query.html:
+        // a live parser-inserted script removes document.documentElement and queries layout.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><span id='s'></span><script>var s = document.getElementById('s'); document.documentElement.remove(); globalThis.h = s.offsetHeight;</script>",
+            isSrcdoc: true,
+            baseUrl: "http://example.test/",
+            viewportWidth: 800,
+            viewportHeight: 600);
+        True(page.Document?.DocumentElement is null);
+        Equal("0", Eval(page.Engine!, "String(globalThis.h)"));
+    }
+
+    [Test]
+    public static void DomParser_ParsesHtmlAndXhtmlWithNamedEntities()
+    {
+        var engine = Parsed("<!doctype html><body></body></html>");
+        Run(engine, """
+            var p = new DOMParser();
+            var h = p.parseFromString('<p id="a">hi</p>', 'text/html');
+            var x = p.parseFromString(
+                '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "foo"><html><head></head><body id="test">&Aacute;</body></html>',
+                'application/xhtml+xml');
+            var bad = false;
+            try { p.parseFromString('x', 'text/plain'); } catch (e) { bad = e instanceof TypeError; }
+            globalThis.out = [
+                h.getElementById('a').textContent,
+                x.getElementById('test').firstChild.data,
+                bad
+            ].join('|');
+            """);
+        Equal("hi|\u00C1|true", Eval(engine, "out"));
+    }
+
+    [Test]
+    public static void StyleElement_SheetInsertAndDeleteRule()
+    {
+        var engine = Parsed("<!doctype html><head></head><body><div id='d'>x</div></body></html>");
+        Run(engine, """
+            var s = document.createElement('style');
+            document.head.appendChild(s);
+            var ok = s.sheet !== null;
+            s.sheet.insertRule('#d { color: red; }', 0);
+            var count1 = s.sheet.cssRules.length;
+            s.sheet.deleteRule(0);
+            var count2 = s.sheet.cssRules.length;
+            globalThis.out = [ok, count1, count2].join('|');
+            """);
+        Equal("true|1|0", Eval(engine, "out"));
+    }
+
+    [Test]
+    public static void WindowProxy_SameOriginForwardsCallableFunctionsAndCallbacks()
+    {
+        var page = Parser.ParseChildPage(
+            "<!doctype html><body><iframe id='f' srcdoc=\"<script>function greet(arr, cb) { return cb(arr[0] + '!' + arr[1]); }</script>\"></iframe></body>",
+            isSrcdoc: true,
+            baseUrl: "http://example.test/",
+            viewportWidth: 800,
+            viewportHeight: 600);
+        Run(page.Engine!, """
+            var f = document.getElementById('f');
+            globalThis.res = f.contentWindow.greet(['hello', 42], function(msg) { return 'got:' + msg; });
+            """);
+        Equal("got:hello!42", Eval(page.Engine!, "res"));
+    }
+
+    [Test]
+    public static void CompareDocumentPosition_And_DocumentContains_And_AttributeNS()
+    {
+        var engine = Parsed("<!doctype html><body><p id='a'>1</p><p id='b'>2</p></body></html>");
+        Run(engine, """
+            var a = document.getElementById('a');
+            var b = document.getElementById('b');
+            a.setAttributeNS('http://www.w3.org/1999/xhtml', 'x:Foo', 'val');
+            globalThis.out = [
+                a.compareDocumentPosition(b),
+                b.compareDocumentPosition(a),
+                document.compareDocumentPosition(a),
+                a.compareDocumentPosition(document),
+                document.contains(null),
+                document.contains(document),
+                document.contains(a),
+                a.getAttributeNS('http://www.w3.org/1999/xhtml', 'Foo'),
+                a.getAttributeNS('http://www.w3.org/1999/xhtml', 'foo') === null,
+                a.hasAttributeNS('http://www.w3.org/1999/xhtml', 'Foo')
+            ].join('|');
+            """);
+        // 4=FOLLOWING, 2=PRECEDING, 20=CONTAINED_BY|FOLLOWING, 10=CONTAINS|PRECEDING
+        Equal("4|2|20|10|false|true|true|val|true|true", Eval(engine, "out"));
+    }
 }

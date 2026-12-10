@@ -219,9 +219,17 @@ internal class JsEngine : IDisposable
         return url;
     }
 
+    /// <summary>True once history.pushState or replaceState mutated CurrentUrl during this document's
+    /// lifetime, so post-parse navigation completion does not clobber it with the initial URL.</summary>
+    internal bool UrlMutatedByScript { get; private set; }
+
     /// <summary>Updates the current URL without firing events or reloading (used by
     /// history.pushState/replaceState).</summary>
-    internal void SetCurrentUrl(string url) => CurrentUrl = url;
+    internal void SetCurrentUrl(string url)
+    {
+        CurrentUrl = url;
+        UrlMutatedByScript = true;
+    }
 
     /// <summary>Core navigation entry point used by location setters and assign/replace.
     /// Same-document (fragment-only) changes scroll + fire hashchange and push a history
@@ -525,14 +533,21 @@ internal class JsEngine : IDisposable
         // ---- Encoding API backing functions (TextEncoder/TextDecoder shim below) ----
         _engine.SetValue("__textEncodeUtf8", new Func<string, double[]>(
             s => System.Text.Encoding.UTF8.GetBytes(s).Select(b => (double)b).ToArray()));
-        _engine.SetValue("__textDecodeUtf8", new Func<double[], string>(
-            bytes => System.Text.Encoding.UTF8.GetString(bytes.Select(Convert.ToByte).ToArray())));
+        _engine.SetValue("__textResolveEncoding", new Func<string, string?>(
+            label => EncodingLabels.CanonicalName(label)));
+        _engine.SetValue("__textDecode", new Func<string, double[], string>((canonicalName, bytes) =>
+        {
+            var raw = new byte[bytes.Length];
+            for (var i = 0; i < bytes.Length; i++) raw[i] = (byte)((int)bytes[i] & 0xFF);
+            return EncodingLabels.Decode(canonicalName, raw);
+        }));
 
-        // ---- The constructible Document/Range interface objects ----
+        // ---- The constructible Document/Range/DOMParser interface objects ----
         // The interface bootstrap adopts existing functions, so defining them as plain JS
         // functions BEFORE InstallInterfaceObjects wires Document.prototype/Range.prototype
         // onto the real interface prototypes (instanceof, getPrototypeOf, constructor).
         _engine.SetValue("__lite_newDocument", new Func<object>(() => Dom.JsDomImplementation.NewStandaloneDocument(_engine)));
+        _engine.SetValue("__lite_domParseFromString", new Func<string?, string?, object>((s, t) => Dom.JsDomParser.ParseFromString(_engine, s, t)));
 
         // ---- JS-side shims: fetch() Promise wrapper + queueMicrotask polyfill ----
         _engine.Execute(HostShim);
@@ -944,16 +959,34 @@ internal class JsEngine : IDisposable
             };
           }
           if (typeof globalThis.TextDecoder !== 'function') {
-            globalThis.TextDecoder = function TextDecoder(label) {
-              this.encoding = (label === undefined || String(label).replace(/[^a-zA-Z0-9]/g, '')
-                .toLowerCase() === 'utf8') ? 'utf-8' : 'utf-8';
+            globalThis.TextDecoder = function TextDecoder(label, options) {
+              var resolved = label === undefined ? 'UTF-8' : __textResolveEncoding(String(label));
+              if (!resolved || resolved === 'replacement') {
+                throw new RangeError("The encoding label provided ('" + label + "') is invalid.");
+              }
+              this._canonical = resolved;
+              this.encoding = resolved.toLowerCase();
+              this.fatal = !!(options && options.fatal);
+              this.ignoreBOM = !!(options && options.ignoreBOM);
             };
             TextDecoder.prototype.decode = function (buffer, options) {
               if (buffer == null) return '';
               var b = buffer.buffer ? new Uint8Array(buffer.buffer, buffer.byteOffset || 0, buffer.byteLength) : buffer;
               var n = b.length, parts = new Array(n);
               for (var i = 0; i < n; i++) parts[i] = b[i];
-              return __textDecodeUtf8(parts);
+              return __textDecode(this._canonical || 'UTF-8', parts);
+            };
+          }
+          if (typeof globalThis.DOMParser !== 'function') {
+            globalThis.DOMParser = class DOMParser {
+              parseFromString(str, type) {
+                if (arguments.length < 2) throw new TypeError("Failed to execute 'parseFromString' on 'DOMParser': 2 arguments required.");
+                var mime = String(type);
+                if (mime !== 'text/html' && mime !== 'text/xml' && mime !== 'application/xml' && mime !== 'application/xhtml+xml' && mime !== 'image/svg+xml') {
+                  throw new TypeError("Failed to execute 'parseFromString' on 'DOMParser': The provided value '" + mime + "' is not a valid enum value of type SupportedType.");
+                }
+                return __lite_domParseFromString(String(str), mime);
+              }
             };
           }
           // Constructible CharacterData globals (new Comment(data) / new Text(data)) — delegate
@@ -1124,7 +1157,16 @@ internal class JsEngine : IDisposable
     /// Returns the engine for the pipeline's existing `var jsEngine = ...` shape.</summary>
     internal JsEngine Adopt(LayoutNode newRoot, DocumentState newState)
     {
+        LiveParserMode = false;
+        var previousState = DocumentState;
         newState.Bind(newRoot);
+        newState.Engine = this;
+        if (previousState.ActiveElement is { } prevActive)
+            newState.ActiveElement = prevActive.DomNode is { } activeDom
+                ? newState.FindBound(activeDom) ?? prevActive
+                : prevActive;
+        if (UrlMutatedByScript)
+            newState.Url = CurrentUrl;
         DocumentState = newState;
         _root = newRoot;
         DocumentFacade.Adopt(newRoot, newState.Document);
@@ -1548,7 +1590,12 @@ internal class JsEngine : IDisposable
             {
                 // The frame being parsed RIGHT NOW has no ChildPage yet (the assignment
                 // follows ParseChildPage's return) — its parse-phase engine is the proxy.
-                var engine = node.ChildPage?.Engine ?? node.LiveChildEngine;
+                var engine = node.LiveChildEngine ?? node.ChildPage?.Engine;
+                if (engine is null && LiveParserMode)
+                {
+                    Dom.JsElement.For(_engine, node).EnsureLiveIframe();
+                    engine = node.LiveChildEngine ?? node.ChildPage?.Engine;
+                }
                 if (engine is not null)
                 {
                     var proxy = source.GetWindowProxy(engine);

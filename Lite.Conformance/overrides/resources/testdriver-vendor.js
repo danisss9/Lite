@@ -65,6 +65,7 @@
         var ticks = 0;
         for (var i = 0; i < sources.length; i++)
           if (sources[i].actions) ticks = Math.max(ticks, sources[i].actions.length);
+        var ctrlOrMeta = 0;
         for (var t = 0; t < ticks; t++) {
           for (var i = 0; i < sources.length; i++) {
             var source = sources[i];
@@ -85,15 +86,20 @@
                 call({ op: "pointer", kind: "up", x: pointer.x, y: pointer.y });
               }
             } else if (source.type === "key") {
+              var isCtrlMeta = action.value === "\uE009" || action.value === "\uE03D" || action.value === "\uE051" || action.value === "\uE053";
               if (action.type === "keyDown") {
+                if (isCtrlMeta) ctrlOrMeta++;
                 call({ op: "key", kind: "down", key: action.value });
-                // WebDriver keyDown presses the key, so a printable value also types.
-                if (action.value.length === 1) {
+                // WebDriver keyDown presses the key, so a printable value also types (unless Ctrl/Meta shortcut).
+                if (ctrlOrMeta === 0 && action.value.length === 1) {
                   var code = action.value.charCodeAt(0);
                   if (code >= 32 && code < 127) call({ op: "char", ch: code });
                 }
               }
-              else if (action.type === "keyUp") call({ op: "key", kind: "up", key: action.value });
+              else if (action.type === "keyUp") {
+                if (isCtrlMeta && ctrlOrMeta > 0) ctrlOrMeta--;
+                call({ op: "key", kind: "up", key: action.value });
+              }
             }
           }
         }

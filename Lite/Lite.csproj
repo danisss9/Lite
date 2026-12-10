@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <EmbeddedResource Include="Encoding\Tables\*.bin.gz" WithCulture="false" LogicalName="Lite.Encoding.Tables.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

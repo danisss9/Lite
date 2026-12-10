@@ -492,6 +492,7 @@ public class JsElement
             // (HTML §4.10.12) — IDL behavior, deliberately not materialized as an attribute.
             "OPTION" => Node.Attributes.TryGetValue("value", out var optionValue)
                 ? optionValue : textContent,
+            "SELECT" => SelectValue(),
             _ => FormValue(),
         };
         set
@@ -510,6 +511,29 @@ public class JsElement
                     break;
             }
         }
+    }
+
+    private string SelectValue()
+    {
+        if (FormState.TextInputValues.TryGetValue(Node.NodeKey, out var explicitVal))
+            return explicitVal;
+        if (DomNode is IElement selectEl)
+        {
+            var options = selectEl.QuerySelectorAll("option");
+            if (options.Length == 0) return "";
+            IElement? selected = null;
+            foreach (var opt in options)
+                if (opt.HasAttribute("selected")) selected = opt;
+            if (selected is null && !selectEl.HasAttribute("multiple"))
+            {
+                foreach (var opt in options)
+                    if (!opt.HasAttribute("disabled")) { selected = opt; break; }
+            }
+            if (selected is not null)
+                return selected.GetAttribute("value") ?? selected.TextContent ?? "";
+            return "";
+        }
+        return FormValue();
     }
 
     private string FormValue()
@@ -846,6 +870,15 @@ public class JsElement
         }
     }
 
+    /// <summary>LinkStyle.sheet (CSSOM / HTML §4.2.6): returns the associated CSSStyleSheet
+    /// for connected &lt;style&gt; and &lt;link&gt; elements, or null otherwise.</summary>
+    public JsStyleSheet? sheet =>
+        Node.TagName is "STYLE" or "LINK" &&
+        Node.DomNode is AngleSharp.Dom.ILinkStyle linkStyle &&
+        linkStyle.Sheet is AngleSharp.Css.Dom.ICssStyleSheet cssSheet
+            ? new JsStyleSheet(_engine, cssSheet)
+            : null;
+
     /// <summary>Form controls reflect the disabled attribute; a &lt;style&gt; element's
     /// disabled toggles its style sheet in and out of the cascade (CSSOM), re-collecting the
     /// engine's rule view and recascading the whole document.</summary>
@@ -975,7 +1008,7 @@ public class JsElement
 
     // ---- iframe nested browsing context (Phase C) ----
     /// <summary>HTMLIFrameElement.contentWindow — a WindowProxy into the child Page (same-origin).</summary>
-    private void EnsureLiveIframe()
+    internal void EnsureLiveIframe()
     {
         if (Node.TagName == "IFRAME" && Node.ChildPage is null &&
             JsEngine.For(_engine) is { LiveParserMode: true } liveParent)
@@ -987,7 +1020,8 @@ public class JsElement
         get
         {
             EnsureLiveIframe();
-            return Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng ? eng.GetWindowProxy(p.Engine) : null;
+            var childEng = Node.LiveChildEngine ?? Node.ChildPage?.Engine;
+            return childEng is not null && JsEngine.For(_engine) is { } eng ? eng.GetWindowProxy(childEng) : null;
         }
     }
 
@@ -999,6 +1033,9 @@ public class JsElement
         get
         {
             EnsureLiveIframe();
+            if (Node.LiveChildEngine is { } liveChild && JsEngine.For(_engine) is { } parentEng &&
+                parentEng.IsSameOriginAs(liveChild))
+                return liveChild.DocumentFacade;
             return Node.ChildPage is { } p && JsEngine.For(_engine) is { } eng && eng.IsSameOriginAs(p.Engine)
                 // The facade is cached on the frame element so a script's captured reference
                 // stays THE frame document across the open/write/close stream (HTML §8.5.1);
@@ -1570,6 +1607,51 @@ public class JsElement
         if (DomNode is IElement element) element.RemoveAttribute(name);
         if (!Node.Attributes.Remove(name)) return;
         OnAttributeChanged(Node, name, old);
+    }
+
+    /// <summary>DOM §4.9 getAttributeNS: exact (namespace, localName) match without HTML
+    /// ASCII-lowercasing; empty string namespace normalizes to null.</summary>
+    public string? getAttributeNS(string? ns, string localName)
+    {
+        if (string.IsNullOrEmpty(ns)) ns = null;
+        if (DomNode is IElement element)
+        {
+            foreach (var attr in element.Attributes)
+            {
+                var attrNs = string.IsNullOrEmpty(attr.NamespaceUri) ? null : attr.NamespaceUri;
+                if (attrNs == ns && attr.LocalName == localName) return attr.Value;
+            }
+            return null;
+        }
+        return ns is null && Node.Attributes.TryGetValue(localName, out var v) ? v : null;
+    }
+
+    public bool hasAttributeNS(string? ns, string localName) => getAttributeNS(ns, localName) is not null;
+
+    public void setAttributeNS(string? ns, string qualifiedName, string val)
+    {
+        if (string.IsNullOrEmpty(ns)) ns = null;
+        if (JsEngine.For(_engine) is { } eng)
+            eng.DocumentFacade.ValidateNamespaceQualifiedName(ns, qualifiedName);
+        if (DomNode is IElement element)
+        {
+            element.SetAttribute(ns, qualifiedName, val);
+            if (ns is null) Node.Attributes[qualifiedName] = val;
+            return;
+        }
+        if (ns is null) Node.Attributes[qualifiedName] = val;
+    }
+
+    public void removeAttributeNS(string? ns, string localName)
+    {
+        if (string.IsNullOrEmpty(ns)) ns = null;
+        if (DomNode is IElement element)
+        {
+            element.RemoveAttribute(ns, localName);
+            if (ns is null) Node.Attributes.Remove(localName);
+            return;
+        }
+        if (ns is null) Node.Attributes.Remove(localName);
     }
 
     /// <summary>Shared attribute-change side effects: re-cascade for selector-affecting attributes
@@ -2875,6 +2957,8 @@ public class JsElement
     {
         if (other is null || other.IsNull() || other.IsUndefined())
             throw JsErrors.Dom(_engine, "TypeError", "The value is not a Node.");
+        if (other.ToObject() is JsDocument otherDoc && otherDoc.SourceDocument is { } otherDocNode && Node.DomNode is { } myDom)
+            return ComparePositionDom(myDom, otherDocNode, Node.NodeKey, otherDoc.RootNode.NodeKey);
         var otherNode = NodeOf(_engine, other);
         if (ReferenceEquals(otherNode, Node)) return 0;
         var selfDom = Node.DomNode;
@@ -2884,7 +2968,7 @@ public class JsElement
         return ComparePositionLayout(Node, otherNode);
     }
 
-    private int ComparePositionDom(INode self, INode other, Guid selfKey, Guid otherKey)
+    internal static int ComparePositionDom(INode self, INode other, Guid selfKey, Guid otherKey)
     {
         var selfChain = AncestorChain(self);
         var otherChain = AncestorChain(other);
@@ -2900,7 +2984,7 @@ public class JsElement
         // children decides. ChildNodes includes text and comments — real tree order.
         var selfIndex = IndexInParent(selfChain[common]);
         var otherIndex = IndexInParent(otherChain[common]);
-        return selfIndex < otherIndex ? PositionPreceding : PositionFollowing;
+        return selfIndex < otherIndex ? PositionFollowing : PositionPreceding;
     }
 
     private static int ComparePositionLayout(LayoutNode self, LayoutNode other)
@@ -2921,7 +3005,7 @@ public class JsElement
         if (common == selfChain.Count) return PositionContainedBy | PositionFollowing;
         var selfIndex = selfChain[common].Parent!.Children.IndexOf(selfChain[common]);
         var otherIndex = otherChain[common].Parent!.Children.IndexOf(otherChain[common]);
-        return selfIndex < otherIndex ? PositionPreceding : PositionFollowing;
+        return selfIndex < otherIndex ? PositionFollowing : PositionPreceding;
     }
 
     private static List<INode> AncestorChain(INode node)
@@ -3277,15 +3361,15 @@ public class JsElement
         dispatchEvent(evt);
     }
 
-    // ---- querySelector on element ----
-    public JsElement? querySelector(string selector) => DomNode is IElement element
-        ? element.QuerySelector(selector) is { } found && !IsOriginSheet(_engine, found) ? Wrap(found) : null
+    // ---- querySelector on element / DocumentFragment (ParentNode) ----
+    public JsElement? querySelector(string selector) => DomNode is IParentNode parent
+        ? parent.QuerySelector(selector) is { } found && !IsOriginSheet(_engine, found) ? Wrap(found) : null
         : SelectorEngine.QuerySelector(Node, selector, _engine);
 
     public JsNodeList querySelectorAll(string selector)
     {
-        var snapshot = DomNode is IElement element
-            ? element.QuerySelectorAll(selector).Where(e => !IsOriginSheet(_engine, e)).Select(Wrap).ToArray()
+        var snapshot = DomNode is IParentNode parent
+            ? parent.QuerySelectorAll(selector).Where(e => !IsOriginSheet(_engine, e)).Select(Wrap).ToArray()
             : SelectorEngine.QuerySelectorAll(Node, selector, _engine);
         return new JsNodeList(() => snapshot);
     }
@@ -3497,10 +3581,13 @@ public class JsClassList
         .Distinct().ToArray();
     private void SetClasses(IEnumerable<string> classes)
     {
+        var hasTransitions = _node.TransitionSpecs.Count > 0;
+        if (hasTransitions) Lite.Animation.AnimationEngine.SnapshotForTransition(_node);
         var old = _node.Attributes.GetValueOrDefault(_attribute);
         _node.Attributes[_attribute] = string.Join(" ", classes);
         // Same path as setAttribute: fallbacks, dependents and the MutationRecord.
         JsElement.OnAttributeChanged(_node, _attribute, old);
+        if (hasTransitions) Lite.Animation.AnimationEngine.DetectAndStartTransitions(_node);
     }
 
     /// <summary>The stringifier and the value getter: the attribute verbatim, empty when absent.</summary>

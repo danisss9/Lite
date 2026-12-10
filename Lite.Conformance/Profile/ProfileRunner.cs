@@ -514,7 +514,7 @@ internal static class ProfileRunner
         foreach (var requirement in requirements)
         {
             var status = Text(requirement, "status");
-            if (status is not ("failing" or "dependency-exception")) continue;
+            if (status is not ("failing" or "dependency-exception" or "profile-excluded")) continue;
             foreach (var test in requirement["tests"]?.AsArray().OfType<JsonObject>() ?? [])
             {
                 var key = $"{Text(test, "suite")}:{Text(test, "path")}";

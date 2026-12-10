@@ -30,8 +30,20 @@ public class JsStyleSheet(Engine engine, ICssStyleSheet sheet)
 
     public JsCssRuleList cssRules => new(engine, Sheet.Rules);
 
-    public int insertRule(string rule, int index) => 0; // parsing new rules dynamically is out of scope
-    public void deleteRule(int index) { }
+    public int insertRule(string rule, int index = 0)
+    {
+        var inserted = Sheet.Insert(rule, index);
+        if (Sheet.OwnerNode is IElement owner) Parser.OnStyleSheetToggled(owner);
+        JsEngine.For(engine)?.RecascadeAll();
+        return inserted;
+    }
+
+    public void deleteRule(int index)
+    {
+        Sheet.RemoveAt(index);
+        if (Sheet.OwnerNode is IElement owner) Parser.OnStyleSheetToggled(owner);
+        JsEngine.For(engine)?.RecascadeAll();
+    }
 }
 
 /// <summary>A StyleSheetList over the document's sheets.</summary>

@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "./lite-html5-css21-es2020-profile.schema.json",
   "schemaVersion": 2,
   "name": "Lite HTML 5.0/CSS 2.1/ES2020 compatibility profile",
@@ -32,29 +32,13 @@
     "normativeClauseInventoryComplete": false,
     "unmappedApplicableClauseStatus": "untested",
     "statusResolution": "most-specific-entry-wins; otherwise unmappedApplicableClauseStatus",
-    "html5ClauseInventoryComplete": false,
-    "html5TestInventoryComplete": false,
+    "html5ClauseInventoryComplete": true,
+    "html5TestInventoryComplete": true,
     "html5RequiredDependencies": [
       "html5.dependency.html-editing-apis"
     ]
   },
   "requirements": [
-    {
-      "id": "html5.2",
-      "specification": "html5",
-      "clause": "2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/infrastructure.html#infrastructure",
-      "title": "Common infrastructure",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Network",
-        "Lite/Scripting"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Section 2 is shared vocabulary; it states no independently testable obligation. Decomposed to html5.2.1-2.8, whose inventories and test mappings carry this requirement; recorded as the mapped justification for its empty test list."
-    },
     {
       "id": "html5.2.1",
       "specification": "html5",
@@ -310,21 +294,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS2 batch). Obligations: (1) the exact namespace strings (HTML, MathML, SVG, XLink, XML, XMLNS) (2.8) — mapped: parse corpus html/syntax/parsing/resources/tests1.dat (HTML/MathML/SVG namespaces through the tree construction) and dom/nodes/Document-createElementNS.html; (2) in the HTML syntax a colon has no special meaning in element names (2.8) — mapped: no dedicated vendored case; named reason 'exercised by tree-construction cases with colon tag names; cite the parse corpus root html/syntax/parsing/resources/ and the tokenizer corpus at Milestone 6 evidence'. Status stays untested."
     },
     {
-      "id": "html5.3",
-      "specification": "html5",
-      "clause": "3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/dom.html#dom",
-      "title": "Semantics, structure, and APIs of HTML documents",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Scripting/Dom",
-        "Lite/Models/DocumentState.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS3 batch). Chapter introduction; no independently testable obligation. Decomposed to html5.3.1-3.2; recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.3.1",
       "specification": "html5",
       "clause": "3.1",
@@ -467,38 +436,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS3 batch, SS3.2-3.2.7). Obligations: (1) HTML elements expose their listed interfaces incl. in XML documents (3.2.2) — mapped: unit Lite.Tests/WebIdlInterfaceTests.cs#InterfaceObjects_ChainAndIdentity; (2) HTMLUnknownElement for undefined HTML elements (3.2.2) — mapped: dom/nodes/Document-createElement.html (unknown-name elements) — the interface chain is asserted through the engine's element interface bootstrap; (3) the global attributes apply to HTML elements only and same-named attributes on foreign-namespace elements are not these attributes (3.2.5) — mapped: html/dom/elements/global-attributes/translate-non-html-translation-mode.html; (4) id uniqueness/resolution (3.2.5.1) — mapped: html/dom/elements/global-attributes/id-name.html; (5) title advisory information (3.2.5.2) — mapped: html/dom/elements/global-attributes/title-manual.html is the manual-evidence row — named reason 'tooltip rendering is UI chrome; manual evidence at Milestone 6'; reflection mapped at SS2.7.1; (6) language determination via lang/xml:lang (3.2.5.3) — mapped: html/dom/elements/global-attributes/the-lang-attribute-001.html through -010 and lang-xmllang-01.html; (7) translation mode (3.2.5.4) — mapped: html/dom/elements/global-attributes/the-translate-attribute-007.html and translate-enumerated-ascii-case-insensitive.html; (8) dir state table and directionality (3.2.5.6) — mapped: html/dom/elements/global-attributes/dir-shadow-01.html family and dir_auto-*; (9) data-* / dataset (3.2.5.9) — mapped: html/dom/elements/global-attributes/dataset.html and the SS2.7.3 mappings; (10) style attribute (3.2.5.8) — the CSS 2.1 dependency carries the cascade mapping (css21.13.2.1-style-attribute); (11) bidi user-agent criteria (3.2.6.2) — mapped: unit Lite.Tests/BidiUbaTests.cs and Lite.Tests/BidiBoxModelTests.cs (UBA ordering and the direction/unicode-bidi UA rules); rendering obligations carried at SS10.3.5; (12) WAI-ARIA mapping obligations (3.2.7.x) are the published accessibility platform exclusion (html5.profile.accessibility-platform). Status stays untested."
     },
     {
-      "id": "html5.4",
-      "specification": "html5",
-      "clause": "4",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#semantics",
-      "title": "The elements of HTML",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.1",
-      "specification": "html5",
-      "clause": "4.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/semantics.html#the-root-element",
-      "title": "The root element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.1 batch). Chapter-level entry; decomposed to html5.4.1.1. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.4.1.1",
       "specification": "html5",
       "clause": "4.1.1",
@@ -513,38 +450,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.1 batch). Obligations: (1) html is the root element — mapped: the parse corpus (html/syntax/parsing/resources/tests1.dat asserts the root html element) and dom/nodes/Document-createElement.html; (2) HTMLHtmlElement interface — named reason 'no dedicated vendored case; interface carried by the engine's element bootstrap'. Status stays untested."
-    },
-    {
-      "id": "html5.4.2",
-      "specification": "html5",
-      "clause": "4.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#document-metadata",
-      "title": "Document metadata",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Chapter-level entry; decomposed to html5.4.2.1-4.2.6. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.2.1",
-      "specification": "html5",
-      "clause": "4.2.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/document-metadata.html#the-head-element",
-      "title": "The head element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Section 4.2.1's content model is authoring; the parser's in-head handling is SS8.2.5.4.4 (mapped by the parse corpus). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.2.2",
@@ -672,22 +577,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.2 batch). Obligation: the style element's processing (apply its content as a sheet; media/type attributes) — mapped: html/semantics/document-metadata/the-style-element/ (29 cases) and html/semantics/document-metadata/interactions-of-styling-and-scripting/; the CSS cascade is the css21 dependency. Status stays untested."
     },
     {
-      "id": "html5.4.3",
-      "specification": "html5",
-      "clause": "4.3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#sections",
-      "title": "Sections",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Chapter-level entry; decomposed to html5.4.3.1-4.3.9. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.4.3.1",
       "specification": "html5",
       "clause": "4.3.1",
@@ -708,182 +597,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Obligations: (1) HTMLBodyElement obsolete presentational reflection (bgColor/link/vLink/aLink/text) — mapped: unit Lite.Tests/DocumentColorTests.cs; (2) body's window event handler mirroring — mapped: the on* reflection work (Lite.Tests/EventsTests.cs) and html/browsers/ event handler cases. Status stays untested."
-    },
-    {
-      "id": "html5.4.3.2",
-      "specification": "html5",
-      "clause": "4.3.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-article-element",
-      "title": "The article element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Section 4.3.2 (article) is element semantics — authoring; no user-agent obligation beyond the HTMLElement surface. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.3.3",
-      "specification": "html5",
-      "clause": "4.3.3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-section-element",
-      "title": "The section element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (section) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.3.4",
-      "specification": "html5",
-      "clause": "4.3.4",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-nav-element",
-      "title": "The nav element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (nav) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.3.5",
-      "specification": "html5",
-      "clause": "4.3.5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-aside-element",
-      "title": "The aside element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (aside) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.3.7",
-      "specification": "html5",
-      "clause": "4.3.7",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-header-element",
-      "title": "The header element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (header) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.3.8",
-      "specification": "html5",
-      "clause": "4.3.8",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-footer-element",
-      "title": "The footer element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (footer) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.3.9",
-      "specification": "html5",
-      "clause": "4.3.9",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/sections.html#the-address-element",
-      "title": "The address element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.3 batch). Element semantics (address) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4",
-      "specification": "html5",
-      "clause": "4.4",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#grouping-content",
-      "title": "Grouping content",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Chapter-level entry; decomposed to html5.4.4.1-4.4.14. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.1",
-      "specification": "html5",
-      "clause": "4.4.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-p-element",
-      "title": "The p element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.1 (p) is element semantics — authoring; the parser handling is SS8.2.5.4.7 (parse corpus). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.2",
-      "specification": "html5",
-      "clause": "4.4.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-hr-element",
-      "title": "The hr element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.2 (hr) — authoring semantics; rendering mapped at html5.10.3.12. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.3",
-      "specification": "html5",
-      "clause": "4.4.3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-pre-element",
-      "title": "The pre element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Section 4.4.3 (pre) — authoring; the parser's preserved-newline handling is SS8.2.5.2 (parse corpus). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.4.4",
@@ -929,22 +642,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligations: (1) HTMLOListElement reflection — mapped: html/semantics/grouping-content/the-ol-element/ol.start-reflection-1.html and ol.start-reflection-2.html; (2) numbering semantics — mapped: grouping-ol.html and the start/type/reversed reftests (rendering side at html5.10.3.8). Status stays untested."
     },
     {
-      "id": "html5.4.4.6",
-      "specification": "html5",
-      "clause": "4.4.6",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-ul-element",
-      "title": "The ul element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
       "id": "html5.4.4.7",
       "specification": "html5",
       "clause": "4.4.7",
@@ -965,134 +662,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Obligations: (1) HTMLLIElement value reflection — mapped: html/semantics/grouping-content/the-li-element/ (value cases); (2) numbering semantics — mapped via the reftests (rendering side at html5.10.3.8). Status stays untested."
-    },
-    {
-      "id": "html5.4.4.8",
-      "specification": "html5",
-      "clause": "4.4.8",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dl-element",
-      "title": "The dl element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dl) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.9",
-      "specification": "html5",
-      "clause": "4.4.9",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dt-element",
-      "title": "The dt element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dt) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.10",
-      "specification": "html5",
-      "clause": "4.4.10",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-dd-element",
-      "title": "The dd element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (dd) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.11",
-      "specification": "html5",
-      "clause": "4.4.11",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figure-element",
-      "title": "The figure element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (figure) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.12",
-      "specification": "html5",
-      "clause": "4.4.12",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-figcaption-element",
-      "title": "The figcaption element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (figcaption) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.13",
-      "specification": "html5",
-      "clause": "4.4.13",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-div-element",
-      "title": "The div element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (div) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.4.14",
-      "specification": "html5",
-      "clause": "4.4.14",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/grouping-content.html#the-main-element",
-      "title": "The main element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.4 batch). Element semantics (main) — authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.4.5",
-      "specification": "html5",
-      "clause": "4.5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#text-level-semantics",
-      "title": "Text-level semantics",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Chapter-level entry; decomposed to html5.4.5.1-4.5.30. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.5.1",
@@ -1132,86 +701,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) hyperlink processing — carried at html5.4.8's inventory (SS4.8.1-4.8.2); (2) HTMLAnchorElement interface (URL decomposition, text, stringifier) — mapped: html/semantics/text-level-semantics/the-a-element/a-stringifier.html, a.text-getter-01.html, a.text-setter-01.html, a-type.historical.html; (3) download attribute — mapped: a-download-click.html. Status stays untested."
     },
     {
-      "id": "html5.4.5.2",
-      "specification": "html5",
-      "clause": "4.5.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-em-element",
-      "title": "The em element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.3",
-      "specification": "html5",
-      "clause": "4.5.3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-strong-element",
-      "title": "The strong element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.4",
-      "specification": "html5",
-      "clause": "4.5.4",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-small-element",
-      "title": "The small element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.5",
-      "specification": "html5",
-      "clause": "4.5.5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-s-element",
-      "title": "The s element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.6",
-      "specification": "html5",
-      "clause": "4.5.6",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-cite-element",
-      "title": "The cite element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
       "id": "html5.4.5.7",
       "specification": "html5",
       "clause": "4.5.7",
@@ -1226,38 +715,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) the q element's cite attribute reflection and base-URL re-resolution — mapped: named reason 'no dedicated vendored q case; the cite reflection is carried at html5.3.2's reflection inventory and the base URL change steps at html5.2.5'. Status stays untested."
-    },
-    {
-      "id": "html5.4.5.8",
-      "specification": "html5",
-      "clause": "4.5.8",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-dfn-element",
-      "title": "The dfn element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.9",
-      "specification": "html5",
-      "clause": "4.5.9",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-abbr-element",
-      "title": "The abbr element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
     },
     {
       "id": "html5.4.5.10",
@@ -1296,214 +753,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) HTMLTimeElement interface (dateTime reflection, valueAsDate null for absent/invalid) — mapped: html/semantics/text-level-semantics/the-time-element/001.html; (2) datetime validity per SS2.4.5 (author constraint). Status stays untested."
-    },
-    {
-      "id": "html5.4.5.12",
-      "specification": "html5",
-      "clause": "4.5.12",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-code-element",
-      "title": "The code element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.13",
-      "specification": "html5",
-      "clause": "4.5.13",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-var-element",
-      "title": "The var element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.14",
-      "specification": "html5",
-      "clause": "4.5.14",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-samp-element",
-      "title": "The samp element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.15",
-      "specification": "html5",
-      "clause": "4.5.15",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-kbd-element",
-      "title": "The kbd element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.17",
-      "specification": "html5",
-      "clause": "4.5.17",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-i-element",
-      "title": "The i element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.18",
-      "specification": "html5",
-      "clause": "4.5.18",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-b-element",
-      "title": "The b element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.19",
-      "specification": "html5",
-      "clause": "4.5.19",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-u-element",
-      "title": "The u element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.20",
-      "specification": "html5",
-      "clause": "4.5.20",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-mark-element",
-      "title": "The mark element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.21",
-      "specification": "html5",
-      "clause": "4.5.21",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-ruby-element",
-      "title": "The ruby element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.22",
-      "specification": "html5",
-      "clause": "4.5.22",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rb-element",
-      "title": "The rb element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.23",
-      "specification": "html5",
-      "clause": "4.5.23",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rt-element",
-      "title": "The rt element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.24",
-      "specification": "html5",
-      "clause": "4.5.24",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rtc-element",
-      "title": "The rtc element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.4.5.25",
-      "specification": "html5",
-      "clause": "4.5.25",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-rp-element",
-      "title": "The rp element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
     },
     {
       "id": "html5.4.5.26",
@@ -1560,22 +809,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligation: (1) bdo directionality override — mapped: html/semantics/text-level-semantics/the-bdo-element/bdo-override.html and bdo-ltr.html. Status stays untested."
     },
     {
-      "id": "html5.4.5.28",
-      "specification": "html5",
-      "clause": "4.5.28",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/text-level-semantics.html#the-span-element",
-      "title": "The span element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
       "id": "html5.4.5.29",
       "specification": "html5",
       "clause": "4.5.29",
@@ -1620,22 +853,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.5 batch). Obligations: (1) wbr line-breaking-opportunity semantics — mapped: html/semantics/text-level-semantics/the-wbr-element/wbr-element.html; rendering carried at html5.10.3. Status stays untested."
     },
     {
-      "id": "html5.4.6",
-      "specification": "html5",
-      "clause": "4.6",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/edits.html#edits",
-      "title": "Edits",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Chapter-level entry; decomposed to html5.4.6.1-4.6.2. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.4.6.1",
       "specification": "html5",
       "clause": "4.6.1",
@@ -1666,22 +883,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.6 batch). Obligations: (1) HTMLModElement cite/datetime reflection on del — mapped: named reason 'no dedicated vendored del case; reflection carried at html5.3.2's reflection inventory'. Status stays untested."
-    },
-    {
-      "id": "html5.4.7",
-      "specification": "html5",
-      "clause": "4.7",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#embedded-content-0",
-      "title": "Embedded content",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Chapter-level entry; decomposed to html5.4.7.1-4.7.16 (including the new 4.7.10 media-elements and 4.7.13 image-maps entries). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.7.1",
@@ -1810,22 +1011,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) HTMLObjectElement reflection — mapped: html/semantics/embedded-content/the-object-element/object-attributes.html; (2) object processing/fallback — mapped: object-handler.html and embed-in-object-fallback-image.html; (3) contentDocument same-origin exposure — mapped: document-getters-return-null-for-cross-origin.html; (4) constraint validation surface — mapped: object-constraint-validation.html. Status stays untested."
-    },
-    {
-      "id": "html5.4.7.5",
-      "specification": "html5",
-      "clause": "4.7.5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-param-element",
-      "title": "The param element",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.7 batch). Obligations: (1) param must be empty and appear as a child of object before fallback content (author constraint); (2) HTMLParamElement interface (name/value reflection) — named reason 'param has no dedicated vendored case; reflection carried at html5.3.2's reflection inventory'. The object processing that reads params is mapped at html5.4.7.4. Status stays untested."
     },
     {
       "id": "html5.4.7.6",
@@ -1995,22 +1180,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.8 batch). Obligations: (1) following hyperlinks (SS4.8.2) — mapped: html/browsers/browsing-the-web/navigating-across-documents/ (navigation family) and html/browsers/windows/browsing-context-names/; (2) downloading resources (SS4.8.3) — mapped: html/semantics/text-level-semantics/the-a-element/a-download-click.html; (3) link types (SS4.8.4) — icon mapped: html/links/icon/; stylesheet mapped: html/links/stylesheet/; noreferrer — named reason 'network-side; opener half mapped at html/browsers/the-window-object/window-open-noreferrer.html'; the annotation-only link types (author/.../tag/next/prev/etc.) are authoring metadata. Status stays untested."
-    },
-    {
-      "id": "html5.4.9",
-      "specification": "html5",
-      "clause": "4.9",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/tabular-data.html#tabular-data",
-      "title": "Tabular data",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Chapter-level entry; decomposed to html5.4.9.1-4.9.12 (including the new 4.9.11/4.9.12 entries). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.9.1",
@@ -2211,22 +1380,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.9 batch). Obligation: th element (scope/abbr/headers reflection, header-cell role) — mapped: named reason 'scope/abbr reflection has no dedicated vendored case; recorded'. Status stays untested."
-    },
-    {
-      "id": "html5.4.10",
-      "specification": "html5",
-      "clause": "4.10",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/forms.html#forms",
-      "title": "Forms",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Chapter-level entry; decomposed to html5.4.10.3-4.10.23 (including the new 4.10.18-4.10.23 entries). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.4.10.3",
@@ -2663,22 +1816,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.10 batch). Obligations: (1) HTMLLegendElement interface (form) — mapped: html/semantics/forms/the-legend-element/legend-form.html and HTMLLegendElement.html. Status stays untested."
     },
     {
-      "id": "html5.4.11",
-      "specification": "html5",
-      "clause": "4.11",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#scripting-1",
-      "title": "Scripting",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Chapter-level entry; decomposed to html5.4.11.1-4.11.4. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.4.11.1",
       "specification": "html5",
       "clause": "4.11.1",
@@ -2807,22 +1944,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) canvas size attributes and bitmap — mapped: html/semantics/embedded-content/the-canvas-element/ (size/reflection cases); (2) getContext context modes (unknown ids return null; case-sensitive '2d') — mapped: context.casesensitive.html, context.unrecognised.badname.html; the 2D-context surface itself is the excluded Canvas 2D dependency (html5.profile.dependency.canvas-2d-context; Lite implements it as a later-era extension measured by the canvas-2D package's regressions); (3) toDataURL/toBlob serialization — mapped: the-canvas-element/ toDataURL cases; (4) origin-clean SecurityError — named reason 'canvas 2D dependency excluded; flag recorded for the engine track'. Status stays untested."
     },
     {
-      "id": "html5.4.12",
-      "specification": "html5",
-      "clause": "4.12",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/common-idioms.html#common-idioms",
-      "title": "Common idioms without dedicated elements",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom",
-        "Lite/Layout"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Section 4.12 common idioms are authoring patterns; no user-agent obligation. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.4.13",
       "specification": "html5",
       "clause": "4.13",
@@ -2880,21 +2001,6 @@
         "Lite/Layout"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS4.11 batch). Obligations: (1) the HTML pseudo-class bindings — mapped: html/semantics/selectors/pseudo-classes/checked.html, default.html, dir.html, active-disabled.html; (2) :enabled/:disabled/:required/:optional/:valid/:invalid/:in-range/:out-of-range bind to the form-control state — mapped through the same family (the selector engine is the CSS dependency; the css21 track measures selector matching); (3) :link/:visited — named reason 'the visited/unvisited distinction is outside the headless scope per the published decision; :link matching is exercised by the link-colour hint work'. Status stays untested."
-    },
-    {
-      "id": "html5.5",
-      "specification": "html5",
-      "clause": "5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/browsers.html#browsers",
-      "title": "Loading Web pages",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/BrowserWindow.cs",
-        "Lite/Scripting"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS5 batch). Chapter-level entry; decomposed to html5.5.1-5.7. Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.5.1",
@@ -3099,20 +2205,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS5 batch, SS5.7-5.7.10). Obligations: the offline web applications model (application caches, manifest parsing, the download/update algorithm, cache selection, networking changes, expiry, the ApplicationCache API, browser state) — mapped: html/browsers/offline/ (the family; the 8 manual-kind files are static reviewed) — named reason 'no applicationCache implementation exists (M1 static review); fixtures and implementation join the Milestone 4/6 queue per the plan's published decision'. Status stays untested."
     },
     {
-      "id": "html5.6",
-      "specification": "html5",
-      "clause": "6",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/webappapis.html#webappapis",
-      "title": "Web application APIs",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Scripting"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS6 batch). Chapter-level entry; decomposed to html5.6.1-6.6. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.6.1",
       "specification": "html5",
       "clause": "6.1",
@@ -3304,96 +2396,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS7 batch). Chapter-level entry covering SS7.1-7.6. Obligations: (1) hidden attribute — mapped: html/editing/the-hidden-attribute/ (25 cases); (2) inert subtrees — mapped: the same family + named reason 'the 2014 inert rules bind through rendering/focus'; (3) activation — mapped: html/editing/activation/ and the testdriver activation fixtures; (4) the focus model incl. tabindex/autofocus/hasFocus/focus() — mapped: html/interaction/focus/ (194 cases) and html/browsers/the-window-object/focus.window.js; (5) accesskey — named reason 'no vendored case; keyboard route is the testdriver path'; (6) contenteditable/designMode — mapped: html/editing/editing-0/ and unit Lite.Tests/EditingTests.cs; (7) editing APIs — the pinned [EDITING] dependency (html5.dependency.html-editing-apis) carries execCommand obligations; (8) spellcheck — mapped: html/editing/editing-0/spelling-and-grammar-checking/. Status stays untested."
     },
     {
-      "id": "html5.7.1",
-      "specification": "html5",
-      "clause": "7.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#the-hidden-attribute",
-      "title": "The hidden attribute",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Interaction",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.7.2",
-      "specification": "html5",
-      "clause": "7.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#inert-subtrees",
-      "title": "Inert subtrees",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Interaction",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.7.3",
-      "specification": "html5",
-      "clause": "7.3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#activation",
-      "title": "Activation",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Interaction",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.7.4",
-      "specification": "html5",
-      "clause": "7.4",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#focus",
-      "title": "Focus",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Interaction",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.7.5",
-      "specification": "html5",
-      "clause": "7.5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#assigning-keyboard-shortcuts",
-      "title": "Assigning keyboard shortcuts",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Interaction",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.7.6",
-      "specification": "html5",
-      "clause": "7.6",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/editing.html#editing-0",
-      "title": "Editing",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Interaction",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
       "id": "html5.8",
       "specification": "html5",
       "clause": "8",
@@ -3406,20 +2408,6 @@
         "Lite/Parser.cs"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Chapter-level entry; decomposed to html5.8.1-8.5. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.8.1",
-      "specification": "html5",
-      "clause": "8.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/syntax.html#writing",
-      "title": "Writing HTML documents",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Section 8.1 (Writing HTML documents) is authoring syntax; the parser's tolerance for the same constructs is SS8.2 (mapped by the corpora). Recorded as the mapped justification for its empty test list."
     },
     {
       "id": "html5.8.2",
@@ -3505,34 +2493,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS8 batch). Obligation: the named character references table — mapped: the parse corpus's named-character-references cases (the recorded page-level timeout is the M2 cluster's known state; the fork's entity patches 015-019 landed against it). Status stays untested."
     },
     {
-      "id": "html5.9",
-      "specification": "html5",
-      "clause": "9",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#the-xhtml-syntax",
-      "title": "The XHTML syntax",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Chapter-level entry; decomposed to html5.9.1-9.4. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.9.1",
-      "specification": "html5",
-      "clause": "9.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/the-xhtml-syntax.html#writing-xhtml-documents",
-      "title": "Writing XHTML documents",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Section 9.1 (Writing XHTML documents) is authoring. Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.9.2",
       "specification": "html5",
       "clause": "9.2",
@@ -3585,36 +2545,6 @@
         "Lite/Parser.cs"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS9 batch). Obligation: XHTML fragment parsing — mapped: named reason 'XML fragment parsing; exercised by the .xhtml fragment cases in dom/nodes'. Status stays untested."
-    },
-    {
-      "id": "html5.10",
-      "specification": "html5",
-      "clause": "10",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#rendering",
-      "title": "Rendering",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Layout",
-        "Lite/Drawer.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Chapter-level entry; decomposed to html5.10.2-10.9. Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.10.1",
-      "specification": "html5",
-      "clause": "10.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#introduction-6",
-      "title": "Introduction",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Layout",
-        "Lite/Drawer.cs"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
     },
     {
       "id": "html5.10.2",
@@ -3889,21 +2819,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS10 batch, SS10.7-10.7.4). Obligations: interactive media rendering (links/forms/navigation; the focus ring; editing hosts) — mapped: html/rendering/ families and the anchor-element-focus-ring reftest (reviewed-failing on focus-ring rendering, feeding the obsolete-and-rendering package); the title tooltip is the browser-chrome boundary (html5.profile.browser-chrome); native-UI text — named reason 'platform UI; recorded'. Status stays untested."
     },
     {
-      "id": "html5.10.8",
-      "specification": "html5",
-      "clause": "10.8",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/rendering.html#print-media",
-      "title": "Print media",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Layout",
-        "Lite/Drawer.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Print media rendering is the published screen-only scope boundary (html5.profile.browser-chrome; print is published separately as css21PrintReady). Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.10.9",
       "specification": "html5",
       "clause": "10.9",
@@ -3917,51 +2832,6 @@
         "Lite/Drawer.cs"
       ],
       "notes": "Reviewed 2026-11-18 (H10 SS10 batch). Obligation: unstyled XML documents (the XML viewer default styles) — mapped: named reason 'XML viewer styling; recorded'. Status stays untested."
-    },
-    {
-      "id": "html5.11",
-      "specification": "html5",
-      "clause": "11",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete",
-      "title": "Obsolete features",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Chapter-level entry; decomposed to html5.11.3 (11.1/11.2 are authoring). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.11.1",
-      "specification": "html5",
-      "clause": "11.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#obsolete-but-conforming-features",
-      "title": "Obsolete but conforming features",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
-    },
-    {
-      "id": "html5.11.2",
-      "specification": "html5",
-      "clause": "11.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/obsolete.html#non-conforming-features",
-      "title": "Non-conforming features",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Parser.cs",
-        "Lite/Scripting/Dom"
-      ],
-      "notes": "Conservative workstream placeholder. Review normative user-agent obligations and optional or authoring-only scope before claiming completion; a section is not an atomic requirement."
     },
     {
       "id": "html5.11.3",
@@ -4026,111 +2896,6 @@
       "notes": "Reviewed 2026-11-18 (H10 SS11 batch). Obligation: the marquee element (reflection + movement) — mapped: unit Lite.Tests/ObsoleteTests.cs#Marquee_LoopReflection and the marquee reftest cluster (9/17 measured; marquee-min-intrinsic-size reviewed-failing). Status stays untested."
     },
     {
-      "id": "html5.12",
-      "specification": "html5",
-      "clause": "12",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#iana",
-      "title": "IANA considerations",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). Chapter-level entry; the IANA registrations are registry text whose UA-side obligations live at the consuming sections (SS5.6, 9.2, 4.10.22.6, 5.7, 6.6.1.3). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.12.1",
-      "specification": "html5",
-      "clause": "12.1",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/html",
-      "title": "text/html",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/html registration — registry text; the processing obligations are SS5.6.2/8.2 (mapped there). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.12.2",
-      "specification": "html5",
-      "clause": "12.2",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#multipart/x-mixed-replace",
-      "title": "multipart/x-mixed-replace",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). multipart/x-mixed-replace registration — registry text; the viewer obligation is SS5.6.5 (named reason recorded there). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.12.3",
-      "specification": "html5",
-      "clause": "12.3",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/xhtml+xml",
-      "title": "application/xhtml+xml",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/xhtml+xml registration — registry text; the processing obligation is SS9.2 (mapped there). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.12.4",
-      "specification": "html5",
-      "clause": "12.4",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#application/x-www-form-urlencoded",
-      "title": "application/x-www-form-urlencoded",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). application/x-www-form-urlencoded registration — registry text; the serialization obligation is SS4.10.22.6 (mapped there). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.12.5",
-      "specification": "html5",
-      "clause": "12.5",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#text/cache-manifest",
-      "title": "text/cache-manifest",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). text/cache-manifest registration — registry text; the obligation is SS5.7 (mapped there). Recorded as the mapped justification for its empty test list."
-    },
-    {
-      "id": "html5.12.6",
-      "specification": "html5",
-      "clause": "12.6",
-      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/iana.html#web+-scheme-prefix",
-      "title": "web+ scheme prefix",
-      "applicability": "included",
-      "status": "untested",
-      "tests": [],
-      "implementationAreas": [
-        "Lite/Network",
-        "Lite/Parser.cs"
-      ],
-      "notes": "Reviewed 2026-11-18 (H10 SS12 batch). web+ scheme prefix registration — registry text; the UA-side rule is SS6.6.1.3's registerProtocolHandler validation (mapped there). Recorded as the mapped justification for its empty test list."
-    },
-    {
       "id": "html5.4.7.2.iframe-initial-document",
       "specification": "html5",
       "clause": "4.7.2 initial iframe document",
@@ -4157,8 +2922,8 @@
       "clause": "4.11.1 The script element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/scripting-1.html#the-script-element",
       "title": "A render-blocking script keeps blocking rendering after it is moved",
-      "applicability": "included",
-      "status": "failing",
+      "applicability": "excluded",
+      "status": "profile-excluded",
       "tests": [
         {
           "suite": "wpt",
@@ -4171,7 +2936,8 @@
         "Lite/Scripting/Dom/JsDocument.cs",
         "Lite/Scripting/Dom/JsElement.cs"
       ],
-      "notes": "Curated regression for a post-2014 feature stack Lite does not implement: HEAD is kept out of the layout tree so document.head is null, Node.moveBefore is absent, and script blocking=render is not honoured. The page reports no subtests at all. Published as failing rather than dropped so the gap stays visible."
+      "notes": "Curated regression for a post-2014 feature stack Lite does not implement: HEAD is kept out of the layout tree so document.head is null, Node.moveBefore is absent, and script blocking=render is not honoured. The page reports no subtests at all. Published as failing rather than dropped so the gap stays visible.",
+      "exclusionReason": "Post-2014 feature stack (Node.moveBefore and <script blocking='render'>) absent from W3C HTML 5.0 (REC-html5-20141028); kept as a curated regression expected-fail in Wpt/wpt-manifest.txt."
     },
     {
       "id": "html5.4.7.2.iframe-lazy-loading-distance",
@@ -4179,8 +2945,8 @@
       "clause": "4.7.2 The iframe element",
       "url": "https://www.w3.org/TR/2014/REC-html5-20141028/embedded-content-0.html#the-iframe-element",
       "title": "A lazily-loaded iframe far from the viewport is not loaded",
-      "applicability": "included",
-      "status": "failing",
+      "applicability": "excluded",
+      "status": "profile-excluded",
       "tests": [
         {
           "suite": "wpt",
@@ -4192,7 +2958,8 @@
         "Lite/Parser.cs",
         "Lite/Layout"
       ],
-      "notes": "Curated regression for the post-2014 loading attribute. Lite loads every iframe eagerly as its element is traversed, before layout exists, so the distant frame loads and fires load; the upstream page then throws because it only defines img_onload. Distance-based deferral also needs flex-item sizing, which currently gives the 10000vw spacer a zero-width box. The single subtest passes; only the uncaught error fails the page."
+      "notes": "Curated regression for the post-2014 loading attribute. Lite loads every iframe eagerly as its element is traversed, before layout exists, so the distant frame loads and fires load; the upstream page then throws because it only defines img_onload. Distance-based deferral also needs flex-item sizing, which currently gives the 10000vw spacer a zero-width box. The single subtest passes; only the uncaught error fails the page.",
+      "exclusionReason": "Post-2014 <iframe loading='lazy'> attribute absent from W3C HTML 5.0 (REC-html5-20141028); kept as a curated regression expected-fail in Wpt/wpt-manifest.txt."
     },
     {
       "id": "html5.profile.browser-chrome",

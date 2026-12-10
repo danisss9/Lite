@@ -1532,6 +1532,10 @@ internal static partial class Parser
                 if (RescuedListStyleFor(styleRule) is { } rawLs)
                     DecomposeListStyle(node, rawLs);
                 ExtractTransitionAndAnimation(styleRule.Style.CssText, node);
+                if (RescuedTransitionFor(styleRule) is { } rawTrans)
+                    node.TransitionSpecs.AddRange(ParseTransitionValue(rawTrans));
+                if (RescuedAnimationFor(styleRule) is { } rawAnim)
+                    node.AnimationSpecs.AddRange(ParseAnimationValue(rawAnim));
             }
             else
             {
@@ -2600,12 +2604,16 @@ internal static partial class Parser
     private static Dictionary<string, (string Value, int Count)> s_rawListStyles => Current.RawListStyles;
 
     private static Dictionary<string, (string Value, int Count)> s_rawAlignContents => Current.RawAlignContents;
+    private static Dictionary<string, (string Value, int Count)> s_rawAnimations => Current.RawAnimations;
+    private static Dictionary<string, (string Value, int Count)> s_rawTransitions => Current.RawTransitions;
 
     private static void CollectRawBackgrounds(AngleSharp.Dom.IDocument document)
     {
         s_rawBackgrounds.Clear();
         s_rawListStyles.Clear();
         s_rawAlignContents.Clear();
+        s_rawAnimations.Clear();
+        s_rawTransitions.Clear();
         foreach (var styleEl in document.QuerySelectorAll("style"))
             ScanRawBackgrounds(StripCssComments(styleEl.TextContent ?? string.Empty));
     }
@@ -2651,6 +2659,16 @@ internal static partial class Parser
                 {
                     var seenAc = s_rawAlignContents.TryGetValue(key, out var prevAc) ? prevAc.Count : 0;
                     s_rawAlignContents[key] = (ac, seenAc + 1);
+                }
+                if (LastRawDeclaration(body, "animation") is { } anim)
+                {
+                    var seenAn = s_rawAnimations.TryGetValue(key, out var prevAn) ? prevAn.Count : 0;
+                    s_rawAnimations[key] = (anim, seenAn + 1);
+                }
+                if (LastRawDeclaration(body, "transition") is { } trans)
+                {
+                    var seenTr = s_rawTransitions.TryGetValue(key, out var prevTr) ? prevTr.Count : 0;
+                    s_rawTransitions[key] = (trans, seenTr + 1);
                 }
             }
             i = close + 1;
@@ -2915,6 +2933,28 @@ internal static partial class Parser
         var cssText = styleRule.Style?.CssText;
         if (!string.IsNullOrEmpty(cssText) &&
             cssText.Contains("align-content", StringComparison.OrdinalIgnoreCase)) return null;
+        return raw.Value;
+    }
+
+    private static string? RescuedAnimationFor(ICssStyleRule styleRule)
+    {
+        if (string.IsNullOrEmpty(styleRule.SelectorText)) return null;
+        if (!s_rawAnimations.TryGetValue(CanonicalSelectorList(styleRule.SelectorText), out var raw)) return null;
+        if (raw.Count != 1) return null;
+        var cssText = styleRule.Style?.CssText;
+        if (!string.IsNullOrEmpty(cssText) &&
+            cssText.Contains("animation", StringComparison.OrdinalIgnoreCase)) return null;
+        return raw.Value;
+    }
+
+    private static string? RescuedTransitionFor(ICssStyleRule styleRule)
+    {
+        if (string.IsNullOrEmpty(styleRule.SelectorText)) return null;
+        if (!s_rawTransitions.TryGetValue(CanonicalSelectorList(styleRule.SelectorText), out var raw)) return null;
+        if (raw.Count != 1) return null;
+        var cssText = styleRule.Style?.CssText;
+        if (!string.IsNullOrEmpty(cssText) &&
+            cssText.Contains("transition", StringComparison.OrdinalIgnoreCase)) return null;
         return raw.Value;
     }
 

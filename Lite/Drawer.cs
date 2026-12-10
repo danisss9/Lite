@@ -2085,13 +2085,16 @@ internal static partial class Drawer
         var isFocused = FormState.FocusedInput == node.NodeKey;
         var isPassword = inputType == "password";
 
-        // CSS 2.1 §8.1 / §14.2: an author background paints to the padding edge, over the
-        // native white face, as a button's does (PaintButton). It was always painted over:
-        // blocks-026's `border: 100px solid green; background: green` input showed a white hole
-        // inside its green border. With no author background the native face stays.
-        var hasAuthorBackground = node.TryResolveStyle("background-color", out var authoredBackground)
-            ? !string.IsNullOrWhiteSpace(authoredBackground)
-            : !string.IsNullOrWhiteSpace(node.Style.GetPropertyValueSafe("background-color"));
+        // CSS 2.1 §8.1 / §14.2 + CSS UI §7.1: an author background paints to the padding edge,
+        // over the native white face. Animation-origin alone (without an author background-color
+        // declaration) does not disable native appearance (appearance-animation-002).
+        var authoredBg = node.DynamicStyles()?.GetValueOrDefault("background-color")
+            ?? (node.MediaOverrides.TryGetValue("background-color", out var mb) ? mb : null)
+            ?? (node.StyleOverrides.TryGetValue("background-color", out var sb) ? sb : null)
+            ?? node.Style.GetPropertyValueSafe("background-color");
+        var hasAuthorBackground = !string.IsNullOrWhiteSpace(authoredBg)
+            && !authoredBg.Equals("transparent", StringComparison.OrdinalIgnoreCase)
+            && !authoredBg.Replace(" ", "").Equals("rgba(0,0,0,0)", StringComparison.OrdinalIgnoreCase);
         using var bgPaint = new SKPaint { Color = hasAuthorBackground ? node.GetBackgroundColor() : SKColors.White };
         canvas.DrawRect(hasAuthorBackground ? node.Box.PaddingBox : rect, bgPaint);
 

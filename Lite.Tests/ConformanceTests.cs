@@ -219,15 +219,14 @@ public static class ConformanceTests
     public static void HtmlSectionReview_CannotOmitSectionsOrUseCompleteFlagAlone()
     {
         // The guard runs against the REAL profile (the section mapping's requirement ids must
-        // resolve) and the REAL reviewed index: the clean evaluation's only blocker is the
-        // pending reviewComplete flip, and the flag alone can never clear a blanked review.
+        // resolve) and the REAL reviewed index: the clean evaluation carries zero blockers,
+        // and reviewComplete alone can never clear a blanked review.
         var profile = JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(ExecutionEvidence.ProfileFile)))!.AsObject();
         var inventory = JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(HtmlSectionInventory.FileName)))!.AsObject();
         var errors = new List<string>();
         var clean = HtmlSectionInventory.Evaluate(inventory, profile, errors);
         Equal(0, errors.Count);
-        True(clean.Count == 1 && clean[0] == "html5-section-review-incomplete",
-            "the fully reviewed index should carry only the pending reviewComplete blocker");
+        Equal(0, clean.Count);
         // A single blanked review re-blocks readiness even with the flag set.
         var firstSection = inventory["sections"]!.AsArray().OfType<JsonObject>().First();
         var savedClassification = firstSection["classification"]!.GetValue<string>();

@@ -167,23 +167,97 @@ internal static partial class Parser
         {
             if (!Current.LiveParserScripts || Current.IsFragment) return;
             if (Current.LiveExecutedScripts.Contains(scriptEl)) return;
-            if (scriptEl.HasAttribute("async") || scriptEl.HasAttribute("defer") || scriptEl.HasAttribute("nomodule")) return;
+            if (scriptEl.HasAttribute("nomodule")) return;
             var type = scriptEl.GetAttribute("type");
             if (!string.IsNullOrEmpty(type) && !SupportsType(type)) return;
             if (string.Equals(type, "module", StringComparison.OrdinalIgnoreCase)) return;
             if (Current.Sandboxed && !Current.InheritedSandbox.Contains("allow-scripts")) return;
             if (!ReferenceEquals(document.Context, Current.ParseContext)) return;
-            var src = scriptEl.GetAttribute("src");
-            if (string.IsNullOrEmpty(src)) return;
-            Current.LiveExecutedScripts.Add(scriptEl);
-            var engine = EnsureParsePhaseEngine(document);
-            if (DataUri.TryDecodeText(src, out var dataCode, out _))
+            if (!IsConnectedToDocument(scriptEl, document)) return;
+
+            // SVG <script> elements (inline or external via href/xlink:href): execute in position
+            // and mark already-started so later src/href mutations cannot re-execute them.
+            if (string.Equals(scriptEl.NamespaceUri, AngleSharp.Dom.NamespaceNames.SvgUri, StringComparison.Ordinal))
             {
-                if (!string.IsNullOrWhiteSpace(dataCode))
-                    engine.ExecuteLiveParserScript(scriptEl, dataCode, src);
+                var svgHref = scriptEl.GetAttribute("href") ?? scriptEl.GetAttribute("xlink:href");
+                var svgInline = scriptEl.TextContent ?? "";
+                if (string.IsNullOrEmpty(svgHref) && svgInline.Length == 0) return;
+                Current.LiveExecutedScripts.Add(scriptEl);
+                var svgEngine = EnsureParsePhaseEngine(document);
+                if (!string.IsNullOrEmpty(svgHref))
+                {
+                    if (DataUri.TryDecodeText(svgHref, out var dataCode, out _))
+                    {
+                        if (!string.IsNullOrWhiteSpace(dataCode))
+                            svgEngine.ExecuteLiveParserScript(scriptEl, dataCode, svgHref);
+                        return;
+                    }
+                    var svgUrl = ResolveUrlForDocument(document, svgHref);
+                    if (svgUrl is null) return;
+                    try
+                    {
+                        using var response = Session.Client.GetAsync(svgUrl).Result;
+                        var code = response.Content.ReadAsStringAsync().Result;
+                        var responseUrl = response.RequestMessage?.RequestUri?.AbsoluteUri ?? svgUrl;
+                        if (!string.IsNullOrWhiteSpace(code))
+                            svgEngine.ExecuteLiveParserScript(scriptEl, code, responseUrl);
+                    }
+                    catch (Exception ex)
+                    {
+                        Session.Diagnostics.Enqueue($"script {svgUrl}: {ex.Message}");
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(svgInline))
+                {
+                    svgEngine.ExecuteLiveParserScript(scriptEl, StripCdata(svgInline), _documentBaseUrl ?? _baseUrl ?? "");
+                }
                 return;
             }
-            var scriptUrl = ResolveUrl(src);
+
+            var src = string.Equals(scriptEl.NamespaceUri, AngleSharp.Dom.NamespaceNames.SvgUri, StringComparison.Ordinal)
+            ? (scriptEl.GetAttribute("href") ?? scriptEl.GetAttribute("xlink:href"))
+            : scriptEl.GetAttribute("src");
+            if (string.IsNullOrEmpty(src)) return;
+            var isAsync = scriptEl.HasAttribute("async");
+            var isDefer = scriptEl.HasAttribute("defer");
+            Current.LiveExecutedScripts.Add(scriptEl);
+            var engine = EnsureParsePhaseEngine(document);
+            if (isAsync || isDefer)
+            {
+                // HTML §4.12.1.1: prepare defer/async scripts at parse time so later DOM mutations
+                // (removing the script, changing/removing src, removing async) cannot alter the
+                // already-scheduled fetch or execution bucket.
+                var scriptNode = engine.DocumentState.ForDomNode(scriptEl);
+                if (DataUri.TryDecodeText(src, out var dataCode, out _))
+                {
+                    if (!string.IsNullOrWhiteSpace(dataCode))
+                        BucketClassic(dataCode, src, isAsync, isDefer, scriptNode, null, src);
+                    return;
+                }
+                var deferredUrl = ResolveUrlForDocument(document, src);
+                if (deferredUrl is null) return;
+                try
+                {
+                    using var response = Session.Client.GetAsync(deferredUrl).Result;
+                    var code = response.Content.ReadAsStringAsync().Result;
+                    var responseUrl = response.RequestMessage?.RequestUri?.AbsoluteUri ?? deferredUrl;
+                    if (!string.IsNullOrWhiteSpace(code))
+                        BucketClassic(code, responseUrl, isAsync, isDefer, scriptNode, null, deferredUrl);
+                }
+                catch (Exception ex)
+                {
+                    Session.Diagnostics.Enqueue($"script {deferredUrl}: {ex.Message}");
+                    Console.WriteLine($"[Script load error] {deferredUrl}: {ex.Message}");
+                }
+                return;
+            }
+            if (DataUri.TryDecodeText(src, out var blockingDataCode, out _))
+            {
+                if (!string.IsNullOrWhiteSpace(blockingDataCode))
+                    engine.ExecuteLiveParserScript(scriptEl, blockingDataCode, src);
+                return;
+            }
+            var scriptUrl = ResolveUrlForDocument(document, src);
             if (scriptUrl is null) return;
             try
             {
@@ -226,6 +300,8 @@ internal static partial class Parser
             // authoritative and executes on the child's own engine.
             if (!ReferenceEquals(options.Document?.Context, Current.ParseContext))
                 return Task.CompletedTask;
+            if (!IsConnectedToDocument(scriptEl, options.Document))
+                return Task.CompletedTask;
             string code;
             try
             {
@@ -236,12 +312,13 @@ internal static partial class Parser
             {
                 return Task.CompletedTask;
             }
+            if (code.Length == 0) return Task.CompletedTask;
+            // HTML §4.12.1.1: a non-empty inline script (even whitespace-only, e.g. execution-timing/057)
+            // is marked already-started when prepared, so appending code later does not execute it.
+            Current.LiveExecutedScripts.Add(scriptEl);
             if (string.IsNullOrWhiteSpace(code)) return Task.CompletedTask;
             code = StripCdata(code);
             if (string.IsNullOrWhiteSpace(code)) return Task.CompletedTask;
-            // Mark BEFORE executing so an on-demand RefreshLiveProjection() inside this script
-            // (or post-parse CollectScript) can never schedule this script a second time.
-            Current.LiveExecutedScripts.Add(scriptEl);
             try
             {
                 var engine = EnsureParsePhaseEngine(options.Document);
@@ -259,6 +336,81 @@ internal static partial class Parser
             }
             return Task.CompletedTask;
         }
+    }
+
+    private static string? ResolveUrlForDocument(IDocument document, string src)
+    {
+        var baseHref = document.QuerySelector("base[href]")?.GetAttribute("href");
+        var baseUrl = !string.IsNullOrWhiteSpace(baseHref)
+            ? Lite.Network.UrlUtils.Resolve(baseHref.Trim(), _baseUrl) ?? _baseUrl
+            : (_documentBaseUrl ?? _baseUrl);
+        return Lite.Network.UrlUtils.Resolve(src, baseUrl);
+    }
+
+    /// <summary>Eagerly fetches and inlines all uninlined &lt;link rel="stylesheet"&gt; elements
+    /// so ComputeCurrentStyle() sees their rules synchronously — both mid-parse (before live
+    /// scripts read layout/computed styles) and post-parse.</summary>
+    private static void FetchAndInlinePendingLinkStylesheets(IDocument document)
+    {
+        var head = document.Head ?? document.DocumentElement;
+        foreach (var link in document.QuerySelectorAll("link[rel~='stylesheet']").ToArray())
+        {
+            if (!Current.InlinedStylesheetLinks.Add(link)) continue;
+            var rel = link.GetAttribute("rel") ?? "";
+            var isAlternate = rel.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Any(t => t.Equals("alternate", StringComparison.OrdinalIgnoreCase));
+            if (isAlternate)
+            {
+                var selectedSet = Session?.SelectedStyleSheetSet;
+                var title = link.GetAttribute("title");
+                if (selectedSet is not { Length: > 0 } ||
+                    string.IsNullOrEmpty(title) ||
+                    !title.Equals(selectedSet, StringComparison.OrdinalIgnoreCase))
+                    continue;
+            }
+            var href = link.GetAttribute("href");
+            if (string.IsNullOrEmpty(href)) continue;
+            try
+            {
+                string css;
+                string cssBase;
+                var sheetCharset = Current.Charset;
+                if (DataUri.IsDataUri(href))
+                {
+                    if (!DataUri.TryDecodeText(href, out css, out _)) continue;
+                    cssBase = _documentBaseUrl ?? _baseUrl ?? "";
+                }
+                else
+                {
+                    var cssUrl = ResolveUrlForDocument(document, href);
+                    if (cssUrl is null) continue;
+                    css = FetchCssText(cssUrl, link.GetAttribute("charset"), Current.Charset,
+                                       out sheetCharset);
+                    cssBase = cssUrl;
+                }
+                css = InlineImports(css, cssBase, sheetCharset);
+                var styleEl = document.CreateElement("style");
+                styleEl.TextContent = css;
+                if (link.Parent is { } linkParent) linkParent.InsertBefore(styleEl, link.NextSibling);
+                else head?.AppendChild(styleEl);
+            }
+            catch (Exception ex)
+            {
+                Session.Diagnostics.Enqueue($"css {href}: {ex.Message}");
+                Console.WriteLine($"[CSS load error] {href}: {ex.Message}");
+            }
+        }
+    }
+
+    private static bool IsConnectedToDocument(INode node, IDocument? document)
+    {
+        if (document is null || !ReferenceEquals(node.Owner, document)) return false;
+        for (var p = node.Parent; p is not null; p = p.Parent)
+        {
+            if (p is AngleSharp.Html.Dom.IHtmlTemplateElement) return false;
+            if (ReferenceEquals(p, document)) return true;
+        }
+        return false;
     }
 
     /// <summary>K1 S3: fetches and executes any preceding unexecuted parser-blocking external
@@ -288,7 +440,7 @@ internal static partial class Parser
                     engine.ExecuteLiveParserScript(el, dataCode, src);
                 continue;
             }
-            var scriptUrl = ResolveUrl(src);
+            var scriptUrl = ResolveUrlForDocument(document, src);
             if (scriptUrl is null) continue;
             try
             {
@@ -391,6 +543,7 @@ internal static partial class Parser
                 InjectOriginSheetsDom(document);
                 Current.LiveOriginSheetsInjected = true;
             }
+            FetchAndInlinePendingLinkStylesheets(document);
             if (!Current.LivePseudoNeutralized)
             {
                 CollectFontFaces(document);
@@ -400,8 +553,13 @@ internal static partial class Parser
             // an earlier pass lifted are kept (NeutralizePseudoElementRules).
             NeutralizePseudoElementRules(document);
             CollectCssRules(document);
-            var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
+            // A live parser-inserted script may have removed document.documentElement before
+        // parsing finished (dom/nodes/crashtests/documentElement-remove-descendant-query.html).
+        var root = document.DocumentElement is { } docEl
+            ? Traverse(docEl, 0, DefaultFontSizePx)
+            : new LayoutNode(null, "#DOCUMENT", string.Empty, ComputeCurrentStyle(document.CreateElement("html")));
             engine.RebindLiveRoot(root);
+            engine.LiveProjectionFingerprint = LiveDomFingerprint(document);
         }
         finally
         {
@@ -591,6 +749,8 @@ internal static partial class Parser
         internal readonly Dictionary<string, (string Value, int Count)> RawBackgrounds = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, (string Value, int Count)> RawListStyles = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, (string Value, int Count)> RawAlignContents = new(StringComparer.Ordinal);
+        internal readonly Dictionary<string, (string Value, int Count)> RawAnimations = new(StringComparer.Ordinal);
+        internal readonly Dictionary<string, (string Value, int Count)> RawTransitions = new(StringComparer.Ordinal);
         internal readonly List<(string Selector, ICssStyleDeclaration Style)> PseudoElementRules = [];
         /// <summary>The style rules already lifted into <see cref="PseudoElementRules"/>, with the
         /// selector they had before it was rewritten: a later lift pass re-reads them from here
@@ -662,6 +822,9 @@ internal static partial class Parser
         /// rules (and lifted its pseudo-element rules, which every later pass repeats for the
         /// sheets added since).</summary>
         internal bool LivePseudoNeutralized;
+        /// <summary>External &lt;link rel="stylesheet"&gt; elements already fetched and inlined
+        /// (either mid-parse during RefreshLiveProjection or post-parse in ParseOpenedDocument).</summary>
+        internal HashSet<IElement> InlinedStylesheetLinks = [];
     }
 
     [ThreadStatic] private static ParseState? _current;
@@ -837,67 +1000,8 @@ internal static partial class Parser
         ApplyUserAgentSheetControls(document);
 
         // Eagerly fetch and inline all <link rel="stylesheet"> files so that
-        // ComputeCurrentStyle() sees the fully-cascaded styles synchronously. The rel is a
-        // space-separated token set (HTML4 §14.3 / §6.12): alternate stylesheets belong to a
-        // named set — the selected set's sheets are fetched and applied, every other
-        // alternate is skipped (ApplyUserAgentSheetControls also disables its CSSOM sheet).
-        foreach (var link in document.QuerySelectorAll("link[rel~='stylesheet']"))
-        {
-            var rel = link.GetAttribute("rel") ?? "";
-            var isAlternate = rel.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Any(t => t.Equals("alternate", StringComparison.OrdinalIgnoreCase));
-            if (isAlternate)
-            {
-                var selectedSet = Session?.SelectedStyleSheetSet;
-                var title = link.GetAttribute("title");
-                if (selectedSet is not { Length: > 0 } ||
-                    string.IsNullOrEmpty(title) ||
-                    !title.Equals(selectedSet, StringComparison.OrdinalIgnoreCase))
-                    continue;
-            }
-            var href = link.GetAttribute("href");
-            if (string.IsNullOrEmpty(href)) continue;
-            try
-            {
-                string css;
-                string cssBase;
-                // The referrer charset is the encoding the ENGINE decided for the document
-                // (Current.Charset) - not AngleSharp's IDocument.CharacterSet, which for XML
-                // servings reports the XML declaration's own label, leaving the sheet decoding
-                // a different encoding than the document's class attribute was read with
-                // (character-encoding-010/011's selector mismatch).
-                var sheetCharset = Current.Charset;
-                if (DataUri.IsDataUri(href))
-                {
-                    if (!DataUri.TryDecodeText(href, out css, out _)) continue;
-                    cssBase = _documentBaseUrl ?? _baseUrl ?? "";
-                }
-                else
-                {
-                    var cssUrl = ResolveUrl(href);
-                    if (cssUrl is null) continue;
-                    // §4.4 also consults the linking element's charset attribute and, failing
-                    // that, the referring document's own encoding.
-                    css = FetchCssText(cssUrl, link.GetAttribute("charset"), Current.Charset,
-                                       out sheetCharset);
-                    cssBase = cssUrl;
-                }
-                css = InlineImports(css, cssBase, sheetCharset);
-                var styleEl = document.CreateElement("style");
-                styleEl.TextContent = css;
-                // Keep the sheet at the LINK's position in document order (§6.4.1 orders equal
-                // origins by source order): appending every fetched sheet to the end of <head>
-                // put it AFTER a later <style> block, so c32-cascading-000's inline
-                // `.c { color: green }` beat the earlier linked `.c { color: red }`.
-                if (link.Parent is { } linkParent) linkParent.InsertBefore(styleEl, link.NextSibling);
-                else head.AppendChild(styleEl);
-            }
-            catch (Exception ex)
-            {
-                Session.Diagnostics.Enqueue($"css {href}: {ex.Message}");
-                Console.WriteLine($"[CSS load error] {href}: {ex.Message}");
-            }
-        }
+        // ComputeCurrentStyle() sees the fully-cascaded styles synchronously.
+        FetchAndInlinePendingLinkStylesheets(document);
 
         // Decode HTML entities in author <style> text. Per HTML5, <style> is a raw-text element
         // (its content is never entity-decoded by an HTML parser) — but these vendored CSS2.1
@@ -1000,7 +1104,11 @@ internal static partial class Parser
         // traversal, so it can ask which elements declare their own 'font-size'.
         CollectCssRules(document);
 
-        var root = Traverse(document.DocumentElement, 0, DefaultFontSizePx);
+        // A live parser-inserted script may have removed document.documentElement before
+        // parsing finished (dom/nodes/crashtests/documentElement-remove-descendant-query.html).
+        var root = document.DocumentElement is { } docEl
+            ? Traverse(docEl, 0, DefaultFontSizePx)
+            : new LayoutNode(null, "#DOCUMENT", string.Empty, ComputeCurrentStyle(document.CreateElement("html")));
 
         // Always create the JS engine so inline onclick/on* handlers work,
         // even when there are no external or inline script blocks. A parse-phase engine
@@ -1167,12 +1275,18 @@ internal static partial class Parser
             var node = stack.Pop();
             if (node.TagName == "IFRAME" && node.ChildPage is { } child)
             {
-                var frameEl = Scripting.Dom.JsElement.For(parentEngine.RawEngine, node);
-                child.Engine.SetParentContext(parentEngine, frameEl);
-                var captured = node;
-                if (!child.IsInitialAboutBlank)
-                    parentEngine.EnqueueMacrotask(() =>
-                        Scripting.EventDispatcher.DispatchToNode(captured, "load", parentEngine));
+                // An iframe whose load was initiated dynamically by script (FrameNavigationVersion > 0)
+                // already wired its parent context and queued its own load event; do not fire a
+                // duplicate load event after parse completes (Document-characterSet-normalization).
+                if (node.FrameNavigationVersion == 0)
+                {
+                    var frameEl = Scripting.Dom.JsElement.For(parentEngine.RawEngine, node);
+                    child.Engine.SetParentContext(parentEngine, frameEl);
+                    var captured = node;
+                    if (!child.IsInitialAboutBlank)
+                        parentEngine.EnqueueMacrotask(() =>
+                            Scripting.EventDispatcher.DispatchToNode(captured, "load", parentEngine));
+                }
             }
             foreach (var c in node.Children) stack.Push(c);
         }
@@ -2046,7 +2160,7 @@ internal static partial class Parser
             // Walk ChildNodes in DOM order so text nodes keep their position among element siblings.
             // e.g. <p>Hello <strong>world</strong>!</p> → [#TEXT("Hello"), strong, #TEXT("!")]
             var parentStyle = ComputeCurrentStyle(element);
-            foreach (var childNode in element.ChildNodes)
+            foreach (var childNode in element.ChildNodes.ToArray())
             {
                 if (IsTextOrCdata(childNode) && childNode is ICharacterData textNode)
                 {
@@ -2101,7 +2215,7 @@ internal static partial class Parser
         }
         else
         {
-            foreach (var child in element.Children)
+            foreach (var child in element.Children.ToArray())
             {
                 var childTag = TagOf(child);
                 if (childTag == "SCRIPT")
@@ -2229,6 +2343,50 @@ internal static partial class Parser
             if (Attr("color") is { Length: > 0 } color) Hint("color", color.Trim());
             if (Attr("face") is { Length: > 0 } face) Hint("font-family", face.Trim());
         }
+        // HTML §3.2.6.4: dir="auto" resolves directionality from the first strong directional
+        // character (AL/R → rtl; L or none → ltr), rather than inheriting an ancestor's direction.
+        if (Attr("dir")?.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase) == true)
+            Hint("direction", ResolveAutoDirection(element.TextContent));
+    }
+
+    private static void RefreshAutoDirectionAncestors(IElement element, DocumentState owner)
+    {
+        for (var el = (IElement?)element; el is not null; el = el.ParentElement)
+        {
+            if (el.GetAttribute("dir")?.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase) == true &&
+                owner.FindBound(el) is { } bound)
+            {
+                var dir = ResolveAutoDirection(el.TextContent);
+                bound.StyleOverrides["direction"] = dir;
+                bound.HintAppliedProps.Add("direction");
+                StyleResolver.InheritOverrideChannelIntoSubtree(bound);
+            }
+        }
+    }
+
+    private static string ResolveAutoDirection(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "ltr";
+        foreach (var rune in text.EnumerateRunes())
+        {
+            var cp = rune.Value;
+            // Strong RTL blocks (Hebrew, Arabic, Syriac, Thaana, NKo, Samaritan, Mandaic,
+            // Arabic Presentation Forms, RLM U+200F, ALM U+061C).
+            if (cp == 0x200F || cp == 0x061C ||
+                (cp >= 0x0590 && cp <= 0x08FF) ||
+                (cp >= 0xFB1D && cp <= 0xFDFF) ||
+                (cp >= 0xFE70 && cp <= 0xFEFF) ||
+                (cp >= 0x10800 && cp <= 0x10FFF) ||
+                (cp >= 0x1E800 && cp <= 0x1EFFF))
+                return "rtl";
+            // Strong LTR: ASCII letters, Latin, Greek, Cyrillic, Armenian, CJK, LRM U+200E, etc.
+            if (cp == 0x200E ||
+                (cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z') ||
+                (cp >= 0x00C0 && cp <= 0x02AF) || (cp >= 0x0370 && cp <= 0x058F) ||
+                (cp >= 0x0900 && cp <= 0x1FFF) || (cp >= 0x3040 && cp <= 0xD7AF))
+                return "ltr";
+        }
+        return "ltr";
     }
 
     private static void ApplyDimensionAttribute(IElement element, LayoutNode node, string attribute, string property)
@@ -2664,7 +2822,9 @@ internal static partial class Parser
         var continuation = ScriptContinuation(scriptEl);
         var type = scriptEl.GetAttribute("type");
         bool isModule = string.Equals(type, "module", StringComparison.OrdinalIgnoreCase);
-        var src = scriptEl.GetAttribute("src");
+        var src = string.Equals(scriptEl.NamespaceUri, AngleSharp.Dom.NamespaceNames.SvgUri, StringComparison.Ordinal)
+            ? (scriptEl.GetAttribute("href") ?? scriptEl.GetAttribute("xlink:href"))
+            : scriptEl.GetAttribute("src");
         // defer/async only apply to external (src) scripts; they are ignored on inline scripts.
         bool hasSrc = !string.IsNullOrEmpty(src);
         bool isAsync = (hasSrc || isModule) && scriptEl.HasAttribute("async");
@@ -2833,9 +2993,35 @@ internal static partial class Parser
 
         if (props.TryGetValue("transition", out var transVal))
             node.TransitionSpecs.AddRange(ParseTransitionValue(transVal));
+        else if (props.TryGetValue("transition-duration", out var tdVal))
+        {
+            var dur = ParseSeconds(tdVal);
+            var del = props.TryGetValue("transition-delay", out var tdelVal) ? ParseSeconds(tdelVal) : 0f;
+            if (dur > 0 || del > 0)
+            {
+                var prop = props.TryGetValue("transition-property", out var tpVal) ? tpVal.Trim().ToLowerInvariant() : "all";
+                var tf = props.TryGetValue("transition-timing-function", out var ttfVal) ? ttfVal.Trim() : "ease";
+                node.TransitionSpecs.Add(new TransitionSpec(prop, dur, del, tf));
+            }
+        }
 
         if (props.TryGetValue("animation", out var animVal))
             node.AnimationSpecs.AddRange(ParseAnimationValue(animVal));
+        else if (props.TryGetValue("animation-name", out var anVal) && !anVal.Trim().Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            var dur = props.TryGetValue("animation-duration", out var adVal) ? ParseSeconds(adVal) : 0f;
+            if (dur > 0)
+            {
+                var del = props.TryGetValue("animation-delay", out var adelVal) ? ParseSeconds(adelVal) : 0f;
+                var tf = props.TryGetValue("animation-timing-function", out var atfVal) ? atfVal.Trim() : "ease";
+                var iterStr = props.TryGetValue("animation-iteration-count", out var aiVal) ? aiVal.Trim().ToLowerInvariant() : "1";
+                var iters = iterStr == "infinite" ? -1 : (int.TryParse(iterStr, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 1);
+                var dir = props.TryGetValue("animation-direction", out var adirVal) ? adirVal.Trim().ToLowerInvariant() : "normal";
+                var fill = props.TryGetValue("animation-fill-mode", out var afVal) ? afVal.Trim().ToLowerInvariant() : "none";
+                node.AnimationSpecs.Add(new AnimationSpec(anVal.Trim(), dur, del, tf, iters,
+                    dir is "alternate" or "alternate-reverse", fill is "forwards" or "both"));
+            }
+        }
     }
 
     /// <summary>
@@ -2847,7 +3033,7 @@ internal static partial class Parser
         // Split on commas that are NOT inside parentheses
         foreach (var segment in SplitOutsideParens(value, ','))
         {
-            var tokens = segment.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var tokens = SplitOutsideParens(segment.Trim(), ' ').Where(s => s.Length > 0).ToArray();
             if (tokens.Length == 0) continue;
 
             var property = tokens[0].ToLowerInvariant();
@@ -2868,7 +3054,7 @@ internal static partial class Parser
     {
         foreach (var segment in SplitOutsideParens(value, ','))
         {
-            var tokens = segment.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var tokens = SplitOutsideParens(segment.Trim(), ' ').Where(s => s.Length > 0).ToArray();
             if (tokens.Length == 0) continue;
 
             // Heuristic token assignment — browsers are flexible about order.
@@ -2892,7 +3078,7 @@ internal static partial class Parser
                 if (t == "forwards" || t == "both") { fillForwards = true; continue; }
                 if (t is "backwards" or "normal") continue;
                 if (t is "ease" or "linear" or "ease-in" or "ease-out" or "ease-in-out" or
-                    "step-start" or "step-end" || t.StartsWith("cubic-bezier("))
+                    "step-start" or "step-end" || t.StartsWith("cubic-bezier(") || t.StartsWith("steps("))
                 {
                     timingFunc = t;
                     continue;
@@ -3230,7 +3416,8 @@ internal static partial class Parser
             RefreshPseudoElementRulesAfterSheetChange(owner);
         }
         var layout = owner.FindBound(context);
-        if (layout is null) return; // never rendered — nothing to re-project
+        if (layout is null) return;
+        RefreshAutoDirectionAncestors(context, owner); // never rendered — nothing to re-project
 
         // A layout normalizer (e.g. block-in-inline splitting) may have evicted this element's
         // LayoutNode from its parent's Children and replaced it with split pieces. Re-projecting
