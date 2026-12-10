@@ -295,3 +295,151 @@ def box_beside_text(clause: str) -> dict | None:
 def hanging_indent(clause: str) -> dict | None:
     if re.match(rf'^the\s+second\s+line\s+of\s+text\s+in\s+the\s+{COLOR}\s+box\s+is\s+shifted\s+to\s+the\s+left\s+and\s+is\s+underneath\s+the\s+bullet$', clause):
         return {'kind': 'hanging-indent'}
+
+
+# --- Batch 7 route lane R5: the route queue's generated-content, list, selector and cascade
+# --- sentences. Each template reads one whole stated sentence (lowercased, whitespace
+# --- collapsed, trailing full stop dropped) and marks its check 'routeQueue', so it supersedes
+# --- the reviewed manual-pending fallback (see gen_css21_pass_conditions.route_queue_check).
+
+def _r5(check: dict) -> dict:
+    return {**check, 'routeQueue': True}
+
+
+# Paint-log readings: the stated glyphs are exactly the painted ones (list markers and generated
+# content are painted text; a bitmap cannot read which letter a marker is).
+R5_PAINTED_EXACT = {
+    'test passes if there is are the numbers "01." below': ['01.'],
+    "test passes if there is a lowercase letter 'i.' below": ['i.'],
+    "test passes if there is an uppercase letter 'i.' below": ['I.'],
+    'test passes if there is a greek letter "α." below': ['α.'],
+    'test passes if there is an armenian character "ա." or "ա." below': ['ա.', 'Ա.'],
+    'test passes if there is a georgian character "ა." below': ['ა.'],
+    'test passes if the letters "aa." are below': ['AA.'],
+    'test passes if there are three instances of the word \'pass\' below. if there are any additional '
+    'characters below this test fails': ['PASS PASS PASS'],
+    'test passes if only the words "filler text" or the word "generated" appear below. if both "filler text" '
+    'and "generated" are present the test fails': ['Filler Text', 'GENERATED'],
+    'test passes if there are squares "■" and "■.■" in the box below': ['■ ■.■'],
+    'test passes if below there are 6 groups of: filled in box, period, filled in box': ['■.■ ■.■ ■.■ ■.■ ■.■ ■.■'],
+}
+# The case words of these sentences are part of the condition ("an uppercase letter 'I.'"), and
+# the sentence is lowercased before the lookup, so the table states the needle's authored case.
+
+
+def r5_route_check(text: str) -> dict | None:
+    """The R5 route-queue sentences, read whole (see the table above for the paint-log ones)."""
+    if (needles := R5_PAINTED_EXACT.get(text)) is not None:
+        check = {'kind': 'painted-exact', 'needles': needles}
+        if 'in the box below' in text:
+            check['shape'] = 'box'
+        return _r5(check)
+    if text == 'test passes if box below is empty':
+        return _r5({'kind': 'painted-exact', 'needles': [''], 'shape': 'box'})
+    if text == 'test passes if there is a sentence above which says "the test has passed."':
+        return _r5({'kind': 'painted-exact', 'needles': ['The test has passed.'], 'variant': 'above'})
+    if text == 'the numbers [1, 2, 3, 4] below must be in ascending order':
+        return _r5({'kind': 'painted-exact', 'needles': ['1234'], 'variant': 'digits'})
+    if text in ('test passes if the text in the two columns is the same',
+                'test passes if the numbering in the two columns is the same'):
+        return _r5({'kind': 'marker-text-match'})
+    if text == 'the two columns of numbers should be identical':
+        return _r5({'kind': 'painted-columns', 'count': 2})
+    if text == 'test passes if there is a number on the left side of the words "filler text"':
+        return _r5({'kind': 'marker-left', 'variant': 'number'})
+    if text == 'test passes if there is no character or bullet to the left of the text "filler text"':
+        return _r5({'kind': 'marker-left', 'variant': 'none'})
+    if text == "test passes if the letter 'i' in the list below is either left or right aligned":
+        return _r5({'kind': 'marker-aligned', 'needles': ['I.', 'II.', 'III.']})
+    if text == 'test passes if the characters in the blue box exactly match the characters in the orange box':
+        return _r5({'kind': 'boxes-text-match', 'colorA': 'blue', 'colorB': 'orange'})
+    if text == 'test passes if there is the word "pass" below and there is a marker bullet on the left-hand side of the word':
+        return _r5({'kind': 'text-marker', 'needle': 'pass'})
+    if text == "test passes if there is a 'disc' list item marker below":
+        return _r5({'kind': 'round-dot'})
+    if text == 'test passes if the text has a blue background and the marker has an orange background':
+        return _r5({'kind': 'marker-background', 'boxColor': 'blue', 'colorB': 'orange'})
+    if m := re.fullmatch(r'test passes if the "filler text" below is (\w+) and if there is a (\w+) marker bullet on '
+                         r'(?:the left-hand side of the text|its left-hand side)', text):
+        if m.group(1) == m.group(2):
+            return _r5({'kind': 'text-color-marker', 'color': m.group(1)})
+    if m := re.fullmatch(rf'this (?:should be|line should be all) {COLOR}', text):
+        # The instruction line is itself the subject (§4.1.3 identifiers, §4.3.6 colours):
+        # every repeat of the line is read. 'near': §4.3.6 leaves a percentage channel's rounding
+        # to the UA (color-000's rgb(0%, 49.99%, 0%) is green at 127 or 128).
+        return _r5({'kind': 'text-color', 'color': m.group(1), 'anchor': 'instruction', 'variant': 'near'})
+    if text == 'test passes if the quote and the letter "f" of the "filler text" below is green':
+        return _r5({'kind': 'first-letter-color', 'color': 'green'})
+    if text == 'test passes if there is a hollow green box below':
+        return _r5({'kind': 'hollow-shape', 'color': 'green'})
+    if m := re.fullmatch(r'test passes if there is a filled (box|square) below', text):
+        return _r5({'kind': 'filled-shape', 'shape': m.group(1)})
+    if text == 'test passes if the box below is not slanted to one side':
+        return _r5({'kind': 'one-shape', 'shape': 'box'})
+    if text == 'test passes if there is a green bar across the page and no red':
+        return _r5({'kind': 'page-bar', 'color': 'green'})
+    if relations := R5_FIGURES.get(text):
+        return _r5({'kind': 'figure-layout', 'needles': relations})
+    return None
+
+
+# "To pass, there must be a blue bullet (filled-in circle) to the left outside edge of a grey
+# box …": each sentence names its figures (bullets, letters, the box, bars, squares) and their
+# relations; 'figure-layout' finds exactly one of each named figure and checks every relation.
+# Grammar: '<figure> <relation> <figure>', a figure being '<colour> bullet|letter|box|bar|square',
+# 'bullet' (any colour), '<colour>|<colour> bullet' (either), or 'page'; 'no-red' forbids failure red.
+R5_FIGURES = {
+    'to pass, there must be a bullet (filled-in circle) visible which should appear alongside the green bar to the '
+    'left, and there must not not be any red in this page':
+        ['bullet left-of green bar', 'no-red'],
+    'to pass, there must be a bullet (filled-in circle) to the right of a square':
+        ['bullet right-of blue square'],
+    'to pass, there must be a bullet (filled-in circle) to the left of the page, and a square to the right of the page':
+        ['bullet at-left page', 'blue square at-right page'],
+    'to pass, there must be a blue bullet (filled-in circle) to the left outside edge of a grey box. also, there must '
+    'be a yellow bullet to the left inside edge of the grey box, with a yellow letter to the right of the yellow '
+    'bullet, and there must be a blue letter below the yellow bullet, within the grey box':
+        ['blue bullet outside-left grey box', 'yellow bullet inside-left grey box', 'yellow letter right-of yellow bullet',
+         'blue letter below yellow bullet', 'blue letter inside grey box'],
+    'to pass, there must be a blue bullet (filled-in circle) to the inside left edge of a grey box, below which must '
+    'be a yellow letter, with a yellow bullet to the left (positioned outside of the grey box) of the yellow letter. '
+    'below the yellow letter, there must be a blue letter':
+        ['blue bullet inside-left grey box', 'yellow letter below blue bullet', 'yellow bullet left-of yellow letter',
+         'yellow bullet outside-left grey box', 'blue letter below yellow letter'],
+    'to pass, there must be a blue bullet (filled-in circle) to the inside left edge of a grey box, below which must '
+    'be a yellow bullet and a yellow letter to the right of that yellow bullet. below the yellow bullet, there must '
+    'be a blue letter':
+        ['blue bullet inside-left grey box', 'yellow bullet below blue bullet', 'yellow letter right-of yellow bullet',
+         'blue letter below yellow bullet'],
+    'to pass, there must be either a blue or yellow bullet (filled-in circle) to the outside left edge of a grey box, '
+    'with a yellow letter to the right of that bullet. there must also be a blue letter below the yellow letter':
+        ['blue|yellow bullet outside-left grey box', 'yellow letter right-of blue|yellow bullet',
+         'blue letter below yellow letter'],
+    'to pass, there must be blue bullet (filled-in circle) to the outside left edge of a grey box. inside the grey '
+    'box, there must be a yellow bullet to the left of a yellow letter. there must also be a blue letter to the '
+    'right of the yellow letter':
+        ['blue bullet outside-left grey box', 'yellow bullet inside grey box', 'yellow bullet left-of yellow letter',
+         'yellow letter inside grey box', 'blue letter right-of yellow letter'],
+    'to pass, there must a yellow bullet (filled-in circle) to the left outside edge of a grey box. inside the grey '
+    'box, there must be a yellow letter to the left of a blue bullet, and a blue letter to the right of the blue '
+    'bullet':
+        ['yellow bullet outside-left grey box', 'yellow letter inside grey box', 'yellow letter left-of blue bullet',
+         'blue bullet inside grey box', 'blue letter right-of blue bullet'],
+    'to pass, there must a yellow bullet (filled-in circle) to the inside left edge of a grey box, and a yellow '
+    'letter to the right of the yellow bullet. there must also be a blue bullet to the right of the yellow letter, '
+    'and a blue letter to the right of the blue bullet':
+        ['yellow bullet inside-left grey box', 'yellow letter right-of yellow bullet', 'blue bullet right-of yellow letter',
+         'blue letter right-of blue bullet'],
+    'to pass, there must be either a blue or yellow bullet (filled-in circle) to the outside left edge of a grey box. '
+    'also, there must be a yellow letter to the inside left edge of the grey box, and a blue letter to the right of '
+    'a yellow letter':
+        ['blue|yellow bullet outside-left grey box', 'yellow letter inside-left grey box',
+         'blue letter right-of yellow letter'],
+    'there must be a navy rectangle below, with a white bullet inside':
+        ['white bullet inside navy box'],
+}
+
+
+@rule('sentence', 5)
+def r5_route_sentence(sentence: str) -> dict | None:
+    return r5_route_check(' '.join(sentence.lower().split()).rstrip('.').rstrip())
