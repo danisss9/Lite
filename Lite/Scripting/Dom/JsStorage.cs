@@ -1,7 +1,11 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Lite.Scripting.Dom;
+
+[JsonSerializable(typeof(Dictionary<string, string>))]
+internal sealed partial class JsStorageJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// Web Storage API (localStorage / sessionStorage). localStorage persists to disk;
@@ -51,7 +55,7 @@ public class JsStorage
         try
         {
             var json = File.ReadAllText(_persistPath);
-            var loaded = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+            var loaded = JsonSerializer.Deserialize(json, JsStorageJsonContext.Default.DictionaryStringString);
             if (loaded is not null)
                 foreach (var (k, v) in loaded) _data[k] = v;
         }
@@ -65,7 +69,7 @@ public class JsStorage
         {
             var dir = Path.GetDirectoryName(_persistPath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(_persistPath, JsonSerializer.Serialize(_data), Encoding.UTF8);
+            File.WriteAllText(_persistPath, JsonSerializer.Serialize(_data, JsStorageJsonContext.Default.DictionaryStringString), Encoding.UTF8);
         }
         catch { /* best-effort persistence */ }
     }

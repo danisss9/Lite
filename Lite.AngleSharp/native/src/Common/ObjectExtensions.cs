@@ -16,6 +16,10 @@ namespace AngleSharp.Common
         /// </summary>
         /// <param name="values">The object instance to convert.</param>
         /// <returns>A dictionary mapping field names to values.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Reads public properties of the supplied object via reflection.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Covered by RequiresUnreferencedCode on ToDictionary.")]
+#endif
         public static Dictionary<String, String> ToDictionary(this Object? values)
         {
             var symbols = new Dictionary<String, String>();

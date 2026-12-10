@@ -4,6 +4,7 @@
     <TargetFrameworks>net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
     <Version>0.4.0</Version>
 
     <!-- NuGet package metadata -->
@@ -24,6 +25,7 @@
 
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <EmbeddedResource Include="ILLink.Descriptors.xml" LogicalName="ILLink.Descriptors.xml" />
     <EmbeddedResource Include="Encoding\Tables\*.bin.gz" WithCulture="false" LogicalName="Lite.Encoding.Tables.%(Filename)%(Extension)" />
   </ItemGroup>
 

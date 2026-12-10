@@ -7,6 +7,7 @@ namespace AngleSharp.Dom
     using AngleSharp.Html.Dom;
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Linq;
 
     /// <summary>
@@ -103,6 +104,9 @@ namespace AngleSharp.Dom
         /// carries key-value pairs.
         /// </param>
         /// <returns>The collection itself.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Reads public properties of the properties object via reflection.")]
+#endif
         public static T Css<T>(this T elements, Object properties)
             where T : class, IEnumerable<IElement>
         {

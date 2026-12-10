@@ -1,0 +1,6 @@
+<linker>
+  <assembly fullname="Lite">
+    <!-- Preserve all DOM/host wrapper types bound dynamically through QuickJsInterop. -->
+    <type fullname="Lite.Scripting.Dom.*" preserve="all" />
+  </assembly>
+</linker>

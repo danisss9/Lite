@@ -5,6 +5,7 @@ namespace AngleSharp.Dom
     using AngleSharp.Io;
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -21,6 +22,11 @@ namespace AngleSharp.Dom
         /// <typeparam name="TElement">The type of the element.</typeparam>
         /// <param name="document">The responsible document.</param>
         /// <returns>The created element.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Scans the AngleSharp assembly for element types implementing TElement.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Covered by RequiresUnreferencedCode on CreateElement.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Covered by RequiresUnreferencedCode on CreateElement.")]
+#endif
         public static TElement CreateElement<TElement>(this IDocument document)
             where TElement : IElement
         {

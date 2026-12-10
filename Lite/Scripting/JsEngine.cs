@@ -438,20 +438,20 @@ internal class JsEngine : IDisposable
         _engine.SetValue("btoa", new Func<string, string>(Dom.JsBase64.Encode));
 
         var startedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        _engine.SetValue("performance", new
+        _engine.SetValue("performance", new Dictionary<string, object?>
         {
-            timeOrigin = (double)startedAt,
-            now = new Func<double>(() => _elapsed.Elapsed.TotalMilliseconds),
-            timing = new
+            ["timeOrigin"] = (double)startedAt,
+            ["now"] = new Func<double>(() => _elapsed.Elapsed.TotalMilliseconds),
+            ["timing"] = new Dictionary<string, object?>
             {
-                navigationStart = startedAt,
-                fetchStart = startedAt,
-                responseStart = startedAt,
-                domLoading = startedAt
+                ["navigationStart"] = startedAt,
+                ["fetchStart"] = startedAt,
+                ["responseStart"] = startedAt,
+                ["domLoading"] = startedAt
             },
-            getEntriesByType = new Func<string, object[]>(_ => []),
-            mark = new Action<string>(_ => { }),
-            measure = new Action<string>(_ => { }),
+            ["getEntriesByType"] = new Func<string, object[]>(_ => []),
+            ["mark"] = new Action<string>(_ => { }),
+            ["measure"] = new Action<string>(_ => { }),
         });
 
         // Observer registrations belong to the callback's realm. Loading a frame must
@@ -481,25 +481,25 @@ internal class JsEngine : IDisposable
         _engine.SetValue("EventTarget", typeof(Dom.JsEventTarget));
 
         // NodeFilter constants
-        _engine.SetValue("NodeFilter", new
+        _engine.SetValue("NodeFilter", new Dictionary<string, object?>
         {
-            FILTER_ACCEPT = 1,
-            FILTER_REJECT = 2,
-            FILTER_SKIP = 3,
-            SHOW_ALL = unchecked((int)0xFFFFFFFF),
-            SHOW_ELEMENT = 0x1,
-            SHOW_TEXT = 0x4,
-            SHOW_DOCUMENT = 0x100,
-            SHOW_DOCUMENT_FRAGMENT = 0x400,
+            ["FILTER_ACCEPT"] = 1,
+            ["FILTER_REJECT"] = 2,
+            ["FILTER_SKIP"] = 3,
+            ["SHOW_ALL"] = unchecked((int)0xFFFFFFFF),
+            ["SHOW_ELEMENT"] = 0x1,
+            ["SHOW_TEXT"] = 0x4,
+            ["SHOW_DOCUMENT"] = 0x100,
+            ["SHOW_DOCUMENT_FRAGMENT"] = 0x400,
         });
 
         // Node type constants
-        _engine.SetValue("Node", new
+        _engine.SetValue("Node", new Dictionary<string, object?>
         {
-            ELEMENT_NODE = 1,
-            TEXT_NODE = 3,
-            DOCUMENT_NODE = 9,
-            DOCUMENT_FRAGMENT_NODE = 11,
+            ["ELEMENT_NODE"] = 1,
+            ["TEXT_NODE"] = 3,
+            ["DOCUMENT_NODE"] = 9,
+            ["DOCUMENT_FRAGMENT_NODE"] = 11,
         });
 
         InstallHostApis();
@@ -1281,9 +1281,7 @@ internal class JsEngine : IDisposable
     {
         if (Environment.GetEnvironmentVariable("LITE_TRACE_MSG") == "1" && script.TrimStart().StartsWith("globalThis.unexpected"))
         {
-            var stack = string.Join(" <- ", new System.Diagnostics.StackTrace(1, false)
-                .GetFrames().Take(10).Select(f => f.GetMethod()?.DeclaringType?.Name + "." + f.GetMethod()?.Name));
-            Console.WriteLine($"[host-exec] engine={GetHashCode():X}\n  stack: {stack}");
+            Console.WriteLine($"[host-exec] engine={GetHashCode():X}\n  stack: {Environment.StackTrace}");
         }
         if (string.IsNullOrWhiteSpace(script)) return;
         SyncWindowNamedProperties();
@@ -1561,13 +1559,13 @@ internal class JsEngine : IDisposable
     internal void DeliverMessage(object? data, string origin, Dom.JsWindowProxy source,
         Dom.JsMessagePort[]? ports = null)
     {
-        var evt = JsValue.FromObject(_engine, new
+        var evt = JsValue.FromObject(_engine, new Dictionary<string, object?>
         {
-            type = "message",
-            data,
-            origin,
-            source,
-            ports = ports ?? [],
+            ["type"] = "message",
+            ["data"] = data,
+            ["origin"] = origin,
+            ["source"] = source,
+            ["ports"] = ports ?? [],
         });
         _jsWindow.DispatchEvent("message", evt);
     }

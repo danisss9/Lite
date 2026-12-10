@@ -12,6 +12,7 @@ namespace AngleSharp.Dom
     using AngleSharp.Text;
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
@@ -924,6 +925,9 @@ namespace AngleSharp.Dom
         /// carries key-value pairs.
         /// </param>
         /// <returns>The collection itself.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Reads public properties of the attributes object via reflection.")]
+#endif
         public static T Attr<T>(this T elements, Object attributes)
             where T : class, IEnumerable<IElement>
         {

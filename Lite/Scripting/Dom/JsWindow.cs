@@ -143,7 +143,11 @@ internal class JsWindow
     /// <summary>Fires a window event by name, building a minimal event object for handlers.</summary>
     internal void DispatchEvent(string type)
     {
-        var evt = JsValue.FromObject(_engine.RawEngine, new { type, target = (object?)null });
+        var evt = JsValue.FromObject(_engine.RawEngine, new Dictionary<string, object?>
+        {
+            ["type"] = type,
+            ["target"] = null,
+        });
         DispatchInternal(type, evt);
     }
 

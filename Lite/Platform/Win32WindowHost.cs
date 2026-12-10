@@ -48,14 +48,17 @@ internal sealed class Win32WindowHost(BrowserWindow window) : IWindowHost
     private IntPtr _hWnd;
     private WndProcDelegate? _wndProcDelegate;
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetModuleHandle(string? lpModuleName);
+
     public bool Create(string title, int width, int height)
     {
         _wndProcDelegate = WndProc;
-        var hInstance = Marshal.GetHINSTANCE(typeof(BrowserWindow).Module);
+        var hInstance = GetModuleHandle(null);
 
         var wcex = new WNDCLASSEX
         {
-            cbSize = (uint)Marshal.SizeOf(typeof(WNDCLASSEX)),
+            cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(),
             style = 0,
             lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_wndProcDelegate),
             cbClsExtra = 0,
@@ -136,7 +139,7 @@ internal sealed class Win32WindowHost(BrowserWindow window) : IWindowHost
                 var (pixels, width, height) = window.Frame;
 
                 var bmi = new BITMAPINFO();
-                bmi.bmiHeader.biSize = (uint)Marshal.SizeOf(typeof(BITMAPINFOHEADER));
+                bmi.bmiHeader.biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>();
                 bmi.bmiHeader.biWidth = width;
                 bmi.bmiHeader.biHeight = -height;
                 bmi.bmiHeader.biPlanes = 1;

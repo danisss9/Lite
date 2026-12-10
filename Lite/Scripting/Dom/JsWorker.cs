@@ -219,7 +219,12 @@ internal sealed class JsWorker
     {
         if (_terminated || _realm is null || _messagePortContext is null) return;
         foreach (var port in ports) port.MoveTo(_messagePortContext);
-        var evt = JsValue.FromObject(_realm, new { data, type = "message", ports });
+        var evt = JsValue.FromObject(_realm, new Dictionary<string, object?>
+        {
+            ["data"] = data,
+            ["type"] = "message",
+            ["ports"] = ports,
+        });
         var handler = _realm.GetValue("onmessage");
         if (!handler.IsUndefined() && !handler.IsNull()) _realm.Invoke(handler, evt);
         foreach (var listener in _listeners.ToArray()) _realm.Invoke(listener, evt);
@@ -229,10 +234,13 @@ internal sealed class JsWorker
     {
         if (_terminated) return;
         var handler = onmessage;
-        var evt = JsValue.FromObject(_owner.RawEngine, new
+        var evt = JsValue.FromObject(_owner.RawEngine, new Dictionary<string, object?>
         {
-            data, type = "message", origin = string.Empty, source = (object?)null,
-            ports,
+            ["data"] = data,
+            ["type"] = "message",
+            ["origin"] = string.Empty,
+            ["source"] = null,
+            ["ports"] = ports,
         });
         if (handler is not null && !handler.IsUndefined() && !handler.IsNull())
             _owner.RawEngine.Invoke(handler, evt);
@@ -242,7 +250,11 @@ internal sealed class JsWorker
     private void ReportError(string message)
     {
         if (_terminated || onerror is null || onerror.IsUndefined() || onerror.IsNull()) return;
-        _owner.RawEngine.Invoke(onerror, JsValue.FromObject(_owner.RawEngine, new { message, type = "error" }));
+        _owner.RawEngine.Invoke(onerror, JsValue.FromObject(_owner.RawEngine, new Dictionary<string, object?>
+        {
+            ["message"] = message,
+            ["type"] = "error",
+        }));
     }
 
     public void terminate()

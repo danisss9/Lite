@@ -135,7 +135,7 @@ internal sealed class QuickJsModuleGraph(
                         if (failure is not null) throw failure;
                         // QuickJS's synchronous callback now sees only prepared sources. Its
                         // import promise is assimilated by the host promise returned to script.
-                        using var imported = realm.Eval($"import({JsonSerializer.Serialize(url)})", referrer);
+                        using var imported = realm.Eval($"import({JsonSerializer.Serialize(url!, QuickJsJsonContext.Default.String)})", referrer);
                         capability.Resolve(imported);
                     }
                     catch (QuickJsException error)

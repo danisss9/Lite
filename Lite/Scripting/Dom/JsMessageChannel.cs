@@ -55,7 +55,13 @@ internal sealed class JsMessagePort
     private void Deliver(object? data, JsMessagePort[] ports)
     {
         if (_closed) return;
-        var evt = JsValue.FromObject(_owner.Engine, new { type = "message", data, ports, target = this });
+        var evt = JsValue.FromObject(_owner.Engine, new Dictionary<string, object?>
+        {
+            ["type"] = "message",
+            ["data"] = data,
+            ["ports"] = ports,
+            ["target"] = this,
+        });
         if (onmessage is { } handler && !handler.IsUndefined() && !handler.IsNull())
             _owner.Engine.Invoke(handler, evt);
         foreach (var listener in _listeners.ToArray()) _owner.Engine.Invoke(listener, evt);

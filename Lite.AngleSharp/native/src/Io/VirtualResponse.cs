@@ -7,6 +7,7 @@ namespace AngleSharp.Io
     using AngleSharp.Text;
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.IO;
     using System.Net;
 
@@ -144,6 +145,9 @@ namespace AngleSharp.Io
         /// </summary>
         /// <param name="obj">The object to decompose.</param>
         /// <returns>The current instance.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Reads public properties of the headers object via reflection.")]
+#endif
         public VirtualResponse Headers(Object obj)
         {
             var headers = obj.ToDictionary();

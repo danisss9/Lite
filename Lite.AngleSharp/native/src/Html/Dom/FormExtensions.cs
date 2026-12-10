@@ -6,6 +6,7 @@ namespace AngleSharp.Html.Dom
     using AngleSharp.Text;
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Linq;
     using System.Threading.Tasks;
 
@@ -79,7 +80,7 @@ namespace AngleSharp.Html.Dom
                 }
                 else if (createMissing)
                 {
-                    var newInput = form.Owner!.CreateElement<IHtmlInputElement>();
+                    var newInput = (IHtmlInputElement)form.Owner!.CreateElement(TagNames.Input);
                     newInput.Type = InputTypeNames.Hidden;
                     newInput.Name = field.Key;
                     newInput.Value = field.Value;
@@ -102,6 +103,9 @@ namespace AngleSharp.Html.Dom
         /// <param name="form">The form to submit.</param>
         /// <param name="fields">The fields to use as values.</param>
         /// <returns>The task eventually resulting in the response.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Reads public properties of the fields object via reflection.")]
+#endif
         public static Task<IDocument> SubmitAsync(this IHtmlFormElement form, Object fields) => form.SubmitAsync(fields.ToDictionary());
 
         /// <summary>
@@ -129,6 +133,9 @@ namespace AngleSharp.Html.Dom
         /// <param name="element">The element to submit its form.</param>
         /// <param name="fields">The optional fields to use as values.</param>
         /// <returns>The task eventually resulting in the response.</returns>
+#if NET6_0_OR_GREATER
+        [RequiresUnreferencedCode("Reads public properties of the fields object via reflection.")]
+#endif
         public static Task<IDocument> SubmitAsync(this IHtmlElement element, Object? fields = null) => element.SubmitAsync(fields.ToDictionary());
 
         /// <summary>

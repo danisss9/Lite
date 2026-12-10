@@ -34,7 +34,7 @@ internal static class QuickJsDynamicImportRewriter
             if (node is ImportExpression expression)
             {
                 edits.Add((expression.Range.Start, 6, "__liteImport"));
-                edits.Add((expression.Range.End - 1, 0, ", undefined, " + JsonSerializer.Serialize(filename)));
+                edits.Add((expression.Range.End - 1, 0, ", undefined, " + JsonSerializer.Serialize(filename, QuickJsJsonContext.Default.String)));
             }
             foreach (var child in node.ChildNodes) Walk(child);
         }

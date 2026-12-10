@@ -621,7 +621,7 @@ internal static class Native
     private static nint Resolve(string name, Assembly assembly, DllImportSearchPath? searchPath)
     {
         if (name != Library) return 0;
-        var basePath = Path.GetDirectoryName(assembly.Location)!;
+        var basePath = AppContext.BaseDirectory;
         foreach (var asset in new[]
         {
             QuickJsNativeAsset.PathBeside(basePath),
@@ -629,7 +629,7 @@ internal static class Native
         })
             if (File.Exists(asset)) return NativeLibrary.Load(asset);
         throw new DllNotFoundException(
-            $"The {QuickJsNativeAsset.RuntimeIdentifier} QuickJS native asset was not found beside {assembly.Location}");
+            $"The {QuickJsNativeAsset.RuntimeIdentifier} QuickJS native asset was not found beside {basePath}");
     }
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate nint HostCallback(nint context, int id, nint arguments, int count);

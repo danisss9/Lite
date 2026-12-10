@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using Lite.QuickJs;
@@ -743,7 +744,7 @@ public sealed class Engine : IDisposable
             if (param.IsParamArray)
             {
                 var elementType = param.ParamArrayElementType!;
-                var array = Array.CreateInstance(elementType, Math.Max(0, args.Length - i));
+                var array = CreateTypedArray(elementType, Math.Max(0, args.Length - i));
                 for (var j = i; j < args.Length; j++) array.SetValue(ConvertArgument(elementType, args[j]), j - i);
                 result[i] = array;
             }
@@ -764,13 +765,26 @@ public sealed class Engine : IDisposable
         return ConvertArgument(parameter.ParameterType, native);
     }
 
+    private const DynamicallyAccessedMemberTypes HostMemberTypes =
+        DynamicallyAccessedMemberTypes.PublicProperties |
+        DynamicallyAccessedMemberTypes.PublicFields |
+        DynamicallyAccessedMemberTypes.PublicMethods |
+        DynamicallyAccessedMemberTypes.PublicConstructors;
+
     private static readonly ConcurrentDictionary<Type, TypeMembers> TypeMembersCache = new();
     private static readonly ConcurrentDictionary<MethodInfo, MethodSpec> DelegateMethodCache = new();
 
-    private static TypeMembers GetTypeMembers(Type type) => TypeMembersCache.GetOrAdd(type, BuildTypeMembers);
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "Built-in Lite.Scripting.Dom host types are preserved via ILLink.Descriptors.xml; external host types passed to Engine.SetValue must preserve their public members.")]
+    private static TypeMembers GetTypeMembers(Type type) => TypeMembersCache.GetOrAdd(type, BuildTypeMembersUnchecked);
+
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "Forwarded from GetTypeMembers where built-in DOM host types are preserved via ILLink.Descriptors.xml.")]
+    private static TypeMembers BuildTypeMembersUnchecked(Type type) => BuildTypeMembers(type);
+
     private static MethodSpec GetMethodSpec(MethodInfo method) => DelegateMethodCache.GetOrAdd(method, BuildMethodSpec);
 
-    private static TypeMembers BuildTypeMembers(Type type)
+    private static TypeMembers BuildTypeMembers([DynamicallyAccessedMembers(HostMemberTypes)] Type type)
     {
         var nullabilityContext = new NullabilityInfoContext();
         PropertyInfo? indexer = null;
@@ -912,7 +926,7 @@ public sealed class Engine : IDisposable
         // creates an element named "null", setAttribute(name, undefined) stores "undefined").
         if (type == typeof(string)) return native.AsString();
         if (native.Kind is QuickJsKind.Null or QuickJsKind.Undefined)
-            return type.IsValueType && nullable is null ? Activator.CreateInstance(type) : null;
+            return type.IsValueType && nullable is null ? CreateDefaultValue(type) : null;
         var host = UnwrapHost(native);
         if (host is not null && type.IsInstanceOfType(host)) return host;
         if (type == typeof(bool)) return native.AsBoolean();
@@ -927,7 +941,7 @@ public sealed class Engine : IDisposable
             using var length = native.Get("length");
             var count = Math.Clamp((int)length.AsNumber(), 0, 1_000_000);
             var elementType = type.GetElementType()!;
-            var array = Array.CreateInstance(elementType, count);
+            var array = CreateTypedArray(elementType, count);
             for (var i = 0; i < count; i++)
             {
                 using var item = native.Get(i.ToString(CultureInfo.InvariantCulture));
@@ -943,6 +957,46 @@ public sealed class Engine : IDisposable
             throw new InvalidCastException(
                 $"Failed to convert argument: the value is {WebIdlInterfaces.For(host) ?? "a host object"}, not of the expected interface");
         throw new InvalidCastException($"Cannot bind a JavaScript value to {type.Name}");
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "Common primitive value types and enums are handled without reflection; fallback only runs for custom value types.")]
+    private static object? CreateDefaultValue(Type type)
+    {
+        if (type == typeof(bool)) return false;
+        if (type == typeof(double)) return 0d;
+        if (type == typeof(float)) return 0f;
+        if (type == typeof(int)) return 0;
+        if (type == typeof(long)) return 0L;
+        if (type == typeof(uint)) return 0u;
+        if (type == typeof(byte)) return (byte)0;
+        if (type == typeof(sbyte)) return (sbyte)0;
+        if (type == typeof(short)) return (short)0;
+        if (type == typeof(ushort)) return (ushort)0;
+        if (type == typeof(ulong)) return 0UL;
+        if (type == typeof(decimal)) return 0m;
+        if (type == typeof(char)) return '\0';
+        if (type.IsEnum) return Enum.ToObject(type, 0);
+        return Activator.CreateInstance(type);
+    }
+
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "Known JS interop array element types are allocated directly; any other element type comes from a statically declared parameter array type.")]
+    private static Array CreateTypedArray(Type elementType, int length)
+    {
+        if (elementType == typeof(JsValue)) return new JsValue[length];
+        if (elementType == typeof(object)) return new object?[length];
+        if (elementType == typeof(string)) return new string[length];
+        if (elementType == typeof(double)) return new double[length];
+        if (elementType == typeof(float)) return new float[length];
+        if (elementType == typeof(int)) return new int[length];
+        if (elementType == typeof(uint)) return new uint[length];
+        if (elementType == typeof(long)) return new long[length];
+        if (elementType == typeof(byte)) return new byte[length];
+        if (elementType == typeof(bool)) return new bool[length];
+        if (elementType == typeof(JsElement)) return new JsElement[length];
+        if (elementType == typeof(JsMessagePort)) return new JsMessagePort[length];
+        return Array.CreateInstance(elementType, length);
     }
 
     internal object? ToObject(QuickJsValue value)
