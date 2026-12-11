@@ -531,4 +531,4 @@ The notes are in [Tb-tables.md](Tb-tables.md), "Batch 7 (lane TbG …)"; the rul
 - Ruling 18 (§12.4/§12.6.2): `counter(…, square)` paints the list marker's square figure (`d17cf345`, `4d13c3ff`). **Moved:** `content-counter-004` ×2. 'disc'/'circle' stay glyphs (their references are the literal glyphs).
 - §16.6: preserved newlines in a ::before/::after end the line inside it for a cell's intrinsic width (`853ebdf0`). **Moved:** `content-173`.
 - `content-counters-018` (official): handed to S (a cascade defect: only the last `content` declaration survives). See S-cascade.md, "Handed in".
-- `before-after-table-parts-001` ×2: not diagnosed this batch.
+- `before-after-table-parts-001` ×2: moved (`98f9e154`, `c1eb0187`, `cf7cf329`). The causes were float noise at the line fit, separated-model row borders, and generated text leaves measured apart.

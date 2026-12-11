@@ -173,6 +173,8 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - (batch 7) `Lite/Layout/BoxEngine.Block.cs` (lanes F/FP, commit `9f25cd1f`): `TableEngine.LayoutTable` gets the percentage height basis (§10.5), one argument.
 - (batch 7) `Lite/Drawer.cs` (shared painting, commit `d17cf345`): `TryPaintCounterBullet` is tried before `DrawWrappedText`, at two call sites (ruling 18).
 - (batch 7) `docs/css21-phase6/S-cascade.md`, `G-generated.md`: one "Handed in" line and a cross-link section.
+- (batch 7) `Lite/Layout/BoxEngine.Inline.cs` + `TextMeasure.cs` (lane T, commit `98f9e154`): the three inline fit checks allow `TextMeasure.WrapSlack`, which is now internal.
+- (batch 7) `Lite/Drawer.cs` (shared painting, commit `c1eb0187`): §17.6.1, rows, row groups and columns paint no border in the separated model (an `ignoreTableLayerBorders` flag beside the collapsed-model one).
 
 ## Progress
 
@@ -500,15 +502,20 @@ Commits (each names its spec section; units in `TableSizingTests` / `GeneratedCo
 - `bfa7ff97` (`TableEngine.cs`): backs out ruling 22 (see "Handed in"). The rule cost 42 cases, all in both suites: `border-applies-to-001..007`, `border-color-applies-to-001..007`, `border-width-applies-to-001..006` and `blocks-025`. It also cost WPT `border-collapse-offset-001`. Counting only the cell's own borders kept 001..006, but not the two 007s or `blocks-025`.
 - `f43dffd4` (§17.5.2.2): a column element's 'width' is the column's preferred width as well as its minimum (CSS Tables 3 §3.9.3), in automatic layout and in shrink-to-fit. **Moved:** `vertical-align-baseline-003` ×2.
 - `853ebdf0` (§16.6): in a cell's intrinsic width, an inline box with preserved newlines reports its first and last line widths. Only those lines join their neighbours' line boxes, so its widest line is no longer added to theirs. **Moved:** `content-173`.
+- Resumed session, three commits for `before-after-table-parts-001`, which moved both copies:
+  - `98f9e154` (outside: `BoxEngine.Inline.cs` and `TextMeasure.cs`, lane T): the inline line breaker's three fit checks allow `TextMeasure.WrapSlack` (0.001px), as `WrapCollapsed` does. At a fractional page x, a run sized to its line's exact max-content width read back a few millionths wider, and the generated rows wrapped their last word.
+  - `c1eb0187` (§17.6.1; outside: `Drawer.cs`, shared painting): rows, row groups, columns and column groups paint no border in the separated model either; their outline still paints. The reference painted a green border around every `display: table-row` div, and the test's generated rows had none.
+  - `cf7cf329` (§16.6): a cell's min-content joins the last word of one text leaf to the first word of the next when nothing that allows a break separates them. The generated `open-quote "Before "` had measured as two words, one quote narrower than the reference's literal `"Before`.
 
-Checks on the final tree (`853ebdf0`): units **1073/1073**; css21 gate 52 passed, 0 expected-fail; wpt gate 86 + 2 expected-fail; every lane's pass list + `TbG.txt` + canary as one union list (16,777 run, css21-full screen): **16,766 pass**. The 11 fails are all on `TbG.txt`, and every pass list holds: T 2533, V 3783, FP 4951, R1 1921, R3 3900, TbG 3800, Tb 1860, G 1864, canary 960, and the rest whole. Six pass-list entries are not screen candidates of css21-full and do not run: `bidi-003` ×2 and four `floats-clear-multicol`. `TbG-route.txt` (276): no fail (274 manual-pending, 2 unsupported). Lane list **24/35** (was 0/35). Losses: 0. The first verification of `d17cf345` found 53 losses; `bfa7ff97` and `4d13c3ff` answer them, and the targeted re-run and this union confirm it.
+Checks before the resumed session (tree `853ebdf0`): units **1073/1073**; css21 gate 52 passed, 0 expected-fail; wpt gate 86 + 2 expected-fail; every lane's pass list + `TbG.txt` + canary as one union list (16,777 run, css21-full screen): **16,766 pass**. The 11 fails are all on `TbG.txt`, and every pass list holds: T 2533, V 3783, FP 4951, R1 1921, R3 3900, TbG 3800, Tb 1860, G 1864, canary 960, and the rest whole. Six pass-list entries are not screen candidates of css21-full and do not run: `bidi-003` ×2 and four `floats-clear-multicol`. `TbG-route.txt` (276): no fail (274 manual-pending, 2 unsupported). Lane list **24/35** (was 0/35). Losses: 0. The first verification of `d17cf345` found 53 losses; `bfa7ff97` and `4d13c3ff` answer them, and the targeted re-run and this union confirm it.
 
-Still failing on `TbG.txt` (11 of 35), with causes:
+Checks on the final tree (`cf7cf329`): units **1076/1076**; css21 gate 52/0; wpt gate 86 + 2 expected-fail; the same union list **16,768/16,777**, and the 9 fails are all on `TbG.txt`. Every lane's pass list holds; the same six entries do not run. `TbG-route.txt`: no fail. Lane list **26/35**. Losses: 0.
+
+Still failing on `TbG.txt` (9 of 35), with causes:
 - **Ruling conflict (integrator):** official `border-collapse-offset-001/002`. See "Handed in".
 - **Cascade (S):** `content-counters-018` (official). See S-cascade.md, "Handed in".
 - **Collapsed columns (§17.5.5), not done:** `column-visibility-004`, `border-collapse-visibility-collapse-001/002` (tentative). The column keeps its size as if present, the cells right of it move left, spanning cells are clipped and the table box narrows. The caller fixes the table width before `LayoutTable`, so the measure path must learn about collapsed columns. That is more than one sitting.
 - **`border-collapse-006`:** column widths must hold the widest half-border at each grid line. Not started.
-- **`before-after-table-parts-001`** ×2: not diagnosed.
 - **`floats-wrap-bfc-006`** ×2: a nested table beside a staircase of 30 floats, placed in a BFC (F's float logic). Not diagnosed.
 
 Not done:
