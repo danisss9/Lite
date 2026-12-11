@@ -357,6 +357,9 @@ internal static partial class VisualChecks
                 int left = cx - w / 2 + dx, top = crop.Bottom - h + dy;
                 // 1px of rounding slack: the crop truncates the box's fractional edges.
                 if (left < crop.Left - 1 || top < crop.Top - 1 || left + w > crop.Right + 1 || top + h > crop.Bottom + 1) continue;
+                // The slack must not leave the bitmap: SKBitmap.GetPixel does not bounds-check,
+                // and a box flush with the render's edge would read a row past the pixel buffer.
+                if (left < 0 || top < 0 || left + w > bitmap.Width || top + h > bitmap.Height) continue;
                 long agree = 0;
                 for (var y = 0; y < h; y++)
                     for (var x = 0; x < w; x++)
