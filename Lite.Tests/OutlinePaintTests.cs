@@ -7,8 +7,8 @@ using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
 
-/// <summary>CSS 2.1 §18.4 outlines: they apply to all elements, paint outside the border edge
-/// and take the border styles' looks.</summary>
+/// <summary>CSS 2.1 §18.4 outlines (they apply to all elements, paint outside the border edge
+/// and take the border styles' looks) and the §8.5.3 shaded border styles.</summary>
 public static class OutlinePaintTests
 {
     private static SKBitmap Render(string css, string body)
@@ -59,5 +59,22 @@ public static class OutlinePaintTests
         True(Find(page.Root, "a")!.GetOutlineStyle() == BorderStyle.Solid, $"#a keeps solid, got {Find(page.Root, "a")!.GetOutlineStyle()}");
         True(Find(page.Root, "b")!.GetOutlineStyle() == BorderStyle.None, $"#b's shorthand is invalid, got {Find(page.Root, "b")!.GetOutlineStyle()}");
         True(Find(page.Root, "c")!.GetOutlineStyle() == BorderStyle.Solid, $"#c keeps the earlier shorthand, got {Find(page.Root, "c")!.GetOutlineStyle()}");
+    }
+
+    [Test]
+    public static void RoundedGrooveBorder_ShadesItsHalvesBySide()
+    {
+        // §8.5.3: a groove's top/left outer half is dark and its bottom/right outer half light;
+        // with 'border-radius' the border painted as one solid band (border-style-010).
+        using var bitmap = Render("#t{margin:10px;width:100px;height:100px;border:20px groove black;border-radius:20px}",
+            "<div id=t></div>");
+        // Border box 10..150. The top side's outer half is y 10..20, its inner half y 20..30;
+        // the bottom side's outer half y 140..150, its inner half y 130..140.
+        var topOuter = bitmap.GetPixel(80, 14);
+        var topInner = bitmap.GetPixel(80, 26);
+        var bottomOuter = bitmap.GetPixel(80, 145);
+        var bottomInner = bitmap.GetPixel(80, 134);
+        True(topOuter.Red < topInner.Red, $"top: outer {topOuter} darker than inner {topInner}");
+        True(bottomOuter.Red > bottomInner.Red, $"bottom: outer {bottomOuter} lighter than inner {bottomInner}");
     }
 }

@@ -61,6 +61,54 @@ internal static partial class Drawer
             if (maxWidth <= 0) return;
             var style = node.GetBorderStyleTop();
             if (style == BorderStyle.None || style == BorderStyle.Hidden) return;
+            if (style is BorderStyle.Groove or BorderStyle.Ridge)
+            {
+                // §8.5.3: 'groove' looks carved into the canvas and 'ridge' coming out of it.
+                // As on a square box (DrawBorderSide), the outer half of the top and left
+                // sides takes the dark shade and the outer half of the bottom and right sides
+                // the light one ('groove'; 'ridge' swaps them), the inner halves the opposite.
+                // The two halves are rounded rings, each split along the box's diagonal from
+                // its top-right to its bottom-left corner. One solid stroke read as a single
+                // band (border-style-010: a black groove with 'border-radius: 20px').
+                var baseColor = node.GetBorderTopColor();
+                var dark = DarkenColor(baseColor, 0.6f);
+                var light = LightenColor(baseColor, 1.4f);
+                var outerLead = style == BorderStyle.Groove ? dark : light;
+                var outerTrail = style == BorderStyle.Groove ? light : dark;
+                var half = maxWidth / 2f;
+                var bb = box.BorderBox;
+                using var leading = new SKPath();
+                leading.MoveTo(bb.Left, bb.Bottom);
+                leading.LineTo(bb.Left, bb.Top);
+                leading.LineTo(bb.Right, bb.Top);
+                leading.Close();
+                using var trailing = new SKPath();
+                trailing.MoveTo(bb.Right, bb.Top);
+                trailing.LineTo(bb.Right, bb.Bottom);
+                trailing.LineTo(bb.Left, bb.Bottom);
+                trailing.Close();
+                foreach (var (ringInset, leadColor, trailColor) in new[]
+                         {
+                             (half / 2f, outerLead, outerTrail),
+                             (half * 1.5f, outerTrail, outerLead),
+                         })
+                {
+                    var ring = SKRect.Inflate(bb, -ringInset, -ringInset);
+                    if (ring.Width <= 0 || ring.Height <= 0) continue;
+                    foreach (var (clip, ringColor) in new[] { (leading, leadColor), (trailing, trailColor) })
+                    {
+                        using var rp = new SKPaint
+                        {
+                            Color = ringColor, Style = SKPaintStyle.Stroke, StrokeWidth = half, IsAntialias = true,
+                        };
+                        canvas.Save();
+                        canvas.ClipPath(clip, SKClipOperation.Intersect, antialias: true);
+                        canvas.DrawRoundRect(ring, Math.Max(0, rx - ringInset), Math.Max(0, ry - ringInset), rp);
+                        canvas.Restore();
+                    }
+                }
+                return;
+            }
             using var p = new SKPaint
             {
                 Color = node.GetBorderTopColor(),
