@@ -262,32 +262,38 @@ internal class JsWindow
     private void OnTimerWake()
     {
         bool due;
+        // Stopwatch, not Environment.TickCount64: the latter's ~15.6 ms Windows resolution let
+        // a 1 ms timer's OS callback fire before the deadline compared as due, so the callback
+        // ran on a later drain (EventLoopTests.PromiseContinuation_RunsAfterTimerCallback).
+        var cutoff = Stopwatch.GetTimestamp();
         lock (_timerLock)
         {
-            due = _timers.Count > 0 && _timers.Values.Min(t => t.Due) <= Stopwatch.GetTimestamp();
+            due = _timers.Count > 0 && _timers.Values.Min(t => t.Due) <= cutoff;
             if (!due) ArmTimerLocked();
         }
-        if (due) _engine.EnqueueMacrotask(ProcessDueTimers);
+        if (due) _engine.EnqueueMacrotask(() => ProcessDueTimers(cutoff));
     }
 
-    /// <summary>Runs every timer due now, in (due, id) order, on the UI thread. Each callback gets
-    /// its own error containment and microtask checkpoint, so a throwing timer cannot skip the
-    /// rest of the due batch.</summary>
-    private void ProcessDueTimers()
+    /// <summary>Runs, in (due, id) order on the UI thread, every timer that had expired when this
+    /// pump was QUEUED (<paramref name="cutoff"/>). HTML §8.6 queues a timer's task when it
+    /// expires, so a timer expiring while this pump waited behind other tasks must queue behind
+    /// them too, not jump ahead with this batch: a pump queued by an early timer used to run a
+    /// 20 ms check before a details toggle task queued earlier (lite/html5/details-toggle.html).
+    /// Later expiries re-arm the OS timer, which queues a fresh pump at the back of the queue.
+    /// Each callback gets its own error containment and microtask checkpoint, so a throwing
+    /// timer cannot skip the rest of the due batch.</summary>
+    private void ProcessDueTimers(long cutoff)
     {
         List<(JsValue? Fn, string? SourceCode)> due;
         lock (_timerLock)
         {
-            // Stopwatch, not Environment.TickCount64: the latter's ~15.6 ms Windows resolution let
-            // a 1 ms timer's OS callback fire before the deadline compared as due, so the callback
-            // ran on a later drain (EventLoopTests.PromiseContinuation_RunsAfterTimerCallback).
             var now = Stopwatch.GetTimestamp();
             due = _timers.Values
-                .Where(t => t.Due <= now)
+                .Where(t => t.Due <= cutoff)
                 .OrderBy(t => t.Due).ThenBy(t => t.Id)
                 .Select(t => (t.Fn, t.SourceCode))
                 .ToList();
-            foreach (var timer in _timers.Values.Where(t => t.Due <= now).ToList())
+            foreach (var timer in _timers.Values.Where(t => t.Due <= cutoff).ToList())
             {
                 if (timer.OneShot) _timers.Remove(timer.Id);
                 else timer.Due = now + MsToTicks(timer.Period);

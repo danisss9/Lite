@@ -465,7 +465,16 @@ internal static partial class Parser
     /// read the AngleSharp tree, so the projection identity divergence costs nothing here.</summary>
     private static JsEngine EnsureParsePhaseEngine(IDocument document)
     {
-        if (Current.ParsePhaseEngine is { } engine) return engine;
+        if (Current.ParsePhaseEngine is { } engine)
+        {
+            // Every live script reaches here first: <details open> elements the parser inserted
+            // since the previous script queue their toggle notification now, BEFORE this script
+            // runs (HTML §4.11.1 queues it when the parser sets the attribute). Deferring them to
+            // the post-parse pass let a 20 ms timer this script arms win the race on a slow host
+            // (lite/html5/details-toggle.html). QueuedDetailsElements keeps each one queued once.
+            QueueParsedDetailsFromDom(document.DocumentElement, engine);
+            return engine;
+        }
         var address = _documentBaseUrl ?? _baseUrl ?? "";
         var docState = new DocumentState(document, address, address, [])
             { ParserContext = Current, Session = Session, Charset = Current.Charset, MediaType = Current.MediaType };

@@ -83,6 +83,30 @@ public static class EventLoopTests
     }
 
     [Test]
+    public static void TimerExpiringBehindQueuedTask_RunsAfterThatTask()
+    {
+        // HTML §8.6: a timer's task is queued when it expires. The pump queued for the 0 ms
+        // timer used to run every timer due by the time it RAN, so the 100 ms timer that expired
+        // while the pump waited jumped ahead of a task queued before it expired (the slow-runner
+        // lite/html5/details-toggle.html failure: the 20 ms check beat the toggle task).
+        var e = NewEngine();
+        e.Execute(@"
+            globalThis.__order = '';
+            setTimeout(function () { globalThis.__order += 'a'; }, 0);
+            setTimeout(function () { globalThis.__order += 'b'; }, 100);
+        ");
+        True(WaitFor(() => e.HasPendingTasks), "the 0 ms timer should enqueue its pump");
+        Thread.Sleep(150);
+        e.EnqueueMacrotask(() => e.Execute("globalThis.__order += 'x';"));
+        True(WaitFor(() =>
+        {
+            e.DrainTasks();
+            return Global(e, "__order")?.ToString()?.Length == 3;
+        }), $"all three tasks should run ({Global(e, "__order")})");
+        Equal("axb", Global(e, "__order")?.ToString());
+    }
+
+    [Test]
     public static void NextOneShotTimerMs_ReadsThePendingTimeoutOnly()
     {
         // The conformance harness's snapshot settle reads how soon a page's timeout is due;
