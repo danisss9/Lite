@@ -389,6 +389,9 @@ internal static partial class Parser
                     cssBase = cssUrl;
                 }
                 css = InlineImports(css, cssBase, sheetCharset);
+                // §4.3.4: the sheet's partial URLs stay relative to the sheet, not the document
+                // its text is moved into.
+                if (!DataUri.IsDataUri(href)) css = RebaseUrls(css, cssBase);
                 var styleEl = document.CreateElement("style");
                 styleEl.TextContent = css;
                 if (link.Parent is { } linkParent) linkParent.InsertBefore(styleEl, link.NextSibling);

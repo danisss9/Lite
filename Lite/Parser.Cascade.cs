@@ -444,8 +444,8 @@ internal static partial class Parser
                 var fetched = fetcher(resolved, referrerCharset);
                 if (fetched is null) continue;
                 var (imported, importedCharset) = fetched.Value;
-                imported = CloseOpenConstructs(
-                    InlineImportsCore(imported, resolved, fetcher, importedCharset, depth + 1));
+                imported = RebaseUrls(CloseOpenConstructs(
+                    InlineImportsCore(imported, resolved, fetcher, importedCharset, depth + 1)), resolved);
                 if (string.IsNullOrEmpty(media))
                 {
                     sb.Append(imported);
@@ -591,6 +591,113 @@ internal static partial class Parser
             if (c == '/' && i + 1 < css.Length && css[i + 1] == '*') { SkipCssComment(css, ref i); continue; }
             break;
         }
+    }
+
+    /// <summary>
+    /// CSS 2.1 §4.3.4: "Partial URLs are interpreted relative to the source of the style sheet,
+    /// not relative to the document." An external or imported sheet's text is moved into the
+    /// document (a &lt;style&gt; element, or inlined at its @import), where the cascade would
+    /// resolve its <c>url()</c> values against the document; this rewrites every relative
+    /// <c>url(…)</c> token to the absolute URL it has against <paramref name="sheetUrl"/>
+    /// first (c64-uri-000: <c>support/css1test64a.css</c>'s <c>url(support/swatch-red.png)</c>
+    /// is <c>support/support/swatch-red.png</c>, a green swatch). Comments and strings are
+    /// copied verbatim; a fragment-only or malformed <c>url(</c> is left as written.
+    /// </summary>
+    internal static string RebaseUrls(string css, string sheetUrl)
+    {
+        if (string.IsNullOrEmpty(css) || string.IsNullOrEmpty(sheetUrl) ||
+            css.IndexOf("url(", StringComparison.OrdinalIgnoreCase) < 0)
+            return css;
+        var sb = new StringBuilder(css.Length + 64);
+        var i = 0;
+        while (i < css.Length)
+        {
+            var c = css[i];
+            if (c == '/' && i + 1 < css.Length && css[i + 1] == '*')
+            {
+                var start = i;
+                SkipCssComment(css, ref i);
+                sb.Append(css, start, i - start);
+                continue;
+            }
+            if (c is '"' or '\'')
+            {
+                var start = i;
+                TryReadCssString(css, ref i, out _);
+                if (i <= start) i = start + 1;
+                sb.Append(css, start, i - start);
+                continue;
+            }
+            if ((c is 'u' or 'U') && i + 4 <= css.Length &&
+                string.Compare(css, i, "url(", 0, 4, StringComparison.OrdinalIgnoreCase) == 0 &&
+                (i == 0 || !IsCssNameChar(css[i - 1])) &&
+                TryReadUrlToken(css, i + 4, out var value, out var end))
+            {
+                var resolved = value.Length == 0 || value[0] == '#' || Lite.Network.UrlUtils.IsAbsolute(value)
+                    ? null
+                    : Lite.Network.UrlUtils.Resolve(value, sheetUrl);
+                if (resolved is null) sb.Append(css, i, end - i);
+                else
+                {
+                    sb.Append("url(\"");
+                    foreach (var ch in resolved)
+                    {
+                        if (ch is '"' or '\\') sb.Append('\\').Append(ch);
+                        else if (ch is '\n' or '\r' or '\f') sb.Append("\\a ");
+                        else sb.Append(ch);
+                    }
+                    sb.Append("\")");
+                }
+                i = end;
+                continue;
+            }
+            sb.Append(c);
+            i++;
+        }
+        return sb.ToString();
+    }
+
+    private static bool IsCssNameChar(char c) =>
+        AsciiChar.IsLetterOrDigit(c) || c is '-' or '_' or '\\' || c > 0x7F;
+
+    /// <summary>Reads the rest of a <c>url(</c> token starting just after the parenthesis:
+    /// a quoted string or an unquoted URL, optional whitespace, then <c>)</c> (§4.1.1, §4.3.4).
+    /// <paramref name="end"/> is the index just past the closing parenthesis.</summary>
+    private static bool TryReadUrlToken(string css, int i, out string value, out int end)
+    {
+        value = string.Empty;
+        end = i;
+        static void SkipWs(string s, ref int k)
+        {
+            while (k < s.Length && s[k] is ' ' or '\t' or '\r' or '\n' or '\f') k++;
+        }
+        SkipWs(css, ref i);
+        if (i < css.Length && css[i] is '"' or '\'')
+        {
+            if (!TryReadCssString(css, ref i, out value)) return false;
+        }
+        else
+        {
+            var sb = new StringBuilder();
+            while (i < css.Length && css[i] != ')')
+            {
+                var c = css[i];
+                if (c is ' ' or '\t' or '\r' or '\n' or '\f') break;
+                if (c is '"' or '\'' or '(') return false;
+                if (c == '\\')
+                {
+                    if (!TryAppendCssEscape(css, ref i, sb, allowEscapedNewline: false)) return false;
+                    continue;
+                }
+                sb.Append(c);
+                i++;
+            }
+            value = sb.ToString();
+        }
+        SkipWs(css, ref i);
+        if (i >= css.Length || css[i] != ')') return false;
+        end = i + 1;
+        return true;
     }
 
     private static void SkipCssComment(string css, ref int i)
