@@ -7,6 +7,14 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 7 (lane FP)
+
+Lanes F and P are folded in batch 7: the notes, commits and readings are in
+[F-flow.md, "Batch 7 (lane FP)"](F-flow.md#batch-7-lane-fp). Positioning commits there: `b004bb56`
+(§10.6.4 equal negative auto margins, ruling 19) and `91f16a42` (§10.3.7 static position follows the
+parent's direction). Still failing on the positioning side: `abspos-024` (bidi, to Bd) and
+`inherit-static-offset-003` (cascade, to S).
+
 ## Batch 6 opens with (3 December)
 
 Base: the batch-6 setup commit on `main` (after `8fa453d4`, 390 failing). Branch `css21/b6-p`, worktree `C:\Repos\Lite\.claude\worktrees\b4-p` (reused). Queue: `P.txt` (65 failing). Route list: `P-route.txt` (run it, no new fail). Read "Handed in" first.

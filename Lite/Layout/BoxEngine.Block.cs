@@ -538,7 +538,8 @@ internal static partial class BoxEngine
         // attributes' (300x150 by default).
         node.TagName == "VIDEO" ||
         node.TagName == "SVG" ||
-        (node.TagName == "OBJECT" && node.Image != null) ||
+        // An <object> whose data loaded as a bitmap or an SVG document (ruling 12, batch 7).
+        (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null)) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));
 
     internal static (float Width, float Height)? TryResolveReplacedSize(
@@ -563,7 +564,17 @@ internal static partial class BoxEngine
         var specH = hasSpecH ? Math.Max(0f, node.GetHeight(cbHeight, 0, viewportHeight)) : 0f;
 
         if (node.Image is null && node.Vector is { } vector)
-            return ResolveVectorSize(node, vector, hasSpecW, specW, hasSpecH, specH, cbWidth, cbHeight);
+            return ResolveVectorSize(node, vector.IntrinsicWidth, vector.IntrinsicHeight, vector.Ratio,
+                hasSpecW, specW, hasSpecH, specH, cbWidth, cbHeight);
+        // An inline <svg> root is the same kind of replaced element as an SVG image: its
+        // intrinsic width, height and ratio come from its own width/height/viewBox attributes
+        // (§10.3.2, §10.6.2; SVG 1.1 §7.12), each of which may be missing.
+        if (node.TagName == "SVG" && node.Image is null)
+        {
+            var (svgW, svgH, svgRatio) = SvgRootIntrinsics(node);
+            return ResolveVectorSize(node, svgW, svgH, svgRatio,
+                hasSpecW, specW, hasSpecH, specH, cbWidth, cbHeight);
+        }
 
         float w, h;
         if (hasSpecW && hasSpecH) (w, h) = (specW, specH);
@@ -583,12 +594,11 @@ internal static partial class BoxEngine
     /// auto: the intrinsic height when 'width' is auto too; else the used width over the ratio;
     /// else the intrinsic height; else 150px. §10.4's table keeps the ratio only for a box that
     /// has one; without it min/max clamp each axis on its own (visudet/replaced-elements-*).</summary>
-    private static (float Width, float Height) ResolveVectorSize(LayoutNode node, Media.SvgImage vector,
+    private static (float Width, float Height) ResolveVectorSize(LayoutNode node,
+        float? iw, float? ih, float? intrinsicRatio,
         bool hasSpecW, float specW, bool hasSpecH, float specH, float cbWidth, float cbHeight)
     {
-        var iw = vector.IntrinsicWidth;
-        var ih = vector.IntrinsicHeight;
-        var ratio = vector.Ratio is { } r && r > 0f && float.IsFinite(r) ? r : (float?)null;
+        var ratio = intrinsicRatio is { } r && r > 0f && float.IsFinite(r) ? r : (float?)null;
         const float defaultW = 300f, defaultH = 150f;
 
         float w, h;
@@ -615,6 +625,50 @@ internal static partial class BoxEngine
         return ConstrainReplaced(node, w, h, (hasSpecW && hasSpecH) || ratio is null, cbWidth, cbHeight,
                                  ratio is { } r5 ? 1f / r5 : 0f);
     }
+
+    /// <summary>The intrinsic dimensions of an inline <c>&lt;svg&gt;</c> root (SVG 1.1 §7.12,
+    /// "Intrinsic sizing properties of the viewport of SVG content"): an absolute 'width' or
+    /// 'height' attribute is an intrinsic dimension, a percentage or a missing one is none; the
+    /// ratio is the two absolute dimensions' when both are there, else the viewBox's. With none
+    /// of them §10.3.2 and §10.6.2 fall back to 300x150 (absolute-replaced-width-032); with only
+    /// a viewBox the width is the containing block's and the height follows the ratio
+    /// (inline-svg-100-percent-in-body: 'height="100%"' of an auto-height body is 'auto').</summary>
+    internal static (float? Width, float? Height, float? Ratio) SvgRootIntrinsics(LayoutNode node)
+    {
+        node.Attributes.TryGetValue("width", out var rawW);
+        node.Attributes.TryGetValue("height", out var rawH);
+        var w = SvgAbsoluteLength(rawW);
+        var h = SvgAbsoluteLength(rawH);
+        float? ratio = w is > 0f && h is > 0f ? w / h : null;
+        if (ratio is null && node.Attributes.TryGetValue("viewBox", out var viewBox))
+        {
+            var parts = viewBox.Split([' ', ',', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 4
+                && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vw)
+                && float.TryParse(parts[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var vh)
+                && vw > 0f && vh > 0f)
+                ratio = vw / vh;
+        }
+        return (w, h, ratio);
+    }
+
+    /// <summary>An SVG length attribute as CSS pixels when it is absolute (a bare number or an
+    /// absolute unit); null when it is missing, a percentage or unparsable.</summary>
+    private static float? SvgAbsoluteLength(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        value = value.Trim();
+        if (value.EndsWith('%')) return null;
+        foreach (var (unit, factor) in SvgAbsoluteUnits)
+            if (value.EndsWith(unit, StringComparison.OrdinalIgnoreCase))
+                return float.TryParse(value[..^unit.Length], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= 0f ? n * factor : null;
+        return float.TryParse(value, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var plain) && plain >= 0f ? plain : null;
+    }
+
+    private static readonly (string Unit, float Factor)[] SvgAbsoluteUnits =
+        [("px", 1f), ("pt", 4f / 3f), ("pc", 16f), ("in", 96f), ("cm", 96f / 2.54f), ("mm", 96f / 25.4f)];
 
     /// <summary>§10.6.2, last rule: a replaced element with no intrinsic height and no intrinsic
     /// ratio whose 'height' computes to 'auto' is as tall as the largest 2:1 rectangle no taller

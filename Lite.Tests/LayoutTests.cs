@@ -425,6 +425,7 @@ public static class LayoutTests
             $"<img id='none' src=\"{SvgDataUri("")}\">" +
             $"<img id='h20' style='height:20px' src=\"{SvgDataUri("width='50' height='25' viewBox='0 0 1000 1000'")}\">" +
             $"<img id='minw' style='min-width:80px' src=\"{SvgDataUri("width='50'")}\">" +
+            $"<object id='obj' type='image/svg+xml' data=\"{SvgDataUri("width='60'")}\">fallback</object>" +
             "</div></body>");
         void Size(string id, string tag, float w, float h)
         {
@@ -437,30 +438,8 @@ public static class LayoutTests
         Size("none", "IMG", 300, 150);
         Size("h20", "IMG", 40, 20);
         Size("minw", "IMG", 80, 150);
-    }
-
-    [Test]
-    public static void SvgObject_KeepsItsFallbackContent()
-    {
-        // An SVG document is a replaced image in an <img> only; in an <object> it keeps its
-        // fallback content (HTML §4.8.6, a resource the user agent cannot display). The 300x150
-        // default size CSS 2.1 §10.3.2 gives an SVG with no intrinsic size is what browsers use,
-        // but replaced-intrinsic-002 (official + WPT, passing) needs that object to stay under
-        // its green square and shows red otherwise. The hold on that case is proposed to the
-        // judge lane; until it is ruled the <object> path is the base engine's.
-        var svg = SvgDataUri("width='60'");
-        var root = LayoutPage("<!doctype html><body style='margin:0'><div style='width:200px'>" +
-            $"<img id='img' src=\"{svg}\"><object id='obj' type='image/svg+xml' data=\"{svg}\">fallback</object>" +
-            "</div></body>");
-        var img = FindNode(root, "IMG", "img")!;
-        var obj = FindNode(root, "OBJECT", "obj")!;
-        True(BoxEngine.IsReplacedImage(img), "the SVG <img> is a replaced element");
-        True(!BoxEngine.IsReplacedImage(obj) && obj.Vector is null && obj.Image is null,
-            "an SVG <object> is not a replaced element");
-        True(obj.DisplayText.Trim() == "fallback" || obj.Children.Count > 0,
-            $"the object keeps its fallback content, got text '{obj.DisplayText}' and {obj.Children.Count} children");
-        True(obj.Box.ContentBox.Height < 60f,
-            $"the object lays out as a text line, not the image's 60x150, got {obj.Box.ContentBox.Height}");
+        Size("obj", "OBJECT", 60, 150);
+        True(BoxEngine.IsReplacedImage(FindNode(root, "OBJECT", "obj")!), "an SVG object is a replaced element");
     }
 
     [Test]
@@ -2838,6 +2817,80 @@ public static class LayoutTests
             $"a 100px box in a 400px block centres at x=150, got {centred.Box.ContentBox.Left}");
         True(Math.Abs(oneSided.Box.ContentBox.Left - 250f) < 0.5f,
             $"400 - 100 - 50 leaves 250 for the auto left margin, got {oneSided.Box.ContentBox.Left}");
+    }
+
+    [Test]
+    public static void InlineSvg_SizesFromItsViewBoxRatioOrTheDefaultObjectSize()
+    {
+        // §10.3.2 / §10.6.2 with SVG 1.1 §7.12: an <svg> root's intrinsic ratio is its viewBox's
+        // when its width/height are not both absolute. 'height="100%"' of an auto-height block
+        // computes to auto (§10.5), so a 'width="100%"' square viewBox is as tall as it is wide
+        // (inline-svg-100-percent-in-body). With no attributes at all it is 300x150; with only
+        // 'height="50"' it is 300 wide (absolute-replaced-width-030/032).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><body style=\"margin:0\">" +
+            "<svg id=\"a\" viewBox=\"0 0 100 100\" width=\"100%\" height=\"100%\" style=\"display:block\"></svg>" +
+            "<svg id=\"b\" style=\"display:block\"></svg>" +
+            "<svg id=\"c\" height=\"50\" style=\"display:block\"></svg>" +
+            "<div style=\"width:200px\"><svg id=\"d\" viewBox=\"0 0 4 1\" style=\"display:block\"></svg></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        SKRect Box(string id) => FindNode(page.Root, n => n.Id == id)!.Box.ContentBox;
+        True(Math.Abs(Box("a").Width - 800f) < 0.5f && Math.Abs(Box("a").Height - 800f) < 0.5f,
+            $"a 100% square viewBox is 800x800, got {Box("a").Width}x{Box("a").Height}");
+        True(Math.Abs(Box("b").Width - 300f) < 0.5f && Math.Abs(Box("b").Height - 150f) < 0.5f,
+            $"no intrinsics: 300x150, got {Box("b").Width}x{Box("b").Height}");
+        True(Math.Abs(Box("c").Width - 300f) < 0.5f && Math.Abs(Box("c").Height - 50f) < 0.5f,
+            $"height only: 300x50, got {Box("c").Width}x{Box("c").Height}");
+        True(Math.Abs(Box("d").Width - 200f) < 0.5f && Math.Abs(Box("d").Height - 50f) < 0.5f,
+            $"a 4:1 viewBox alone fills the 200px block: 200x50, got {Box("d").Width}x{Box("d").Height}");
+    }
+
+    [Test]
+    public static void AbsPos_OwnRtlDirectionDoesNotMoveAnLtrStaticPosition()
+    {
+        // §10.3.7 rule 1: the static position follows the 'direction' of the element that
+        // establishes the static-position containing block (here the ltr body), and the
+        // over-constrained rule follows the containing block's. An absolutely positioned
+        // 'direction: rtl' box with 'left'/'right' auto in an ltr body sits at the body's left
+        // content edge; reading its OWN direction hung it off the page's left edge
+        // (absolute-replaced-width-030's '#div1').
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><body style=\"margin:8px\">" +
+            "<div id=\"a\" style=\"position:absolute;direction:rtl;width:100px;height:10px\"></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var a = FindNode(page.Root, n => n.Id == "a")!;
+        True(Math.Abs(a.Box.ContentBox.Left - 8f) < 0.5f,
+            $"the box takes the ltr static position at x=8, got {a.Box.ContentBox.Left}");
+    }
+
+    [Test]
+    public static void AbsPos_VerticalAutoMarginsStayEqualWhenNegative()
+    {
+        // CSS 2.1 §10.6.4: with 'top', 'height' and 'bottom' all given and both vertical margins
+        // auto, "solve the equation under the extra constraint that the two margins get equal
+        // values". Unlike §10.3.7 there is no "unless this would make them negative" clause, so a
+        // 100px box between 'top: 50%' and 'bottom: 50%' of a 100px block takes −50px margins and
+        // sits at 0..100 (absolute-non-replaced-height-013). The horizontal axis keeps its clause:
+        // there the negative remainder still goes to the end side.
+        var box = Block(new()
+        {
+            ["position"] = "absolute", ["top"] = "50%", ["bottom"] = "50%",
+            ["left"] = "0", ["right"] = "0",
+            ["width"] = "500px", ["height"] = "100px",
+            ["margin-top"] = "auto", ["margin-bottom"] = "auto",
+            ["margin-left"] = "auto", ["margin-right"] = "auto",
+        });
+        var outer = Block(new() { ["position"] = "relative", ["width"] = "400px", ["height"] = "100px" }, box);
+        LayoutTree(outer);
+
+        var top = box.Box.ContentBox.Top - outer.Box.ContentBox.Top;
+        True(Math.Abs(top) < 0.5f, $"equal −50px margins put the box's top at 0, got {top}");
+        True(Math.Abs(box.Box.Margin.Top - box.Box.Margin.Bottom) < 0.01f && Math.Abs(box.Box.Margin.Top + 50f) < 0.5f,
+            $"both vertical margins are −50, got {box.Box.Margin.Top} and {box.Box.Margin.Bottom}");
+        True(Math.Abs(box.Box.ContentBox.Left - outer.Box.ContentBox.Left) < 0.5f,
+            $"horizontally the −100 remainder goes to margin-right (§10.3.7), left stays at 0, got {box.Box.ContentBox.Left - outer.Box.ContentBox.Left}");
     }
 
     [Test]

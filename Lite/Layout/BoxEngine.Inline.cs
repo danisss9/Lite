@@ -665,8 +665,13 @@ internal static partial class BoxEngine
                     itemIndex = resume - 1;
                     continue;
                 }
+                // §10.8.1: the line box's height so far counts its 'top'/'bottom'-aligned
+                // boxes too. Leaving them out made a line holding only a bottom-aligned
+                // inline-block 1px tall to the float, which then "dropped below" it into the
+                // inline-block's box (z-index-020: the blue float at y 51, not 75).
                 var rf = PlaceInRunFloat(item, floats, originX, originY, lineY, lineContentRight,
-                                Math.Max(maxAbove + maxBelow, strutAbove + strutBelow), maxWidth,
+                                Math.Max(Math.Max(maxAbove + maxBelow, strutAbove + strutBelow),
+                                         Math.Max(maxTopH, maxBottomH)), maxWidth,
                                 viewportWidth, viewportHeight, bandLeft,
                                 hasCommittedLine && lineIsEmpty ? committedLineTop : float.NaN,
                                 committedLineWidth, containingBlockHeight, gluedAfter);
@@ -887,7 +892,8 @@ internal static partial class BoxEngine
                     foreach (var fj in FloatsInGluedRun(items, itemIndex))
                     {
                         PlaceInRunFloat(items[fj], floats, originX, originY, lineY, lineX,
-                                        Math.Max(maxAbove + maxBelow, strutAbove + strutBelow), maxWidth,
+                                        Math.Max(Math.Max(maxAbove + maxBelow, strutAbove + strutBelow),
+                                                 Math.Max(maxTopH, maxBottomH)), maxWidth,
                                         viewportWidth, viewportHeight, bandLeft,
                                         containingBlockHeight: containingBlockHeight);
                         items.RemoveAt(fj);
