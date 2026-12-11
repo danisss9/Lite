@@ -1190,6 +1190,54 @@ The phases, in order:
     - **HTML5 track:** S's `Parser.cs` edits and fork patches 019/020 are shared with it. The CSS-only rule
       kept the HTML5 gate off; that track's next gate run covers them.
     - **Wave 2** (FP, TbG, R3, R4, R5) uses lists regenerated from the `e3c6af6f` baseline.
+  - **Batch 7, wave 2 (10–11 December): lanes FP, TbG, R3, R4 and R5, 0 unruled losses.**
+    - **Setup.** Rulings 12, 18, 19 and 22 and J's hand-ins send their cases back to engine lanes
+      (`ff765717`), so FP has 30 failing and TbG 35. Two usage-limit stops interrupted the lanes; each
+      resumed and verified before its report.
+    - **Result.** 37 lane commits (FP 8, TbG 14, R3 8, R4 4, R5 3), merged in the order FP → TbG → R3 →
+      R4 → R5 on an integration worktree (`css21/b7w2-int`), because the main checkout held unrelated
+      uncommitted work.
+      - **Route lanes.** The R4 and R5 merges conflict only on their one-line dispatch entries; both sides
+        are kept. The regenerated pass conditions change 466 cases, exactly the union of the lanes' outputs
+        (R3 196, R4 168, R5 119). 17 cases get a template from two lanes, mostly R3's `subject-box`; every
+        lane reads them as passing.
+      - **Rulings recorded by the integrator** (`7a451abb`):
+        - row 12 as ruled: official and WPT `replaced-intrinsic-001/002` are defective, superseded by
+          `replaced-elements-all-auto`;
+        - row 22 revised on TbG's evidence: the half-border height rule passed official
+          `border-collapse-offset-001` but lost 42 passing `border-*-applies-to` and `blocks-025` cases,
+          and the official references disagree with each other. Official 001/002 are defective, with their
+          passing WPT twins as replacements.
+      - **Full upstream baseline at `fdedd669`** against `e3c6af6f`:
+        - official 8,497 → **8,626**, WPT 8,244 → **8,417**;
+        - failing 177 → **152**, manual-pending 871 → **580**, unsupported 36 → 42;
+        - 304 new passes (256 route cases, 48 fixed failures); 29 route cases now fail honestly; 6
+          outline cases become unsupported (R3's check fails closed when the outline touches the viewport).
+      - **Losses: only the ruled ones.** Eight cases left the matrix: official `character-encoding-018/028`
+        (ruling 26), `replaced-intrinsic-001/002` ×2 (ruling 12; 002 had been passing) and official
+        `border-collapse-offset-001/002` (ruling 22).
+      - **Checks:** units 1129/1129; curated gates 52/0 and 86/2.
+      - **Measured per lane list:** FP 18/30, TbG 26/35, R3 103 pass and 13 fail of 194, R4 76 pass of
+        276, R5 77 pass and 14 fail of 190.
+    - **What landed:**
+      - FP: §10.6.4 negative equal margins (ruling 19); abspos static position follows the parent's
+        `direction`; inline `<svg>` sized and painted as a replaced element (ruling 8); `<object>` SVG
+        restored (ruling 12); the style attribute outranks a matched rule's override write (§6.4.3,
+        in S's `Parser.Cascade.cs`); an in-run float drops below top/bottom-aligned boxes (§9.5.1).
+      - TbG: §17.5.3 cell and rowspan alignment; rowspans end with their row group; §10.5 percentage table
+        heights; collapsed junctions where a wider horizontal border wins; `counter(…, square)` paints the
+        marker figure (ruling 18); column-element widths; forced breaks and glued generated text in cell
+        intrinsic widths; no row/row-group borders in the separated model; 0.001px fit slack in T's line
+        breaker.
+      - R3: border, outline, marker-box, background and outline-text checks. R4: block-flow, positioning,
+        marker and band checks. R5: generated-content, list-marker, figure and colour checks.
+    - **Obligations:** 57 → **71** implemented; failing 64, untested 52. None demoted. 8.5.3, 9.2.1, 12.5
+      and 18.4 now carry honest route fails.
+    - **Handed on:** `abspos-024` (bidi trailing neutral), `root-box-002` (caption width),
+      `inherit-static-offset-003` and `content-counters-018` (S's cascade), collapsed columns,
+      `border-collapse-006`, `floats-wrap-bfc-006`; `root-canvas-001` and `overflow-propagation-001b/c`
+      stay parked. TbG's marker-beside-float patch waits for R5's list-position judges.
+    - **HTML5 track:** FP's `Parser.cs` edits are shared with it; its next gate run covers them.
 - **Phase 7, the flip.**
   1. Freeze inventory edits and run the upstream-mode baseline on the committed tree.
   2. Commit the generator's flips, then run a second baseline (any edit changes the identity).
