@@ -478,6 +478,16 @@ internal static partial class Drawer
 
     // ---- Outline drawing ----
 
+    /// <summary>Fills the ring between <paramref name="outer"/> and <paramref name="inner"/>
+    /// as four axis-aligned rectangles.</summary>
+    private static void FillRing(SKCanvas canvas, SKRect outer, SKRect inner, SKPaint fill)
+    {
+        canvas.DrawRect(new SKRect(outer.Left, outer.Top, outer.Right, inner.Top), fill);
+        canvas.DrawRect(new SKRect(outer.Left, inner.Bottom, outer.Right, outer.Bottom), fill);
+        canvas.DrawRect(new SKRect(outer.Left, inner.Top, inner.Left, inner.Bottom), fill);
+        canvas.DrawRect(new SKRect(inner.Right, inner.Top, outer.Right, inner.Bottom), fill);
+    }
+
     private static void DrawOutline(SKCanvas canvas, BoxDimensions box, LayoutNode node)
     {
         var style = node.GetOutlineStyle();
@@ -495,10 +505,26 @@ internal static partial class Drawer
             var inner = SKRect.Inflate(box.BorderBox, offset, offset);
             var outer = SKRect.Inflate(inner, width, width);
             using var fill = new SKPaint { Color = color, IsAntialias = false };
-            canvas.DrawRect(new SKRect(outer.Left, outer.Top, outer.Right, inner.Top), fill);
-            canvas.DrawRect(new SKRect(outer.Left, inner.Bottom, outer.Right, outer.Bottom), fill);
-            canvas.DrawRect(new SKRect(outer.Left, inner.Top, inner.Left, inner.Bottom), fill);
-            canvas.DrawRect(new SKRect(inner.Right, inner.Top, outer.Right, inner.Bottom), fill);
+            FillRing(canvas, outer, inner, fill);
+            return;
+        }
+
+        if (style == BorderStyle.Double && width >= 3f)
+        {
+            // §18.4 with §8.5.3: a 'double' outline is two solid lines and a gap that together
+            // fill the outline width. Painted as one stroke it read as a single solid ring
+            // (outline-style-005's "two boxes"). Each line is its own closed ring on whole
+            // device pixels, in equal integer thirds like a double border side, so the two
+            // rings stay apart at the corners too.
+            var inner = SKRect.Inflate(box.BorderBox, offset, offset);
+            inner = new SKRect(MathF.Round(inner.Left), MathF.Round(inner.Top),
+                               MathF.Round(inner.Right), MathF.Round(inner.Bottom));
+            var total = Math.Max(3, (int)MathF.Round(width));
+            var line = Math.Max(1, total / 3);
+            var outer = SKRect.Inflate(inner, total, total);
+            using var fill = new SKPaint { Color = color, IsAntialias = false };
+            FillRing(canvas, outer, SKRect.Inflate(outer, -line, -line), fill);
+            FillRing(canvas, SKRect.Inflate(inner, line, line), inner, fill);
             return;
         }
 
