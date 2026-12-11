@@ -835,6 +835,21 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void Counters_AnInvalidLastContentLeavesTheEarlierValidOneStanding()
+    {
+        // §4.2 + §12.2: an unknown counter style makes 'content: counters(f, ".", unknowntype)'
+        // invalid at parse time, so it is ignored and the block's earlier valid declaration
+        // stands (content-counters-018: its first line rendered empty because the invalid
+        // last declaration replaced the valid first one).
+        var root = Parse("<div id='t'></div>",
+            "#t { counter-reset: c 0 f 1000; counter-increment: c; } " +
+            "#t:before { content: counters(c, \".\"); content: counters(f, \".\", unknowntype); }");
+        var before = Find(root, "#pseudo-before");
+        True(before is not null, "the earlier valid content generated no box");
+        Equal("1", before!.DisplayText);
+    }
+
+    [Test]
     public static void CounterIncrementInherit_TakesTheParentsDeclaration()
     {
         // §6.2.1: `counter-increment: inherit` copies the parent's computed declaration
