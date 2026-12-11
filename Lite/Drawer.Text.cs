@@ -98,6 +98,10 @@ internal static partial class Drawer
         DrawBackgroundImage(canvas, node, box);
 
         DrawBorders(canvas, box, node);
+        // §18.4: outlines apply to all elements. The list-item painter draws its own
+        // decorations and left the outline out (outline-applies-to-010 and its color/style/
+        // width twins: only the marker painted). PaintOutline queues it for Appendix E step 10.
+        PaintOutline(canvas, box, node);
 
         // §18.1: a list item's box shows its own cursor like any block (cursor-applies-to-010:
         // 'cursor: pointer' on a display:list-item box showed the default arrow).
