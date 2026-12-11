@@ -1029,6 +1029,12 @@ internal static partial class Drawer
         // edges sit on the grid lines there — table-backgrounds-bc-row-001) still paints, and
         // the row's children (the cells) paint in full.
         var suppressTableLayerBorders = false;
+        // §17.6.1: in the separated model too, "rows, columns, row groups, and column groups
+        // cannot have borders (i.e., user agents must ignore the border properties for those
+        // elements)". Their outline still paints there. A green 'div { border }' painted around
+        // every display:table-row div of before-after-table-parts-001's reference, which its
+        // generated rows (no border) did not have.
+        var ignoreTableLayerBorders = false;
         if (!_predecorated.Contains(node) && node.ScrollState?.NeedsScrollbar != true && !IsEmptyCellHidden(node))
         {
             var propagated = node == _propagatedBackgroundNode;
@@ -1041,6 +1047,7 @@ internal static partial class Drawer
                     if (a.GetDisplay() != DisplayType.Table) continue;
                     ownerTable = a;
                     suppressTableLayerBorders = TableEngine.IsBorderCollapse(a);
+                    ignoreTableLayerBorders = true;
                     break;
                 }
             }
@@ -1107,7 +1114,7 @@ internal static partial class Drawer
                 // the winner at the frame (border-conflict-element-039's red sides).
                 var suppressTableBorder = node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable
                                           && TableEngine.IsBorderCollapse(node);
-                if (!suppressTableBorder && !suppressTableLayerBorders) DrawBorders(canvas, box, node);
+                if (!suppressTableBorder && !suppressTableLayerBorders && !ignoreTableLayerBorders) DrawBorders(canvas, box, node);
                 if (!suppressTableLayerBorders) PaintOutline(canvas, box, node);
             }
         }

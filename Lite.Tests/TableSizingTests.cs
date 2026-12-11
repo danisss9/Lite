@@ -1094,6 +1094,28 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void SeparatedRowBorders_AreNotPainted()
+    {
+        // §17.6.1: in the separated model "rows, columns, row groups, and column groups cannot
+        // have borders"; a red row border paints nothing, the cell's own border still does.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " tbody{border:4px solid red} tr{border:4px solid red} col{border:4px solid red}" +
+            " td{padding:0;width:40px;height:40px;border:2px solid blue}</style>" +
+            "<table><col><tbody><tr><td></td></tr></tbody></table>");
+        using var bitmap = Drawer.DrawToBitmap(100, 100, root, new Viewport { ViewportHeight = 100 });
+        var red = 0;
+        for (var y = 0; y < 100; y++)
+        for (var x = 0; x < 100; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if (c.Red > 200 && c.Green < 60 && c.Blue < 60) red++;
+        }
+        True(red == 0, $"no row, row-group or column border paints, got {red} red pixels");
+        var blue = bitmap.GetPixel(1, 20);
+        True(blue.Blue > 200 && blue.Red < 60, $"the cell's own border paints, got {blue}");
+    }
+
+    [Test]
     public static void InlineFit_ToleratesFloatNoiseAtTheLineEnd()
     {
         // before-after-table-parts-001: a box sized to its line's max-content width reads back a
