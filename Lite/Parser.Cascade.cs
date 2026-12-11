@@ -2060,7 +2060,10 @@ internal static partial class Parser
             if (colonIdx < 0) continue;
 
             var prop = declaration[..colonIdx].Trim().ToLowerInvariant();
-            var val = declaration[(colonIdx + 1)..].Trim();
+            // §6.4.2: '!important' is the declaration's priority, not part of its value. The
+            // raw text kept it, so 'clear: both !important' stored "both !important", which no
+            // reader knows (the box did not clear).
+            var val = WithoutImportant(declaration[(colonIdx + 1)..].Trim());
 
             if (string.IsNullOrEmpty(val)) continue;
 
@@ -2087,6 +2090,18 @@ internal static partial class Parser
             if (Array.IndexOf(s_extraProps, prop) >= 0 && shadowedByStyleAttribute?.Invoke(prop) != true)
                 StoreProp(node, prop, val);
         }
+    }
+
+    /// <summary>A raw declaration value without its trailing <c>! important</c> priority
+    /// (§6.4.2; §4.1.8 allows whitespace and comments-free spacing between '!' and the
+    /// keyword, which is ASCII case-insensitive).</summary>
+    internal static string WithoutImportant(string value)
+    {
+        var v = value.TrimEnd();
+        if (!v.EndsWith("important", StringComparison.OrdinalIgnoreCase)) return value;
+        var k = v.Length - "important".Length - 1;
+        while (k >= 0 && v[k] is ' ' or '\t' or '\r' or '\n' or '\f') k--;
+        return k >= 0 && v[k] == '!' ? v[..k].TrimEnd() : value;
     }
 
     /// <summary>

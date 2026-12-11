@@ -70,6 +70,23 @@ public static class CascadeTests
     }
 
     [Test]
+    public static void ImportantPriority_IsNotPartOfAnOverrideChannelValue()
+    {
+        // §6.4.2: '!important' marks the declaration's priority; the value is 'both'.
+        True(Lite.Parser.WithoutImportant("both !important") == "both", "space before !");
+        True(Lite.Parser.WithoutImportant("both! IMPORTANT") == "both", "space after !, any case");
+        True(Lite.Parser.WithoutImportant("both") == "both", "no priority");
+        True(Lite.Parser.WithoutImportant("unimportant") == "unimportant", "no '!'");
+
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>#c { clear: both !important }</style>" +
+            "<body><p id=c>c</p></body>", isSrcdoc: true, "http://test/", 800, 600);
+        LayoutNode? Find(LayoutNode n, string id) { if (n.Id == id) return n; foreach (var c in n.Children) if (Find(c, id) is { } f) return f; return null; }
+        var c = Find(page.Root, "c")!;
+        True(c.GetClear() == ClearType.Both, $"'clear: both !important' clears both sides, got {c.GetClear()}");
+    }
+
+    [Test]
     public static void StyleAttribute_OutranksAMatchedRuleInTheOverrideChannel()
     {
         // §6.4.3: the style attribute outranks every normal rule declaration. The rule pass
