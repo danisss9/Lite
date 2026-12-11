@@ -815,7 +815,11 @@ internal static partial class BoxEngine
             if (Environment.GetEnvironmentVariable("LITE_TRACE_LINE") == "1")
                 File.AppendAllText("line-trace.txt",
                     $"item[{itemIndex}] '{item.Text}' w={item.Width:F0} fit={fitWidth:F0} lineX={lineX:F0} band=[{bandLeft:F0},{bandRight:F0}] overflow={lineX + fitWidth > bandRight}\n");
-            if (lineX > bandLeft && lineX + fitWidth > bandRight)
+            // The band edge and the line position are page coordinates, so a run sized to the
+            // line's exact max-content width can read back a few millionths wider at a
+            // fractional x (before-after-table-parts-001's generated rows wrapped their last
+            // word in a cell sized from them): the fit allows TextMeasure.WrapSlack.
+            if (lineX > bandLeft && lineX + fitWidth > bandRight + TextMeasure.WrapSlack)
             {
                 // A wrappable text item GLUED to the line's start (only edge items before it —
                 // the span's own leading margin) neither breaks nor peels: the text fills the
@@ -1027,7 +1031,7 @@ internal static partial class BoxEngine
                 // a rect sized without that space, and the wrap's own line-start strip then ate
                 // the LEADING space of " d " — the abs-pos overlays of the white-space band drew
                 // their last word one space left of the text-run reference.
-                if (availW > 0 && fitWidth > availW && SplitsPerLine(item, lineAlign) &&
+                if (availW > 0 && fitWidth > availW + TextMeasure.WrapSlack && SplitsPerLine(item, lineAlign) &&
                     SplitToFit(item, availW) is { } fit)
                 {
                     // §9.4.2/§16.6: an overflowing run breaks at its last opportunity that fits;
@@ -1042,7 +1046,7 @@ internal static partial class BoxEngine
                     effectiveItem = item;
                     item.Node.LineBands = null;
                 }
-                else if (availW > 0 && fitWidth > availW &&
+                else if (availW > 0 && fitWidth > availW + TextMeasure.WrapSlack &&
                          item.Node.GetWhiteSpace() is not (WhiteSpace.NoWrap or WhiteSpace.Pre))
                 {
                     using var font = TextMeasure.CreateFont(item.Node);

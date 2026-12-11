@@ -213,7 +213,8 @@ internal static partial class BoxEngine
         if (nodeDisplay is DisplayType.Flex or DisplayType.InlineFlex)
             contentH = FlexEngine.LayoutFlex(node, contentX, contentY, contentW, knownContentH, viewportWidth, viewportHeight);
         else if (nodeDisplay == DisplayType.Table)
-            contentH = TableEngine.LayoutTable(node, contentX, contentY, contentW, viewportWidth, viewportHeight);
+            contentH = TableEngine.LayoutTable(node, contentX, contentY, contentW, viewportWidth, viewportHeight,
+                percentHeight ? heightBasis : 0f); // §10.5: the table's percentage height basis
         else
         {
             // Float context: a BFC-establishing block (or the root, when no ambient context was

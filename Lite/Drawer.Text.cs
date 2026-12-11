@@ -283,6 +283,27 @@ internal static partial class Drawer
         return style is null ? null : Layout.CssCounterStyles.Format(index, style) + ".";
     }
 
+    /// <summary>§12.4/§12.6.2 (ruling 18): a generated box whose content is one
+    /// <c>counter(…, square)</c> paints the list marker's figure where its glyph
+    /// sits, placed as an inside marker's figure is in its slot, so <c>counter(c, square)</c>
+    /// renders the same square as <c>list-style-type: square</c> (content-counter-004).</summary>
+    private static bool TryPaintCounterBullet(SKCanvas canvas, LayoutNode node, SKFont font, SKPaint paint)
+    {
+        if (!node.TagName.StartsWith("#pseudo-", StringComparison.Ordinal) ||
+            Parser.CounterBulletOf(node) is not { } style) return false;
+        var type = style switch
+        {
+            "disc" => ListStyleType.Disc,
+            "circle" => ListStyleType.Circle,
+            _ => ListStyleType.Square,
+        };
+        var slot = node.Box.ContentBox;
+        DrawBulletMarker(canvas, type, slot.Left + font.Size * 0.3f, slot.Top + font.Size * 0.55f, font.Size, paint);
+        // The paint log records the box's text (the counter's U+25AA), which the figure shows.
+        Rendering.PaintLog.Record(node.RenderedText(), slot.Left, slot.Top - font.Metrics.Ascent, font, SKTextAlign.Left);
+        return true;
+    }
+
     private static void DrawBulletMarker(SKCanvas canvas, ListStyleType type, float cx, float cy, float fontSize, SKPaint paint)
     {
         // CSS 2.1 §12.6.2 defines the bullet styles as a filled circle, a hollow circle and a

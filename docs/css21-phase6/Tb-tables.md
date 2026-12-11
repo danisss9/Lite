@@ -144,6 +144,9 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 
 - `margin-collapse-clear-001/002/003/007/008/009` (official + WPT, on P.txt): the TEST renders are right; the table REFERENCES (`margin-collapse-clear-002-ref`, `-003-ref`) render 1px off. Each reference puts the marker bars in an unbordered first cell beside a second cell with a `thin` (1px) border, so the row is 152px and the first cell's 150px content has 2px of slack. The HTML UA sheet has `thead, tbody, tfoot, tr { vertical-align: middle }` and `td, th { vertical-align: inherit }` (CSS 2.1 Appendix D has the same for the row groups), so browsers centre that content 1px down, level with the bordered cell's boxes. Lite's UA sheet (`Parser.cs`) sets no 'vertical-align' on the table parts, so the cell aligns at 'baseline' and its content sits at the row top. Checked: a copy of each reference with `td { vertical-align: middle }` matches all six tests pixel for pixel. The fix is the UA rows (the UA sheet is `Parser.cs`, a parser change, so every lane's pass list), with a check of what middle-by-default does to the table cases. Lane F's batch-4/5 reading (abs-pos bars painted 1px low) was wrong: the bars and boxes paint at the same y in the test. (from P, batch 6)
 
+- **Ruling 22 outcome (batch 7, lane TbG, for the integrator): backed out in `bfa7ff97`.** Official `border-collapse-offset-001` passed with the rule (table 44 = reference 44). But the rule cost 42 pass-list cases, all in both suites: `border-applies-to-001..007`, `border-color-applies-to-001..007`, `border-width-applies-to-001..006` and `blocks-025`. It also cost WPT offset-001. Narrowing the rule to the cell's own borders kept 001..006, but not the two 007s (a collapsed 1in x 1in cell with its own medium border; the reference is a square) or `blocks-025` (its reference rows carry 8px own cell borders). Adding the half-borders to the width as well breaks offset-001's 100px width. The pair's arithmetic: the test table is 40px without the rule (30 content + 2 padding + 4 + 4 of half-borders). Official 001's reference needs +4 (td height 34 with the default 1px padding: 44). Official 002's needs +2 (cellpadding 0, height 34: 42). Both WPT references need 0: 001 has height 30 (40), and 002 has height 32 with cellpadding 0 (40). So the official pair contradicts itself, and the WPT pair agrees with the border-*-applies-to squares. **Proposal:** record official 001 and 002 as defective, superseded by their WPT twins. Both WPT twins pass now; official 001/002 fail.
+- **Ruling 18 outcome (batch 7, lane TbG, for the integrator): applied to `counter(…, square)` only** (`d17cf345` + `4d13c3ff`). `content-counter-004` ×2 pass. 'disc' and 'circle' stay font glyphs, because their references are the literal U+2022/U+25E6 (`content-006/007`, `content-counter-002/003`); applying the figure to them lost those cases.
+
 ## Edits outside owned files
 
 - `Lite/Layout/BoxEngine.Inline.cs` (commit `d32b5ac2`): the inline-table sizing call passes the
@@ -164,6 +167,14 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
 - (batch 6) `Lite/Scripting/Dom/JsStyle.cs` (unowned, commit `3fa87d6a`): `Get` falls back to the `style`
   attribute's declaration when the override channel has no value (CSSOM §6.6.1); unit in `CssomViewTests.cs`.
 - (batch 6) `docs/css21-phase6/S-cascade.md`: one "Handed in" line (UA `vertical-align: middle` rows).
+
+- (batch 7) `Lite/Layout/TextMeasure.cs` (lane T, commit `af5a81d1`): `WrapCollapsed` allows 0.001px of float noise at the line width (a `WrapSlack` constant, two comparisons).
+- (batch 7) `Lite/Drawer.Borders.cs` (lane V, commit `120917fd`): in the collapsed-cell branch, a vertical side stops inside a wider top/bottom band (§17.6.2.1 junctions).
+- (batch 7) `Lite/Layout/BoxEngine.Block.cs` (lanes F/FP, commit `9f25cd1f`): `TableEngine.LayoutTable` gets the percentage height basis (§10.5), one argument.
+- (batch 7) `Lite/Drawer.cs` (shared painting, commit `d17cf345`): `TryPaintCounterBullet` is tried before `DrawWrappedText`, at two call sites (ruling 18).
+- (batch 7) `docs/css21-phase6/S-cascade.md`, `G-generated.md`: one "Handed in" line and a cross-link section.
+- (batch 7) `Lite/Layout/BoxEngine.Inline.cs` + `TextMeasure.cs` (lane T, commit `98f9e154`): the three inline fit checks allow `TextMeasure.WrapSlack`, which is now internal.
+- (batch 7) `Lite/Drawer.cs` (shared painting, commit `c1eb0187`): §17.6.1, rows, row groups and columns paint no border in the separated model (an `ignoreTableLayerBorders` flag beside the collapsed-model one).
 
 ## Progress
 
@@ -473,3 +484,39 @@ Still failing on `Tb.txt` (16 of 42), with causes:
 - **`border-collapse-006`:** column widths must hold the widest half-border at each grid line; not started.
 - **`floats-wrap-bfc-006`** ×2: a nested table (caption + 230px cell) beside 30 stacked shrinking floats inside a 300px table cell; BFC placement against the float staircase. Not diagnosed this batch.
 - **`c5525-fltwidth-003`** ×2: float placement (the `float: right` paragraph sits left), lane F's area, as in batch 5.
+
+### Batch 7 (lane TbG, wave 2, base `ff765717`)
+
+Lanes Tb and G folded. Queue `TbG.txt`: 35 failing (13 official, 22 WPT). Branch `css21/b7-tbg`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb` (reused). The generated-content items are cross-linked from [G-generated.md](G-generated.md). The ruling outcomes (22, 18) are under "Handed in" above.
+
+Commits (each names its spec section; units in `TableSizingTests` / `GeneratedContentTests`):
+- `aa930b97` (`TableEngine.cs`):
+  - §17.5.3: 'middle'/'bottom' align the cell's natural content height, so a specified cell height floors the cell, not the content. A rowspan cell aligns over its whole span. The shift re-lays the content at the commit pass's own width and height basis. All baseline shifts are found before one re-commit, so a growth found at a later row no longer undoes the rows above it. **Moved:** `data-alignment-001/003`, `table-height-algorithm-016/017/018` ×2 (R1's hand-ins), `vertical-align-applies-to-007` ×2.
+  - §17.2.1/§17.5: a rowspan ends with its row group. **Moved:** `table-visual-layout-016` ×2.
+  - §10.5: a percentage table height resolves against a basis the caller passes (wired in `9f25cd1f`).
+  - Also the ruling-22 half-border height, backed out in `bfa7ff97` (below).
+- `af5a81d1` (outside: `TextMeasure.cs`, lane T): `WrapCollapsed` tolerates 0.001px of float noise. A column sized to the exact max-content width read back one ulp narrower through `SKRect`, and the painter wrapped the line that layout kept whole (`table-height-algorithm-017`).
+- `120917fd` (outside: `Drawer.Borders.cs`, lane V): §17.6.2.1, a wider horizontal collapsed border wins the junction, so a thinner vertical edge stops at its band. **Moved:** `collapsing-table-borders-011..014` (R1's hand-ins).
+- `9f25cd1f` (outside: `BoxEngine.Block.cs`, lanes F/FP): §10.5, the block path passes a table its percentage height basis. **Moved:** `table-anonymous-block-015` ×2.
+- `d17cf345` + `4d13c3ff` (`Parser.GeneratedContent.cs`, the list-marker members of `Drawer.Text.cs`; outside: a two-line hook in `Drawer.cs`): ruling 18, a generated box whose whole content is one `counter(…, square)` paints the list marker's square figure instead of the font's U+25AA glyph, and logs the box's text in the paint log. **Moved:** `content-counter-004` ×2. The first version also took 'disc' and 'circle', and lost `content-006/007` and `content-counter-002/003` (both suites; their references are the literal U+2022/U+25E6 glyphs) and `content-008` ×2 (the paint-log judge saw no text). `4d13c3ff` restores all of them.
+- `bfa7ff97` (`TableEngine.cs`): backs out ruling 22 (see "Handed in"). The rule cost 42 cases, all in both suites: `border-applies-to-001..007`, `border-color-applies-to-001..007`, `border-width-applies-to-001..006` and `blocks-025`. It also cost WPT `border-collapse-offset-001`. Counting only the cell's own borders kept 001..006, but not the two 007s or `blocks-025`.
+- `f43dffd4` (§17.5.2.2): a column element's 'width' is the column's preferred width as well as its minimum (CSS Tables 3 §3.9.3), in automatic layout and in shrink-to-fit. **Moved:** `vertical-align-baseline-003` ×2.
+- `853ebdf0` (§16.6): in a cell's intrinsic width, an inline box with preserved newlines reports its first and last line widths. Only those lines join their neighbours' line boxes, so its widest line is no longer added to theirs. **Moved:** `content-173`.
+- Resumed session, three commits for `before-after-table-parts-001`, which moved both copies:
+  - `98f9e154` (outside: `BoxEngine.Inline.cs` and `TextMeasure.cs`, lane T): the inline line breaker's three fit checks allow `TextMeasure.WrapSlack` (0.001px), as `WrapCollapsed` does. At a fractional page x, a run sized to its line's exact max-content width read back a few millionths wider, and the generated rows wrapped their last word.
+  - `c1eb0187` (§17.6.1; outside: `Drawer.cs`, shared painting): rows, row groups, columns and column groups paint no border in the separated model either; their outline still paints. The reference painted a green border around every `display: table-row` div, and the test's generated rows had none.
+  - `cf7cf329` (§16.6): a cell's min-content joins the last word of one text leaf to the first word of the next when nothing that allows a break separates them. The generated `open-quote "Before "` had measured as two words, one quote narrower than the reference's literal `"Before`.
+
+Checks before the resumed session (tree `853ebdf0`): units **1073/1073**; css21 gate 52 passed, 0 expected-fail; wpt gate 86 + 2 expected-fail; every lane's pass list + `TbG.txt` + canary as one union list (16,777 run, css21-full screen): **16,766 pass**. The 11 fails are all on `TbG.txt`, and every pass list holds: T 2533, V 3783, FP 4951, R1 1921, R3 3900, TbG 3800, Tb 1860, G 1864, canary 960, and the rest whole. Six pass-list entries are not screen candidates of css21-full and do not run: `bidi-003` ×2 and four `floats-clear-multicol`. `TbG-route.txt` (276): no fail (274 manual-pending, 2 unsupported). Lane list **24/35** (was 0/35). Losses: 0. The first verification of `d17cf345` found 53 losses; `bfa7ff97` and `4d13c3ff` answer them, and the targeted re-run and this union confirm it.
+
+Checks on the final tree (`cf7cf329`): units **1076/1076**; css21 gate 52/0; wpt gate 86 + 2 expected-fail; the same union list **16,768/16,777**, and the 9 fails are all on `TbG.txt`. Every lane's pass list holds; the same six entries do not run. `TbG-route.txt`: no fail. Lane list **26/35**. Losses: 0.
+
+Still failing on `TbG.txt` (9 of 35), with causes:
+- **Ruling conflict (integrator):** official `border-collapse-offset-001/002`. See "Handed in".
+- **Cascade (S):** `content-counters-018` (official). See S-cascade.md, "Handed in".
+- **Collapsed columns (§17.5.5), not done:** `column-visibility-004`, `border-collapse-visibility-collapse-001/002` (tentative). The column keeps its size as if present, the cells right of it move left, spanning cells are clipped and the table box narrows. The caller fixes the table width before `LayoutTable`, so the measure path must learn about collapsed columns. That is more than one sitting.
+- **`border-collapse-006`:** column widths must hold the widest half-border at each grid line. Not started.
+- **`floats-wrap-bfc-006`** ×2: a nested table beside a staircase of 30 floats, placed in a BFC (F's float logic). Not diagnosed.
+
+Not done:
+- The outside marker beside a float or on a centred/rtl item, through `LayoutNode.FirstLineEdges` (the brief's last item). A patch is written but not applied. Its cases (`c565-list-pos-001`, `list-style-position-011/012/014/015/016`) are R5's `manualpending` judges, so the runner cannot verify it. The patch is in `b7-tbg-handover.md` in the shared notes folder.

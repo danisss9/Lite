@@ -972,6 +972,209 @@ public static class TableSizingTests
         True(Math.Abs(b.Top - a.Top - 70f) < 0.5f, $"the second line's table is 70px lower, got {b.Top - a.Top}");
     }
 
+    [Test]
+    public static void VerticalAlign_CellWithOwnHeight_AlignsItsContent()
+    {
+        // §17.5.3 (data-alignment-001/003): 'height: 10em' floors the cell, not its content, so
+        // 'bottom' and 'middle' still move the one-line content inside the 160px cell.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " td{height:160px;width:160px;padding:0;font:20px/20px Ahem} #b{vertical-align:bottom} #m{vertical-align:middle}</style>" +
+            "<table><tr><td id='b'><span id='bs'>X</span></td><td id='m'><span id='ms'>X</span></td></tr></table>");
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        var bs = Find(root, "SPAN", "bs")!.Box.BorderBox;
+        True(Math.Abs(bs.Bottom - b.Bottom) < 1f, $"bottom: the text ends at the cell bottom {b.Bottom}, got {bs.Bottom}");
+        var ms = Find(root, "SPAN", "ms")!.Box.BorderBox;
+        True(Math.Abs(ms.Top - 70f) < 1f, $"middle: the 20px line is centred at 70, got {ms.Top}");
+    }
+
+    [Test]
+    public static void VerticalAlign_RowSpanningCell_AlignsOverItsSpan()
+    {
+        // §17.5.3 (table-height-algorithm-016/018): a rowspan cell's box runs over both rows,
+        // and 'bottom' pins its content to the second row's bottom.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " td{padding:0;font:20px/20px Ahem;vertical-align:bottom} tr{height:50px}</style>" +
+            "<table><tr><td></td><td rowspan='2' id='c'><span id='s'>X</span></td></tr><tr><td>X</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box.BorderBox;
+        var s = Find(root, "SPAN", "s")!.Box.BorderBox;
+        True(Math.Abs(c.Height - 100f) < 1f, $"the cell spans both 50px rows, got {c.Height}");
+        True(Math.Abs(s.Bottom - c.Bottom) < 1f, $"the text ends at the span's bottom {c.Bottom}, got {s.Bottom}");
+    }
+
+    [Test]
+    public static void VerticalAlign_MiddleShiftKeepsTheMaxContentLineWhole()
+    {
+        // table-height-algorithm-017: the middle shift re-lays the content at the commit's own
+        // width; a width one rounding step narrower wrapped the max-content line in two.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{height:100px}" +
+            " td{border:1px solid black;vertical-align:middle} #m{font-size:20pt} #s{font-size:10pt} #l{font-size:30pt}</style>" +
+            "<table><tr><td><div id='s'>Filler Text</div></td><td><div id='m'>Filler Text</div></td>" +
+            "<td><div id='l'>Filler Text</div></td></tr></table>");
+        foreach (var id in new[] { "s", "m", "l" })
+        {
+            var div = Find(root, "DIV", id)!;
+            var lines = div.Box.ContentBox.Height;
+            True(lines < div.GetFontSize() * 1.6f, $"#{id} must stay on one line, got {lines}px");
+        }
+    }
+
+    [Test]
+    public static void WrapText_ToleratesFloatNoiseAtTheExactLineWidth()
+    {
+        // table-height-algorithm-017: a column sized to a line's exact max-content width reads
+        // back a few millionths narrower through SKRect (Right - Left); the painter re-wraps at
+        // that width and must keep the line whole, as the layout did.
+        using var font = new SkiaSharp.SKFont(SkiaSharp.SKTypeface.Default, 26.666666f);
+        var w = TextMeasure.WrapText("Filler Text", 10000f, font)[0].Width;
+        var lines = TextMeasure.WrapText("Filler Text", w - 0.00001f, font);
+        True(lines.Count == 1, $"the line must not wrap a float ulp short of its width, got {lines.Count} lines");
+        True(TextMeasure.WrapText("Filler Text", w - 1f, font).Count == 2, "a whole pixel short still wraps");
+    }
+
+    [Test]
+    public static void CollapsedJunction_WiderRowGroupBorderWinsOverInnerCellEdges()
+    {
+        // §17.6.2.1 (collapsing-table-borders-011): the 10px blue thead border is continuous;
+        // the 1px black inner cell edges stop at its band instead of crossing it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;margin:20px}" +
+            " td{border:1px solid black;width:50px;height:50px;padding:0} thead{border:10px solid blue}</style>" +
+            "<table><thead><tr><td id='a'></td><td></td></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        using var bitmap = Drawer.DrawToBitmap(300, 300, root, new Viewport { ViewportHeight = 300 });
+        var x = (int)MathF.Round(a.Right);
+        for (var y = (int)MathF.Ceiling(a.Top - 4); y <= (int)MathF.Floor(a.Top + 4); y++)
+            True(bitmap.GetPixel(x, y) == SkiaSharp.SKColors.Blue, $"the junction at ({x},{y}) must be blue, got {bitmap.GetPixel(x, y)}");
+        var mid = (int)MathF.Round((a.Top + a.Bottom) / 2);
+        True(bitmap.GetPixel(x, mid) == SkiaSharp.SKColors.Black, $"the inner edge still paints below the band, got {bitmap.GetPixel(x, mid)}");
+    }
+
+    [Test]
+    public static void CollapsedCellHeight_AddsNoHalfBordersToItsHeight()
+    {
+        // §17.6.2 (border-applies-to-007): a collapsed 1in x 1in cell with its own medium
+        // border is as tall as it is wide; its specified height is a content minimum and the
+        // half-borders sit outside it, as they do for its width.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0}" +
+            " #t{border-collapse:collapse;display:table;table-layout:fixed} #r{display:table-row}" +
+            " #c{border:solid green;display:table-cell;height:1in;width:1in}</style>" +
+            "<div id='t'><div id='r'><div id='c'></div></div></div>");
+        var c = Find(root, "DIV", "c")!.Box.BorderBox;
+        True(Math.Abs(c.Height - c.Width) < 0.5f, $"the cell is square, got {c.Width} x {c.Height}");
+        var t = Find(root, "DIV", "t")!.Box.BorderBox;
+        True(Math.Abs(t.Height - t.Width) < 0.5f, $"the table is square, got {t.Width} x {t.Height}");
+    }
+
+    [Test]
+    public static void ColumnWidth_IsTheColumnsPreferredWidth()
+    {
+        // §17.5.2.2 (vertical-align-baseline-003's reference): 'col { width: 80px }' over a
+        // long line keeps the column 80px wide in an auto-width table; the line wraps inside it.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0}" +
+            " col#m{width:80px}</style><table><col><col id='m'><col>" +
+            "<tr><td>a</td><td id='c'>Filler Text Filler Text Filler Text Filler Text</td><td>b</td></tr></table>");
+        var c = Find(root, "TD", "c")!.Box.BorderBox;
+        True(Math.Abs(c.Width - 80f) < 0.5f, $"the column is its 80px width, got {c.Width}");
+        True(c.Height > 30f, $"the text wraps inside it, got height {c.Height}");
+    }
+
+    [Test]
+    public static void IntrinsicWidth_ForcedBreaksEndTheLineInsideAnInlineBox()
+    {
+        // §16.6 (content-173): preserved newlines in a ::before end its line; only its last
+        // line shares a line box with the ::after's first line, so the cell is as wide as the
+        // widest line (4ch), not the two boxes' widest lines summed (8ch).
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " td{padding:0;font:16px/16px monospace} div{white-space:pre}" +
+            " div::before{content:'aaaa\\A b'} div::after{content:'c\\A dddd'}</style>" +
+            "<table><tr><td id='c'><div></div></td></tr></table>" +
+            "<span id='w' style='font:16px monospace;white-space:pre'>aaaa</span>");
+        var c = Find(root, "TD", "c")!.Box.BorderBox;
+        var w = Find(root, "SPAN", "w")!.Box.BorderBox;
+        True(Math.Abs(c.Width - w.Width) < 1f, $"the cell is one 4ch line wide ({w.Width}), got {c.Width}");
+    }
+
+    [Test]
+    public static void IntrinsicMinWidth_GluesGeneratedTextWithNoBreakBetween()
+    {
+        // §16.6 (before-after-table-parts-001): 'content: counter(c) url(…) open-quote "Before"'
+        // with an image that cannot load (§12.2: ignored) renders the one word '0"Before' from
+        // three generated texts, so a 1px-wide table's cell is as wide as that literal word,
+        // not as its widest part.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0;width:1px}" +
+            " td{padding:0;font:16px sans-serif} #g::before{content:counter(c) url(none.png) open-quote 'Before'}" +
+            " #g{quotes:'\\0022' '\\0022'}</style>" +
+            "<table><tr><td id='g'></td></tr></table><table><tr><td id='l'>0\"Before</td></tr></table>");
+        var g = Find(root, "TD", "g")!.Box.ContentBox.Width;
+        var l = Find(root, "TD", "l")!.Box.ContentBox.Width;
+        True(Math.Abs(g - l) < 0.5f, $"the generated word is as wide as the literal one ({l}), got {g}");
+    }
+
+    [Test]
+    public static void SeparatedRowBorders_AreNotPainted()
+    {
+        // §17.6.1: in the separated model "rows, columns, row groups, and column groups cannot
+        // have borders"; a red row border paints nothing, the cell's own border still does.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0}" +
+            " tbody{border:4px solid red} tr{border:4px solid red} col{border:4px solid red}" +
+            " td{padding:0;width:40px;height:40px;border:2px solid blue}</style>" +
+            "<table><col><tbody><tr><td></td></tr></tbody></table>");
+        using var bitmap = Drawer.DrawToBitmap(100, 100, root, new Viewport { ViewportHeight = 100 });
+        var red = 0;
+        for (var y = 0; y < 100; y++)
+        for (var x = 0; x < 100; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if (c.Red > 200 && c.Green < 60 && c.Blue < 60) red++;
+        }
+        True(red == 0, $"no row, row-group or column border paints, got {red} red pixels");
+        var blue = bitmap.GetPixel(1, 20);
+        True(blue.Blue > 200 && blue.Red < 60, $"the cell's own border paints, got {blue}");
+    }
+
+    [Test]
+    public static void InlineFit_ToleratesFloatNoiseAtTheLineEnd()
+    {
+        // before-after-table-parts-001: a box sized to its line's max-content width reads back a
+        // few millionths narrower at a fractional page x, and the run's last word wrapped. The
+        // line fit allows TextMeasure.WrapSlack (0.001px): 0.0004px short still fits one line.
+        const string style = "<!DOCTYPE html><style>body{margin:0;font:16px sans-serif} #b{display:inline-block}</style>";
+        const string text = "<span>1\"Before gen</span><span>rowgroup genblock</span>";
+        var natural = Find(Layout(style + "<div id='b'>" + text + "</div>"), "DIV", "b")!.Box.ContentBox;
+        var root = Layout(style + $"<div id='b' style='width:{(natural.Width - 0.0004f).ToString(System.Globalization.CultureInfo.InvariantCulture)}px'>" + text + "</div>");
+        var b = Find(root, "DIV", "b")!.Box.ContentBox;
+        True(Math.Abs(b.Height - natural.Height) < 0.5f, $"the run stays one line ({natural.Height}), got {b.Height}");
+    }
+
+    [Test]
+    public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
+    {
+        // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an
+        // auto-height div it computes to 'auto'.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0;height:50%} td{padding:0}</style>" +
+            "<div style='height:400px'><table id='a'><tr><td>X</td></tr></table></div>" +
+            "<div><table id='b'><tr><td id='bc'>X</td></tr></table></div>");
+        var a = Find(root, "TABLE", "a")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 200f) < 0.5f, $"the table is half its 400px containing block, got {a.Height}");
+        var b = Find(root, "TABLE", "b")!.Box.BorderBox;
+        var bc = Find(root, "TD", "bc")!.Box.BorderBox;
+        True(Math.Abs(b.Height - bc.Height) < 0.5f && b.Height < 50f, $"an auto containing block leaves the table at its content, got {b.Height}");
+    }
+
+    [Test]
+    public static void RowSpan_EndsWithItsRowGroup()
+    {
+        // §17.2.1/§17.5 (table-visual-layout-016): a rowspan="2" cell in a tbody's last row
+        // cannot reach into the next tbody; that group's own cell gets its box.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0} td{padding:0;width:20px;height:20px}</style>" +
+            "<table><tbody><tr><td id='a' rowspan='2'></td><td></td></tr></tbody>" +
+            "<tbody><tr><td id='b'></td><td></td></tr></tbody></table>");
+        var a = Find(root, "TD", "a")!.Box.BorderBox;
+        var b = Find(root, "TD", "b")!.Box.BorderBox;
+        True(Math.Abs(a.Height - 20f) < 0.5f, $"the spanning cell stops at its group's end, got height {a.Height}");
+        True(Math.Abs(b.Left - a.Left) < 0.5f && Math.Abs(b.Top - a.Bottom) < 0.5f,
+            $"the next group's cell takes the first column below it, got {b} under {a}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

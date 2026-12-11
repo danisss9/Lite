@@ -192,6 +192,33 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void CounterInSquareStyle_PaintsTheListMarkersFigure()
+    {
+        // Ruling 18 (content-counter-004): 'counter(c, square)' renders the same filled square
+        // as an inside 'list-style-type: square' marker, not the font's smaller U+25AA glyph.
+        static SkiaSharp.SKRectI Ink(string body, string css)
+        {
+            var page = Parser.ParseChildPage("<!DOCTYPE html><style>body{margin:0;color:blue;font:16px sans-serif} " + css +
+                "</style>" + body, isSrcdoc: true, "http://test/", 200, 100);
+            BoxEngine.Layout(page.Root, 200, 100);
+            using var bitmap = Drawer.DrawToBitmap(200, 100, page.Root, new Viewport { ViewportHeight = 100 });
+            int l = 200, t = 100, r = -1, b = -1;
+            for (var y = 0; y < 100; y++)
+                for (var x = 0; x < 200; x++)
+                {
+                    var c = bitmap.GetPixel(x, y);
+                    if (c.Blue > 128 && c.Red < 128) { l = Math.Min(l, x); t = Math.Min(t, y); r = Math.Max(r, x); b = Math.Max(b, y); }
+                }
+            return new SkiaSharp.SKRectI(l, t, r, b);
+        }
+        var counter = Ink("<div id='t'><span></span></div>",
+            "#t{counter-reset:c} #t span{display:block;counter-increment:c} #t span:before{content:counter(c, square)}");
+        var marker = Ink("<div><li></li></div>", "li{list-style:square inside}");
+        True(counter.Right >= 0, "the counter's square must paint");
+        True(counter == marker, $"the counter's square {counter} must match the marker's {marker}");
+    }
+
+    [Test]
     public static void Attr_FindsAnHtmlAttributeCaseInsensitively()
     {
         // content-attr-case-001: HTML attribute names are ASCII case-insensitive, so

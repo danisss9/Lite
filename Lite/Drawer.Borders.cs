@@ -96,13 +96,21 @@ internal static partial class Drawer
         if (cw is not null)
         {
             var g = box.BorderBox;
+            // §17.6.2.1: where a vertical edge meets a WIDER horizontal one, the wider border
+            // wins the junction, so the vertical stops at the horizontal band's edge instead of
+            // painting through it (collapsing-table-borders-011..014: each 1px black inner cell
+            // edge crossed the 10px blue row-group border at every column junction).
+            float VTop(float side) => topE.width > side && topE.style is not (BorderStyle.None or BorderStyle.Hidden)
+                ? g.Top + topE.width / 2 : g.Top - topE.width / 2;
+            float VBottom(float side) => bottomE.width > side && bottomE.style is not (BorderStyle.None or BorderStyle.Hidden)
+                ? g.Bottom - bottomE.width / 2 : g.Bottom + bottomE.width / 2;
             DrawBorderSide(canvas, g.Left - leftE.width / 2, g.Top, g.Right + rightE.width / 2, g.Top,
                             topE.width, topE.color, topE.style, leading: true, collapsed: true);
-            DrawBorderSide(canvas, g.Right, g.Top - topE.width / 2, g.Right, g.Bottom + bottomE.width / 2,
+            DrawBorderSide(canvas, g.Right, VTop(rightE.width), g.Right, VBottom(rightE.width),
                             rightE.width, rightE.color, rightE.style, leading: false, collapsed: true);
             DrawBorderSide(canvas, g.Left - leftE.width / 2, g.Bottom, g.Right + rightE.width / 2, g.Bottom,
                             bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: true);
-            DrawBorderSide(canvas, g.Left, g.Top - topE.width / 2, g.Left, g.Bottom + bottomE.width / 2,
+            DrawBorderSide(canvas, g.Left, VTop(leftE.width), g.Left, VBottom(leftE.width),
                             leftE.width, leftE.color, leftE.style, leading: true, collapsed: true);
             return;
         }
