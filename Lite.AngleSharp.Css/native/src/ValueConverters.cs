@@ -849,6 +849,11 @@ namespace AngleSharp.Css
         public static readonly IValueConverter LineStyleConverter = Map.LineStyles.ToConverter();
 
         /// <summary>
+        /// Lite patch 022: the outline styles (§18.4: the border styles without 'hidden').
+        /// </summary>
+        public static readonly IValueConverter OutlineStyleConverter = Map.OutlineStyles.ToConverter();
+
+        /// <summary>
         /// Represents a converter for the BackgroundAttachment enumeration.
         /// </summary>
         public static readonly IValueConverter BackgroundAttachmentConverter = Map.BackgroundAttachments.ToConverter();

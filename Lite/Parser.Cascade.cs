@@ -1852,6 +1852,14 @@ internal static partial class Parser
                 node.StyleOverrides["border-left-style"] = parts[3];
             }
         }
+        else if (prop is "outline" or "outline-style" &&
+                 val.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Any(p => p.Equals("hidden", StringComparison.OrdinalIgnoreCase)))
+        {
+            // §18.4: 'outline-style' takes the border styles except 'hidden', so a declaration
+            // naming it is invalid and ignored (§4.2) and the earlier declaration stands
+            // (outline-style-hidden-001: 'solid' then 'hidden' keeps the green outline).
+        }
         else if (prop == "outline")
         {
             // outline shorthand: [width] [style] [color]

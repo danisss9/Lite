@@ -1,4 +1,5 @@
 using Lite;
+using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
 using SkiaSharp;
@@ -42,5 +43,21 @@ public static class OutlinePaintTests
         True(bitmap.GetPixel(18, 45) != SKColors.Blue, $"gap at x 18, got {bitmap.GetPixel(18, 45)}");
         True(bitmap.GetPixel(19, 45) == SKColors.Blue, $"inner ring at x 19, got {bitmap.GetPixel(19, 45)}");
         True(bitmap.GetPixel(18, 18) != SKColors.Blue, "the rings stay apart at the corner");
+    }
+
+    [Test]
+    public static void HiddenOutlineStyle_IsInvalidSoTheEarlierStyleStands()
+    {
+        // §18.4: 'outline-style' takes the border styles except 'hidden'. The declaration is
+        // invalid and ignored, so 'solid' stands (outline-style-hidden-001).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>#a { outline-style: solid; outline-style: hidden }" +
+            "#b { outline: hidden 5px green } #c { outline: solid 5px green; outline: 5px hidden green }</style>" +
+            "<body><div id=a>a</div><div id=b>b</div><div id=c>c</div></body>",
+            isSrcdoc: true, "http://test/", 400, 200);
+        LayoutNode? Find(LayoutNode n, string id) { if (n.Id == id) return n; foreach (var c in n.Children) if (Find(c, id) is { } f) return f; return null; }
+        True(Find(page.Root, "a")!.GetOutlineStyle() == BorderStyle.Solid, $"#a keeps solid, got {Find(page.Root, "a")!.GetOutlineStyle()}");
+        True(Find(page.Root, "b")!.GetOutlineStyle() == BorderStyle.None, $"#b's shorthand is invalid, got {Find(page.Root, "b")!.GetOutlineStyle()}");
+        True(Find(page.Root, "c")!.GetOutlineStyle() == BorderStyle.Solid, $"#c keeps the earlier shorthand, got {Find(page.Root, "c")!.GetOutlineStyle()}");
     }
 }

@@ -138,6 +138,23 @@ namespace AngleSharp.Css
         };
 
         /// <summary>
+        /// Lite patch 022, CSS 2.1 §18.4: 'outline-style' takes the border styles except
+        /// 'hidden'.
+        /// </summary>
+        public static readonly Dictionary<String, LineStyle> OutlineStyles = new(StringComparer.OrdinalIgnoreCase)
+        {
+            { CssKeywords.None, LineStyle.None },
+            { CssKeywords.Solid, LineStyle.Solid },
+            { CssKeywords.Double, LineStyle.Double },
+            { CssKeywords.Dotted, LineStyle.Dotted },
+            { CssKeywords.Dashed, LineStyle.Dashed },
+            { CssKeywords.Inset, LineStyle.Inset },
+            { CssKeywords.Outset, LineStyle.Outset },
+            { CssKeywords.Ridge, LineStyle.Ridge },
+            { CssKeywords.Groove, LineStyle.Groove },
+        };
+
+        /// <summary>
         /// Contains the string-BoxModel mapping.
         /// </summary>
         public static readonly Dictionary<String, BoxModel> BoxModels = new(StringComparer.OrdinalIgnoreCase)
