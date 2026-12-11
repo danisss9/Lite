@@ -301,7 +301,7 @@ internal static partial class VisualChecks
     /// are empty (only the circle's inscribed area is inked). The 5x5 ink box of an 8px disc
     /// has every bbox EDGE inked (so the perimeter test calls it rectangular) while its four
     /// CORNERS are empty; that is what makes it a disc rather than a filled square.</summary>
-    private static string? RoundDot(IReadOnlyList<Component> shapes, SKBitmap? bitmap = null)
+    private static string? RoundDot(IReadOnlyList<Component> shapes, SKBitmap? bitmap = null, bool localBackground = false)
     {
         if (shapes.Count != 1) return $"{shapes.Count} top-level shapes below the instructions";
         var dot = shapes[0];
@@ -318,7 +318,7 @@ internal static partial class VisualChecks
             Math.Min(bitmap.Width, dot.Right + 1), Math.Min(bitmap.Height, dot.Bottom + 1));
         var wide = new SKRectI(Math.Max(0, dot.Left - 20), Math.Max(0, dot.Top - 20),
             Math.Min(bitmap.Width, dot.Right + 20), Math.Min(bitmap.Height, dot.Bottom + 20));
-        var background = CropBackground(bitmap, wide);
+        var background = localBackground ? RingColour(bitmap, dot, 3) : CropBackground(bitmap, wide);
         var pixels = bitmap.Pixels;
         var width = bitmap.Width;
         bool Inked(int x, int y) => Distance(pixels[y * width + x], background) > InkThreshold;
@@ -509,8 +509,13 @@ internal static partial class VisualChecks
         if (counts.Count == 0 && check.Anchor != "instruction")
             return new(WptRunner.Cat.Fail, $"{Describe(check)}: the filler text painted no ink", 1, 1,
                 [new(Describe(check), 1, "no ink")], 0);
+        // Variant "near" (batch 7, R5: "this should be green" over rgb(0%, 49.99%, 0%)): CSS 2.1
+        // §4.3.6 leaves the rounding of a percentage channel to the UA, so a channel one or two
+        // steps off the keyword is that colour.
+        bool ColourIs(SKColor color) => Matches(check.Color!, color) || check.Variant == "near" &&
+            Named.TryGetValue(check.Color!, out var keyword) && Distance(color, keyword) <= 2;
         bool DominantMatches(Dictionary<uint, long> histogram) =>
-            histogram.Count > 0 && Matches(check.Color!, new SKColor(histogram.MaxBy(kv => kv.Value).Key));
+            histogram.Count > 0 && ColourIs(new SKColor(histogram.MaxBy(kv => kv.Value).Key));
         if (DominantMatches(counts) || DominantMatches(boxCounts)) return null;
         // Thin strokes are mostly antialiased blends, so the most common ink pixel can be a
         // half-tone of the text colour (c21-pseu-cls-000's 16px green link read #7fbf7f), and
@@ -527,7 +532,7 @@ internal static partial class VisualChecks
             {
                 var reach = far.Max(p => p.Distance);
                 var core = far.Where(p => p.Distance * 4 >= reach * 3).MaxBy(p => p.Value);
-                if (Matches(check.Color!, core.Color)) return null;
+                if (ColourIs(core.Color)) return null;
             }
         }
         var dominant = counts.Count > 0 ? new SKColor(counts.MaxBy(kv => kv.Value).Key) : background;
@@ -829,5 +834,600 @@ internal static partial class VisualChecks
             return new(WptRunner.Cat.Fail, $"{assertion}: the rest of the paragraph is {check.Color} too", 1, 1,
                 [new(assertion, 1, "the rest of the paragraph is also coloured")], 0);
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Batch 7 route lane R5: the route queue's generated-content, list, selector and cascade
+    // kinds. Each reads the paint log (the glyphs the painter drew), the layout tree (where to
+    // look) and the render (what painted there), and fails closed: whatever it cannot locate is
+    // unsupported, never a pass.
+    // ------------------------------------------------------------------
+
+    internal static readonly HashSet<string> GeneratedKinds =
+    [
+        "painted-exact", "marker-text-match", "marker-left", "marker-aligned", "boxes-text-match", "marker-background",
+        "text-color-marker", "hollow-shape", "filled-shape", "page-bar", "figure-layout",
+    ];
+
+    private static WptRunner.RunResult GeneratedCheck(VisualCheck check, RenderSet renders, SKBitmap bitmap, LayoutNode root,
+        int top, string sentence, string path) => check.Kind switch
+    {
+        "painted-exact" => PaintedExact(check, renders.Paint, bitmap, root, top, sentence),
+        "marker-text-match" => MarkerTextMatch(check, renders.Paint, root, top),
+        "marker-left" => MarkerLeft(check, renders.Paint, bitmap, root, top),
+        "marker-aligned" => MarkerAligned(check, renders.Paint, bitmap, top),
+        "boxes-text-match" => BoxesTextMatch(check, renders.Paint, bitmap, top),
+        "marker-background" => MarkerBackground(check, bitmap, root, top),
+        "text-color-marker" => TextColorMarker(check, bitmap, root, top, sentence),
+        "hollow-shape" or "filled-shape" => FillShape(check, bitmap, top),
+        "page-bar" => PageBar(check, bitmap, top),
+        "figure-layout" => FigureLayout(check, bitmap, top),
+        _ => throw new InvalidDataException($"Unknown generated-content check kind: {check.Kind}"),
+    };
+
+    internal static string GeneratedDescribe(VisualCheck check) => check.Kind switch
+    {
+        "painted-exact" => check.Variant switch
+        {
+            "digits" => $"the digits painted below read {string.Join(" or ", check.Needles ?? [])}",
+            "above" => $"a line painted above the instructions reads exactly '{string.Join("' or '", check.Needles ?? [])}'",
+            _ => (check.Needles ?? []).All(n => n.Length == 0) ? "nothing is painted in the box below"
+                : $"the text painted below is exactly '{string.Join("' or '", check.Needles ?? [])}'",
+        },
+        "marker-text-match" => "each list marker reads its item's own text",
+        "marker-left" => check.Variant == "none" ? "nothing paints to the left of the filler text"
+            : "a number marker paints to the left of the filler text",
+        "marker-aligned" => $"the markers {string.Join(", ", check.Needles ?? [])} share a left or a right edge",
+        "boxes-text-match" => $"the {check.ColorA} box paints the same characters as the {check.ColorB} box",
+        "marker-background" => $"the item text sits on {check.BoxColor} and its marker on {check.ColorB}",
+        "text-color-marker" => $"the filler text is {check.Color} with a {check.Color} marker bullet on its left",
+        "hollow-shape" => $"one hollow {check.Color} box",
+        "filled-shape" => $"one filled {check.Shape ?? "box"}",
+        "page-bar" => $"one {check.Color} bar across the page",
+        "figure-layout" => $"the figures stand as stated: {string.Join("; ", check.Needles ?? [])}",
+        _ => check.Kind,
+    };
+
+    private static WptRunner.RunResult R5Pass(VisualCheck check, string? detail = null)
+    {
+        var assertion = GeneratedDescribe(check);
+        return new(WptRunner.Cat.Pass, detail is null ? assertion : $"{assertion} ({detail})", 1, 0, [new(assertion, 0, null)], 0);
+    }
+
+    private static WptRunner.RunResult R5Fail(VisualCheck check, string detail) => Fail2(GeneratedDescribe(check), detail);
+
+    private static WptRunner.RunResult R5Unsupported(string detail) => new(WptRunner.Cat.Unsupported, $"Visual check: {detail}", 0, 0);
+
+    /// <summary>The face a paint-log entry names, resolved as the engine resolves it, and the
+    /// entry's horizontal extent (a right-aligned run records its right edge). Null when the
+    /// recorded family does not resolve to a face of that name: the judge cannot then tell a
+    /// glyph from a missing-glyph box.</summary>
+    private static (float Left, float Right, SKTypeface? Face) PaintedSpan(Lite.Rendering.PaintLog.Entry e)
+    {
+        var face = e.Typeface.Length == 0 ? null : Lite.Layout.TextMeasure.ResolveTypeface(e.Typeface, e.Bold ? 700 : 400, e.Italic);
+        if (face is not null && !string.Equals(face.FamilyName, e.Typeface, StringComparison.OrdinalIgnoreCase))
+            face = null;
+        var width = 0f;
+        if (face is not null)
+        {
+            using var font = new SKFont(face, e.Size);
+            width = font.MeasureText(e.Text);
+        }
+        else
+            width = e.Text.Length * e.Size * 0.5f;
+        var left = e.Align == "Right" ? e.X - width : e.Align == "Center" ? e.X - width / 2 : e.X;
+        return (left, left + width, face);
+    }
+
+    /// <summary>The characters of the run the resolved face has no glyph for (each paints the
+    /// face's missing-glyph box, not the character): CSS 2.1 §15.2's per-character fallback is
+    /// the engine's job, and a box is not the stated letter. Null when the face is unknown and
+    /// the run holds a character outside ASCII.</summary>
+    private static string? MissingGlyphs(Lite.Rendering.PaintLog.Entry e)
+    {
+        var visible = e.Text.Where(c => !char.IsWhiteSpace(c) && !char.IsControl(c) && !IsFormatChar(c)).ToArray();
+        if (visible.Length == 0) return "";
+        var (_, _, face) = PaintedSpan(e);
+        if (face is null) return visible.All(c => c < 0x80) ? "" : null;
+        var missing = new System.Text.StringBuilder();
+        var glyphs = face.GetGlyphs(new string(visible));
+        for (var i = 0; i < glyphs.Length && i < visible.Length; i++)
+            if (glyphs[i] == 0) missing.Append(visible[i]);
+        return missing.ToString();
+    }
+
+    /// <summary>Unicode format characters (U+200E/F marks, U+FEFF, …) paint nothing: they are
+    /// not text a reader sees, so the token reads drop them.</summary>
+    private static bool IsFormatChar(char c) =>
+        char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format;
+
+    private static List<string> PaintedTokens(IEnumerable<Lite.Rendering.PaintLog.Entry> entries) =>
+        PaintedTokenLines(entries).SelectMany(l => l).ToList();
+
+    /// <summary>The painted text of <paramref name="entries"/> as lines of tokens in visual order:
+    /// bands of shared baseline top to bottom, runs left to right; two runs join into one token
+    /// when the second starts where the first ends (generated content beside its element's own
+    /// text), and a gap of more than a fifth of the font size separates tokens.</summary>
+    private static List<List<string>> PaintedTokenLines(IEnumerable<Lite.Rendering.PaintLog.Entry> entries)
+    {
+        var lines = new List<List<string>>();
+        foreach (var band in entries.Where(e => e.Text.Trim().Length > 0).OrderBy(e => e.BaselineY)
+                     .GroupBy(e => MathF.Round(e.BaselineY / 4f)))
+        {
+            var line = new System.Text.StringBuilder();
+            float? lastRight = null;
+            foreach (var (entry, span) in band.Select(e => (e, PaintedSpan(e))).OrderBy(p => p.Item2.Left))
+            {
+                if (lastRight is { } right && span.Left - right > entry.Size * 0.2f) line.Append(' ');
+                line.Append(new string(entry.Text.Where(c => !IsFormatChar(c)).ToArray()));
+                lastRight = span.Right;
+            }
+            var tokens = line.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ToList();
+            if (tokens.Count > 0) lines.Add(tokens);
+        }
+        return lines;
+    }
+
+    /// <summary>The square-bullet glyphs a counter's 'square' style may paint (CSS 2.1 §12.6.2
+    /// names the shape, not a code point): the sentences write ■, the engine may draw ▪.</summary>
+    private static string FoldSquares(string text) =>
+        new(text.Select(c => c is '▪' or '◾' or '◼' or '⬛' ? '■' : c).ToArray());
+
+    /// <summary>"There is a lowercase letter 'i.' below", "only the words 'Filler Text' or the word
+    /// 'GENERATED' appear below", "three instances of the word 'PASS' … any additional characters
+    /// … fails", "squares '■' and '■.■' in the box below": the tokens painted below the
+    /// instructions are exactly one of the stated alternatives — case-sensitive (the sentence's case
+    /// words are part of the condition) and complete (nothing else painted). Variant <c>above</c>
+    /// reads the text painted above the instruction paragraph; <c>digits</c> reads only the digits,
+    /// in visual order ("the numbers [1, 2, 3, 4] below must be in ascending order"). Shape
+    /// <c>box</c> also needs one box painted below ("in the box below", "box below is empty").
+    /// Every painted character must have a glyph in the face the run used.</summary>
+    private static WptRunner.RunResult PaintedExact(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint,
+        SKBitmap bitmap, LayoutNode root, int top, string sentence)
+    {
+        var needles = check.Needles ?? [];
+        if (needles.Count == 0) return R5Unsupported("painted-exact names no text");
+        if (paint is null) return R5Unsupported("no paint log for this render");
+        List<Lite.Rendering.PaintLog.Entry> entries;
+        if (check.Variant == "above")
+        {
+            if (InstructionNode(root, sentence) is not { } instruction) return R5Unsupported("instruction paragraph not found");
+            var instructionTop = instruction.Box.BorderBox.Top;
+            entries = paint.Where(e => e.BaselineY < instructionTop).ToList();
+        }
+        else
+            entries = paint.Where(e => e.BaselineY > top).ToList();
+        foreach (var e in entries)
+        {
+            switch (MissingGlyphs(e))
+            {
+                case null: return R5Unsupported($"the face '{e.Typeface}' of the run '{e.Text}' does not resolve");
+                case { Length: > 0 } missing: return R5Fail(check, $"'{missing}' paints as a missing-glyph box in '{e.Typeface}'");
+            }
+        }
+        var wanted = needles.Select(n => FoldSquares(NormalizeLine(n))).ToList();
+        if (check.Variant == "above")
+        {
+            // "A sentence above which says …": one painted line reads it (the other lines above
+            // are whatever else the page paints there).
+            var lines = PaintedTokenLines(entries).Select(l => FoldSquares(string.Join(' ', l))).ToList();
+            return lines.FirstOrDefault(l => wanted.Contains(l, StringComparer.Ordinal)) is { } said
+                ? R5Pass(check, $"painted '{said}'")
+                : R5Fail(check, $"no line above reads it ({Truncate(string.Join(" | ", lines))})");
+        }
+        var tokens = PaintedTokens(entries).Select(FoldSquares).ToList();
+        string painted;
+        if (check.Variant == "digits")
+            painted = new string(string.Concat(tokens).Where(c => c is >= '0' and <= '9').ToArray());
+        else
+            painted = string.Join(' ', tokens);
+        if (!wanted.Contains(painted, StringComparer.Ordinal))
+            return R5Fail(check, $"painted '{Truncate(painted)}'");
+        if (check.Shape == "box")
+        {
+            var boxes = TopLevel(Components(bitmap, top, out _, keepThin: true))
+                .Where(s => s.Rectangular && s.Width >= 20 && s.Height >= 8).ToList();
+            if (boxes.Count != 1) return R5Fail(check, $"{boxes.Count} boxes below the instructions (needs 1)");
+            if (painted.Length > 0 && entries.Any(e => e.BaselineY < boxes[0].Top || e.BaselineY > boxes[0].Bottom))
+                return R5Fail(check, "text paints outside the box");
+        }
+        return R5Pass(check, painted.Length == 0 ? "nothing painted" : $"painted '{Truncate(painted)}'");
+    }
+
+    /// <summary>The list items below the instructions, innermost first-line order (document order).</summary>
+    private static List<LayoutNode> ListItemsBelow(LayoutNode root, int top)
+    {
+        var items = new List<LayoutNode>();
+        void Walk(LayoutNode node)
+        {
+            if (!node.TagName.StartsWith('#') && node.Box.BorderBox.Top >= top && node.GetDisplay() == DisplayType.ListItem)
+                items.Add(node);
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(root);
+        return items;
+    }
+
+    /// <summary>The runs painted on an item's first line, split at its content edge: the marker
+    /// (left of the content box, CSS 2.1 §12.5.1 'outside') and the item's own text.</summary>
+    private static (List<Lite.Rendering.PaintLog.Entry> Marker, List<Lite.Rendering.PaintLog.Entry> Own) FirstLineRuns(
+        IReadOnlyList<Lite.Rendering.PaintLog.Entry> paint, LayoutNode item)
+    {
+        var box = item.Box.BorderBox;
+        var contentLeft = item.Box.ContentBox.Left;
+        var onLine = paint.Where(e => e.BaselineY > box.Top && e.BaselineY <= box.Bottom && e.Text.Trim().Length > 0).ToList();
+        if (onLine.Count == 0) return ([], []);
+        var firstBaseline = onLine.Min(e => e.BaselineY);
+        onLine = onLine.Where(e => Math.Abs(e.BaselineY - firstBaseline) <= e.Size * 0.5f).ToList();
+        var marker = onLine.Where(e => PaintedSpan(e).Right <= contentLeft + 0.5f).ToList();
+        var own = onLine.Where(e => PaintedSpan(e).Left >= contentLeft - 0.5f).ToList();
+        return (marker, own);
+    }
+
+    /// <summary>"The text (numbering) in the two columns is the same": every list item's marker,
+    /// less its '.' suffix (CSS 2.1 §12.6.2's marker punctuation), reads the item's own painted
+    /// text — the item text is the expected numbering. Each item needs exactly one marker run,
+    /// and every glyph must paint from its face.</summary>
+    private static WptRunner.RunResult MarkerTextMatch(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint,
+        LayoutNode root, int top)
+    {
+        if (paint is null) return R5Unsupported("no paint log for this render");
+        var items = ListItemsBelow(root, top);
+        if (items.Count < 2) return R5Unsupported($"{items.Count} list item(s) below the instructions");
+        foreach (var item in items)
+        {
+            var (marker, own) = FirstLineRuns(paint, item);
+            var itemText = string.Concat(own.OrderBy(e => PaintedSpan(e).Left).Select(e => e.Text)).Trim();
+            if (itemText.Length == 0) return R5Unsupported("a list item paints no text of its own");
+            if (marker.Count != 1) return R5Fail(check, $"the item '{itemText}' has {marker.Count} marker runs");
+            foreach (var e in marker.Concat(own))
+                switch (MissingGlyphs(e))
+                {
+                    case null: return R5Unsupported($"the face '{e.Typeface}' does not resolve");
+                    case { Length: > 0 } missing: return R5Fail(check, $"'{missing}' paints as a missing-glyph box");
+                }
+            var markerText = marker[0].Text.Trim();
+            if (markerText.EndsWith('.')) markerText = markerText[..^1];
+            if (!string.Equals(markerText, itemText, StringComparison.Ordinal))
+                return R5Fail(check, $"the marker '{marker[0].Text.Trim()}' does not read the item's '{itemText}'");
+        }
+        return R5Pass(check, $"{items.Count} items");
+    }
+
+    /// <summary>"There is a number on the left side of the words 'Filler Text'" (variant
+    /// <c>number</c>: one painted run of digits, with an optional '.', ends at or before the
+    /// filler's content edge on its first line, and ink paints there) and "there is no character
+    /// or bullet to the left of the text 'Filler Text'" (variant <c>none</c>: no painted run and
+    /// no ink at all left of the filler, on the filler's lines).</summary>
+    private static WptRunner.RunResult MarkerLeft(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint,
+        SKBitmap bitmap, LayoutNode root, int top)
+    {
+        if (paint is null) return R5Unsupported("no paint log for this render");
+        if (FindFiller(root, top) is not { } filler) return R5Unsupported("no filler-text element below the instructions");
+        var box = filler.Box.BorderBox;
+        var (marker, own) = FirstLineRuns(paint, filler);
+        // The item's own first line must start with the words: a generated character in front
+        // of them is a character to their left too.
+        own = own.OrderBy(e => PaintedSpan(e).Left).ToList();
+        var ownText = new string(string.Concat(own.Select(e => e.Text)).Where(c => !IsFormatChar(c)).ToArray()).TrimStart();
+        if (!ownText.StartsWith("Filler Text", StringComparison.Ordinal))
+            return R5Fail(check, $"the filler's line reads '{Truncate(ownText)}'");
+        var textLeft = PaintedSpan(own.First(e => e.Text.Trim().Length > 0)).Left;
+        var band = SKRectI.Round(new SKRect(0, box.Top, Math.Max(0, textLeft - 1), box.Bottom));
+        band.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        var ink = band.IsEmpty ? [] : Components(bitmap, band, out _, keepThin: true)
+            .Where(c => c.Right <= textLeft - 1).ToList();
+        // The read stays off the instructions (the band starts at the filler's own top).
+        if (check.Variant == "none")
+        {
+            if (marker.Count > 0) return R5Fail(check, $"'{string.Concat(marker.Select(e => e.Text)).Trim()}' paints left of the text");
+            return ink.Count == 0 ? R5Pass(check) : R5Fail(check, $"{ink.Count} ink shape(s) left of the text");
+        }
+        if (marker.Count != 1) return R5Fail(check, $"{marker.Count} runs paint left of the text");
+        var text = marker[0].Text.Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(text, @"^\d+\.?$"))
+            return R5Fail(check, $"the marker '{text}' is not a number");
+        return ink.Count > 0 ? R5Pass(check, $"marker '{text}'") : R5Fail(check, "the number paints no ink");
+    }
+
+    /// <summary>"The letter 'I' in the list below is either left or right aligned": the stated
+    /// markers paint (exactly, in order) and their ink lines share a left edge or a right edge
+    /// within a pixel.</summary>
+    private static WptRunner.RunResult MarkerAligned(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint,
+        SKBitmap bitmap, int top)
+    {
+        if (paint is null) return R5Unsupported("no paint log for this render");
+        var needles = check.Needles ?? [];
+        var tokens = PaintedTokens(paint.Where(e => e.BaselineY > top)).ToList();
+        if (!tokens.SequenceEqual(needles, StringComparer.Ordinal))
+            return R5Fail(check, $"painted '{Truncate(string.Join(' ', tokens))}'");
+        // Each painted line's ink: the components (thin ones kept — roman numerals at list size
+        // have one-pixel stems) centred between its ascent and descent. Ink bands alone split
+        // on one-row antialiasing fringes.
+        var components = Components(bitmap, top, out var clipped, keepThin: true);
+        if (clipped) return R5Unsupported("content reaches the viewport edge");
+        var lines = new List<(float Baseline, float Size)>();
+        foreach (var e in paint.Where(e => e.BaselineY > top && e.Text.Trim().Length > 0).OrderBy(e => e.BaselineY))
+            if (lines.Count == 0 || e.BaselineY - lines[^1].Baseline > e.Size / 4) lines.Add((e.BaselineY, e.Size));
+        if (lines.Count != needles.Count) return R5Fail(check, $"{lines.Count} painted lines for {needles.Count} markers");
+        var inks = lines.Select(l => components.Where(c =>
+        {
+            var mid = (c.Top + c.Bottom) / 2f;
+            return mid >= l.Baseline - l.Size && mid <= l.Baseline + l.Size * 0.35f;
+        }).ToList()).ToList();
+        if (inks.Any(i => i.Count == 0)) return R5Fail(check, "a marker line carries no ink");
+        if (components.Except(inks.SelectMany(i => i)).Any()) return R5Fail(check, "ink outside the marker lines");
+        var lefts = inks.Select(i => i.Min(m => m.Left)).ToList();
+        var rights = inks.Select(i => i.Max(m => m.Right)).ToList();
+        var left = lefts.Max() - lefts.Min() <= 1;
+        var right = rights.Max() - rights.Min() <= 1;
+        return left || right ? R5Pass(check, left ? "left edges" : "right edges")
+            : R5Fail(check, $"lefts {string.Join(",", lefts)}, rights {string.Join(",", rights)}");
+    }
+
+    /// <summary>"The characters in the blue box exactly match the characters in the orange box":
+    /// the two boxes are the rings of the stated colours; the non-space characters painted
+    /// inside each, in visual order, are equal.</summary>
+    private static WptRunner.RunResult BoxesTextMatch(VisualCheck check, IReadOnlyList<Lite.Rendering.PaintLog.Entry>? paint,
+        SKBitmap bitmap, int top)
+    {
+        if (paint is null) return R5Unsupported("no paint log for this render");
+        var shapes = TopLevel(Components(bitmap, top, out var clipped));
+        if (clipped) return R5Unsupported("content reaches the viewport edge");
+        var a = shapes.Where(s => s.Rectangular && Matches(check.ColorA, s.Color)).ToList();
+        var b = shapes.Where(s => s.Rectangular && Matches(check.ColorB, s.Color)).ToList();
+        if (a.Count != 1 || b.Count != 1) return R5Fail(check, $"{a.Count} {check.ColorA} and {b.Count} {check.ColorB} boxes");
+        string Inside(Component box) => string.Concat(PaintedTokens(paint.Where(e =>
+        {
+            var (l, r, _) = PaintedSpan(e);
+            return e.BaselineY > box.Top && e.BaselineY < box.Bottom && l >= box.Left - 1 && r <= box.Right + 1;
+        })));
+        var (ta, tb) = (Inside(a[0]), Inside(b[0]));
+        if (ta.Length == 0) return R5Fail(check, $"nothing paints in the {check.ColorA} box");
+        return ta == tb ? R5Pass(check, $"{ta.Length} characters")
+            : R5Fail(check, $"'{Truncate(ta)}' against '{Truncate(tb)}'");
+    }
+
+    /// <summary>A small round marker: about square, at most 40px, round against the colour it
+    /// sits on (a marker may sit on its own background, not the page's), and filled — a disc
+    /// covers about 78% of its box, a round letter's ring ('o', 'e') far less.</summary>
+    private static bool IsBullet(Component c, SKBitmap bitmap)
+    {
+        if (c.Width is < 3 or > 40 || c.Height is < 3 or > 40 || Math.Abs(c.Width - c.Height) > 2) return false;
+        if (RoundDot([c], bitmap, localBackground: true) is not null) return false;
+        var own = 0;
+        for (var y = c.Top; y < c.Bottom; y++)
+        for (var x = c.Left; x < c.Right; x++)
+            if (Distance(bitmap.GetPixel(x, y), c.Color) <= JoinThreshold) own++;
+        return own * 10 >= c.Width * c.Height * 7;
+    }
+
+    /// <summary>The most common colour on the one-pixel ring <paramref name="gap"/> pixels outside a shape.</summary>
+    private static SKColor RingColour(SKBitmap bitmap, Component c, int gap)
+    {
+        var counts = new Dictionary<uint, int>();
+        void Add(int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= bitmap.Width || y >= bitmap.Height) return;
+            var p = (uint)bitmap.GetPixel(x, y);
+            counts[p] = counts.GetValueOrDefault(p) + 1;
+        }
+        for (var x = c.Left - gap; x < c.Right + gap; x++) { Add(x, c.Top - gap); Add(x, c.Bottom - 1 + gap); }
+        for (var y = c.Top - gap + 1; y < c.Bottom - 1 + gap; y++) { Add(c.Left - gap, y); Add(c.Right - 1 + gap, y); }
+        return counts.Count == 0 ? SKColors.White : new SKColor(counts.MaxBy(kv => kv.Value).Key);
+    }
+
+    /// <summary>"The text has a blue background and the marker has an orange background": the
+    /// list item's box is mostly the stated background; one bullet sits left of it, on its first
+    /// line, and the pixels ringing the bullet are the marker's stated background.</summary>
+    private static WptRunner.RunResult MarkerBackground(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top)
+    {
+        var items = ListItemsBelow(root, top);
+        if (items.Count != 1) return R5Unsupported($"{items.Count} list items below the instructions (needs 1)");
+        var item = items[0];
+        var box = SKRectI.Round(item.Box.BorderBox);
+        box.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        if (box.IsEmpty) return R5Unsupported("the list item is outside the render");
+        var itemBackground = CropBackground(bitmap, box);
+        if (!Matches(check.BoxColor, itemBackground)) return R5Fail(check, $"the item's background is {itemBackground}");
+        var lineBottom = Math.Min(box.Bottom, box.Top + (int)MathF.Ceiling(item.GetLineHeight(item.GetFontSize())));
+        var band = new SKRectI(0, box.Top, box.Left, lineBottom);
+        var bullets = band.Width <= 0 ? [] : Components(bitmap, band, out _).Where(c => IsBullet(c, bitmap)).ToList();
+        if (bullets.Count != 1) return R5Fail(check, $"{bullets.Count} bullets left of the item");
+        var b = bullets[0];
+        var ring = new SKRectI(Math.Max(0, b.Left - 3), Math.Max(0, b.Top - 3), Math.Min(bitmap.Width, b.Right + 3), Math.Min(bitmap.Height, b.Bottom + 3));
+        var counts = new Dictionary<uint, int>();
+        for (var y = ring.Top; y < ring.Bottom; y++)
+        for (var x = ring.Left; x < ring.Right; x++)
+            if (x < b.Left - 1 || x >= b.Right + 1 || y < b.Top - 1 || y >= b.Bottom + 1)
+                counts[(uint)bitmap.GetPixel(x, y)] = counts.GetValueOrDefault((uint)bitmap.GetPixel(x, y)) + 1;
+        var around = counts.Count == 0 ? SKColors.White : new SKColor(counts.MaxBy(kv => kv.Value).Key);
+        return Matches(check.ColorB, around) ? R5Pass(check) : R5Fail(check, $"the marker sits on {around}");
+    }
+
+    /// <summary>"The 'Filler Text' below is green and … a green marker bullet on its left-hand side":
+    /// the text-colour read of the filler, and one bullet of the stated colour left of the
+    /// filler's first line.</summary>
+    private static WptRunner.RunResult TextColorMarker(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string sentence)
+    {
+        var text = TextColor(check with { Kind = "text-color" }, bitmap, root, top, sentence);
+        if (!text.Passed) return text;
+        var filler = FindFiller(root, top)!;
+        var box = filler.Box.BorderBox;
+        var band = SKRectI.Round(new SKRect(0, box.Top, box.Left, Math.Min(box.Bottom, box.Top + filler.GetLineHeight(filler.GetFontSize()))));
+        band.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
+        var shapes = band.IsEmpty ? [] : Components(bitmap, band, out _);
+        var bullets = shapes.Where(c => IsBullet(c, bitmap)).ToList();
+        if (bullets.Count != 1 || shapes.Count != 1) return R5Fail(check, $"{bullets.Count} bullets ({shapes.Count} shapes) left of the text");
+        var colour = CoreColor(bitmap, bullets[0]);
+        return Matches(check.Color, colour) ? R5Pass(check) : R5Fail(check, $"the bullet is {colour}");
+    }
+
+    /// <summary>"There is a hollow green box below" / "a filled box (square) below": exactly one
+    /// top-level shape, rectangular, of the stated colour; hollow — its interior (inset past the
+    /// ring) is the page background; filled — at least 97% of its pixels are its own colour. A
+    /// square is equal-sided within a pixel.</summary>
+    private static WptRunner.RunResult FillShape(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        var shapes = TopLevel(Components(bitmap, top, out var clipped));
+        if (clipped) return R5Unsupported("content reaches the viewport edge");
+        if (shapes.Count != 1) return R5Fail(check, $"{shapes.Count} shapes below the instructions (needs 1)");
+        var s = shapes[0];
+        if (!s.Rectangular) return R5Fail(check, "the shape is not rectangular");
+        if (check.Color is { } name && !Matches(name, s.Color)) return R5Fail(check, $"the shape is {s.Color}, not {name}");
+        if (check.Shape == "square" && Math.Abs(s.Width - s.Height) > 1) return R5Fail(check, $"{s.Width}x{s.Height} is not square");
+        if (s.Width < 10 || s.Height < 10) return R5Fail(check, $"{s.Width}x{s.Height} is too small to read as a box");
+        long own = 0, total = 0;
+        var page = CropBackground(bitmap, new SKRectI(0, top, bitmap.Width, bitmap.Height));
+        if (check.Kind == "filled-shape")
+        {
+            for (var y = s.Top; y < s.Bottom; y++)
+            for (var x = s.Left; x < s.Right; x++)
+            { total++; if (Distance(bitmap.GetPixel(x, y), s.Color) <= InkThreshold) own++; }
+            return own * 100 >= total * 97 ? R5Pass(check, $"{s.Width}x{s.Height}") : R5Fail(check, $"only {own * 100 / total}% of the box is filled");
+        }
+        // Hollow: the ring's thickness is the run of the shape's colour in from each edge at mid-height.
+        var midY = (s.Top + s.Bottom) / 2;
+        var thickness = 0;
+        while (thickness < s.Width / 2 && Distance(bitmap.GetPixel(s.Left + thickness, midY), s.Color) <= JoinThreshold) thickness++;
+        if (thickness == 0 || thickness * 4 > Math.Min(s.Width, s.Height)) return R5Fail(check, $"the box is not hollow (ring {thickness}px)");
+        var inner = new SKRectI(s.Left + thickness + 1, s.Top + thickness + 1, s.Right - thickness - 1, s.Bottom - thickness - 1);
+        for (var y = inner.Top; y < inner.Bottom; y++)
+        for (var x = inner.Left; x < inner.Right; x++)
+        { total++; if (Distance(bitmap.GetPixel(x, y), page) <= InkThreshold) own++; }
+        return total > 0 && own == total ? R5Pass(check, $"{s.Width}x{s.Height}, ring {thickness}px")
+            : R5Fail(check, "the box's interior is painted");
+    }
+
+    /// <summary>"A green bar across the page and no red": exactly one top-level shape below the
+    /// instructions, a filled rectangle of the stated colour at least nine tenths of the page
+    /// wide and wider than four times its height; no failure red anywhere below.</summary>
+    private static WptRunner.RunResult PageBar(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        var shapes = TopLevel(Components(bitmap, top, out var clipped));
+        if (clipped) return R5Unsupported("content reaches the viewport edge");
+        for (var y = top; y < bitmap.Height; y++)
+        for (var x = 0; x < bitmap.Width; x++)
+            if (IsFailureRed(bitmap.GetPixel(x, y))) return R5Fail(check, $"red at ({x},{y})");
+        if (shapes.Count != 1) return R5Fail(check, $"{shapes.Count} shapes below the instructions (needs 1)");
+        var s = shapes[0];
+        if (!s.Rectangular || !Matches(check.Color, s.Color)) return R5Fail(check, $"the shape is {s.Color}");
+        return s.Width * 10 >= bitmap.Width * 9 && s.Width > 4 * s.Height
+            ? R5Pass(check, $"{s.Width}x{s.Height}") : R5Fail(check, $"the bar is {s.Width}x{s.Height} on a {bitmap.Width}px page");
+    }
+
+    private static readonly string[] FigureRelations =
+        ["left-of", "right-of", "below", "outside-left", "inside-left", "inside", "at-left", "at-right"];
+
+    /// <summary>A stated figure colour: the CSS keyword, except that the suite's prose calls the
+    /// 'silver' list boxes "grey" (list-style-position-010..017 paint 'background: silver').</summary>
+    private static bool FigureColour(string name, SKColor color) =>
+        Matches(name, color) || name is "grey" or "gray" && Matches("silver", color);
+
+    /// <summary>"To pass, there must be a blue bullet (filled-in circle) to the left outside edge of
+    /// a grey box. Also, … a yellow bullet to the left inside edge …, with a yellow letter to the
+    /// right of the yellow bullet …": the generator writes each stated relation as
+    /// '&lt;figure&gt; &lt;relation&gt; &lt;figure&gt;'. A figure is a box/bar/square (one
+    /// rectangular shape of its colour, the largest), a bullet (a small round shape: §12.6.2's
+    /// disc is a filled circle) or a letter (any other glyph-sized shape), of a stated colour,
+    /// either of two ('blue|yellow') or any ('bullet'); or the page. Shapes inside a box are
+    /// segmented against the box's own colour, so a white bullet on navy is ink. Each named
+    /// figure must be exactly one shape, and every relation must hold: left-of/right-of (beside,
+    /// overlapping vertically), below (overlapping horizontally), outside-left (left of the box,
+    /// beside it), inside, inside-left (inside, nothing between it and the box's left edge, at
+    /// most its own width from that edge), at-left/at-right (in the page's outer quarter).
+    /// 'no-red' forbids failure red below the instructions.</summary>
+    private static WptRunner.RunResult FigureLayout(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        var relations = check.Needles ?? [];
+        if (relations.Count == 0) return R5Unsupported("figure-layout states no relation");
+        var global = Components(bitmap, top, out var clipped);
+        if (clipped) return R5Unsupported("content reaches the viewport edge");
+        if (relations.Contains("no-red"))
+            for (var y = top; y < bitmap.Height; y++)
+            for (var x = 0; x < bitmap.Width; x++)
+                if (IsFailureRed(bitmap.GetPixel(x, y))) return R5Fail(check, $"red at ({x},{y})");
+
+        var parsed = new List<(string A, string Rel, string B)>();
+        foreach (var relation in relations.Where(r => r != "no-red"))
+        {
+            var words = relation.Split(' ');
+            var at = Array.FindIndex(words, w => FigureRelations.Contains(w));
+            if (at <= 0 || at == words.Length - 1) return R5Unsupported($"unreadable relation '{relation}'");
+            parsed.Add((string.Join(' ', words[..at]), words[at], string.Join(' ', words[(at + 1)..])));
+        }
+
+        // Boxes first: each named box/bar/square is the largest rectangle of its colour.
+        var figures = new Dictionary<string, Component>();
+        var pool = new List<Component>(global);
+        foreach (var name in parsed.SelectMany(p => new[] { p.A, p.B }).Distinct())
+        {
+            var words = name.Split(' ');
+            if (words.Length != 2 || words[1] is not ("box" or "bar" or "square")) continue;
+            var candidates = TopLevel(global).Where(c => c.Rectangular && Math.Min(c.Width, c.Height) >= 10 &&
+                FigureColour(words[0], c.Color) &&
+                (words[1] != "square" || Math.Abs(c.Width - c.Height) <= 2) &&
+                (words[1] != "bar" || c.Width >= 3 * c.Height)).ToList();
+            if (candidates.Count != 1) return R5Fail(check, $"{candidates.Count} {name}es below the instructions");
+            var box = candidates[0];
+            figures[name] = box;
+            var inner = new SKRectI(box.Left + 1, box.Top + 1, box.Right - 1, box.Bottom - 1);
+            foreach (var c in Components(bitmap, inner, out _))
+                if (!pool.Any(o => o.Left == c.Left && o.Top == c.Top && o.Right == c.Right && o.Bottom == c.Bottom))
+                    pool.Add(c);
+        }
+        var boxes = figures.Values.ToList();
+        var bullets = pool.Where(c => !boxes.Contains(c) && IsBullet(c, bitmap)).ToList();
+        var letters = pool.Where(c => !boxes.Contains(c) && !bullets.Contains(c) && c.Height >= 15 && c.Width >= 4 &&
+                                      !boxes.Any(b => c.Contains(b))).ToList();
+        foreach (var name in parsed.SelectMany(p => new[] { p.A, p.B }).Distinct())
+        {
+            if (name == "page" || figures.ContainsKey(name)) continue;
+            var words = name.Split(' ');
+            var kind = words[^1];
+            var colours = words.Length == 2 ? words[0].Split('|') : null;
+            var source = kind switch { "bullet" => bullets, "letter" => letters, _ => null };
+            if (source is null || words.Length > 2) return R5Unsupported($"unreadable figure '{name}'");
+            var matching = source.Where(c => colours is null || colours.Any(n => FigureColour(n, c.Color))).ToList();
+            if (matching.Count != 1) return R5Fail(check, $"{matching.Count} {name}s (needs exactly one)");
+            figures[name] = matching[0];
+        }
+
+        static bool Vertical(Component a, Component b) => a.Top < b.Bottom && a.Bottom > b.Top;
+        static bool Horizontal(Component a, Component b) => a.Left < b.Right && a.Right > b.Left;
+        static bool Within(Component a, Component b) =>
+            a.Left >= b.Left && a.Right <= b.Right && a.Top >= b.Top && a.Bottom <= b.Bottom;
+        foreach (var (a, rel, b) in parsed)
+        {
+            var fa = figures[a];
+            bool holds;
+            if (b == "page")
+                holds = rel switch
+                {
+                    "at-left" => fa.Left < bitmap.Width / 4,
+                    "at-right" => fa.Right > bitmap.Width * 3 / 4,
+                    _ => false,
+                };
+            else
+            {
+                var fb = figures[b];
+                holds = rel switch
+                {
+                    "left-of" => fa.Right <= fb.Left + 1 && Vertical(fa, fb),
+                    "right-of" => fa.Left >= fb.Right - 1 && Vertical(fa, fb),
+                    "below" => fa.Top >= fb.Bottom - 1 && Horizontal(fa, fb),
+                    "outside-left" => fa.Right <= fb.Left + 1 && Vertical(fa, fb),
+                    "inside" => Within(fa, fb),
+                    "inside-left" => Within(fa, fb) && fa.Left - fb.Left <= Math.Max(fa.Width, 12) &&
+                                     !bullets.Concat(letters).Any(o => !o.Equals(fa) && Within(o, fb) &&
+                                         o.Right <= fa.Left && Vertical(o, fa)),
+                    _ => false,
+                };
+            }
+            if (!holds)
+                return R5Fail(check, $"'{a} {rel} {b}' does not hold ({fa.Left},{fa.Top})-({fa.Right},{fa.Bottom})" +
+                    (b == "page" ? "" : $" against ({figures[b].Left},{figures[b].Top})-({figures[b].Right},{figures[b].Bottom})"));
+        }
+        return R5Pass(check);
     }
 }
