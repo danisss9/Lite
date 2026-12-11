@@ -589,6 +589,7 @@ stay as ruled: there the twins encode a CSS 2.2 proposal that browsers do not al
 | 20 | `position-relative-035` ×2 → defective `self-contradiction`, `-034/036` as replacements. |
 | 21 | `z-index-abspos-009` ×2 → defective `self-contradiction`, `z-index-abspos-001` ×2 as replacements. No red-scan tolerance is added. |
 | 22 | The corrected official reference governs: lane Tb lands the half-border height rule. WPT `border-collapse-offset-001` → defective `superseded-in-profile`, official 001 as replacement. The 002 pair stays applicable → Tb re-diagnoses. |
+| 22 (revised 11 Dec) | **Reversed on lane TbG's evidence.** The half-border height rule passed official 001 but lost 42 passing cases in both suites (`border-applies-to-001..007`, `border-color-applies-to-001..007`, `border-width-applies-to-001..006`, `blocks-025`) and WPT 001, so TbG backed it out (`bfa7ff97`). The official references also disagree with each other (001 needs +4px, 002 +2px), while both WPT references agree with the test and the border-*-applies-to squares. Official `border-collapse-offset-001/002` → defective `superseded-in-profile`, WPT twins as replacements (both pass). |
 | 23 | `border-conflict-element-001d` → defective `contradicts-target`, `-001/001a/001b/001c` as replacements. |
 | 24 | `first-child-selector-003` → `later-feature`. |
 | 25 | `css/CSS2/syntax/colors-007.html` → `later-feature`. |
@@ -611,3 +612,8 @@ stay as ruled: there the twins encode a CSS 2.2 proposal that browsers do not al
 Each recorded row keeps the existing rationale and appends "Reviewed 2026-12-09 (user ruling, batch 7
 sheet): …", as the 2026-11-20 and 2026-11-21 rulings did. For `later-feature` and `optional` rows,
 `media` and `requirementIds` are cleared, as `c5504-mrgn-l-002` was.
+
+**Recorded at the wave-2 merge (11 December, by the integrator; lane J's session had ended).**
+- Row 12: official and WPT `replaced-intrinsic-001/002` → defective `superseded-in-profile`, `replaced-elements-all-auto` as replacement. With lane FP's `7c746814` (`<object>` SVG restored), `003/004/005` ×2 pass and `002` ×2 turns red, as the row expected.
+- Row 22, as revised above: official `border-collapse-offset-001/002` → defective `superseded-in-profile`, WPT twins as replacements. The WPT pair stays applicable.
+

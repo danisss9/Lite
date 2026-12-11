@@ -58419,24 +58419,48 @@
     },
     {
       "path": "css/CSS2/normal-flow/replaced-intrinsic-001.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.3.2. flags: svg.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.3.2. flags: svg. Reviewed 2026-12-11 (user ruling, batch 7 sheet, row 12): defective (superseded-in-profile); visudet/replaced-elements-all-auto carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.3.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 10.3.2 gives a replaced element with no intrinsic width or ratio a used width of 300px, and 10.6.2 the 2:1 rectangle no taller than 150px, so an SVG with no width, height or viewBox renders 300x150; this case expects SVG 1.1's 100%x100% at its 150x150 containing block. Browsers give 300x150 (wpt.fyi, Edge 158 fails it), and visudet/replaced-elements-all-auto pins 300x150 for the same SVG. Project ruling 2026-12-11 (batch 7 sheet, row 12).",
+        "detail": "The case fails: the <object> SVG renders 300x150, per 10.3.2."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/visudet/replaced-elements-all-auto.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css/CSS2/normal-flow/replaced-intrinsic-002.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.3.2. flags: svg.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.3.2. flags: svg. Reviewed 2026-12-11 (user ruling, batch 7 sheet, row 12): defective (superseded-in-profile); visudet/replaced-elements-all-auto carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.3.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 10.3.2 gives a replaced element with no intrinsic width or ratio a used width of 300px, and 10.6.2 the 2:1 rectangle no taller than 150px, so an SVG with no width, height or viewBox renders 300x150; this case expects SVG 1.1's 100%x100% at its 150x150 containing block. Browsers give 300x150 (wpt.fyi, Edge 158 fails it), and visudet/replaced-elements-all-auto pins 300x150 for the same SVG. Project ruling 2026-12-11 (batch 7 sheet, row 12).",
+        "detail": "The case was passing only while an <object> holding an SVG was not rendered; with <object> SVG restored (lane FP 7c746814) it shows red beside the square."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/visudet/replaced-elements-all-auto.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -121382,24 +121406,48 @@
     },
     {
       "path": "css21-official/html4/border-collapse-offset-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2. Reviewed 2026-12-11 (user ruling, batch 7 sheet, row 22, revised): defective (superseded-in-profile); border-collapse-offset-001.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 17.6.2: in the collapsing border model the row height comes from the cells' content, padding and half of the collapsed borders. The official pair's references disagree with each other on that sum (001's needs 4px more than the test, 002's 2px), while the maintained WPT twins' references agree with the test and with the border-*-applies-to squares of both suites. Project ruling 2026-12-11 (batch 7 sheet, row 22, revised on lane TbG's evidence): the profile follows the twins.",
+        "detail": "The official reference needs the table 44px tall where the twin and the test give 40px; landing that height (lane TbG aa930b97) cost 42 passing border-*-applies-to and blocks-025 cases in both suites and was backed out (bfa7ff97)."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-collapse-offset-001.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
       "path": "css21-official/html4/border-collapse-offset-002.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2. Reviewed 2026-12-11 (user ruling, batch 7 sheet, row 22, revised): defective (superseded-in-profile); border-collapse-offset-002.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 17.6.2: in the collapsing border model the row height comes from the cells' content, padding and half of the collapsed borders. The official pair's references disagree with each other on that sum (001's needs 4px more than the test, 002's 2px), while the maintained WPT twins' references agree with the test and with the border-*-applies-to squares of both suites. Project ruling 2026-12-11 (batch 7 sheet, row 22, revised on lane TbG's evidence): the profile follows the twins.",
+        "detail": "The official reference needs the table 42px tall (cellpadding 0) where the twin and the test give 40px, contradicting official 001 by 2px."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-collapse-offset-002.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
@@ -190064,24 +190112,48 @@
     },
     {
       "path": "css21-official/html4/replaced-intrinsic-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.3.2. flags: svg.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.3.2. flags: svg. Reviewed 2026-12-11 (user ruling, batch 7 sheet, row 12): defective (superseded-in-profile); visudet/replaced-elements-all-auto carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.3.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 10.3.2 gives a replaced element with no intrinsic width or ratio a used width of 300px, and 10.6.2 the 2:1 rectangle no taller than 150px, so an SVG with no width, height or viewBox renders 300x150; this case expects SVG 1.1's 100%x100% at its 150x150 containing block. Browsers give 300x150 (wpt.fyi, Edge 158 fails it), and visudet/replaced-elements-all-auto pins 300x150 for the same SVG. Project ruling 2026-12-11 (batch 7 sheet, row 12).",
+        "detail": "The case fails: the <object> SVG renders 300x150, per 10.3.2."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/visudet/replaced-elements-all-auto.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css21-official/html4/replaced-intrinsic-002.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.3.2. flags: svg.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.3.2. flags: svg. Reviewed 2026-12-11 (user ruling, batch 7 sheet, row 12): defective (superseded-in-profile); visudet/replaced-elements-all-auto carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.3.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 10.3.2 gives a replaced element with no intrinsic width or ratio a used width of 300px, and 10.6.2 the 2:1 rectangle no taller than 150px, so an SVG with no width, height or viewBox renders 300x150; this case expects SVG 1.1's 100%x100% at its 150x150 containing block. Browsers give 300x150 (wpt.fyi, Edge 158 fails it), and visudet/replaced-elements-all-auto pins 300x150 for the same SVG. Project ruling 2026-12-11 (batch 7 sheet, row 12).",
+        "detail": "The case was passing only while an <object> holding an SVG was not rendered; with <object> SVG restored (lane FP 7c746814) it shows red beside the square."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/visudet/replaced-elements-all-auto.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
