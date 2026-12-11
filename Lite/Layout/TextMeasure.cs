@@ -614,7 +614,7 @@ internal static class TextMeasure
     /// (Right - Left): a column sized to a line's exact max-content width read back a few
     /// millionths narrower, and the painter then wrapped the line the layout kept whole
     /// (table-height-algorithm-017's 20pt "Filler Text"). Far below any glyph advance.</summary>
-    private const float WrapSlack = 0.001f;
+    internal const float WrapSlack = 0.001f;
 
     private static List<TextLine> WrapCollapsed(string text, float maxWidth, SKFont font, float lineHeight,
         IReadOnlyList<float>? lineWidths = null, LayoutNode? node = null)

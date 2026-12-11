@@ -1094,6 +1094,20 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void InlineFit_ToleratesFloatNoiseAtTheLineEnd()
+    {
+        // before-after-table-parts-001: a box sized to its line's max-content width reads back a
+        // few millionths narrower at a fractional page x, and the run's last word wrapped. The
+        // line fit allows TextMeasure.WrapSlack (0.001px): 0.0004px short still fits one line.
+        const string style = "<!DOCTYPE html><style>body{margin:0;font:16px sans-serif} #b{display:inline-block}</style>";
+        const string text = "<span>1\"Before gen</span><span>rowgroup genblock</span>";
+        var natural = Find(Layout(style + "<div id='b'>" + text + "</div>"), "DIV", "b")!.Box.ContentBox;
+        var root = Layout(style + $"<div id='b' style='width:{(natural.Width - 0.0004f).ToString(System.Globalization.CultureInfo.InvariantCulture)}px'>" + text + "</div>");
+        var b = Find(root, "DIV", "b")!.Box.ContentBox;
+        True(Math.Abs(b.Height - natural.Height) < 0.5f, $"the run stays one line ({natural.Height}), got {b.Height}");
+    }
+
+    [Test]
     public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
     {
         // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an
