@@ -265,6 +265,8 @@ internal static partial class VisualChecks
             _ when TableKinds.Contains(check.Kind) => TableCheck(check, renders, bitmap, root, top, sentence, path),
             // Batch 7 route lane R3: the border/outline/background kinds dispatch inside VisualChecks.Visual.cs.
             _ when VisualKinds.Contains(check.Kind) => VisualRouteCheck(check, bitmap, root, top),
+            // Batch 7 route lane R4: the flow kinds dispatch inside VisualChecks.Flow.cs.
+            _ when FlowKinds.Contains(check.Kind) => FlowCheck(check, renders, bitmap, root, top, sentence, path),
             _ => ComponentCheck(check, bitmap, top, path),
         };
         // Same switch as the reftest survey's failure dumps: read the render, not the numbers.

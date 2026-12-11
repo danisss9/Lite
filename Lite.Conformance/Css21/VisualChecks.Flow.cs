@@ -10,6 +10,257 @@ namespace Lite.Conformance.Css21;
 // z-index and the viewport.
 internal static partial class VisualChecks
 {
+    /// <summary>Batch 7 route lane R4: the flow kinds <see cref="Evaluate"/> dispatches into
+    /// <see cref="FlowCheck"/>. Each reads one family of route-queue sentences and fails closed
+    /// (unsupported) when the structure the sentence names is not on the page.</summary>
+    internal static readonly HashSet<string> FlowKinds = ["edge-box", "box-relation", "color-bands"];
+
+    private static WptRunner.RunResult FlowCheck(VisualCheck check, RenderSet renders, SKBitmap bitmap, LayoutNode root,
+        int top, string sentence, string path) => check.Kind switch
+    {
+        "edge-box" => EdgeBox(check, bitmap, root, top, sentence),
+        "box-relation" => BoxRelation(check, bitmap, top),
+        "color-bands" => ColorBands(check, bitmap, top),
+        _ => throw new InvalidDataException($"Unknown flow check kind: {check.Kind}"),
+    };
+
+    private static string FlowDescribe(VisualCheck check) => check.Kind switch
+    {
+        "edge-box" => $"a {(check.Color is null ? "" : check.Color + " ")}{check.Shape ?? "box"} " +
+                      (check.Edge switch
+                      {
+                          "below" => "below the text",
+                          null => "below the instructions",
+                          var e => check.Variant == "side" ? $"on the {e} side of the page" : $"at the {e} of the page",
+                      }) +
+                      (check.Bullet switch
+                      {
+                          "left" => ", a marker bullet on its left",
+                          "inside" => ", a marker bullet inside it",
+                          _ => "",
+                      }),
+        "color-bands" => $"the bordered box holds exactly {check.Colors?.Count} full-width bands, one each of {string.Join(", ", check.Colors ?? [])}",
+        "box-relation" => check.Relation switch
+        {
+            "fills" => $"the {check.ColorA} box fills the entire area inside the {check.ColorB} box",
+            "below" => $"the {check.ColorA} box lies completely below the {check.ColorB} box",
+            "above" => $"the {check.ColorA} box sits above the {check.ColorB} box",
+            _ => $"the {check.ColorA} and {check.ColorB} boxes ({check.Relation})",
+        },
+        _ => check.Kind,
+    };
+
+    /// <summary>"The following square should contain exactly two bands, one yellow, one lime"
+    /// (margin-collapse-117/118: §8.3.1, a child's bottom margin does not collapse through a parent
+    /// with a fixed height). The subject is the largest component below the instructions, a border
+    /// ring; its interior (inner edges read through the middle row and column) must be filled row by
+    /// row: every interior row one colour over at least 98% of its width, consecutive rows of one
+    /// colour making a band. The bands, top to bottom, must be exactly the stated colours, each once
+    /// and each at least 2px tall (the order is not stated, so any order passes).</summary>
+    private static WptRunner.RunResult ColorBands(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        if (check.Colors is not { Count: > 0 } colors)
+            return new(WptRunner.Cat.Unsupported, "Visual check: color-bands names no colours", 0, 0);
+        var assertion = FlowDescribe(check);
+        var components = Components(bitmap, top, out var clipped);
+        if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+        if (components.Count == 0) return FlowFail(check, "nothing below the instructions");
+        var ring = components.OrderByDescending(c => (long)c.Width * c.Height).First();
+        var ringColor = ring.Color;
+        int midX = (ring.Left + ring.Right) / 2, midY = (ring.Top + ring.Bottom) / 2;
+        int Inner(int x, int y, int dx, int dy)
+        {
+            var seen = false;
+            for (; x >= ring.Left && x < ring.Right && y >= ring.Top && y < ring.Bottom; x += dx, y += dy)
+            {
+                var isRing = Distance(bitmap.GetPixel(x, y), ringColor) <= InkThreshold;
+                if (isRing) seen = true;
+                else if (seen) return dx != 0 ? x : y;
+            }
+            return int.MinValue;
+        }
+        var (left, right) = (Inner(ring.Left, midY, 1, 0), Inner(ring.Right - 1, midY, -1, 0) + 1);
+        var (topIn, bottomIn) = (Inner(midX, ring.Top, 0, 1), Inner(midX, ring.Bottom - 1, 0, -1) + 1);
+        if (left == int.MinValue || topIn == int.MinValue || right - left < 4 || bottomIn - topIn < 4)
+            return FlowFail(check, "the box below the instructions is not a bordered box with an interior");
+        var bands = new List<(SKColor Color, int Rows)>();
+        for (var y = topIn; y < bottomIn; y++)
+        {
+            var counts = new Dictionary<uint, int>();
+            for (var x = left; x < right; x++)
+            {
+                var p = (uint)bitmap.GetPixel(x, y);
+                counts[p] = counts.GetValueOrDefault(p) + 1;
+            }
+            var (color, n) = counts.MaxBy(kv => kv.Value);
+            if (n < (right - left) * 98 / 100)
+                return FlowFail(check, $"interior row y={y} is not one colour ({n} of {right - left} pixels)");
+            var c = new SKColor(color);
+            if (bands.Count > 0 && Distance(bands[^1].Color, c) <= InkThreshold) bands[^1] = (bands[^1].Color, bands[^1].Rows + 1);
+            else bands.Add((c, 1));
+        }
+        // Antialiased seams one row tall are not bands.
+        var real = bands.Where(b => b.Rows >= 2).ToList();
+        if (bands.Count - real.Count > real.Count)
+            return FlowFail(check, "the interior is not made of bands");
+        var named = real.Select(b => colors.FirstOrDefault(name => Matches(name, b.Color))).ToList();
+        if (real.Count != colors.Count || named.Any(n => n is null) || named.Distinct().Count() != colors.Count)
+            return FlowFail(check, $"{real.Count} band(s): {string.Join(", ", real.Select(b => $"{b.Color} x{b.Rows}"))}");
+        return Passed(assertion);
+    }
+
+    /// <summary>"The blue box fills the entire area of the (hollow) orange box" (position-001:
+    /// §9.4.3, 'static' ignores the offsets), "the blue box is completely shifted below the orange
+    /// box" (position-002: a relative offset moves the box, not its container), "a green box above a
+    /// blue box" (visibility-001). The subjects are the largest component of each stated colour below
+    /// the instructions. 'fills': B is a ring, and A's bounds equal B's interior (B's inner edges, read
+    /// along A's middle row and column) within 1px on every side. 'below': A starts at or under B's
+    /// bottom. 'above': A ends at or above B's top, and the two overlap horizontally by at least half
+    /// the narrower box.</summary>
+    private static WptRunner.RunResult BoxRelation(VisualCheck check, SKBitmap bitmap, int top)
+    {
+        var assertion = FlowDescribe(check);
+        if (check.ColorA is not { } nameA || check.ColorB is not { } nameB || check.Relation is not { } relation)
+            return new(WptRunner.Cat.Unsupported, "Visual check: box-relation names two colours and a relation", 0, 0);
+        // 'below' and 'above' read only vertical extents, so a box that runs past the viewport's
+        // right edge (position-002's relative offset) still decides them; 'fills' needs whole boxes.
+        var components = Components(bitmap, top, out var clipped);
+        if (clipped && relation == "fills")
+            return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
+        Component Largest(string name) => components.Where(c => Matches(name, c.Color))
+            .OrderByDescending(c => (long)c.Width * c.Height).FirstOrDefault();
+        var (a, b) = (Largest(nameA), Largest(nameB));
+        if (a.Width == 0 || b.Width == 0)
+            return FlowFail(check, $"no {(a.Width == 0 ? nameA : nameB)} box below the instructions");
+        switch (relation)
+        {
+            case "fills":
+            {
+                if (!b.Contains(a))
+                    return FlowFail(check, $"the {nameA} box ({a.Left},{a.Top})..({a.Right},{a.Bottom}) is not inside the {nameB} box");
+                int midX = (a.Left + a.Right) / 2, midY = (a.Top + a.Bottom) / 2;
+                int Inner(int x, int y, int dx, int dy)
+                {
+                    // Walk from B's outer edge inward across B's own line; the first pixel past it
+                    // is the interior's edge.
+                    var seen = false;
+                    for (; x >= b.Left && x < b.Right && y >= b.Top && y < b.Bottom; x += dx, y += dy)
+                    {
+                        var isB = Matches(nameB, bitmap.GetPixel(x, y));
+                        if (isB) seen = true;
+                        else if (seen) return dx != 0 ? x : y;
+                    }
+                    return int.MinValue;
+                }
+                var (left, right) = (Inner(b.Left, midY, 1, 0), Inner(b.Right - 1, midY, -1, 0) + 1);
+                var (topIn, bottomIn) = (Inner(midX, b.Top, 0, 1), Inner(midX, b.Bottom - 1, 0, -1) + 1);
+                if (left == int.MinValue || topIn == int.MinValue)
+                    return FlowFail(check, $"the {nameB} box is not hollow");
+                if (Math.Abs(a.Left - left) > 1 || Math.Abs(a.Right - right) > 1 || Math.Abs(a.Top - topIn) > 1 || Math.Abs(a.Bottom - bottomIn) > 1)
+                    return FlowFail(check, $"the {nameA} box spans ({a.Left},{a.Top})..({a.Right},{a.Bottom}), the {nameB} box's interior ({left},{topIn})..({right},{bottomIn})");
+                return Passed(assertion);
+            }
+            case "below":
+                return a.Top >= b.Bottom
+                    ? Passed(assertion)
+                    : FlowFail(check, $"the {nameA} box starts at y={a.Top}, above the {nameB} box's bottom y={b.Bottom}");
+            case "above":
+            {
+                var overlap = Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left);
+                if (a.Bottom > b.Top + EdgeTolerance)
+                    return FlowFail(check, $"the {nameA} box ends at y={a.Bottom}, below the {nameB} box's top y={b.Top}");
+                return overlap >= Math.Min(a.Width, b.Width) / 2
+                    ? Passed(assertion)
+                    : FlowFail(check, "the boxes are not stacked one above the other");
+            }
+            default:
+                return new(WptRunner.Cat.Unsupported, $"Visual check: unknown box relation '{relation}'", 0, 0);
+        }
+    }
+
+    private static WptRunner.RunResult FlowFail(VisualCheck check, string detail) => Fail2(FlowDescribe(check), detail);
+
+    /// <summary>"There is a box at the top/bottom of the page", "… a green stripe on the right side of
+    /// the page", "… a filled blue square below this text and a marker bullet on its left-hand side"
+    /// (the *-applies-to-008/010 family: §9.3.2 box offsets, §9.5 floats, §9.5.2 clear on a
+    /// positioned, floated or list-item box). The subject is the one sizable component of the stated
+    /// colour (without a colour: of the one element with an opaque background, read from the layout
+    /// tree) anywhere on the page, since an offset box may sit above the instructions. Its painted
+    /// bounds must reach the stated page edge ('at': within 1px; 'side': in that half of the page and
+    /// within 10px of the edge, the body margin), or lie below the instruction text. A marker bullet
+    /// is a small ink cluster (2..24px) on the box's left within 40px, level with the box, on a
+    /// background that is not the box's (§12.5.1: an outside marker sits outside the principal box),
+    /// or inside the box near its left edge for 'inside'.</summary>
+    private static WptRunner.RunResult EdgeBox(VisualCheck check, SKBitmap bitmap, LayoutNode root, int top, string sentence)
+    {
+        var assertion = FlowDescribe(check);
+        int width = bitmap.Width, height = bitmap.Height;
+        var all = Components(bitmap, new SKRectI(0, 0, width, height), out _);
+        List<Component> boxes;
+        Func<SKColor, bool> isFill;
+        if (check.Color is { } name)
+        {
+            isFill = c => Matches(name, c);
+            boxes = TopLevel(all.Where(c => isFill(c.Color) && (long)c.Width * c.Height >= 100).ToList());
+        }
+        else
+        {
+            // "A box" names no colour: the one sizable shape (20x20 or more) on the page outside
+            // the instruction paragraph (a glyph of the instructions is smaller).
+            var instructions = InstructionNode(root, sentence) is { } node ? SKRectI.Round(node.Box.BorderBox) : SKRectI.Empty;
+            boxes = TopLevel(all).Where(c => (long)c.Width * c.Height >= 400 && Math.Min(c.Width, c.Height) >= 8 &&
+                !instructions.IntersectsWith(new SKRectI(c.Left, c.Top, c.Right, c.Bottom))).ToList();
+            var fill = boxes.Count == 1 ? boxes[0].Color : SKColors.Empty;
+            isFill = c => Distance(c, fill) <= 8;
+        }
+        if (boxes.Count != 1)
+            return FlowFail(check, $"{boxes.Count} box(es) of the stated colour on the page (want 1)");
+        var box = boxes[0];
+        switch (check.Shape)
+        {
+            case "square" when Math.Abs(box.Width - box.Height) > 2 || box.Width < 10:
+                return FlowFail(check, $"the box is {box.Width}x{box.Height}, not a square");
+            case "stripe" or "bar" when Math.Max(box.Width, box.Height) < 3 * Math.Min(box.Width, box.Height):
+                return FlowFail(check, $"the box is {box.Width}x{box.Height}, not a stripe");
+        }
+        if (check.Mode == "filled" && !box.Rectangular)
+            return FlowFail(check, "the box is not filled");
+        var placed = (check.Edge, check.Variant) switch
+        {
+            ("top", _) => box.Top <= 1,
+            ("bottom", _) => box.Bottom >= height - 1,
+            ("left", "side") => box.Left <= 10 && box.Right <= width / 2,
+            ("right", "side") => box.Right >= width - 10 && box.Left >= width / 2,
+            ("left", _) => box.Left <= 1,
+            ("right", _) => box.Right >= width - 1,
+            ("below" or null, _) => box.Top >= top - EdgeTolerance,
+            _ => false,
+        };
+        if (!placed)
+            return FlowFail(check, $"the box spans ({box.Left},{box.Top})..({box.Right},{box.Bottom}) in the {width}x{height} page");
+        if (check.Bullet is "left" or "inside")
+        {
+            var region = check.Bullet == "left"
+                ? new SKRectI(Math.Max(0, box.Left - 40), box.Top, box.Left, box.Bottom)
+                : new SKRectI(box.Left + 1, box.Top + 1, box.Left + (box.Width + 1) / 2, box.Bottom - 1);
+            if (region.Width < 3 || region.Height < 3)
+                return FlowFail(check, "no room for a marker bullet beside the box");
+            var background = CropBackground(bitmap, region);
+            if (check.Bullet == "left" && isFill(background))
+                return FlowFail(check, "the space left of the box carries the box's background");
+            // Left of the box every piece counts (a marker takes the item's colour, which may be the
+            // box's); inside it, the box's own fill is the background.
+            var inRegion = Components(bitmap, region, out _, keepThin: true)
+                .Where(c => (check.Bullet == "left" || !isFill(c.Color)) && c.Width * c.Height >= 4).ToList();
+            var bullets = inRegion.Where(c => Math.Max(c.Width, c.Height) <= 24 && Math.Min(c.Width, c.Height) >= 2).ToList();
+            if (bullets.Count == 0)
+                return FlowFail(check, $"no marker bullet {(check.Bullet == "left" ? "on the left of" : "inside")} the box");
+            if (inRegion.Count > bullets.Count + 2)
+                return FlowFail(check, $"{inRegion.Count} ink pieces where the marker bullet should be");
+        }
+        return Passed(assertion);
+    }
+
     /// <summary>Whole-viewport judges for the page-scroll protocol: a stated-color box that
     /// must be fully visible after the scroll (once, always, or stuck at the top), or a named
     /// text the page must be scrollable to.</summary>
@@ -571,6 +822,16 @@ internal static partial class VisualChecks
         if (container.Count == 0)
             return Fail2(assertion, $"no container box around the {colorA} box");
         var host = container[0];
+        // Batch 7 (R4), block-replaced-width-001: "… and they are horizontally centered inside the
+        // black box": both boxes' centres within 2px of the container's horizontal centre.
+        if (check.Variant == "centered")
+        {
+            var centre = (host.Left + host.Right) / 2.0;
+            foreach (var (shape, name) in new[] { (aShapes[0], colorA), (bShapes[0], colorB) })
+                if (!host.Contains(shape) || Math.Abs((shape.Left + shape.Right) / 2.0 - centre) > 2)
+                    return Fail2(assertion, $"the {name} box ({shape.Left}..{shape.Right}) is not centred in the container ({host.Left}..{host.Right})");
+            return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
+        }
         if (aShapes[0].Left - host.Left > host.Width / 3 || aShapes[0].Top - host.Top > host.Height / 3)
             return Fail2(assertion, $"the {colorA} box is not in the container's upper-left corner");
         return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
@@ -687,6 +948,10 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         var components = Components(bitmap, top, out var clipped);
         if (clipped) return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         var shapes = TopLevel(components);
+        // Batch 7 (R4): "space between the blue and orange lines on all four sides" reads two
+        // nested rings, and a stated marker position other than "left of the lines".
+        if (check.Variant == "rings")
+            return RingsSpaced(check, bitmap, components, shapes, assertion);
         var a = shapes.Where(s => Matches(check.ColorA!, s.Color) && s.Height > 3 * s.Width).ToList();
         var b = shapes.Where(s => Matches(check.ColorB!, s.Color) && s.Height > 3 * s.Width).ToList();
         var horizontal = false;
@@ -699,6 +964,10 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             b = shapes.Where(s => Matches(check.ColorB!, s.Color) && s.Width > 3 * s.Height).ToList();
             horizontal = true;
         }
+        // Batch 7 (R4): a stated marker position over boxes bordered on all four sides (margin-
+        // applies-to-010): the lines are the sides of two nested rings.
+        if (a.Count == 0 && b.Count == 0 && check.Bullet is not null)
+            return RingsSpaced(check, bitmap, components, shapes, assertion);
         if (a.Count == 0 || b.Count == 0)
             return new(WptRunner.Cat.Fail, $"{assertion}: missing lines ({a.Count} {check.ColorA}, {b.Count} {check.ColorB})", 1, 1,
                 [new(assertion, 1, "a stated line color is missing")], 0);
@@ -706,7 +975,12 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
         if (gap <= 2 * EdgeTolerance)
             return new(WptRunner.Cat.Fail, $"{assertion}: no space between the {check.ColorA} and {check.ColorB} lines ({gap}px)", 1, 1,
                 [new(assertion, 1, $"gap {gap}px")], 0);
-        if (check.Marker)
+        if (check.Marker && check.Bullet is { } position)
+        {
+            if (MarkerAt(shapes, a, b, position, horizontal) is { } missing)
+                return new(WptRunner.Cat.Fail, $"{assertion}: {missing}", 1, 1, [new(assertion, 1, missing)], 0);
+        }
+        else if (check.Marker)
         {
             var leftmost = a.Concat(b).Min(s => s.Left);
             var bullets = shapes.Where(s => Math.Max(s.Width, s.Height) <= 24 &&
@@ -744,6 +1018,94 @@ private static string? StackThree(VisualCheck check, IReadOnlyList<Component> sh
             }
             return best;
         }
+    }
+
+    /// <summary>Batch 7 (R4): where a stated marker bullet sits against the stated lines of a
+    /// <c>lines-spaced</c> check. "between" (margin-left/right-applies-to-010): horizontally between
+    /// the nearest A/B pair of vertical lines and level with them; "left-of-a"/"left-of-b" ("on the
+    /// left-hand side of the blue box / the orange line"): wholly left of that colour's leftmost line,
+    /// within 40px of it and within 40px of the lines' vertical span (the notes say the bullet need not
+    /// align with either line). A bullet is a 2..24px ink piece that is not one of the lines. Null when
+    /// the bullet is there, else what is missing.</summary>
+    private static string? MarkerAt(IReadOnlyList<Component> shapes, List<Component> a, List<Component> b, string position,
+        bool horizontal)
+    {
+        var lines = a.Concat(b).ToList();
+        var bullets = shapes.Where(s => !lines.Contains(s) && Math.Max(s.Width, s.Height) <= 24 && Math.Min(s.Width, s.Height) >= 2).ToList();
+        int spanTop = lines.Min(s => s.Top), spanBottom = lines.Max(s => s.Bottom);
+        switch (position)
+        {
+            case "between":
+            {
+                if (horizontal) return "the lines are horizontal: no marker can sit between them side by side";
+                var pair = a.SelectMany(x => b.Select(y => (L: x.Left <= y.Left ? x : y, R: x.Left <= y.Left ? y : x)))
+                    .Where(p => p.R.Left > p.L.Right).OrderBy(p => p.R.Left - p.L.Right).FirstOrDefault();
+                if (pair.R.Width == 0) return "no pair of separated lines";
+                return bullets.Any(s => s.Left >= pair.L.Right - EdgeTolerance && s.Right <= pair.R.Left + EdgeTolerance &&
+                                        s.Top < Math.Max(pair.L.Bottom, pair.R.Bottom) && s.Bottom > Math.Min(pair.L.Top, pair.R.Top))
+                    ? null : "no marker bullet between the lines";
+            }
+            case "left-of-a" or "left-of-b":
+            {
+                var edge = (position == "left-of-a" ? a : b).Min(s => s.Left);
+                return bullets.Any(s => s.Right <= edge + EdgeTolerance && s.Right >= edge - 40 &&
+                                        s.Bottom > spanTop - 40 && s.Top < spanBottom + 40)
+                    ? null : "no marker bullet on the left-hand side of the stated line";
+            }
+            default:
+                return $"unknown marker position '{position}'";
+        }
+    }
+
+    /// <summary>Batch 7 (R4): "there is space between the blue and orange lines on all four sides"
+    /// (padding-applies-to-008/010: §8.4 padding on an inline or list-item box). The A-colour ring
+    /// must enclose the B-colour ring, and on each side a scan from A's outer edge inward, through
+    /// the middle of B, crosses A's line, then at least 3px of neither colour, then B's line. With
+    /// a marker (<c>Bullet</c> "left-of-a") a bullet sits left of the A ring, level with it.</summary>
+    private static WptRunner.RunResult RingsSpaced(VisualCheck check, SKBitmap bitmap, IReadOnlyList<Component> all,
+        IReadOnlyList<Component> shapes, string assertion)
+    {
+        WptRunner.RunResult Fail(string detail) => new(WptRunner.Cat.Fail, $"{assertion}: {detail}", 1, 1, [new(assertion, 1, detail)], 0);
+        var ringA = all.Where(s => Matches(check.ColorA!, s.Color)).OrderByDescending(s => (long)s.Width * s.Height).FirstOrDefault();
+        var ringB = all.Where(s => Matches(check.ColorB!, s.Color)).OrderByDescending(s => (long)s.Width * s.Height).FirstOrDefault();
+        if (ringA.Width == 0 || ringB.Width == 0)
+            return Fail("a stated line colour is missing");
+        if (!ringA.Contains(ringB))
+            return Fail($"the {check.ColorB} lines are not inside the {check.ColorA} lines");
+        int midX = (ringB.Left + ringB.Right) / 2, midY = (ringB.Top + ringB.Bottom) / 2;
+        int Gap(int x, int y, int dx, int dy)
+        {
+            bool seenA = false;
+            var gap = 0;
+            for (; x >= ringA.Left && x < ringA.Right && y >= ringA.Top && y < ringA.Bottom; x += dx, y += dy)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (Matches(check.ColorB!, c)) return seenA ? gap : -1;
+                if (Matches(check.ColorA!, c)) { if (gap > 0) return -1; seenA = true; continue; }
+                if (seenA) gap++;
+            }
+            return -1;
+        }
+        var gaps = new[] { ("left", Gap(ringA.Left, midY, 1, 0)), ("right", Gap(ringA.Right - 1, midY, -1, 0)),
+                           ("top", Gap(midX, ringA.Top, 0, 1)), ("bottom", Gap(midX, ringA.Bottom - 1, 0, -1)) };
+        if (gaps.FirstOrDefault(g => g.Item2 < 3) is { Item1: { } side } bad)
+            return Fail($"no space between the lines on the {side} ({string.Join(", ", gaps.Select(g => $"{g.Item1} {g.Item2}px"))})");
+        if (check.Marker && check.Bullet is { } position)
+        {
+            // "left-of-a": left of the outer ring; "left-of-b": left of the inner ring, so between
+            // the two rings' left sides.
+            var (edge, floor, owner) = position switch
+            {
+                "left-of-a" => (ringA.Left, ringA.Left - 40, check.ColorA),
+                "left-of-b" => (ringB.Left, ringA.Left, check.ColorB),
+                _ => (int.MinValue, int.MinValue, null),
+            };
+            if (owner is null) return Fail($"no '{position}' marker reading for nested rings");
+            if (!all.Any(s => !s.Equals(ringA) && !s.Equals(ringB) && Math.Max(s.Width, s.Height) <= 24 && Math.Min(s.Width, s.Height) >= 2 &&
+                              s.Right <= edge + EdgeTolerance && s.Left >= floor && s.Top < ringB.Bottom && s.Bottom > ringB.Top))
+                return Fail($"no marker bullet on the left-hand side of the {owner} box");
+        }
+        return new(WptRunner.Cat.Pass, assertion, 1, 0, [new(assertion, 0, null)], 0);
     }
 
     /// <summary>Every thin bar on the left has a same-coloured box of the same height among
