@@ -1004,7 +1004,20 @@ public class JsElement
         return frag;
     }
 
-    public JsElement? content => Node.TagName == "TEMPLATE" ? For(_engine, EnsureTemplateContent()) : null;
+    /// <summary>HTMLTemplateElement.content (the inert fragment), or HTMLMetaElement.content
+    /// reflecting the content attribute. testharness.js reads <c>meta.content === "long"</c>
+    /// for <c>&lt;meta name=timeout content=long&gt;</c>; a null here held every long WPT page
+    /// to the 10 s harness timeout.</summary>
+    public object? content
+    {
+        get => Node.TagName switch
+        {
+            "TEMPLATE" => For(_engine, EnsureTemplateContent()),
+            "META" when IsHtmlNamespaced => ReflectString("content"),
+            _ => null,
+        };
+        set { if (Node.TagName == "META" && IsHtmlNamespaced) SetReflectedString("content", value?.ToString()); }
+    }
 
     // ---- iframe nested browsing context (Phase C) ----
     /// <summary>HTMLIFrameElement.contentWindow — a WindowProxy into the child Page (same-origin).</summary>

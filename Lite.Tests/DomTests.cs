@@ -377,6 +377,26 @@ public static class DomTests
     }
 
     [Test]
+    public static void Meta_ContentReflectsTheAttribute()
+    {
+        // testharness.js picks its 60 s harness timeout from meta.content === "long"; a null
+        // content held every <meta name=timeout content=long> WPT page to 10 s.
+        var (_, _, engine) = NewPage();
+        engine.Execute(@"
+            var m = document.createElement('meta');
+            m.setAttribute('content', 'long');
+            var read = m.content;
+            m.content = 'short';
+            var written = m.getAttribute('content');
+            var empty = document.createElement('meta').content;
+            var divContent = document.createElement('div').content;");
+        True((string?)engine.RawEngine.GetValue("read").ToObject() == "long", "meta.content reads the attribute");
+        True((string?)engine.RawEngine.GetValue("written").ToObject() == "short", "meta.content writes the attribute");
+        True((string?)engine.RawEngine.GetValue("empty").ToObject() == "", "an absent content attribute reads as \"\"");
+        True(engine.RawEngine.GetValue("divContent").ToObject() is null, "non-meta, non-template elements have no content");
+    }
+
+    [Test]
     public static void Picture_SelectsMatchingSourceForImg()
     {
         var (_, _, engine) = NewPage();

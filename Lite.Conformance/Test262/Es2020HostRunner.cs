@@ -45,7 +45,7 @@ internal static class Es2020HostRunner
         {
             var (_, engine) = HeadlessPage.Load(site.BaseUrl + "/ordered.html");
             Require(HeadlessPage.PumpUntil(engine, () => engine.RawEngine.GetValue("__loaded").ToObject() is true), "Document load did not finish");
-            Require(engine.RawEngine.GetValue("__order").ToString() == "module,defer,dom,load", "Deferred/module/readiness order");
+            Require(engine.RawEngine.GetValue("__order").ToString() == "module,defer,dom,load", "Deferred/module/readiness order: " + engine.RawEngine.GetValue("__order"));
             Require(engine.RawEngine.GetValue("__inlineMeta").ToString() == site.BaseUrl + "/ordered.html", "Inline import.meta.url");
             Require(engine.RawEngine.GetValue("__moduleReadyState").ToString() == "interactive", "Module executed before interactive readiness");
         },

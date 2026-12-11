@@ -2839,8 +2839,8 @@ internal static partial class Parser
             {
                 var code = DecodeDataUri(src);
                 if (string.IsNullOrWhiteSpace(code)) return;
-                if (isModule) (isAsync ? _asyncScripts : _deferredScripts).Add(new(code, src, true,
-                    Node: scriptNode, Continuation: continuation));
+                if (isModule) BucketModule(new(code, src, true,
+                    Node: scriptNode, Continuation: continuation), isAsync, scriptEl);
                 else BucketClassic(code, src, isAsync, isDefer, scriptNode, continuation);
                 return;
             }
@@ -2851,8 +2851,8 @@ internal static partial class Parser
                 if (isModule)
                 {
                     // Let the module loader fetch it on import (so its own imports resolve).
-                    (isAsync ? _asyncScripts : _deferredScripts).Add(new(null, scriptUrl, true,
-                        CrossOrigin: crossOrigin, Node: scriptNode, Continuation: continuation));
+                    BucketModule(new(null, scriptUrl, true,
+                        CrossOrigin: crossOrigin, Node: scriptNode, Continuation: continuation), isAsync, scriptEl);
                     return;
                 }
                 try
@@ -2877,8 +2877,8 @@ internal static partial class Parser
         {
             // Inline scripts always run in document position (defer/async do not apply).
             var inlineCode = StripCdata(scriptEl.TextContent);
-            if (isModule) (isAsync ? _asyncScripts : _deferredScripts).Add(new(inlineCode, NextInlineModuleSpecifier(), true, true,
-                Node: scriptNode, Continuation: continuation));
+            if (isModule) BucketModule(new(inlineCode, NextInlineModuleSpecifier(), true, true,
+                Node: scriptNode, Continuation: continuation), isAsync, scriptEl);
             else _pendingScripts.Add(new(inlineCode, _documentBaseUrl ?? _baseUrl ?? "about:blank", Inline: true,
                 Node: scriptNode, Continuation: continuation));
         }
@@ -2927,6 +2927,21 @@ internal static partial class Parser
         if (!trimmed.StartsWith("<![CDATA[", StringComparison.Ordinal)) return code;
         var end = trimmed.LastIndexOf("]]>", StringComparison.Ordinal);
         return end < 9 ? trimmed[9..] : trimmed[9..end];
+    }
+
+    /// <summary>Routes a module script into the async bucket or, in document order, the deferred
+    /// one. A live parse buckets external defer classic scripts at parse time (ParserScriptService)
+    /// while modules wait for this post-parse collector, so appending would run a module after a
+    /// defer script that FOLLOWS it; HTML §4.12.1.1 runs the "list of scripts that will execute
+    /// when the document has finished parsing" in insertion (document) order.</summary>
+    private static void BucketModule(ScriptRecord script, bool isAsync, IElement scriptEl)
+    {
+        if (isAsync) { _asyncScripts.Add(script); return; }
+        var index = _deferredScripts.FindIndex(other => other.Node?.DomNode is { } otherEl &&
+            (scriptEl.CompareDocumentPosition(otherEl) & (DocumentPositions.Following | DocumentPositions.Disconnected))
+                == DocumentPositions.Following);
+        if (index < 0) _deferredScripts.Add(script);
+        else _deferredScripts.Insert(index, script);
     }
 
     /// <summary>Routes an external classic script's code into the in-position, deferred, or async

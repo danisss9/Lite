@@ -235,10 +235,13 @@ internal static partial class VisualChecks
         // "Shifted to the left and underneath the bullet": the inside marker sits at the
         // item's content edge and the second line starts under it. A marker is a small
         // roughly square component at that edge; the first line's text starts to its right.
+        // Square matters: without a marker the first glyph ('F' of "Filler") also sits at the
+        // edge, and a font that leaves a gap before the next glyph (macOS) passed it as a bullet.
         var item = FindFiller(root, top);
         var contentLeft = item is null ? Left(bands[0]) : (int)MathF.Round(item.Box.ContentBox.Left);
         var marker = bands[0].Members.FirstOrDefault(m =>
-            Math.Abs(m.Left - contentLeft) <= 2 && m.Width is >= 3 and <= 20 && m.Height is >= 3 and <= 20);
+            Math.Abs(m.Left - contentLeft) <= 2 && m.Width is >= 3 and <= 20 && m.Height is >= 3 and <= 20 &&
+            Math.Abs(m.Width - m.Height) <= 2);
         if (marker.Width == 0)
             return Fail2(assertion, $"the first line has no marker at the content edge ({contentLeft})");
         var textLeft = bands[0].Members.Where(m => !Equals(m, marker) && m.Left >= marker.Right - 2)
