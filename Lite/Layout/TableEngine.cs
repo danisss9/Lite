@@ -1923,8 +1923,14 @@ internal static class TableEngine
     /// box and its last line the text after it, so a run does not add the box's widest line to
     /// its neighbours' (content-173's pre ::before and ::after shared one line, and their two
     /// widest lines summed made the cell twice as wide).</para>
+    /// <para><c>FirstWord</c>/<c>LastWord</c> are a text leaf's edge words (null for any other
+    /// box) and <c>SingleWord</c> says it holds no break opportunity: a run glues the last word of
+    /// one leaf to the first word of the next when no white space separates them (§16.6, as
+    /// one word; before-after-table-parts-001's generated <c>open-quote "Before "</c> measured
+    /// its quote and its word apart, a min-content one quote narrower than the same text).</para>
     private readonly record struct InlineIntrinsic(float Min, float Max, bool LeadingSpace, bool TrailingSpace,
-        float? FirstLine = null, float? LastLine = null);
+        float? FirstLine = null, float? LastLine = null,
+        float? FirstWord = null, float? LastWord = null, bool SingleWord = false);
 
     private static InlineIntrinsic MeasureInlineIntrinsic(LayoutNode node, float viewportH)
     {
@@ -1935,6 +1941,8 @@ internal static class TableEngine
         }
         float min = 0f, max = 0f;
         float? ownFirst = null, ownLast = null;
+        float? firstWord = null, lastWord = null;
+        var singleWord = false;
         bool? leadingSpace = null;
         // A whitespace-only text leaf arms the run's boundary flag instead of measuring: the
         // space between two rendered atoms counts exactly once (by the atom that follows, when
@@ -1987,8 +1995,15 @@ internal static class TableEngine
                 {
                     var text = string.Join(' ', raw.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries));
                     max = IntrinsicSizer.Advance(text, font, node);
-                    foreach (var word in text.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries))
+                    var words = text.Split(CssWhiteSpace, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var word in words)
                         min = Math.Max(min, IntrinsicSizer.Advance(word, font, node));
+                    if (words.Length > 0)
+                    {
+                        firstWord = IntrinsicSizer.Advance(words[0], font, node);
+                        lastWord = words.Length == 1 ? firstWord : IntrinsicSizer.Advance(words[^1], font, node);
+                        singleWord = words.Length == 1;
+                    }
                 }
             }
         }
@@ -1998,6 +2013,9 @@ internal static class TableEngine
         // line widths up the same way (content-173's ::before holds its text in a #text).
         float? runFirst = null;
         var blockChild = false;
+        // The width of the word the run ends in when no break opportunity follows it yet (0 when
+        // the run ends at a space, a box edge or an atomic inline, which all allow a break).
+        var gluedTail = 0f;
 
         void FlushInlineRun()
         {
@@ -2012,7 +2030,7 @@ internal static class TableEngine
         {
             var d = ch.GetDisplay();
             if (d == DisplayType.None) continue;
-            if (ch.TagName == "BR") { FlushInlineRun(); pendingBoundarySpace = false; continue; }
+            if (ch.TagName == "BR") { FlushInlineRun(); pendingBoundarySpace = false; gluedTail = 0f; continue; }
             // A whitespace-only child arms the run boundary (its space renders only when the
             // run already has content, exactly once); under pre/pre-wrap it measures as text.
             if (ch.TagName == "#text" && string.IsNullOrWhiteSpace(ch.DisplayText))
@@ -2081,6 +2099,12 @@ internal static class TableEngine
                     continue;
                 }
                 if (plainInline && measured.LeadingSpace) pendingBoundarySpace = true;
+                if (ch.TagName == "#text" && measured.FirstWord is { } fw && !pendingBoundarySpace && gluedTail > 0f)
+                    runMin = Math.Max(runMin, gluedTail + fw);
+                var tailBefore = pendingBoundarySpace ? 0f : gluedTail;
+                gluedTail = ch.TagName == "#text" && measured.LastWord is { } lw && !measured.TrailingSpace
+                    ? (measured.SingleWord ? tailBefore + lw : lw)
+                    : 0f;
                 leadingSpace ??= pendingBoundarySpace;
                 if (pendingBoundarySpace && runHasContent)
                 {
@@ -2104,6 +2128,7 @@ internal static class TableEngine
             }
             FlushInlineRun();
             blockChild = true;
+            gluedTail = 0f;
             pendingBoundarySpace = false;
             min = Math.Max(min, cMin + boxExtra);
             max = Math.Max(max, cMax + boxExtra);
@@ -2116,6 +2141,6 @@ internal static class TableEngine
             ownLast = blockChild || runFirst is null ? null : runLast;
         }
         return new InlineIntrinsic(min, max, leadingSpace ?? pendingBoundarySpace, pendingBoundarySpace,
-            ownFirst, ownLast);
+            ownFirst, ownLast, firstWord, lastWord, singleWord);
     }
 }

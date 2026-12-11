@@ -1094,6 +1094,22 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void IntrinsicMinWidth_GluesGeneratedTextWithNoBreakBetween()
+    {
+        // §16.6 (before-after-table-parts-001): 'content: counter(c) url(…) open-quote "Before"'
+        // with an image that cannot load (§12.2: ignored) renders the one word '0"Before' from
+        // three generated texts, so a 1px-wide table's cell is as wide as that literal word,
+        // not as its widest part.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:0;width:1px}" +
+            " td{padding:0;font:16px sans-serif} #g::before{content:counter(c) url(none.png) open-quote 'Before'}" +
+            " #g{quotes:'\\0022' '\\0022'}</style>" +
+            "<table><tr><td id='g'></td></tr></table><table><tr><td id='l'>0\"Before</td></tr></table>");
+        var g = Find(root, "TD", "g")!.Box.ContentBox.Width;
+        var l = Find(root, "TD", "l")!.Box.ContentBox.Width;
+        True(Math.Abs(g - l) < 0.5f, $"the generated word is as wide as the literal one ({l}), got {g}");
+    }
+
+    [Test]
     public static void SeparatedRowBorders_AreNotPainted()
     {
         // §17.6.1: in the separated model "rows, columns, row groups, and column groups cannot
