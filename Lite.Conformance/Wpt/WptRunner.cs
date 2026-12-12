@@ -460,6 +460,9 @@ internal static class WptRunner
 
 
     private const int DefaultTestBudgetMs = 300_000;
+    // Ceiling for a reviewed headroom entry in Wpt\test-timeouts.txt: a raised budget buys a
+    // slow-but-completing page room on a loaded runner, never an open-ended wait.
+    private const int MaxTestBudgetMs = 900_000;
     private const string IsolatedModeEnv = "LITE_WPT_ISOLATED";
 
     internal static RunResult RunOne(string testPath) => RunOneCore(testPath, null);
@@ -481,8 +484,9 @@ internal static class WptRunner
         // ~2,231 subtests and needs the better part of three minutes through the engine
         // (upstream browsers run it in well under a second — engine JS speed, not a spec
         // obligation). Wpt\test-timeouts.txt lowers the budget for reviewed known-slow paths
-        // whose outcome is timeout under any budget (engine-perf queue findings); one default
-        // for everything else.
+        // whose outcome is timeout under any budget (engine-perf queue findings), and raises
+        // it for the few reviewed slow-but-completing pages whose normal time sits too close
+        // to the default on a loaded CI runner; one default for everything else.
         var budget = TimeoutBudgetFor(testPath);
         var clock = Stopwatch.StartNew();
         var result = Environment.GetEnvironmentVariable(IsolatedModeEnv) == "1"
@@ -496,7 +500,8 @@ internal static class WptRunner
     /// keep the attribution a per-test spawn gave them: captured stderr tails and the
     /// exceeded-budget detail from an isolation the rest of the run never shared. A
     /// parent-deadline expiry under a REVIEWED budget skips that fallback: the budget is the
-    /// reviewed decision that the case times out under any allowance, so re-running it in a
+    /// reviewed decision that the case times out under any allowance (or, for a raised
+    /// headroom budget, already the generous ceiling the page gets), so re-running it in a
     /// fresh process only doubles the burnout (measured: every reviewed-budget timeout cost
     /// budget + budget as pump + re-run).</summary>
     private static RunResult RunBatched(string testPath, int budgetMs, WorkerClient? client = null)
@@ -545,11 +550,13 @@ internal static class WptRunner
         return budget;
     }
 
-    /// <summary>Loads Wpt\test-timeouts.txt: reviewed per-path kill budgets for known-slow
-    /// executions whose outcome cannot change with more time — engine-perf queue findings
-    /// where the engine loops during load. Format: <c>path-prefix | budgetMs | reason</c>.
-    /// An entry must be removed once the tracked engine work lands, so a now-fast test is
-    /// never masked as a timeout by a stale budget.</summary>
+    /// <summary>Loads Wpt\test-timeouts.txt: reviewed per-path kill budgets. Most lower the
+    /// budget for known-slow executions whose outcome cannot change with more time —
+    /// engine-perf queue findings where the engine loops during load. A few raise it (up to
+    /// <see cref="MaxTestBudgetMs"/>) for slow-but-completing pages whose normal time leaves
+    /// too little headroom under the default on a loaded runner. Format:
+    /// <c>path-prefix | budgetMs | reason</c>. An entry must be removed once the tracked engine
+    /// work lands, so a now-fast test is never masked as a timeout by a stale budget.</summary>
     private static List<(string Prefix, int BudgetMs)> LoadTimeoutBudgets()
     {
         var file = ConformancePaths.Manifest(Path.Combine("Wpt", "test-timeouts.txt"));
@@ -560,7 +567,7 @@ internal static class WptRunner
             var line = raw.Trim();
             if (line.Length == 0 || line.StartsWith('#')) continue;
             var parts = line.Split('|');
-            if (parts.Length != 3 || !int.TryParse(parts[1].Trim(), out var budget) || budget is < 1000 or > DefaultTestBudgetMs)
+            if (parts.Length != 3 || !int.TryParse(parts[1].Trim(), out var budget) || budget is < 1000 or > MaxTestBudgetMs)
                 throw new InvalidDataException($"Invalid test-timeouts.txt entry: {line}");
             budgets.Add((parts[0].Trim(), budget));
         }

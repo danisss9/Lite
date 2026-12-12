@@ -4,6 +4,12 @@
 # async events (engine-perf / harness queue findings, not regressions): their outcome is
 # timeout under any budget, so the default 300,000 ms is pure burnout. Remove an entry the
 # moment the tracked engine work lands — a stale budget would mask a now-passing test as a timeout.
+#
+# Headroom entries raise the budget (at most 900,000 ms) for a slow-but-completing page whose
+# normal time sits too close to the default on a loaded CI runner. Remove one once engine perf
+# work brings the page comfortably under the default.
+
+html/syntax/parsing/named-character-references.html | 600000 | headroom: ~2,231 entity subtests take the better part of three minutes through the engine; a slow runner pushed it past 300,000 ms twice in shard 9 of the 11 Dec 2026 scheduled run
 
 dom/nodes/NodeList-static-length-getter-tampered | 10000 | engine-perf queue: tampered length getter loops the engine during page load; never completes under any budget
 dom/events/scrolling/scrollend-event-not-fired-after-removing-scroller.tentative.html | 10000 | async event wait: scrollend completion never fires in headless pump
