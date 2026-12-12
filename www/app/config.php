@@ -7,7 +7,7 @@ final class Site
 {
     public const string URL = 'https://liteengine.dev';
     public const string NAME = 'Lite';
-    public const string VERSION = '0.4.0';
+    public const string VERSION = '0.5.0';
     public const string AUTHOR = 'Dani Santos';
     public const string EMAIL = 'info@liteengine.dev';
 
