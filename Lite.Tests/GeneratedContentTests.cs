@@ -263,6 +263,29 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void OutsideMarker_SitsBesideTheFirstLineBoxAFloatShortened()
+    {
+        // §12.5.1/§9.5 (c565-list-pos-001's family): the outside marker belongs to the item's
+        // first line box. When that line lies in a block child and a float shortens it, the
+        // marker sits at the line box's start edge beside the float, not left of the item's
+        // border box under the float.
+        var root = Parse("<div id='f'></div><ul><li><p>X</p></li></ul>",
+            "body{margin:0;font:20px Arial} #f{float:left;width:100px;height:60px}" +
+            " ul{margin:0;padding:0 0 0 40px;list-style:disc outside} p{margin:0}");
+        using var bitmap = Drawer.DrawToBitmap(300, 80, root, new Viewport { ViewportHeight = 80 });
+        int Ink(int x0, int x1)
+        {
+            var n = 0;
+            for (var y = 0; y < 30; y++)
+            for (var x = x0; x < x1; x++)
+                if (bitmap.GetPixel(x, y).Red < 128) n++;
+            return n;
+        }
+        True(Ink(0, 40) == 0, $"no marker left of the item, under the float ({Ink(0, 40)} ink pixels)");
+        True(Ink(60, 100) > 5, $"the marker sits beside the float, before the line's start ({Ink(60, 100)} ink pixels)");
+    }
+
+    [Test]
     public static void CounterInSquareStyle_PaintsTheListMarkersFigure()
     {
         // Ruling 18 (content-counter-004): 'counter(c, square)' renders the same filled square

@@ -123,7 +123,7 @@ internal static partial class Drawer
         // The generated marker slot, once layout has given it its line box.
         var markerSlot = node.Children.FirstOrDefault(c => c.TagName == "#pseudo-marker") is { } found &&
                          found.Box.ContentBox.Height > 0f ? found : null;
-        var (lineShift, lineTop) = FirstLineStart(node, box, markerSlot);
+        var (lineStart, lineEnd, lineTop) = FirstLineStart(node, box, markerSlot);
 
         // list-style-image: when set and loadable, the image replaces the bullet/number marker.
         var listImageUrl = node.GetListStyleImage();
@@ -142,9 +142,9 @@ internal static partial class Drawer
             var dest = listStylePos == ListStylePosition.Inside
                 ? new SKRect(insideLeft, insideTop, insideLeft + imgW, insideTop + imgH)
                 : markerOnRight
-                    ? new SKRect(box.BorderBox.Right + 4f, lineTop, box.BorderBox.Right + 4f + imgW, lineTop + imgH)
-                    : new SKRect(box.BorderBox.Left - imgW - 4f + lineShift, lineTop,
-                                 box.BorderBox.Left - 4f + lineShift, lineTop + imgH);
+                    ? new SKRect(box.BorderBox.Right + 4f - lineEnd, lineTop, box.BorderBox.Right + 4f - lineEnd + imgW, lineTop + imgH)
+                    : new SKRect(box.BorderBox.Left - imgW - 4f + lineStart, lineTop,
+                                 box.BorderBox.Left - 4f + lineStart, lineTop + imgH);
             using var imgPaint = new SKPaint { IsAntialias = true };
             canvas.DrawBitmap(listImage, dest, imgPaint);
             if (listStylePos == ListStylePosition.Inside) insideMarkerWidth = imgW + 4f;
@@ -199,10 +199,12 @@ internal static partial class Drawer
                 // placed against the box's left BORDER edge, as browsers place it — measured from
                 // the content edge, a 1in left border (or wide padding) covered it, and an empty
                 // item with 'border-left: 1in solid' showed no marker at all
-                // (border-left-width-applies-to-010). The first line's float shift moves it with
-                // the line it belongs to. Under 'rtl' the same placement mirrors against the RIGHT
-                // border edge (the shift is measured from the left edge, so it applies there only).
-                var markerX = markerOnRight ? box.BorderBox.Right + 6f : box.BorderBox.Left - 6f + lineShift;
+                // (border-left-width-applies-to-010). The first line's own band moves it with the
+                // line it belongs to: a float shortens the band (§9.5) and a centred, right or
+                // rtl line moves its content inside the band (§16.2). Under 'rtl' the placement
+                // mirrors against the RIGHT border edge.
+                var markerX = markerOnRight ? box.BorderBox.Right + 6f - lineEnd
+                                            : box.BorderBox.Left - 6f + lineStart;
                 var markerY = lineTop;
                 var markerAlign = markerOnRight ? SKTextAlign.Left : SKTextAlign.Right;
 
@@ -265,26 +267,64 @@ internal static partial class Drawer
         }
     }
 
-    /// <summary>Where the list item's first line box starts, for an 'outside' marker (§12.5.1):
-    /// how far the floats of its formatting context pushed the line's left edge in from the
-    /// content edge (§9.5), and the top of the line's content. The item's own text records the
-    /// band of each line (<see cref="LayoutNode.LineBands"/>). Otherwise the generated marker slot
-    /// is the first inline box of the first line, and layout has put it where that line starts.
-    /// Nothing is shifted when that is not known: the slot only begins the line box itself where
-    /// the line's content is aligned to the start edge (§16.2), rtl text is placed from the right
-    /// edge, and 'text-indent' (§16.1) moves the first line's start without moving an outside
-    /// marker.</summary>
-    private static (float Shift, float Top) FirstLineStart(LayoutNode node, BoxDimensions box, LayoutNode? markerSlot)
+    /// <summary>Where the list item's first line box sits, for an 'outside' marker (§12.5.1):
+    /// how far the line box's left edge is in from the item's border-box left edge and its right
+    /// edge in from the right one (§9.5 floats narrow the band; §16.1 'text-indent' narrows it
+    /// too), and the top of the line box. Layout records it on the block container that owns the
+    /// line (<see cref="LayoutNode.FirstLineEdges"/>, lane T's <c>7a044082</c>), or as the per-line
+    /// bands of a block's own text (<see cref="LayoutNode.LineBands"/>); when the item holds no
+    /// line itself the first in-flow block descendant that does supplies it. Failing that, the
+    /// generated marker slot is the first inline box of the first line, and layout has put it
+    /// where that line starts — but only where the content is aligned to the start edge (§16.2),
+    /// since a centred, right or rtl line moves its content without moving its band.</summary>
+    private static (float Left, float Right, float Top) FirstLineStart(LayoutNode node, BoxDimensions box, LayoutNode? markerSlot)
     {
+        // §9.5: the item's own text records the band of each line it wrapped against.
         if (!string.IsNullOrEmpty(node.DisplayText) && node.LineBands is { Count: > 0 } bands)
-            return (Math.Max(0f, bands[0].X), box.ContentBox.Top);
-        if (markerSlot is null) return (0f, box.ContentBox.Top);
+            return (Math.Max(0f, bands[0].X), 0f, box.ContentBox.Top);
 
+        // §12.5.1: the marker belongs to the item's first line box, wherever that line is. A
+        // float pushes the band in (§9.5), so a marker measured from the item's own edge landed
+        // under the float (c565-list-pos-001).
+        if (FirstLineBand(node) is { } line)
+        {
+            // The band is relative to its owner's content box; express both edges as a distance
+            // in from the item's border box, which is where the marker is placed from.
+            var contentLeft = line.Owner.Box.ContentBox.Left;
+            var contentTop = line.Owner.Box.ContentBox.Top;
+            return (Math.Max(0f, contentLeft + line.Left - box.BorderBox.Left),
+                    Math.Max(0f, box.BorderBox.Right - contentLeft - line.Right),
+                    Math.Max(box.ContentBox.Top, contentTop + line.Top));
+        }
+
+        if (markerSlot is null) return (0f, 0f, box.ContentBox.Top);
         var top = Math.Max(box.ContentBox.Top, markerSlot.Box.ContentBox.Top);
         if (node.GetTextAlign() is TextAlign.Center or TextAlign.Right || node.GetDirection() == "rtl")
-            return (0f, top);
+            return (0f, 0f, top);
         var indent = node.GetTextIndent(box.ContentBox.Width, node.GetFontSize());
-        return (Math.Max(0f, markerSlot.Box.ContentBox.Left - box.ContentBox.Left - indent), top);
+        return (Math.Max(0f, markerSlot.Box.ContentBox.Left - box.ContentBox.Left - indent), 0f, top);
+    }
+
+    /// <summary>The band of the first line box the item's first IN-FLOW BLOCK DESCENDANT holds:
+    /// its owner (the block container whose content box the X/Y are relative to), the line's left
+    /// and right edges, and its top (§9.4.2). The item's own line is not read from here: §12.5.1
+    /// places its marker against the principal box, and the -014 assert states that a float the
+    /// item itself holds leaves the marker's position alone.</summary>
+    private static (LayoutNode Owner, float Left, float Right, float Top)? FirstLineBand(LayoutNode node)
+    {
+        foreach (var child in node.Children)
+        {
+            if (child.GetDisplay() is DisplayType.None or DisplayType.Inline or DisplayType.InlineBlock) continue;
+            if (child.GetPosition() is PositionType.Absolute or PositionType.Fixed) continue;
+            if (child.GetFloat() != FloatType.None) continue;
+            if (child.TagName is "#pseudo-marker" or "#text") continue;
+            if (child.FirstLineEdges is { } edges) return (child, edges.BandLeft, edges.BandRight, edges.Top);
+            // §9.5/§16.1: a block's own text records the band of each line it wrapped against.
+            if (child.LineBands is { Count: > 0 } own && !string.IsNullOrEmpty(child.DisplayText))
+                return (child, own[0].X, own[0].X + own[0].Width, 0f);
+            if (FirstLineBand(child) is { } found) return found;
+        }
+        return null;
     }
 
     private static string? GetMarkerText(ListStyleType type, LayoutNode node)
