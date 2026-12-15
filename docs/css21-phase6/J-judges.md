@@ -7,6 +7,238 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 8 (lane J, 11 December)
+
+Base `5aad01d4`, branch `css21/b8-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue, in the
+order the README sets: the residue triage of the route lanes' exclusion proposals, then the ruling sheet,
+then `J.txt` (17 failing). No engine change.
+
+### 1. The residue triage: 146 proposal case copies, four buckets
+
+R1 and R4 proposed nothing. R2 proposes 78 copies ("Exclusion proposals (78 remaining residue cases)"), R3 22
+residue cases plus 37 it handed to J, R5 6. Counted per case copy — both corpora separately — that is **146**;
+the lanes' own arithmetic reads 139 because their notes list a few twins once, and one of them
+(`text-decoration-087`) is listed by two families.
+
+| Bucket | R2 | R3 | R5 | Copies | Where it goes |
+|---|---|---|---|---|---|
+| 1. Judge gap, fixed in J's files this batch | 0 | 4 | 0 | **4** | §2: `inlines-007`, `outline-color-001/002`, `border-bottom-color-057` now route by machine |
+| 2. Judge gap, for wave 2 | 52 | 56 | 4 | **112** | §3: named per route lane |
+| 3. Engine fact missing | 25 | 0 | 2 | **27** | §4: a side channel for lane T, and one harness fact |
+| 4. True residue | 2 | 1 | 0 | **3** | [rulings-batch8.md](rulings-batch8.md) rows 3 and 4 |
+| **Total** | **79** | **61** | **6** | **146** | |
+
+The four §2 cases were the only proposals this batch's judge files could decide. The 34 copies that already
+route but fail stay in bucket 2 unless they need an engine fact (the `c527-font` family) — the route exists
+there and reads the case wrongly, which is a wave-2 judge fix, not residue. Two of bucket 2's 112 pass today
+and need nothing: the WPT `inlines-007` twin (whose sentence reads "Test passes if there is no red", not the
+`.htm` copy's "Below this line") and the official `border-color-applies-to-008` that row 3 names as the
+replacement. 110 of the 112 are open.
+
+Two further cases of the same engine class sit on `J.txt` as lane T's hand-ins rather than in a proposal:
+`escapes-001` ×2 and `margin-collapse-020/021` ×2 (the initial `font-family` depends on the UA default, which
+ruling 10 covers). They are named with bucket 3 (§4).
+
+### 2. What J's files fixed this batch
+
+Five changes, each with the unit test named beside it. The regenerated `css21-pass-conditions.json` is not
+committed (the integrator regenerates it); the generator reproduces it byte-identically, which was checked.
+
+- **`pass_sentence` reads the sentence the page states** (`scripts/css21_pass_conditions/core.py`,
+  `scripts/test_css21_pass_conditions_core.py`):
+  - the first `<p>` that says "passes if" wins over an earlier should/must paragraph, which can be a
+    prerequisite (`font-052`: "Test fonts must be installed for this test: FAIL" precedes "passes if there are
+    exactly seven PASS words below");
+  - "Test passes there is …" (the one case whose sentence drops the "if"): `text-decoration-relative-001`;
+  - with no stating `<p>`, the whole body text is the sentence, `<script>`/`<style>`/`<head>`/`<title>`
+    removed (`bidi-list-001`: "This list has three items / And should be right-aligned / With bullets to the
+    right"). A template must then read every statement the page makes, so no single item is read alone.
+- **The no-red scan reads "Below this line there should be no red."** (`NO_RED_ONLY`): `inlines-007`. The
+  scan's region is already everything below the instructions, which is what the sentence names.
+- **The driver yields a manual-pending fallback to a machine route** (`machine_route` in
+  `scripts/gen_css21_pass_conditions.py`): a template check (batch 7's rule), the no-red scan, or the
+  embedded `#test`/`#reference` colour pair. The scan and the pair require exactly ONE stated paragraph,
+  because a second states a condition neither can see (`c5520-brdr-b-000`). The yield also reaches a fallback
+  the ledger file never held — the entries reviewed in place in the conditions file, recorded "page prose
+  only" when the vendored page lacked the sentence it states now (`outline-color-001/002`,
+  `border-bottom-color-057`). A record marked `hold` is never superseded.
+- **`WptVisualPage.InlineUserSheet`** (`WptVisualPage.cs`, `ConformanceTests`): a userstyle case can state its
+  prerequisite sheet inline in a `<pre>` after "set your user style sheet to the following", as Hixie's
+  `html-precedence-004/005` do. The text of that `pre` is the sheet; a `pre` holding markup, not right after
+  the statement, or empty is no prerequisite. `html-precedence-004` still states three conditions in three
+  paragraphs and its template reads one, so it takes a recorded `hold` and stays manual-pending;
+  `html-precedence-005` is ruling-sheet row 1.
+- **`text.py` loses the `first-line-selector-017` template**: it read the first of the two stated hover points
+  (the text, not the block's empty right-hand side), which is a partial reading. The unit test pins that the
+  sentence stays out until the second point exists.
+
+Effect on the regenerated conditions file: 113 entries change.
+- 12 cases gain a machine route — the four proposals above, plus eight outside the proposals:
+  `border-conflict-element-002/037/038` and `table-visual-layout-018` (the no-red scan), `counter-increment-053`,
+  `eof-005` and `first-line-pseudo-007/008` (a template check).
+- 56 record a condition the page states without gaining a route (`unstated` → `visual`/`no-red`/
+  `compound-no-red`): the body fallback is the reader's half of the wave-2 work in §3.
+- One takes the `hold` (`html-precedence-004`), four gain a check, and one loses the check it can no longer
+  make (`html-precedence-004`'s `text-color`).
+
+### 3. Bucket 2: the judge gaps for wave 2 (112 copies)
+
+Every fix is named with its file. The lead item for R2 and R3 is the same one: **the sentence is now readable,
+but the ledger record hides it.** `pass_sentence` reads these pages, and the driver merges
+`css21-pass-condition-reviews.json` over its own proposal, so a record with `sentence: null` keeps the
+template away from the text. Refreshing those records (`scripts/gen_css21_manual_reviews.py`) comes before
+any template work below.
+
+**R2 — 52 copies** (`scripts/css21_pass_conditions/text.py`, `Lite.Conformance/Css21/VisualChecks.Text.cs`):
+
+1. The 24 sentence-less cases, with the reading each needs once its record carries the sentence:
+   - `bidi-list-001/002/003`, `list-bidi-000`: "And should be right-aligned … With bullets to the right" —
+     the marker side and each line's right edge;
+   - `text-align-bidi-001`: "This text should be left-aligned" — the bidi paragraph's left edge;
+   - `bidi-unicode-bidi-004`: "Two identical lines: First Second First Second" — two lines identical, in the
+     visual order the page states;
+   - `text-decoration-085/086/088`: "should be underlined … should NOT be underlined" — the underline band
+     under the first two lines and absent under the last two;
+   - `text-decoration-relative-001`: an orange line under the words "Filler Text" and none between the blue
+     boxes — a positive and a negative region;
+   - `font-family-015`: "a green ע character … next to two different overlapped gray Xs" — the paint log's
+     glyph run and the overlap;
+   - `font-weight-015`: "There should be a green line to the right of this text" — a line's position.
+2. `text-decoration-087` ×2: one solid orange line under text of mixed `vertical-align` — the band splits at
+   the size change today.
+3. `font-052`, `font-family-rule-004a`: the "passes if" paragraph now wins (§2), so the condition is the right
+   one; each still needs its template — "exactly seven PASS words" (a word-count read) and the CSSTest Verify
+   harness sentence.
+4. `bidi-first-letter-001` ×2: "the rightmost half of the rightmost compound … should be blue" — the
+   half-glyph read from the paint log's glyph box, not from the bitmap.
+5. `combining-characters-002` ×2: an uppercase 'O' with a combining acute — the glyph count and the composed
+   outline from the paint log.
+6. `control-characters-002` ×2: one character per box — the paint log's run count per box.
+7. `bidi-004a`: "two blocks should be identical, including overflow" — compare the overflow region too.
+8. `font-size-114`, `-115`, `-117`: growth, two identical columns, and a taller inline box — width and height
+   bands at sub-pixel steps (`TextInBox`'s `monotonic-grow` covers only the first shape).
+9. `font-weight-017`, `-018`: monotone darkness left to right — ink density per line.
+10. `font-family-012`: "two straight lines below should be the same length" (two touching 1px box-drawing
+    strokes) — merge on the stroke join, not on colour.
+11. `font-family-016`: the lines must say "PASS" in Wingdings/Symbol — the run's typeface is in the paint log.
+12. `font-style-rule-001` ×2: a three-way disjunction (an upright box, a slanted box, an italic marker) — the
+    check must accept any one of the three.
+13. `font-style-applies-to-003` ×2: `PaintedFont` needs the bitmap as well as the paint log to pair the italic
+    run with the marker; `Evaluate` (J's `VisualChecks.Core.cs`) does not pass one. J hands the bitmap at the
+    dispatch and R2 reads the marker.
+14. `unicode-bidi-applies-to-010` ×2: `TextInk` needs the paint log from the same dispatch (the "PASS PASS"
+    visual order), with the right-hand marker read from the bitmap.
+15. `inline-formatting-context-010b`: "Check or uncheck as many checkboxes as you want" — an `InteractionSpec`
+    step that clicks a checkbox; the state after the click is machine-readable.
+16. `first-line-selector-017`: two hover points (the text and the block's empty right side) — the template
+    returns in wave 2 when `InteractionSpec` can name the second point.
+17. `c563-list-type-001` ×2: "the two columns should look the same, except for alignment" — the column
+    comparison ignoring the offset.
+18. `c564-list-img-000` ×2: "Each bullet should look as described" — four different image bullets, each
+    against the image the page names.
+
+**R3 — 56 copies** (`scripts/css21_pass_conditions/visual.py`, `Lite.Conformance/Css21/VisualChecks.Visual.cs`):
+
+1. Backgrounds, 30 copies, all with the record-refresh lead item above: `background-table-001..003` ×2 ("This
+   text should have a green background" — the green region against the text's box),
+   `background-color-176` ×2 ("1 (and only 1) wide orange rectangle" — count and width),
+   `background-attachment-004..008` ×2 (the scroll protocol already performs the scroll; the fixed image's
+   position against the moving box needs a per-tick read).
+   Two of the groups state no condition at all, so they need a reviewed sentence before any check can attach
+   (the same route the batch-7 sheets used, minus the picture): `background-alpha-001..005` ×2 ("This document
+   has a white background overlayed with an image with a multi-bit alpha channel" — the construction only; the
+   check is the alpha overlay read from the bitmap over the white page), and `background-iframes-001` ×2 (the
+   page's whole content is "PASS XXXX FAIL" — the check reads the child document's background, a harness side
+   channel that resolves the iframe's document).
+2. `border-color-shorthand-001`, `outline-layout-005` ×2, `background-color-139`: "the same color" with no
+   `id="reference"` element, so `RunSelfTest`'s pair lookup finds nothing and the case routes but fails. J
+   attaches the uniform box pair at the dispatch; R3 reads the two named boxes (`subject-box`/`border-ring`
+   uniform mode).
+3. `outline-style-010` ×2: "the outline is dotted", where the 15px outline runs past the page's left edge —
+   read the three sides that are visible. The batch-7 `border-ring` reader already excludes a truncated side;
+   this case reaches `subject-box`.
+4. `outline-width-039/040/061/062` ×2: the outline (2in/5cm) is wider than the 800×600 page, so
+   `same-dimension` cannot see the far edge — measure the width from the two visible sides and the page width.
+5. `outline-017`, `-018` ×2 and `outline-003` ×2: the parent's outline is clipped at the page edge, so
+   `outline-pair` cannot compare the left sides — the clipped-side exclusion again. `outline-003` has no
+   template at all yet.
+6. `background-position-201` ×2: an animation — the harness has no animation clock, so this is either two
+   ticks through the interaction protocol or a sheet row.
+7. `ltr-borders-001` ×2: "the shape of the boxes below match the same shape at any scale" — a scale-invariant
+   read, which the shape judges do not have.
+
+**R5 — 4 copies** (`scripts/css21_pass_conditions/generated.py`, `VisualChecks.Generated.cs`):
+
+1. `inline-block-004`, `-005` ×2: "Make your window an inch or two bigger …" — a viewport resize, which the
+   harness can perform (the two-render protocol the page-scroll family uses). The sentence states both states,
+   so read both.
+
+### 4. Bucket 3: the engine facts (27 copies)
+
+- **Small caps, the used variant and the generic family — 25 copies** (`c527-font-000/003/004/005/006/007/10`
+  ×2, already routed through `painted-font`; `font-variant-002/003` ×2; `font-variant-004`;
+  `font-005/019/021` ×2). `PaintLog.Entry` records the typeface, size, bold and italic, and nothing else the
+  sentence asks for: not the variant the painter used, not the glyph scale it applied for a simulated
+  small-caps face, not the resolved family behind `cursive`/`monospace`. **Side channel for lane T**: add
+  `variant`, the resolved family and the per-run glyph scale to the entry; `font-005/019/021` compare x-heights
+  across three runs, so the entry also needs the run's ink box (or its ascent and descent).
+- **`:visited` styling — 2 copies** (`link-visited-selector-002` ×2). The sentence ("no red … even after
+  navigating to the 'Filler Text' link") needs a navigation step the harness has no history for, and a visited
+  state the route never creates. Not a judge gap and not in CSS 2.1's rendering scope alone; an HTML-track
+  item.
+- **The UA default font — 4 cases on `J.txt`** (`escapes-001` ×2, `margin-collapse-020/021` ×2, handed in by
+  lane T). Ruling 10's ground; the tests' references declare no family, so the comparison needs the UA
+  default recorded rather than assumed.
+
+### 5. Bucket 4: the residue (3 copies)
+
+`border-color-applies-to-008` (WPT) and `white-space-mixed-004` ×2 are ruling-sheet rows 3 and 4. Nothing is
+written to `css21-applicability.json` until the user rules.
+
+### 6. Left open
+
+- **The ruling sheet waits for the user.** `rulings-batch8.md` holds four rows and nine failing cases; nothing
+  is written to `css21-applicability.json` before the rulings. Row 2 (the edge-blend budget) needs J's judge
+  change after it, and row 1's alternative replacement (`html-precedence-004`) cannot be recorded until R5
+  lands a three-statement reading, which this batch's `hold` records.
+- **`J.txt`'s engine and harness cases are unchanged:** `abspos-001`, `c565-list-pos-001`,
+  `cross-domain-iframe-paint-order.sub.html` and the `cascade-*` support-file proposal from batch 7.
+- **The wave-2 hand-off is §3 and §4**, per route lane and per side channel.
+
+### Readings
+
+All at `css21/b8-j` HEAD (`f794ed17`, three commits), one conformance process at a time, screen medium. This
+file's own commit follows and changes no code.
+
+- **Python sentence tests:** 12/12 (`python -I scripts/test_css21_pass_conditions_core.py`). The generator
+  reproduces `css21-pass-conditions.json` byte-identically, so the readings below use its own output.
+- **Units:** 1131 passed, 0 failed. The suite takes about forty minutes on this machine; `Es2020Tests`'
+  `ProfileReadiness_KeepsOtherStandardsOutOfEs2020Blockers` runs the whole profile and takes most of it.
+- **Curated gates:** css21 52 passed, 0 failed, 0 expected-fail; wpt 86 passed, 0 failed, 2 expected-fail,
+  0 unexpected-pass.
+- **The twelve routed cases:** 12/12 pass — the four proposals (`inlines-007`, `outline-color-001/002`,
+  `border-bottom-color-057`) and the eight outside them, each with the reading its detail names.
+- **The reader's four further routes** (unreviewed pages whose one stated paragraph is now read, so the scan
+  decides them): `block-in-inline-003`, `blocks-018`, `blocks-019`, `margin-collapse-031` — 4/4 pass.
+  `page-break-margins-003` states a compound condition but is not an official-catalog candidate, so its entry
+  is inert.
+- **`J.txt` (17):** 16 fail, 1 manual-pending (`html-precedence-004`, the recorded hold). No new pass: rows 1
+  and 2 of the ruling sheet are unruled, and `cascade-001/004/006/010/011` still lack the vendored
+  `support/cascade.css` (batch 7's integrator proposal).
+- **`J-pass.txt`:** 484/484. **`J-route.txt`:** 24 manual-pending, no fail. **`canary.txt`:** 960/960.
+- **The 146 proposal copies:** 6 pass, 108 manual-pending, 32 unsupported. The six are `inlines-007` ×2 (the
+  `.htm` copy through this batch's reader, the `.xht` twin on its own "no red" sentence), `outline-color-001/002`,
+  `border-bottom-color-057` and the official `border-color-applies-to-008` that sheet row 3 names. The 32
+  unsupported are the 14 `c527-font` cases that name the paint-log fact they need, the 14 `outline-*` cases that
+  name the viewport edge, and the 4 "same-color without an embedded pair".
+- **Losses:** 0. The conditions diff takes no route and no check away from any case except
+  `html-precedence-004`'s deliberate hold (on `J.txt`, which reports it manual-pending), and the pass list and
+  the canary hold.
+- **Lane lists not re-run:** R1–R5's pass lists. The batch edited none of their files, and the conditions diff
+  removes no route and no check outside the hold above, so no pass-list case can lose its reading.
+- The reports are `Lite.Conformance/artifacts/b8-*.json` (ignored); `css21-pass-conditions.json` and
+  `css21-pass-condition-reviews.json` stay uncommitted for the integrator.
+
 ## Batch 7 (9 December)
 
 Base `9dc8e277`, branch `css21/b7-j`, worktree `C:\Repos\Lite\.claude\worktrees\b4-j` (reused). Queue: the batch-7 ruling sheet's "record now" rows, the residue exclusion kind, the calibration-found oracle bugs, then the judge misreads on `J.txt`.
