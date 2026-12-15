@@ -1217,6 +1217,28 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void CollapsedTable_HoldsHalfTheWidestBorderAtEachOuterEdge()
+    {
+        // §17.6.2.1 (border-collapse-006): borders are centred on the grid lines, so the table's
+        // left and right edges each hold half of the border resolved at that edge — the widest
+        // one among every cell that meets it, not the first row's. A 150px left border on row 1
+        // and a 100px right border on row 2 make the column max(75, 50) = 75 wide between an
+        // outer 75 and an outer 50, so the table is 200 wide. Reading the right edge from row 1
+        // alone left the table 150 wide and its right half unpainted.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;" +
+            "background:green} td{padding:0;background:red}</style>" +
+            "<table id='t'><tr><td id='one' style='border-left:150px solid green'><div id='d1' style='width:0'></div></td></tr>" +
+            "<tr><td id='two' style='border-right:100px solid green'><div id='d2' style='width:25px'></div></td></tr></table>");
+        var table = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(table.Width - 200f) < 0.5f, $"the table is 75 + 75 + 50 wide, got {table.Width}");
+        var one = Find(root, "TD", "one")!.Box.BorderBox;
+        True(Math.Abs(one.Left - 75f) < 0.5f && Math.Abs(one.Width - 75f) < 0.5f,
+            $"the column spans 75..150, got {one.Left}+{one.Width}");
+        var d2 = Find(root, "DIV", "d2")!.Box.BorderBox;
+        True(Math.Abs(d2.Width - 25f) < 0.5f, $"row 2 has 75-50 = 25px left over, got {d2.Width}");
+    }
+
+    [Test]
     public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
     {
         // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an

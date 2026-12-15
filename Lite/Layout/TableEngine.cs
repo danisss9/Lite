@@ -778,8 +778,13 @@ internal static class TableEngine
                 };
                 if (p.Row == 0) tableEdges.Top = Math.Max(tableEdges.Top, W(e, "top") / 2f);
                 if (p.Row + p.RowSpan >= rowCount) tableEdges.Bottom = Math.Max(tableEdges.Bottom, W(e, "bottom") / 2f);
-                if (p.Row == 0 && p.Col == 0) tableEdges.Left = W(e, "left") / 2f;
-                if (p.Row == 0 && p.Col + p.ColSpan >= colCount) tableEdges.Right = W(e, "right") / 2f;
+                // §17.6.2.1: the borders are centred on the grid lines, so the table's own left
+                // and right edges hold half of the border resolved AT THAT EDGE — the widest one
+                // among every cell that meets it, not the first row's (border-collapse-006: a
+                // 150px left border on row 1 and a 100px right border on row 2 make the column
+                // max(75, 50) = 75 wide between an outer 75 and an outer 50, and the table 200).
+                if (p.Col == 0) tableEdges.Left = Math.Max(tableEdges.Left, W(e, "left") / 2f);
+                if (p.Col + p.ColSpan >= colCount) tableEdges.Right = Math.Max(tableEdges.Right, W(e, "right") / 2f);
             }
         }
         var geometry = new CollapsedGeometry(BoxEngine.Generation, cells, tableEdges);
