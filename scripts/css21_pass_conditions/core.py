@@ -19,9 +19,15 @@ import re
 paragraph_re = re.compile(r'<p\b[^>]*>(.*?)</p>', re.I | re.S)
 tag_re = re.compile(r'<[^>]+>')
 comment_re = re.compile(r'<!--.*?-->', re.S)
-passes_re = re.compile(r'\b(?:test\s+)?pass(?:es)?\s+if\b(.*)', re.I | re.S)
+# "Test passes if …"; batch 8 adds the suite's one "Test passes there is …" (the "if" dropped:
+# text-decoration-relative-001), which states its condition the same way.
+passes_re = re.compile(r'\b(?:(?:test\s+)?pass(?:es)?\s+if\b|test\s+passes\s+(?=there\s))(.*)', re.I | re.S)
+body_re = re.compile(r'<body\b[^>]*>(.*)', re.I | re.S)
+nontext_re = re.compile(r'<(script|style|head|title|noscript)\b.*?</\1\s*>', re.I | re.S)
+# "Below this line there should be no red." (inlines-007) states the scan region before the
+# condition; the region is the one the scan reads anyway (everything below the instructions).
 NO_RED_ONLY = re.compile(
-    r'^(?:there\s+(?:is|should\s+be|must\s+be)\s+)?(?:absolutely\s+)?no\s+red'
+    r'^(?:below\s+this\s+line,?\s+)?(?:there\s+(?:is|should\s+be|must\s+be)\s+)?(?:absolutely\s+)?no\s+red'
     r'(?:\s+(?:visible|below|borders(?:\s+on\s+the\s+table\s+below)?|(?:on|in)\s+(?:the|this)\s+page))*'
     r'(?:,?\s+except\s+for\s+anti-?aliasing(?:\s+issues)?)?$')
 # "(do not hover over it)" states a precondition of a visual check, not an interaction.
@@ -31,14 +37,41 @@ INTERACTION = re.compile(
 STATED = re.compile(r'\b(?:should|must)\b', re.I)
 
 
-def pass_sentence(text: str) -> str | None:
+def _plain(fragment: str) -> str:
+    plain = ' '.join(html.unescape(tag_re.sub(' ', fragment)).split())
+    # The suite occasionally leaves a stray directional mark after the final word
+    # (e.g. the page-scroll sentences end "Bottom of page".\u200e).
+    return plain.replace('\u200e', '').replace('\u200f', '').replace('\u00A0', ' ')
+
+
+def stated_paragraphs(text: str) -> list[str]:
+    """Every <p> paragraph that states a condition ("passes if", should, must), in order."""
     text = comment_re.sub('', text)
-    for paragraph in paragraph_re.findall(text):
-        plain = ' '.join(html.unescape(tag_re.sub(' ', paragraph)).split())
-        # The suite occasionally leaves a stray directional mark after the final word
-        # (e.g. the page-scroll sentences end "Bottom of page".\u200e).
-        plain = plain.replace('\u200e', '').replace('\u200f', '').replace('\u00A0', ' ')
-        if passes_re.search(plain) or STATED.search(plain):
+    return [plain for plain in map(_plain, paragraph_re.findall(text))
+            if passes_re.search(plain) or STATED.search(plain)]
+
+
+def pass_sentence(text: str) -> str | None:
+    """The case's stated pass condition.
+
+    1. The first <p> that says "passes if": a should/must paragraph before it can be a
+       prerequisite, not the condition ("Test fonts must be installed for this test: FAIL"
+       precedes "Test passes if there are exactly seven "PASS" words below" in font-052).
+    2. Otherwise the first <p> that says should/must.
+    3. Otherwise (batch 8) the page states its condition outside any <p>, in the test
+       content itself ("<li>And should be right-aligned</li>", "<div>This text should be
+       left-aligned</div>"): the WHOLE body text is the sentence. A template matches it only
+       when it reads every statement the page makes, so no single item is read alone.
+    """
+    paragraphs = stated_paragraphs(text)
+    for plain in paragraphs:
+        if passes_re.search(plain):
+            return plain
+    if paragraphs:
+        return paragraphs[0]
+    if body := body_re.search(comment_re.sub('', text)):
+        plain = _plain(nontext_re.sub(' ', body.group(1)))
+        if plain and (passes_re.search(plain) or STATED.search(plain)):
             return plain
     return None
 
