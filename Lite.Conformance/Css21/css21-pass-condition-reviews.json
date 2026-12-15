@@ -569,6 +569,13 @@
    "note": "the stated condition (\"Test passes if the \"Filler Text\" below is green and it is underlined.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/cascade/html-precedence-004.xht",
+   "condition": "manual",
+   "manualPending": true,
+   "hold": true,
+   "note": "reviewed hold (batch 8, lane J): the page states three conditions in three paragraphs (\"This text should be green.\", \"This text should not be bold.\", \"This line should be green.\"), and the text-color template reads only the first, so it cannot pass the case. With the inline <pre> user sheet the page states as its prerequisite enabled, no failure red paints; awaiting a reading of all three statements (route lane R5, wave 2)"
+  },
+  {
    "path": "css/CSS2/cascade/inherit-002.xht",
    "condition": "manual",
    "manualPending": true,
