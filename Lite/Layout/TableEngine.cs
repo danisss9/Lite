@@ -1269,8 +1269,11 @@ internal static class TableEngine
                 // committed box is stretched to the row, so any baseline shift then "overflowed"
                 // it and grew the last row by the shift (collapsing-border-model-010b's padded
                 // footer cells pushed the table 5px past its 100px).
-                var contentH = Math.Max(0f, p.MeasuredOuterH - p.Marg.Top - p.Bord.Top - p.Pad.Top
-                                                             - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom);
+                // footer cells pushed the table 5px past its 100px). Nor its specified height:
+                // that floors the cell, not its content, so a 'height: 100px' cell whose one line
+                // moves down 18px still fits its 100px row (§17.5.3; table-valign-001's last
+                // table grew to 118px).
+                var contentH = p.NaturalContentH;
                 switch (va)
                 {
                     case VerticalAlignType.Baseline or VerticalAlignType.Length or VerticalAlignType.Percentage:

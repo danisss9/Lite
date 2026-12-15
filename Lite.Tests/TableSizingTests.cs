@@ -1146,6 +1146,24 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void BaselineShift_FitsInsideACellsSpecifiedHeight()
+    {
+        // §17.5.3 (table-valign-001): a 'height: 100px' cell whose one 20px line moves down to a
+        // 40px neighbour's baseline still fits its 100px row; the specified height floors the
+        // cell, not its content, so the row does not grow by the shift.
+        var root = Layout("<!DOCTYPE html><style>.container{float:left} .control{width:10px;height:100px}" +
+            " table, .control{font-size:20px;float:left;border-spacing:0} td{padding:0}" +
+            " .baseline td{vertical-align:baseline} .one{height:100px} .two{font-size:2em}</style>" +
+            "<p>There must be a blue box below and no red.</p><div class='container'><div class='control'></div>" +
+            "<table id='t' class='baseline'><tr><td class='one'>A</td><td class='two'>B</td></tr></table></div>");
+        var cells = new List<LayoutNode>();
+        void Collect(LayoutNode n) { if (n.TagName == "TD") cells.Add(n); foreach (var c in n.Children) Collect(c); }
+        Collect(Find(root, "TABLE", "t")!);
+        foreach (var td in cells)
+            True(Math.Abs(td.Box.BorderBox.Height - 100f) < 0.5f, $"the row stays 100px tall, got a {td.Box.BorderBox.Height}px cell");
+    }
+
+    [Test]
     public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
     {
         // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an
