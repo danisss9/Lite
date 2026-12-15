@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Unit tests of lane J's sentence reading (scripts/css21_pass_conditions/core.py).
+"""Unit tests of lane J's sentence reading (scripts/css21_pass_conditions/core.py) and the
+driver's route-queue yield (scripts/gen_css21_pass_conditions.py).
 
 Run from the repo root:
     python -I scripts/test_css21_pass_conditions_core.py
@@ -10,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from css21_pass_conditions.core import classify, pass_sentence, stated_paragraphs, visual_check  # noqa: E402
+import gen_css21_pass_conditions as driver  # noqa: E402
 
 
 def page(body: str) -> str:
@@ -59,6 +61,29 @@ class PassSentence(unittest.TestCase):
         text = page('<p>This paragraph should have two blue lines directly under it.</p><p>Filler</p>'
                     '<p>This one should have a single thin blue line.</p>')
         self.assertEqual(len(stated_paragraphs(text)), 2)
+
+
+class MachineRoute(unittest.TestCase):
+    def test_check_supersedes(self):
+        self.assertIsNotNone(driver.machine_route({'condition': 'visual', 'check': {'kind': 'one-shape'}}, ''))
+
+    def test_no_red_supersedes_only_with_one_stated_paragraph(self):
+        one = page('<p>Test passes if there is no red visible on the page.</p><table></table>')
+        two = page('<p>Test passes if there is no red visible on the page.</p><p>The box should be wide.</p>')
+        self.assertIsNotNone(driver.machine_route({'condition': 'no-red'}, one))
+        self.assertIsNone(driver.machine_route({'condition': 'no-red'}, two))
+
+    def test_same_color_supersedes_only_with_the_embedded_pair(self):
+        sentence = '<p>Test passes if the two boxes below are the same color.</p>'
+        paired = page(sentence + '<div id="div1"></div><div id="reference"></div>')
+        unpaired = page(sentence + '<div class="a"></div><div class="b"></div>')
+        self.assertIsNotNone(driver.machine_route({'condition': 'same-color'}, paired))
+        self.assertIsNone(driver.machine_route({'condition': 'same-color'}, unpaired))
+
+    def test_unchecked_visual_and_manual_never_supersede(self):
+        text = page('<p>Test passes if the box is green.</p>')
+        self.assertIsNone(driver.machine_route({'condition': 'visual'}, text))
+        self.assertIsNone(driver.machine_route({'condition': 'manual'}, text))
 
 
 class Templates(unittest.TestCase):

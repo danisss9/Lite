@@ -65,6 +65,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from css21_pass_conditions import SCROLLBOX_KINDS, classify, pass_sentence, visual_check  # noqa: E402
+from css21_pass_conditions.core import stated_paragraphs  # noqa: E402
 
 
 GENERATED = '2026-11-02'
@@ -106,6 +107,30 @@ def route_queue_check(sentence: str | None) -> dict | None:
     return None
 
 
+EMBEDDED_PAIR = re.compile(r'\bid=["\'](?:test|div1)["\']', re.I)
+EMBEDDED_REFERENCE = re.compile(r'\bid=["\']reference["\']', re.I)
+
+
+def machine_route(proposal: dict, text: str) -> str | None:
+    """Batch 8: what in a fresh proposal decides the case by machine, if anything. A reviewed
+    manual-pending fallback ("no strict machine reading in the current judge set", or "page
+    prose only" where the vendored page now states a sentence) yields to it:
+    - a check a family template reads (batch 7's rule);
+    - the no-red scan, when the page's ONE stated paragraph says only "no red" (a second
+      stated paragraph could add a condition the scan cannot see: c5520-brdr-b-000);
+    - the embedded #test/#reference colour match, when the condition is "same color" and the
+      page carries the pair the oracle compares (RunSelfTest), again with one stated paragraph.
+    """
+    if 'check' in proposal:
+        return f"a strict machine reading ('{proposal['check']['kind']}')"
+    single = len(stated_paragraphs(text)) == 1
+    if proposal['condition'] == 'no-red' and single:
+        return 'the no-red scan, which is the whole stated condition'
+    if proposal['condition'] == 'same-color' and single and EMBEDDED_PAIR.search(text) and EMBEDDED_REFERENCE.search(text):
+        return "the embedded #test/#reference colour match the stated condition names"
+    return None
+
+
 def main() -> None:
     manifest = json.loads(wpt_manifest.read_text(encoding='utf-8'))
     wpt_cases: list = []
@@ -136,13 +161,23 @@ def main() -> None:
         # of gen_css21_manual_reviews.py: "no strict machine reading in the current judge set")
         # yields to a machine check a family template now reads. Its proposal passes the same
         # gate as an unreviewed case's; without a check the review stands.
-        if review is not None and review.get('manualPending') and 'check' not in review:
+        # Batch 8: the same holds for a manual-pending fallback the ledger file never held (the
+        # entries reviewed in place in the conditions file, many recorded "page prose only" when
+        # the vendored page lacked the sentence it states now: outline-color-001), and the
+        # yield also goes to the no-red scan or the embedded colour pair (machine_route).
+        frozen = existing.get(path) if review is None and existing.get(path, {}).get('reviewed') else None
+        fallback = review if review is not None else frozen
+        # A review marked "hold" is a deliberate manual-pending route (a template matches the
+        # sentence but reads only part of what the page states): nothing supersedes it.
+        if fallback is not None and fallback.get('manualPending') and 'check' not in fallback and not fallback.get('hold'):
             proposal = propose(suite, path, file, kind)
-            if 'check' in proposal:
+            if route := machine_route(proposal, read(file)):
                 # Keep the ledger's trail: the case was reviewed, and the note says what superseded it.
                 proposal['reviewed'] = True
                 proposal['note'] = (f"batch 7 route queue: the stated sentence has a strict machine reading "
-                                    f"('{proposal['check']['kind']}'), which supersedes the reviewed manual-pending route")
+                                    f"('{proposal['check']['kind']}'), which supersedes the reviewed manual-pending route"
+                                    if 'check' in proposal and review is not None else
+                                    f"route queue (batch 8): {route} supersedes the reviewed manual-pending route")
                 entries.append(proposal)
                 return
         if review is not None:
@@ -153,7 +188,7 @@ def main() -> None:
                                                                    'manualPending', 'redScan', 'twinDefect')})
             entry['reviewed'] = True
             if review.get('manualPending') and 'check' not in review:
-                if check := route_queue_check(entry.get('sentence')):
+                if not review.get('hold') and (check := route_queue_check(entry.get('sentence'))):
                     entry['check'] = check
                     entry.pop('manualPending', None)
                     entry['note'] = (f"batch 7 route queue: the stated sentence has a strict machine reading "
