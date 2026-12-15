@@ -207,8 +207,8 @@ written to `css21-applicability.json` until the user rules.
 
 ### Readings
 
-All at `css21/b8-j` HEAD (`f794ed17`, three commits), one conformance process at a time, screen medium. This
-file's own commit follows and changes no code.
+All at `css21/b8-j` (`78d9e7b9`: three code commits, then the ledger's `hold` record), one conformance process
+at a time, screen medium, against the regenerated conditions file.
 
 - **Python sentence tests:** 12/12 (`python -I scripts/test_css21_pass_conditions_core.py`). The generator
   reproduces `css21-pass-conditions.json` byte-identically, so the readings below use its own output.
@@ -236,8 +236,11 @@ file's own commit follows and changes no code.
   the canary hold.
 - **Lane lists not re-run:** R1–R5's pass lists. The batch edited none of their files, and the conditions diff
   removes no route and no check outside the hold above, so no pass-list case can lose its reading.
-- The reports are `Lite.Conformance/artifacts/b8-*.json` (ignored); `css21-pass-conditions.json` and
-  `css21-pass-condition-reviews.json` stay uncommitted for the integrator.
+- The reports are `Lite.Conformance/artifacts/b8-*.json` (ignored).
+  `css21-pass-condition-reviews.json` is committed — it is the authored ledger, and the `hold` is a record a
+  regeneration must not lose. `css21-pass-conditions.json` is regenerated and not committed (the integrator
+  regenerates it after the merge); `python -I scripts/gen_css21_pass_conditions.py` produced the file these
+  readings ran against, and it reproduces it byte-identically.
 
 ## Batch 7 (9 December)
 
