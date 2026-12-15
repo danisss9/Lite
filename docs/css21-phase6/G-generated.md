@@ -532,3 +532,20 @@ The notes are in [Tb-tables.md](Tb-tables.md), "Batch 7 (lane TbG …)"; the rul
 - §16.6: preserved newlines in a ::before/::after end the line inside it for a cell's intrinsic width (`853ebdf0`). **Moved:** `content-173`.
 - `content-counters-018` (official): handed to S (a cascade defect: only the last `content` declaration survives). See S-cascade.md, "Handed in".
 - `before-after-table-parts-001` ×2: moved (`98f9e154`, `c1eb0187`, `cf7cf329`). The causes were float noise at the line fit, separated-model row borders, and generated text leaves measured apart.
+
+### Batch 8 (lane TbG, folded with Tb): generated content
+
+The notes are in [Tb-tables.md](Tb-tables.md), "Batch 8 (lane TbG …)". Owned files this batch:
+`Parser.GeneratedContent.cs`, `CssCounterStyles.cs` (untouched), and the list-marker members of
+`Drawer.Text.cs`.
+- §12.5/§12.5.1: a `::before`/`::after` box with `display: list-item` gets its own marker box; the
+  marker box is transparent (§14.2) and inherits through the item's override channel (§6.2.1)
+  (`01f15cf6`). **Moved:** `list-style-position-011/012/014/015/016` ×2.
+- §15.3: the outside marker's run is painted and logged per resolved face, so the 'georgian' marker's
+  U+10D0 no longer draws Arial's missing-glyph box (`6a94a907`). **Moved:** `list-style-type-012` ×2.
+- §12.5.1/§9.5: an outside marker sits beside the item's first line box when that line is in a block
+  child, through `LayoutNode.FirstLineEdges` / `LineBands` (`75c4fd59`). No queue case moves; it is
+  `c565-list-pos-001`'s shape (lane J's list). Handed to T/FSV: the own-text fast path in
+  `BoxEngine.Block.cs` records no `FirstLineEdges` at all.
+- `content-counters-018` (official) is on lane S's list and stays there (the cascade keeps an invalid
+  `content` declaration); this lane has no other generated-content case.

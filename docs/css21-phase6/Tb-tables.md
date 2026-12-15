@@ -520,3 +520,67 @@ Still failing on `TbG.txt` (9 of 35), with causes:
 
 Not done:
 - The outside marker beside a float or on a centred/rtl item, through `LayoutNode.FirstLineEdges` (the brief's last item). A patch is written but not applied. Its cases (`c565-list-pos-001`, `list-style-position-011/012/014/015/016`) are R5's `manualpending` judges, so the runner cannot verify it. The patch is in `b7-tbg-handover.md` in the shared notes folder.
+
+### Batch 8 (lane TbG, wave 1, base `5aad01d4`)
+
+Lanes Tb and G stay folded. Queue `TbG.txt`: 18 failing (7 official, 11 WPT) from the `fdedd669` baseline;
+the batch-7 wave-2 merge took the rest. Branch `css21/b8-tbg`, worktree `C:\Repos\Lite\.claude\worktrees\b4-tb`.
+The generated-content items are cross-linked from [G-generated.md](G-generated.md).
+
+**Lane list `TbG.txt`: 0/18 -> 18/18** (7/7 official, 11/11 WPT). Six commits, each naming its spec
+section; units in `TableSizingTests` / `GeneratedContentTests`.
+
+- `01f15cf6` (§12.5, §12.5.1, §14.2, §6.2.1): a `::before`/`::after` box with
+  `display: list-item` establishes its own marker box. Without one the painter drew the generated
+  item's inside marker at an indent layout never reserved, so a floated generated item shrank to its
+  text and its marker overlapped what followed. The marker is a box of its own, so its background is
+  transparent ('background' does not inherit), and it inherits through the item's override channel —
+  where a generated box's own declarations live — so `::before { color: yellow }` paints yellow.
+  **Moved:** `list-style-position-011/012/014/015/016` ×2.
+- `6a94a907` (§15.3): an outside marker's run is split into the faces its characters resolve to, placed
+  by its fallback-aware width and logged one entry per face. The marker is painted by the list-item
+  painter, not the line painter, so the 'georgian' marker's U+10D0 drew Arial's missing-glyph box and
+  the paint log named Arial for the whole run. **Moved:** `list-style-type-012` ×2.
+- `75c4fd59` (§12.5.1, §9.5): an item whose first line lies in a block child reads that line box's
+  band (`LayoutNode.FirstLineEdges`, lane T's `7a044082`, or the line bands a block's own text
+  records) and puts its outside marker at the band's start edge (`BandRight` under rtl), with the
+  line box's top. The item's own line keeps the principal-box placement: the `-014` assert states
+  that a float the item itself holds leaves the marker's position alone (reading the item's own
+  record there moved `-014`'s blue bullet 85px in). No queue case moves on this commit; it is
+  `c565-list-pos-001`'s shape, and its unit test is the item-with-a-block-child page.
+- `29203d57` (§17.5.3): a specified cell `height` floors the CELL, not its content, so the space above
+  the content is what 'vertical-align' uses. The aligner measured the shift against the commit pass's
+  content height, which the specified height had already floored, so a `height: 100px` cell whose 20px
+  line moved down to a 40px neighbour's baseline grew its row by the shift (118px).
+  **Moved:** `table-valign-001` ×2.
+- `231d147f` (§17.5.5): a `visibility: collapse` column gives up its width and border-spacing, so the
+  columns after it move left and the table narrows by them; a cell spanning a collapsed column is not
+  reflowed but clipped, sliding left by the removed COLUMN's width only ('border-spacing' is grid
+  space — counting it put `column-visibility-004`'s 'P' one spacing left of its column, painting 98 of
+  its 100px). **Moved:** `border-collapse-visibility-collapse-001/002`, `column-visibility-004` (WPT).
+- `636185ec` (§17.6.2.1): the table's left and right outer edges hold half of the border resolved at
+  that edge — the widest among every cell that meets it, not the first row's. A 150px left border on
+  row 1 and a 100px right border on row 2 make the column max(75, 50) = 75 wide between an outer 75
+  and an outer 50 (`border-collapse-006`'s four tables), and the table 200; it was 150.
+  **Moved:** `border-collapse-006` (WPT).
+
+Ruling outcomes: nothing changes. Ruling 22 stays as recorded in "Handed in" (`bfa7ff97`); this batch
+did not re-open the half-border height rule, and official `border-collapse-offset-001/002` keep failing.
+Ruling 18 was landed in batch 7 (`content-counter-004` ×2 pass).
+
+Handed in (engine gaps found on the way, for lane T / FSV):
+- **`BoxEngine.Block.cs`'s own-text fast path records no `FirstLineEdges`.** A block with no children
+  and its own text (`<p>X</p>`, `<li>text</li>`) wraps through `WrapTextWithFirstLine` there, not
+  through `LayoutInlineRun`, so `LayoutNode.FirstLineEdges` is null for it however the line is
+  narrowed; `LineBands` carries the float band but nothing records the line's top, height or content
+  extent after 'text-align'. TbG's `-014` finding is the other half of the same coin: a float the item
+  itself holds must NOT move its outside marker, so `FirstLineStart` reads only descendants. Record the
+  own-text line in `BoxEngine.Block.cs` when a consumer needs it.
+
+Checks on the final tree (`636185ec`): units **1139/1139**; css21 gate **52 passed, 0 expected-fail**;
+wpt gate **86 passed, 2 expected-fail**. The union of this lane's lists and every pass list whose files
+the six commits touch — `TbG.txt` (18), `TbG-pass.txt` (3,883), `R1-pass.txt` (1,940, tables),
+`R5-pass.txt` (3,408, generated content and markers), `T-pass.txt` (2,533, the text members of
+`Drawer.Text.cs`), `Tb-pass.txt` (1,860) and `canary.txt` (960), 8,452 cases after dedupe — ran as one
+`css21-full` screen shard: **8,248 of 8,248 pass, 0 fail**. `TbG-route.txt` (204): 202 `manualpending`,
+2 `unsupported`, no fail (the same split as before). Losses: 0. Lane list **18/18**.
