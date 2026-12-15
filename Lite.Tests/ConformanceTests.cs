@@ -457,6 +457,23 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void UserStyleSession_ReadsAnInlinePrerequisiteSheetOnlyFromItsStatedPre()
+    {
+        // html-precedence-004/005: the sheet is the text of the pre right after the statement.
+        const string page = "<div class=\"instructions\">\n <p>For this test, set your user stylesheet to the following:</p>\n" +
+            "<pre>\n/* User Stylesheet */\n#t .instructions { display: none; }\n#t &gt; .green { color: green; }\n</pre>\n</div>";
+        var sheet = WptVisualPage.InlineUserSheet(page);
+        True(sheet is not null && sheet.Contains("#t .instructions { display: none; }") && sheet.Contains("#t > .green"), sheet ?? "null");
+        // No statement, a pre that is not right after it, or a pre holding markup: no sheet.
+        True(WptVisualPage.InlineUserSheet("<pre>p { color: green }</pre>") is null);
+        True(WptVisualPage.InlineUserSheet("<p>Set your user stylesheet to the following:</p><div>x</div><pre>p { }</pre>") is null);
+        True(WptVisualPage.InlineUserSheet("<p>Set your user style sheet to the following:</p><pre><b>p</b> { }</pre>") is null);
+        True(WptVisualPage.InlineUserSheet("<p>Set your user style sheet to the following:</p><pre>  </pre>") is null);
+        // The two-word spelling reads too.
+        True(WptVisualPage.InlineUserSheet("<p>Set your user style sheet to the following:</p>\n<pre>p { color: green }</pre>") == "p { color: green }");
+    }
+
+    [Test]
     public static void FuzzyBudgets_DecideTheComparisonBothWays()
     {
         ConformanceServer.Start(cssRegressionMode: false);
