@@ -239,6 +239,30 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void OutsideMarker_FallsBackPerCharacterLikeText()
+    {
+        // §15.3 (list-style-type-012): the 'georgian' marker "\u10D0." paints in the face that has
+        // the glyph, as the same characters do in a line of text, not as the primary face's
+        // missing-glyph box.
+        var marker = Parse("<div>&nbsp;</div>",
+            "body{margin:0 0 0 100px;font:20px Arial} div{display:list-item;list-style-type:georgian}");
+        var text = Parse("<span>\u10D0.</span>", "body{margin:0 0 0 40px;font:20px Arial}");
+        static (int L, int R) Ink(LayoutNode root, int x0, int x1)
+        {
+            using var bmp = Drawer.DrawToBitmap(200, 40, root, new Viewport { ViewportHeight = 40 });
+            int l = int.MaxValue, r = -1;
+            for (var y = 0; y < 40; y++)
+            for (var x = x0; x < x1; x++)
+                if (bmp.GetPixel(x, y).Red < 128) { l = Math.Min(l, x); r = Math.Max(r, x); }
+            return (l, r);
+        }
+        var (ml, mr) = Ink(marker, 0, 100);
+        var (tl, tr) = Ink(text, 40, 100);
+        True(mr >= 0 && tr >= 0, "both paint ink");
+        True(Math.Abs((mr - ml) - (tr - tl)) <= 1, $"the marker's ink is as wide as the text's ({tr - tl}px), got {mr - ml}px");
+    }
+
+    [Test]
     public static void CounterInSquareStyle_PaintsTheListMarkersFigure()
     {
         // Ruling 18 (content-counter-004): 'counter(c, square)' renders the same filled square

@@ -208,9 +208,13 @@ internal static partial class Drawer
 
                 if (!string.IsNullOrEmpty(markerText))
                 {
-                    canvas.DrawText(markerText, markerX, markerY + ascent,
-                                    markerAlign, markerFont, markerPaint);
-                    Rendering.PaintLog.Record(markerText, markerX, markerY + ascent, markerFont, markerAlign);
+                    // §15.3: a marker's characters fall back per character like any text — the
+                    // 'georgian' marker's U+10D0 has no glyph in Arial and drew its missing-glyph
+                    // box (list-style-type-012). The run is placed by its fallback-aware width and
+                    // painted, and logged, in the face each of its segments resolved to.
+                    var markerW = TextMeasure.MeasureRun(markerText, markerFont, node);
+                    var markerLeft = markerAlign == SKTextAlign.Right ? markerX - markerW : markerX;
+                    DrawMarkerRun(canvas, markerText, markerLeft, markerY + ascent, markerFont, markerPaint, node);
                 }
                 else
                 {
@@ -232,6 +236,33 @@ internal static partial class Drawer
         }
 
         PaintChildrenSorted(canvas, node, viewportWidth);
+    }
+
+    /// <summary>§15.3: paints an 'outside' marker's text and records it in the paint log, one
+    /// entry per resolved face. A marker is not a line of the item's text, so it does not go
+    /// through the line painter: without the split the log named the item's own face for the
+    /// whole run, and a character that fell back (the 'georgian' marker's U+10D0) read as that
+    /// face's missing-glyph box (list-style-type-012).</summary>
+    private static void DrawMarkerRun(SKCanvas canvas, string text, float x, float baselineY,
+                                      SKFont font, SKPaint paint, LayoutNode node)
+    {
+        var runs = TextMeasure.MixedRuns(text, font, node);
+        var weight = TextMeasure.ComputedFontWeight(node);
+        var penX = x;
+        foreach (var (seg, face) in runs)
+        {
+            if (face.Equals(font.Typeface))
+            {
+                canvas.DrawText(seg, penX, baselineY, SKTextAlign.Left, font, paint);
+                Rendering.PaintLog.Record(seg, penX, baselineY, font, SKTextAlign.Left);
+                penX += font.MeasureText(seg);
+                continue;
+            }
+            using var segmentFont = TextMeasure.SegmentFont(face, font.Size, weight);
+            canvas.DrawText(seg, penX, baselineY, SKTextAlign.Left, segmentFont, paint);
+            Rendering.PaintLog.Record(seg, penX, baselineY, segmentFont, SKTextAlign.Left);
+            penX += segmentFont.MeasureText(seg);
+        }
     }
 
     /// <summary>Where the list item's first line box starts, for an 'outside' marker (§12.5.1):
