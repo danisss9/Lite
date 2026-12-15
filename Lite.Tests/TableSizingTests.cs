@@ -1146,6 +1146,59 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void CollapsedColumn_GivesUpItsWidthAndSpacing()
+    {
+        // §17.5.5 (column-visibility-004): a 'visibility: collapse' column is removed from the
+        // display and its space made available, so the columns after it move left over its
+        // width and spacing, and an auto-width table shrinks by them.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:2px;float:left}" +
+            " td{padding:0;width:50px;height:20px} .c{visibility:collapse}</style>" +
+            "<table id='t'><col><col class='c'><col><col>" +
+            "<tr><td></td><td id='span' colspan='2'></td><td></td></tr>" +
+            "<tr><td></td><td></td><td id='third'></td><td></td></tr></table>");
+        var third = Find(root, "TD", "third")!.Box.BorderBox;
+        True(Math.Abs(third.Left - 54f) < 0.5f, $"the third column starts at 2+50+2, got {third.Left}");
+        var span = Find(root, "TD", "span")!.Box.BorderBox;
+        True(Math.Abs(span.Left - 54f) < 0.5f && Math.Abs(span.Width - 50f) < 0.5f,
+            $"the cell spanning the collapsed column keeps only the visible one, got {span.Left}+{span.Width}");
+        var table = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(table.Width - 158f) < 0.5f, $"the table is three columns wide (158px), got {table.Width}");
+    }
+
+    [Test]
+    public static void CollapsedColumn_ClippedOutOfASpanningCellsContent()
+    {
+        // §17.5.5 (column-visibility-004's shape): a cell spanning a collapsed column is not
+        // reflowed — its content keeps the full span's layout and the slice over the collapsed
+        // column is clipped. 'F' sits over the removed column and must not paint; 'P' starts at
+        // the surviving column's left edge and paints all of it (98 of its 100px here was the
+        // content sliding one 'border-spacing' too far left).
+        FontRegistry.RegisterFile(System.IO.Path.Combine(
+            Lite.Conformance.Harness.ConformancePaths.Vendor, "wpt", "fonts", "Ahem.ttf"));
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0} table{font:40px/1 Ahem;border-spacing:2px}" +
+            " td{padding:0;width:40px;height:40px;color:green} .x{color:red}" +
+            " .c{visibility:collapse}</style>" +
+            "<table><col><col class='c'><col><col><tr><td></td>" +
+            "<td colspan='2'><span class='x'>F</span>P</td><td></td></tr>" +
+            "<tr><td></td><td class='x'>F</td><td></td><td></td></tr></table>",
+            isSrcdoc: true, "http://test/", 400, 200);
+        BoxEngine.Layout(page.Root, 400, 200);
+        using var bitmap = Drawer.DrawToBitmap(400, 200, page.Root, new Viewport { ViewportHeight = 200 });
+        int redMinX = int.MaxValue, redMaxX = -1, greenMinX = int.MaxValue, greenMaxX = -1;
+        for (var y = 0; y < 60; y++)
+        for (var x = 0; x < 400; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if (c.Red > 100 && c.Green < 100 && c.Blue < 100) { redMinX = Math.Min(redMinX, x); redMaxX = Math.Max(redMaxX, x); }
+            if (c.Green > 100 && c.Red < 100 && c.Blue < 100) { greenMinX = Math.Min(greenMinX, x); greenMaxX = Math.Max(greenMaxX, x); }
+        }
+        True(redMaxX < 0, $"the slice over the collapsed column does not paint (red at {redMinX}..{redMaxX})");
+        True(Math.Abs(greenMinX - 44f) <= 1f && Math.Abs(greenMaxX - 82f) <= 1f,
+            $"the surviving column paints 44..83, got {greenMinX}..{greenMaxX}");
+    }
+
+    [Test]
     public static void BaselineShift_FitsInsideACellsSpecifiedHeight()
     {
         // §17.5.3 (table-valign-001): a 'height: 100px' cell whose one 20px line moves down to a
