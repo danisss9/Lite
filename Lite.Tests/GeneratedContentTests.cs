@@ -192,6 +192,53 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void InsideMarker_DoesNotPaintItsItemsBackgroundOverItsFigure()
+    {
+        // §12.5.1/§14.2 (list-style-position-011/012): the marker box's background is transparent,
+        // not its item's. The marker slot painted the item's silver over the blue disc.
+        var root = Parse("<div id='t'>T</div>",
+            "body{margin:0} #t{display:list-item;list-style-position:inside;background:silver;color:blue;font-size:85px}");
+        using var bitmap = Drawer.DrawToBitmap(300, 200, root, new Viewport { ViewportHeight = 200 });
+        var blue = 0;
+        for (var y = 0; y < 100; y++)
+        for (var x = 0; x < 55; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if (c.Blue > 200 && c.Red < 60 && c.Green < 60) blue++;
+        }
+        True(blue > 100, $"the inside disc paints over the item's background, got {blue} blue pixels");
+    }
+
+    [Test]
+    public static void GeneratedListItem_GetsAMarkerBoxThatLayoutSizes()
+    {
+        // §12.5/§12.5.1 (list-style-position-014/016): a floated ::before with 'display: list-item'
+        // and an inside marker shrinks to its marker and text. Without a marker box it shrank to
+        // the text alone, and the painter's marker pushed that text over what follows.
+        var withMarker = Parse("<div id='t'>X</div>",
+            "body{margin:0;font-size:40px} #t::before{content:'T';display:list-item;float:left;list-style-position:inside}");
+        var noMarker = Parse("<div id='t'>X</div>",
+            "body{margin:0;font-size:40px} #t::before{content:'T';display:list-item;float:left;list-style:none}");
+        var w = Find(withMarker, "#pseudo-before")!;
+        var n = Find(noMarker, "#pseudo-before")!;
+        True(Find(w, "#pseudo-marker") is not null, "the generated list item has a marker box");
+        True(w.Box.BorderBox.Width > n.Box.BorderBox.Width + 10f,
+            $"the float is wider by its marker ({n.Box.BorderBox.Width} without), got {w.Box.BorderBox.Width}");
+    }
+
+    [Test]
+    public static void GeneratedListItem_TextKeepsItsOwnColour()
+    {
+        // §6.2.1 (list-style-position-012/014/016): the text an inside-marker item moves into a
+        // #text child inherits the generated box's own 'color', not its host's.
+        var root = Parse("<div id='t'>X</div>",
+            "#t{color:blue} #t::before{content:'T';display:list-item;list-style-position:inside;color:yellow}");
+        var pseudo = Find(root, "#pseudo-before")!;
+        var text = pseudo.Children.First(c => c.TagName == "#text");
+        True(text.GetColor() == new SkiaSharp.SKColor(255, 255, 0), $"the generated text is yellow, got {text.GetColor()}");
+    }
+
+    [Test]
     public static void CounterInSquareStyle_PaintsTheListMarkersFigure()
     {
         // Ruling 18 (content-counter-004): 'counter(c, square)' renders the same filled square
