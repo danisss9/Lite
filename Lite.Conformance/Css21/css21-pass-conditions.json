@@ -8397,12 +8397,9 @@
    "condition": "manual",
    "sentence": "This text should be green.",
    "twin": null,
-   "reviewed": false,
-   "check": {
-    "kind": "text-color",
-    "color": "green",
-    "anchor": "instruction"
-   }
+   "reviewed": true,
+   "manualPending": true,
+   "note": "reviewed hold (batch 8, lane J): the page states three conditions in three paragraphs (\"This text should be green.\", \"This text should not be bold.\", \"This line should be green.\"), and the text-color template reads only the first, so it cannot pass the case. With the inline <pre> user sheet the page states as its prerequisite enabled, no failure red paints; awaiting a reading of all three statements (route lane R5, wave 2)"
   },
   {
    "path": "css/CSS2/cascade/html-precedence-005.xht",
@@ -18210,7 +18207,7 @@
    "path": "css/CSS2/page-box/at-page-rule-002-a.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "When printed, this paragraph must appear inside a grey box. The box should appear in the lower-left quadrant of the page. The top edge of the box should be exactly halfway down the page, and the right edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
@@ -18218,7 +18215,7 @@
    "path": "css/CSS2/page-box/at-page-rule-002-b.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "When printed, this paragraph must appear inside a grey box. There should be a three centimeter margin between the grey edge and paper edge on all sides.",
    "twin": null,
    "reviewed": false
   },
@@ -18226,7 +18223,7 @@
    "path": "css/CSS2/page-box/at-page-rule-002-c.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "When printed, this paragraph appears inside a grey box in the upper-right quadrant of the page. The bottom edge of the box should be exactly 1/2 way down the page, and the left edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
@@ -18298,7 +18295,7 @@
    "path": "css/CSS2/page-box/page-container-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This page must have a blue border edging the top half of the page area. (The bottom border must be halfway down the page.)",
    "twin": null,
    "reviewed": false
   },
@@ -18402,7 +18399,7 @@
    "path": "css/CSS2/page-box/page-margin-000.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This paragraph must appear inside a grey box. There should be an 0.5 inch margin between the grey edge and paper edge on all sides.",
    "twin": null,
    "reviewed": false
   },
@@ -18410,7 +18407,7 @@
    "path": "css/CSS2/page-box/page-margin-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This paragraph must appear inside a grey box. The box should appear in the lower-left quadrant of the page. The top edge of the box should be exactly halfway down the page, and the right edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
@@ -18418,7 +18415,7 @@
    "path": "css/CSS2/page-box/page-margin-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This paragraph must appear inside a grey box. The box should appear in the upper-right quadrant of the page. The bottom edge of the box should be exactly 1/2 way up the page, and the left edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
@@ -18450,7 +18447,7 @@
    "path": "css/CSS2/page-box/page-props-102.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test produces three pages on paged media. This page should have typical right and left margins. This content is completely enclosed by a blue border and has a pale blue background. A page break follows. This content should be entirely on the right side of the page (but might instead have margins like the first page). It is completely enclosed by a blue border and has a pale blue background. A page break follows. This page should have a wide right margin and narrow left margin (but might instead have margins like the first page). This content has a blue border on all sides and a pale blue background.",
    "twin": null,
    "reviewed": false
   },
@@ -18506,7 +18503,7 @@
    "path": "css/CSS2/pagination/allowed-page-breaks-001a.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "Lines A-Z must appear on the 18 pages of this test. The blue text must accurately describe the page numbers. Page 2 Line A Page 2 Line B Page 3 Line C Page 4 Line D Page 4 Line E Page 5 Line F Page 5 Line G Page 6 Line H Page 7 Line I Page 8 Line J Page 8 Line K Page 9 Line L Page 10 Line M Page 10 Line N Page 11 Line O Page 12 Line P Page 12 Line Q Page 13 Line R Page 14 Line S Page 14 Line T Page 15 Line U Page 16 Line V Page 16 Line W Page 17 Line X Page 18 Line Y Page 18 Line Z",
    "twin": null,
    "reviewed": false
   },
@@ -18514,7 +18511,7 @@
    "path": "css/CSS2/pagination/allowed-page-breaks-001b.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "Lines A-N must appear on the 10 pages of this test. The blue text must accurately describe the page numbers. Page 2 Line A Page 2 Line B Page 3 Line C Page 4 Line D Page 4 Line E Page 5 Line F Page 5 Line G Page 6 Line H Page 7 Line I Page 8 Line J Page 8 Line K Page 9 Line L Page 10 Line M Page 10 Line N",
    "twin": null,
    "reviewed": false
   },
@@ -18522,7 +18519,7 @@
    "path": "css/CSS2/pagination/allowed-page-breaks-001c.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "Lines A-T must appear on the 18 pages of this test. The blue text must accurately describe the page numbers. Page 2 Line A Page 2 Line B Page 3 Line C Page 4 Line D Page 4 Line E Page 5 Line F Page 5 Line G Page 6 Line H Page 7 Line I Page 8 Line J Page 8 Line K Page 9 Line L Page 10 Line M Page 10 Line N Page 11 Line O Page 12 Line P Page 12 Line Q Page 13 Line R Page 14 Line S Page 14 Line T Page 15 Line O Page 16 Line P Page 16 Line Q Page 17 Line R Page 18 Line S Page 18 Line T",
    "twin": null,
    "reviewed": false
   },
@@ -18530,7 +18527,7 @@
    "path": "css/CSS2/pagination/allowed-page-breaks-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 8 pages. The blue text must denote accurate page numbers. Lines A-C must appear on this page; lines D-F must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 2 Line E Page 2 Line F Lines G-L must appear on the next page. Page 4 Line G Page 4 Line H Page 4 Line I Page 4 Line J Page 4 Line K Page 4 Line L Lines M-N must appear on this page; lines O-R on the next page. Page 5 Line M Page 5 Line N Page 6 Line O Page 6 Line P Page 6 Line Q Page 6 Line R Lines S-X must appear on the next page. Page 8 Line S Page 8 Line T Page 8 Line U Page 8 Line V Page 8 Line W Page 8 Line X",
    "twin": null,
    "reviewed": false
   },
@@ -18538,7 +18535,7 @@
    "path": "css/CSS2/pagination/allowed-page-breaks-003.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires two pages. Lines D-F must be on the second. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 2 Line E Page 2 Line F",
    "twin": null,
    "reviewed": false
   },
@@ -18546,7 +18543,7 @@
    "path": "css/CSS2/pagination/allowed-page-breaks-004.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test assumes pages < 26in tall. Lines A-Z must all appear in order, filling each page until Z on the last. Line A Line B Line C Line D Line E Line F Line G Line H Line I Line J Line K Line L Line M Line N Line O Line P Line Q Line R Line S Line T Line U Line V Line W Line X Line Y Line Z",
    "twin": null,
    "reviewed": false
   },
@@ -18612,7 +18609,7 @@
    "path": "css/CSS2/pagination/orphans-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-E must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E",
    "twin": null,
    "reviewed": false
   },
@@ -18620,7 +18617,7 @@
    "path": "css/CSS2/pagination/orphans-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-G must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
@@ -18628,7 +18625,7 @@
    "path": "css/CSS2/pagination/orphans-003.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-G must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
@@ -18636,7 +18633,7 @@
    "path": "css/CSS2/pagination/orphans-004a.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines F-G must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 1 Line D Page 1 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
@@ -18644,7 +18641,7 @@
    "path": "css/CSS2/pagination/orphans-004b.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Line A must appear on this page; lines B-D on the next. Page 1 Line A Page 2 Line B Page 2 Line C Page 2 Line D",
    "twin": null,
    "reviewed": false
   },
@@ -18652,7 +18649,7 @@
    "path": "css/CSS2/pagination/page-break-after-000.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "There must be a page break after this paragraph, followed by another line of content. This test should produce two pages of output. This text should be at the top of the second and final page.",
    "twin": null,
    "reviewed": false
   },
@@ -18660,7 +18657,7 @@
    "path": "css/CSS2/pagination/page-break-after-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "There must not be a page break after this line of text. This test should produce only one page of output.",
    "twin": null,
    "reviewed": false
   },
@@ -18701,8 +18698,8 @@
   {
    "path": "css/CSS2/pagination/page-break-after-006.xht",
    "suite": "css21-wpt",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "When viewed on paged media, the next line must appear on a second page. On continuous media, however, this line must appear directly below the line above.",
    "twin": null,
    "reviewed": false
   },
@@ -18710,7 +18707,7 @@
    "path": "css/CSS2/pagination/page-break-after-007.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test produces two pages. The next paragraph should appear on the same page as this one. The letters 'a', 'b', 'c', and 'd' may appear below or on the next page. The letters 'e' and 'f' must appear on the next page. a b c d e f",
    "twin": null,
    "reviewed": false
   },
@@ -18726,7 +18723,7 @@
    "path": "css/CSS2/pagination/page-break-after-009.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "Lines A-L must appear on the 6 pages of this test. The blue text must accurately describe the page numbers. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 3 Line E Page 3 Line F Page 4 Line G Page 4 Line H [page 5] Page 6 Line I Page 6 Line J Page 6 Line K Page 6 Line L",
    "twin": null,
    "reviewed": false
   },
@@ -18742,7 +18739,7 @@
    "path": "css/CSS2/pagination/page-break-before-000.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test should produce two pages of output. This text should be at the top of the first page. This text should be at the top of the second and final page.",
    "twin": null,
    "reviewed": false
   },
@@ -18750,7 +18747,7 @@
    "path": "css/CSS2/pagination/page-break-before-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "There must not be a page break after this line of text. This test should produce only one page of output.",
    "twin": null,
    "reviewed": false
   },
@@ -18758,7 +18755,7 @@
    "path": "css/CSS2/pagination/page-break-before-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "There must not be a page break after this line of text. This test should produce only one page of output.",
    "twin": null,
    "reviewed": false
   },
@@ -18802,7 +18799,7 @@
    "path": "css/CSS2/pagination/page-break-before-007-b.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires two pages. This text must appear on the same page as the line above it. The dummy text below this will flow onto a second page. a b c d e",
    "twin": null,
    "reviewed": false
   },
@@ -18810,7 +18807,7 @@
    "path": "css/CSS2/pagination/page-break-before-007.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires two pages. This text must appear on the same page as the line above it. The dummy text below this will flow onto a second page. a b c d e",
    "twin": null,
    "reviewed": false
   },
@@ -18818,7 +18815,7 @@
    "path": "css/CSS2/pagination/page-break-before-008.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "On screen, the next sentence must appear directly below this one. When printed, however, this sentence must appear at the top of the next page.",
    "twin": null,
    "reviewed": false
   },
@@ -18826,7 +18823,7 @@
    "path": "css/CSS2/pagination/page-break-before-009.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "Lines A-L must appear on the 6 pages of this test. The blue text must accurately describe the page numbers. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 3 Line E Page 3 Line F Page 4 Line G Page 4 Line H [page 5] Page 6 Line I Page 6 Line J Page 6 Line K Page 6 Line L",
    "twin": null,
    "reviewed": false
   },
@@ -18834,7 +18831,7 @@
    "path": "css/CSS2/pagination/page-break-before-010.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "Lines A-F must appear on the 4 pages of this test. The blue text must accurately describe the page numbers. Page 1 Line A Page 1 Line B Page 2 Line C Page 3 Line D Page 3 Line E Page 4 Line F",
    "twin": null,
    "reviewed": false
   },
@@ -18858,7 +18855,7 @@
    "path": "css/CSS2/pagination/page-break-inside-000.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "There must be a page break below between \"FIRST\" and \"LAST\" FIRST dummy dummy dummy dummy dummy dummy dummy dummy dummy LAST",
    "twin": null,
    "reviewed": false
   },
@@ -18866,7 +18863,7 @@
    "path": "css/CSS2/pagination/page-break-inside-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This paragraph must be the only content on this page. The letters a, b, and c are displayed on the next page. a b c",
    "twin": null,
    "reviewed": false
   },
@@ -18874,7 +18871,7 @@
    "path": "css/CSS2/pagination/page-break-inside-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "The text below should break onto two pages, with only the letter 'c' appearing on the second page. a b c",
    "twin": null,
    "reviewed": false
   },
@@ -18882,7 +18879,7 @@
    "path": "css/CSS2/pagination/page-break-inside-003.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "The text below should span two pages. a b c",
    "twin": null,
    "reviewed": false
   },
@@ -18918,7 +18915,7 @@
    "path": "css/CSS2/pagination/page-break-margins-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. Test passes if lines A through E appear in order on the second page. Page 2 Line D Page 2 Line E Page 2 Line A Page 2 Line B Page 2 Line C",
    "twin": null,
    "reviewed": false
   },
@@ -18926,7 +18923,7 @@
    "path": "css/CSS2/pagination/page-break-margins-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "When printed, this test requires two pages. This sentence must appear at the top of the second page.",
    "twin": null,
    "reviewed": false
   },
@@ -18934,7 +18931,7 @@
    "path": "css/CSS2/pagination/page-break-margins-003.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "When printed, this test produces two pages of output. The text below must be displayed on the bottom half of the page. There must be a page break after this paragraph. There must be no red on the page. This text must be at the top of the second page (right below the top margin, not 2 inches below the top margin). There must be no red on this page.",
    "twin": null,
    "reviewed": false
   },
@@ -18960,7 +18957,7 @@
    "path": "css/CSS2/pagination/page-breaks-101.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test produces multiple pages on paged media. The words SECOND PAGE TOP below must appear at the top of the second page. SECOND PAGE TOP",
    "twin": null,
    "reviewed": false
   },
@@ -18968,7 +18965,7 @@
    "path": "css/CSS2/pagination/widows-001.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-C must appear on this page; lines D-E must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 2 Line E",
    "twin": null,
    "reviewed": false
   },
@@ -18976,7 +18973,7 @@
    "path": "css/CSS2/pagination/widows-002.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-B must appear on this page; lines C-G must appear on the next page. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
@@ -18984,7 +18981,7 @@
    "path": "css/CSS2/pagination/widows-003.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-B must appear on this page; lines C-G must appear on the next page. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
@@ -18992,7 +18989,7 @@
    "path": "css/CSS2/pagination/widows-004a.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-B must appear on this page; lines C-G must appear on the next page. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
@@ -19000,7 +18997,7 @@
    "path": "css/CSS2/pagination/widows-004b.xht",
    "suite": "css21-wpt",
    "condition": "manual",
-   "sentence": null,
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-C must appear on this page; line D must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D",
    "twin": null,
    "reviewed": false
   },
@@ -35889,80 +35886,80 @@
   {
    "path": "css21-official/html4/allowed-page-breaks-001a.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Lines A-Z must appear on the 18 pages of this test. The blue text must accurately describe the page numbers. Page 2 Line A Page 2 Line B Page 3 Line C Page 4 Line D Page 4 Line E Page 5 Line F Page 5 Line G Page 6 Line H Page 7 Line I Page 8 Line J Page 8 Line K Page 9 Line L Page 10 Line M Page 10 Line N Page 11 Line O Page 12 Line P Page 12 Line Q Page 13 Line R Page 14 Line S Page 14 Line T Page 15 Line U Page 16 Line V Page 16 Line W Page 17 Line X Page 18 Line Y Page 18 Line Z",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-001b.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Lines A-N must appear on the 10 pages of this test. The blue text must accurately describe the page numbers. Page 2 Line A Page 2 Line B Page 3 Line C Page 4 Line D Page 4 Line E Page 5 Line F Page 5 Line G Page 6 Line H Page 7 Line I Page 8 Line J Page 8 Line K Page 9 Line L Page 10 Line M Page 10 Line N",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-001c.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Lines A-T must appear on the 18 pages of this test. The blue text must accurately describe the page numbers. Page 2 Line A Page 2 Line B Page 3 Line C Page 4 Line D Page 4 Line E Page 5 Line F Page 5 Line G Page 6 Line H Page 7 Line I Page 8 Line J Page 8 Line K Page 9 Line L Page 10 Line M Page 10 Line N Page 11 Line O Page 12 Line P Page 12 Line Q Page 13 Line R Page 14 Line S Page 14 Line T Page 15 Line O Page 16 Line P Page 16 Line Q Page 17 Line R Page 18 Line S Page 18 Line T",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 8 pages. The blue text must denote accurate page numbers. Lines A-C must appear on this page; lines D-F must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 2 Line E Page 2 Line F Lines G-L must appear on the next page. Page 4 Line G Page 4 Line H Page 4 Line I Page 4 Line J Page 4 Line K Page 4 Line L Lines M-N must appear on this page; lines O-R on the next page. Page 5 Line M Page 5 Line N Page 6 Line O Page 6 Line P Page 6 Line Q Page 6 Line R Lines S-X must appear on the next page. Page 8 Line S Page 8 Line T Page 8 Line U Page 8 Line V Page 8 Line W Page 8 Line X",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-003.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires two pages. Lines D-F must be on the second. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 2 Line E Page 2 Line F",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-004.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test assumes pages < 26in tall. Lines A-Z must all appear in order, filling each page until Z on the last. Line A Line B Line C Line D Line E Line F Line G Line H Line I Line J Line K Line L Line M Line N Line O Line P Line Q Line R Line S Line T Line U Line V Line W Line X Line Y Line Z",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-005.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. Box A must appear on the first page and Box B on the second. Page 1 Box A Page 2 Box B",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-006.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. Lines A and B must appear on the first page, lines C and D on the second. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-007a.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. Line A must appear on the first page, Line B on the second. Page 1 Line A Page 2 Line B",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/allowed-page-breaks-007b.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. Line A must appear on the first page, Line B on the second. Page 1 Line A Page 2 Line B",
    "twin": null,
    "reviewed": false
   },
@@ -36803,16 +36800,16 @@
   {
    "path": "css21-official/html4/at-page-rule-002-a.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "When printed, this paragraph must appear inside a grey box. The box should appear in the lower-left quadrant of the page. The top edge of the box should be exactly halfway down the page, and the right edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/at-page-rule-002-c.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "When printed, this paragraph appears inside a grey box in the upper-right quadrant of the page. The bottom edge of the box should be exactly 1/2 way down the page, and the left edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
@@ -46987,8 +46984,8 @@
   {
    "path": "css21-official/html4/block-in-inline-003.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "There should be no red on this page.",
    "twin": "css/CSS2/box-display/block-in-inline-003.xht",
    "reviewed": false
   },
@@ -47530,16 +47527,16 @@
   {
    "path": "css21-official/html4/blocks-018.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "There should be no red on this page.",
    "twin": "css/CSS2/normal-flow/blocks-018.xht",
    "reviewed": false
   },
   {
    "path": "css21-official/html4/blocks-019.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "There should be no red on this page.",
    "twin": "css/CSS2/normal-flow/blocks-019.xht",
    "reviewed": false
   },
@@ -48910,12 +48907,11 @@
   {
    "path": "css21-official/html4/border-bottom-color-057.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "same-color",
+   "sentence": "Test passes if the boxes below are the same color.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the embedded #test/#reference colour match the stated condition names supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/border-bottom-color-058.htm",
@@ -51677,12 +51673,11 @@
   {
    "path": "css21-official/html4/border-conflict-element-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "Test passes if there is no red visible on the page.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the no-red scan, which is the whole stated condition supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/border-conflict-element-003.htm",
@@ -51959,22 +51954,20 @@
   {
    "path": "css21-official/html4/border-conflict-element-037.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "Test passes if there is no red visible on the page.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the no-red scan, which is the whole stated condition supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/border-conflict-element-038.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "Test passes if there is no red visible on the page.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the no-red scan, which is the whole stated condition supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/border-conflict-element-039.htm",
@@ -75733,12 +75726,20 @@
   {
    "path": "css21-official/html4/counter-increment-053.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Test passes if the numbers '5 5 10' appear below in the same order.",
    "twin": "css/CSS2/lists/counter-increment-053.xht",
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "check": {
+    "kind": "numbers-present",
+    "needles": [
+     "5",
+     "5",
+     "10"
+    ],
+    "ordered": true
+   },
+   "note": "route queue (batch 8): a strict machine reading ('numbers-present') supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/counter-increment-054.htm",
@@ -79092,8 +79093,8 @@
   {
    "path": "css21-official/html4/dynamic-sibling-combinator-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This should be green This should be green This should be green This should be green This should be green This should be green This should be green This should be green This should be green This should be green",
    "twin": "css/CSS2/selectors/dynamic-sibling-combinator-001.xht",
    "reviewed": false
   },
@@ -79622,12 +79623,15 @@
   {
    "path": "css21-official/html4/eof-005.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Test passes if the \"Filler Text\" below is green.",
    "twin": "css/CSS2/syntax/eof-005.xht",
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "check": {
+    "kind": "text-color",
+    "color": "green"
+   },
+   "note": "route queue (batch 8): a strict machine reading ('text-color') supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/eof-006.htm",
@@ -85640,22 +85644,30 @@
   {
    "path": "css21-official/html4/first-line-pseudo-007.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This text should be green.",
    "twin": "css/CSS2/selectors/first-line-pseudo-007.xht",
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "check": {
+    "kind": "text-color",
+    "color": "green",
+    "anchor": "instruction"
+   },
+   "note": "route queue (batch 8): a strict machine reading ('text-color') supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/first-line-pseudo-008.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This text should be green.",
    "twin": "css/CSS2/selectors/first-line-pseudo-008.xht",
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "check": {
+    "kind": "text-color",
+    "color": "green",
+    "anchor": "instruction"
+   },
+   "note": "route queue (batch 8): a strict machine reading ('text-color') supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/first-line-pseudo-010.htm",
@@ -93352,12 +93364,11 @@
   {
    "path": "css21-official/html4/inlines-007.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "no-red",
    "sentence": "Below this line there should be no red.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the stated condition (\"Below this line there should be no red.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the no-red scan, which is the whole stated condition supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/inlines-009.htm",
@@ -98918,8 +98929,8 @@
   {
    "path": "css21-official/html4/margin-collapse-031.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "There should be no red in this page",
    "twin": "css/CSS2/floats-clear/margin-collapse-031.xht",
    "reviewed": false
   },
@@ -105545,40 +105556,40 @@
   {
    "path": "css21-official/html4/orphans-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-E must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/orphans-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-G must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/orphans-003.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-G must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/orphans-004a.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-G must appear on the next page. Page 2 Line A Page 2 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/orphans-004b.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Line A must appear on this page; lines B-D on the next. Page 1 Line A Page 2 Line B Page 2 Line C Page 2 Line D",
    "twin": null,
    "reviewed": false
   },
@@ -106035,22 +106046,20 @@
   {
    "path": "css21-official/html4/outline-color-001.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "same-color",
+   "sentence": "Test passes if the two boxes below are the same color.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the embedded #test/#reference colour match the stated condition names supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/outline-color-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "same-color",
+   "sentence": "Test passes if the two boxes below are the same color.",
    "twin": null,
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the embedded #test/#reference colour match the stated condition names supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/outline-color-003.htm",
@@ -112099,16 +112108,16 @@
   {
    "path": "css21-official/html4/page-break-after-000.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "There must be a page break after this paragraph, followed by another line of content. This test should produce two pages of output. This text should be at the top of the second and final page.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-after-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "There must not be a page break after this line of text. This test should produce only one page of output.",
    "twin": null,
    "reviewed": false
   },
@@ -112149,16 +112158,16 @@
   {
    "path": "css21-official/html4/page-break-after-006.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "When viewed on paged media, the next line must appear on a second page. On continuous media, however, this line must appear directly below the line above.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-after-007.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test produces two pages. The next paragraph should appear on the same page as this one. The letters 'a', 'b', 'c', and 'd' may appear below or on the next page. The letters 'e' and 'f' must appear on the next page. a b c d e f",
    "twin": null,
    "reviewed": false
   },
@@ -112173,8 +112182,8 @@
   {
    "path": "css21-official/html4/page-break-after-009.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Lines A-L must appear on the 6 pages of this test. The blue text must accurately describe the page numbers. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 3 Line E Page 3 Line F Page 4 Line G Page 4 Line H [page 5] Page 6 Line I Page 6 Line J Page 6 Line K Page 6 Line L",
    "twin": null,
    "reviewed": false
   },
@@ -112189,24 +112198,24 @@
   {
    "path": "css21-official/html4/page-break-before-000.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test should produce two pages of output. This text should be at the top of the first page. This text should be at the top of the second and final page.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-before-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "There must not be a page break after this line of text. This test should produce only one page of output.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-before-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "There must not be a page break after this line of text. This test should produce only one page of output.",
    "twin": null,
    "reviewed": false
   },
@@ -112249,40 +112258,40 @@
   {
    "path": "css21-official/html4/page-break-before-007-b.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires two pages. This text must appear on the same page as the line above it. The dummy text below this will flow onto a second page. a b c d e",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-before-007.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires two pages. This text must appear on the same page as the line above it. The dummy text below this will flow onto a second page. a b c d e",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-before-008.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "On screen, the next sentence must appear directly below this one. When printed, however, this sentence must appear at the top of the next page.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-before-009.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Lines A-L must appear on the 6 pages of this test. The blue text must accurately describe the page numbers. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 3 Line E Page 3 Line F Page 4 Line G Page 4 Line H [page 5] Page 6 Line I Page 6 Line J Page 6 Line K Page 6 Line L",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-before-010.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "Lines A-F must appear on the 4 pages of this test. The blue text must accurately describe the page numbers. Page 1 Line A Page 1 Line B Page 2 Line C Page 3 Line D Page 3 Line E Page 4 Line F",
    "twin": null,
    "reviewed": false
   },
@@ -112305,32 +112314,32 @@
   {
    "path": "css21-official/html4/page-break-inside-000.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "There must be a page break below between \"FIRST\" and \"LAST\" FIRST dummy dummy dummy dummy dummy dummy dummy dummy dummy LAST",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-inside-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This paragraph must be the only content on this page. The letters a, b, and c are displayed on the next page. a b c",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-inside-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "The text below should break onto two pages, with only the letter 'c' appearing on the second page. a b c",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-inside-003.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "The text below should span two pages. a b c",
    "twin": null,
    "reviewed": false
   },
@@ -112345,8 +112354,8 @@
   {
    "path": "css21-official/html4/page-break-inside-005.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. Lines A and B must appear on the first page, lines C and D on the second. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D",
    "twin": null,
    "reviewed": false
   },
@@ -112363,24 +112372,24 @@
   {
    "path": "css21-official/html4/page-break-margins-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. Test passes if lines A through E appear in order on the second page. Page 2 Line D Page 2 Line E Page 2 Line A Page 2 Line B Page 2 Line C",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-margins-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "When printed, this test requires two pages. This sentence must appear at the top of the second page.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-break-margins-003.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "compound-no-red",
+   "sentence": "When printed, this test produces two pages of output. The text below must be displayed on the bottom half of the page. There must be a page break after this paragraph. There must be no red on the page. This text must be at the top of the second page (right below the top margin, not 2 inches below the top margin). There must be no red on this page.",
    "twin": null,
    "reviewed": false
   },
@@ -112405,8 +112414,8 @@
   {
    "path": "css21-official/html4/page-breaks-101.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test produces multiple pages on paged media. The words SECOND PAGE TOP below must appear at the top of the second page. SECOND PAGE TOP",
    "twin": null,
    "reviewed": false
   },
@@ -112429,8 +112438,8 @@
   {
    "path": "css21-official/html4/page-container-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This page must have a blue border edging the top half of the page area. (The bottom border must be halfway down the page.)",
    "twin": null,
    "reviewed": false
   },
@@ -112453,8 +112462,8 @@
   {
    "path": "css21-official/html4/page-container-005.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "The contents of this document include headings, \"lorem ipsum\" paragraphs with a background and a border, a list with bullets, two images, and a table. This test passes if all these items appear within a purple border which spans pages. Lorem Ipsum Text Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Phasellus hendrerit. Pellentesque aliquet nibh nec urna. In nisi neque, aliquet vel, dapibus id, mattis vel, nisi. Sed pretium, ligula sollicitudin laoreet viverra, tortor libero sodales leo, eget blandit nunc tortor eu nibh. Nullam mollis. Ut justo. Suspendisse potenti. Sed egestas, ante et vulputate volutpat, eros pede semper est, vitae luctus metus libero eu augue. Morbi purus libero, faucibus adipiscing, commodo quis, gravida id, est. Sed lectus. Praesent elementum hendrerit tortor. Sed semper lorem at felis. Vestibulum volutpat, lacus a ultrices sagittis, mi neque euismod dui, eu pulvinar nunc sapien ornare nisl. Phasellus pede arcu, dapibus eu, fermentum et, dapibus sed, urna. Morbi interdum mollis sapien. Sed ac risus. Phasellus lacinia, magna a ullamcorper laoreet, lectus arcu pulvinar risus, vitae facilisis libero dolor a purus. Sed vel lacus. Mauris nibh felis, adipiscing varius, adipiscing in, lacinia vel, tellus. Suspendisse ac urna. Etiam pellentesque mauris ut lectus. Nunc tellus ante, mattis eget, gravida vitae, ultricies ac, leo. Integer leo pede, ornare a, lacinia eu, vulputate vel, nisl. Suspendisse mauris. Fusce accumsan mollis eros. Pellentesque a diam sit amet mi ullamcorper vehicula. Integer adipiscing risus a sem. Nullam quis massa sit amet nibh viverra malesuada. Nunc sem lacus, accumsan quis, faucibus non, congue vel, arcu. Ut scelerisque hendrerit tellus. Integer sagittis. Vivamus a mauris eget arcu gravida tristique. Nunc iaculis mi in ante. Vivamus imperdiet nibh feugiat est. Ut convallis, sem sit amet interdum consectetuer, odio augue aliquam leo, nec dapibus tortor nibh sed augue. Integer eu magna sit amet metus fermentum posuere. Morbi sit amet nulla sed dolor elementum imperdiet. Quisque fermentum. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Pellentesque adipiscing eros ut libero. Ut condimentum mi vel tellus. Suspendisse laoreet. Fusce ut est sed dolor gravida convallis. Morbi vitae ante. Vivamus ultrices luctus nunc. Suspendisse et dolor. Etiam dignissim. Proin malesuada adipiscing lacus. Donec metus. Curabitur gravida. Unordered List Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aliquam tincidunt mauris eu risus. Vestibulum auctor dapibus neque. Nunc dignissim risus id metus. Cras ornare tristique elit. Vivamus vestibulum nulla nec ante. Praesent placerat risus quis eros. Fusce pellentesque suscipit nibh. Integer vitae libero ac risus egestas placerat. Vestibulum commodo felis quis tortor. Ut aliquam sollicitudin leo. Cras iaculis ultricies nulla. Donec quis dui at dolor tempor interdum. Vivamus molestie gravida turpis. Fusce lobortis lorem at ipsum semper sagittis. Nam convallis pellentesque nisl. Integer malesuada commodo nulla. Floated images There is an image of a kitten to the left and a couple of dogs to the right of this paragraph. Each image has a green border on all sides. Table Header1 Header2 Header3 Header4 Data 100 Data 200 Data 300 Data 400",
    "twin": null,
    "reviewed": false
   },
@@ -112525,24 +112534,24 @@
   {
    "path": "css21-official/html4/page-margin-000.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This paragraph must appear inside a grey box. There should be an 0.5 inch margin between the grey edge and paper edge on all sides.",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-margin-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This paragraph must appear inside a grey box. The box should appear in the lower-left quadrant of the page. The top edge of the box should be exactly halfway down the page, and the right edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/page-margin-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This paragraph must appear inside a grey box. The box should appear in the upper-right quadrant of the page. The bottom edge of the box should be exactly 1/2 way up the page, and the left edge of the box should be exactly half way across the page (You can test this by folding the page in half).",
    "twin": null,
    "reviewed": false
   },
@@ -112573,8 +112582,8 @@
   {
    "path": "css21-official/html4/page-props-102.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test produces three pages on paged media. This page should have typical right and left margins. This content is completely enclosed by a blue border and has a pale blue background. A page break follows. This content should be entirely on the right side of the page (but might instead have margins like the first page). It is completely enclosed by a blue border and has a pale blue background. A page break follows. This page should have a wide right margin and narrow left margin (but might instead have margins like the first page). This content has a blue border on all sides and a pale blue background.",
    "twin": null,
    "reviewed": false
   },
@@ -118878,12 +118887,11 @@
   {
    "path": "css21-official/html4/table-visual-layout-018.htm",
    "suite": "css21-official",
-   "condition": "manual",
-   "sentence": null,
+   "condition": "no-red",
+   "sentence": "Test passes if there is no red visible on the page.",
    "twin": "css/CSS2/tables/table-visual-layout-018.xht",
    "reviewed": true,
-   "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "route queue (batch 8): the no-red scan, which is the whole stated condition supersedes the reviewed manual-pending route"
   },
   {
    "path": "css21-official/html4/table-visual-layout-019.htm",
@@ -125442,40 +125450,40 @@
   {
    "path": "css21-official/html4/widows-001.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-C must appear on this page; lines D-E must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D Page 2 Line E",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/widows-002.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-B must appear on this page; lines C-G must appear on the next page. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/widows-003.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-B must appear on this page; lines C-G must appear on the next page. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/widows-004a.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-B must appear on this page; lines C-G must appear on the next page. Page 1 Line A Page 1 Line B Page 2 Line C Page 2 Line D Page 2 Line E Page 2 Line F Page 2 Line G",
    "twin": null,
    "reviewed": false
   },
   {
    "path": "css21-official/html4/widows-004b.htm",
    "suite": "css21-official",
-   "condition": "unstated",
-   "sentence": null,
+   "condition": "visual",
+   "sentence": "This test requires 2 pages. The blue text must denote accurate page numbers. Lines A-C must appear on this page; line D must appear on the next page. Page 1 Line A Page 1 Line B Page 1 Line C Page 2 Line D",
    "twin": null,
    "reviewed": false
   },
