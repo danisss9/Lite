@@ -1,0 +1,134 @@
+diff --git a/Lite/Extensions/DrawCommandExtensions.cs b/Lite/Extensions/DrawCommandExtensions.cs
+index f5802ed9..ea201360 100644
+--- a/Lite/Extensions/DrawCommandExtensions.cs
++++ b/Lite/Extensions/DrawCommandExtensions.cs
+@@ -560,8 +560,7 @@ public static class StyleExtensions
+                 {
+                     if (n.Parent is { } p) return p.GetLineHeight(fontSize);
+                     using var nf = TextMeasure.CreateFont(node);
+-                    var nm = nf.Metrics;
+-                    var nat = -nm.Ascent + nm.Descent;
++                    var nat = TextMeasure.NormalLineHeight(nf);
+                     return nat > 0f ? nat : fontSize * 1.4f;
+                 }
+                 // 'normal' (or an unparseable value) is this element's own cascaded value and
+@@ -585,12 +584,13 @@ public static class StyleExtensions
+         if (raw is CssLengthValue lh2 && lh2.Value >= 0)
+             return CssUnits.ToPx(lh2, fontSize, fontSize, fontSize, fontSize);
+ 
+-        // 'normal' is the FONT's natural line box (ascent+descent), per §10.8.1 and browser
+-        // behavior — a flat 1.4em multiple half-led every solid glyph (the Ahem suite's 1in
+-        // test glyphs sat 0.2em below their divs and overlapped the reference swatches).
++        // 'normal' is the FONT's natural line box, per §10.8.1 and browser behavior — a flat
++        // 1.4em multiple half-led every solid glyph (the Ahem suite's 1in test glyphs sat 0.2em
++        // below their divs and overlapped the reference swatches). §10.8.1 leaves the value to
++        // the UA; the font's own spacing is ascent + descent + its line gap, which is what keeps
++        // the strut's half gap below the baseline where every browser puts it.
+         using var naturalFont = TextMeasure.CreateFont(node);
+-        var m = naturalFont.Metrics;
+-        var natural = -m.Ascent + m.Descent;
++        var natural = TextMeasure.NormalLineHeight(naturalFont);
+         return natural > 0f ? natural : fontSize * 1.4f;
+     }
+ 
+diff --git a/Lite/Layout/BoxEngine.Inline.cs b/Lite/Layout/BoxEngine.Inline.cs
+index 1c9e1121..a57f61e2 100644
+--- a/Lite/Layout/BoxEngine.Inline.cs
++++ b/Lite/Layout/BoxEngine.Inline.cs
+@@ -298,12 +298,10 @@ internal static partial class BoxEngine
+         if (container is not null)
+         {
+             using var strutFont = TextMeasure.CreateFont(container);
++            // §10.8.1's strut takes the container's line-height; under 'normal' that is the
++            // font's own box INCLUDING its line gap, and the half-leading rule splits the gap
++            // above and below the baseline (TextMeasure.NormalLineHeight).
+             var strutLh = container.GetLineHeight(container.GetFontSize());
+-            // With 'line-height: normal' the strut is exactly the font's own box — no leading to
+-            // split. Our 'normal' is a flat 1.4em, which is generous enough that a strut using it
+-            // would poke out above a 16px image on an otherwise-empty line and nudge it down.
+-            if (container.IsNormalLineHeight())
+-                strutLh = -strutFont.Metrics.Ascent + strutFont.Metrics.Descent;
+             strutAbove = TextMeasure.ComputeAscent(strutFont, strutLh);
+             strutBelow = strutLh - strutAbove;
+         }
+@@ -1466,8 +1476,6 @@ internal static partial class BoxEngine
+     {
+         using var font = TextMeasure.CreateFont(node);
+         var lh = node.GetLineHeight(node.GetFontSize());
+-        if (node.IsNormalLineHeight())
+-            lh = -font.Metrics.Ascent + font.Metrics.Descent;
+         var above = TextMeasure.ComputeAscent(font, lh);
+         return (above, lh - above);
+     }
+diff --git a/Lite/Layout/TextMeasure.cs b/Lite/Layout/TextMeasure.cs
+index 77f7228c..6ebb1516 100644
+--- a/Lite/Layout/TextMeasure.cs
++++ b/Lite/Layout/TextMeasure.cs
+@@ -547,7 +547,10 @@ internal static class TextMeasure
+             maxAscent = Math.Max(maxAscent, -segFont.Metrics.Ascent);
+             maxDescent = Math.Max(maxDescent, segFont.Metrics.Descent);
+         }
+-        return (Math.Max(lineHeight, maxAscent + maxDescent), maxAscent);
++        // The union keeps the font's own line gap and splits it as half-leading, exactly as the
++        // single-face strut does, so the two agree on where the baseline sits.
++        var gap = LineGap(font);
++        return (Math.Max(lineHeight, maxAscent + maxDescent + gap), maxAscent + gap / 2f);
+     }
+ 
+     /// <summary>
+@@ -564,6 +567,55 @@ internal static class TextMeasure
+         return ascent + halfLeading;
+     }
+ 
++    /// <summary>CSS 2.1 §10.8.1 leaves the used value of 'line-height: normal' to the UA; every
++    /// browser takes the font's own line spacing — ascent + descent + the font's line gap — and
++    /// the half-leading rule above then keeps half of that gap below the baseline. At the default
++    /// 16px Arial the descent below the baseline is 3.39 + 0.26 = 3.65px, which is what puts the
++    /// row under a 15px image where the references put it (c5502-imrgn-r-005).</summary>
++    internal static float NormalLineHeight(SKFont font) =>
++        -font.Metrics.Ascent + font.Metrics.Descent + LineGap(font);
++
++    /// <summary>The font's own line gap at <paramref name="font"/>'s size, from its <c>hhea</c>
++    /// table. <see cref="SKFontMetrics.Leading"/> is not usable: Skia fits the metrics of an
++    /// alias-edged strike, and reports 0.016px of leading for Ahem, which has no line gap at all
++    /// (font-size-116). A font whose tables are unreadable, or whose 'head' names no em size,
++    /// contributes no gap.</summary>
++    internal static float LineGap(SKFont font)
++    {
++        if (Environment.GetEnvironmentVariable("LITE_NO_GAP") == "1") return 0f;
++        var typeface = font.Typeface;
++        if (typeface is null) return 0f;
++        var key = (typeface.FamilyName, (int)typeface.FontWeight, (int)typeface.FontWidth,
++                   (int)typeface.FontSlant);
++        lock (LineGapRatios)
++        {
++            if (!LineGapRatios.TryGetValue(key, out var ratio))
++                LineGapRatios[key] = ratio = ReadLineGapRatio(typeface);
++            return ratio * font.Size;
++        }
++    }
++
++    /// <summary>The 'lineGap' of a face's <c>hhea</c> table as a fraction of the em, cached per
++    /// family and style.</summary>
++    private static readonly Dictionary<(string, int, int, int), float> LineGapRatios = [];
++
++    private static float ReadLineGapRatio(SKTypeface typeface)
++    {
++        // SK_MAKE_TAG: the four table-tag characters, most significant first. 'hhea' is
++        // version(4) ascender(2) descender(2) lineGap(2) …, and 'head' holds unitsPerEm at 18.
++        const uint hhea = (uint)('h' << 24 | 'h' << 16 | 'e' << 8 | 'a');
++        const uint head = (uint)('h' << 24 | 'e' << 16 | 'a' << 8 | 'd');
++        if (typeface.GetTableSize(hhea) < 10 || typeface.GetTableSize(head) < 20) return 0f;
++        var hheaTable = typeface.GetTableData(hhea);
++        var headTable = typeface.GetTableData(head);
++        if (hheaTable is null || headTable is null || hheaTable.Length < 10 || headTable.Length < 20)
++            return 0f;
++        var unitsPerEm = headTable[18] << 8 | headTable[19];
++        if (unitsPerEm <= 0) return 0f;
++        var gap = (short)(hheaTable[8] << 8 | hheaTable[9]);
++        return gap <= 0 ? 0f : gap / (float)unitsPerEm;
++    }
++
+     /// <summary>
+     /// Truncates text to fit within maxWidth, appending "…" if truncated.
+     /// Returns the truncated string and its measured width.

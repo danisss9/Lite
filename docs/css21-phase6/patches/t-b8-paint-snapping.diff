@@ -1,0 +1,264 @@
+# Parked: paint-time pixel snapping of inline content areas (batch 8, lane T).
+#
+# Status: NOT landed. Rebuilt and measured on 15 December 2026; it passes both new
+# InlineSnapTests units, gains text-decoration-position-001's grey overline and clears
+# font-144's red row (T-route, manual-pending), but it LOSES 12 pass-list cases:
+# inline-formatting-context-002..007 (css/CSS2/linebox and css21-official/html4), plus
+# inline-formatting-context-005/006 on the canary. Cause: the test draws an inline
+# background, the reference a float block; the inline background is now snapped to a
+# device pixel and the float block is not, so the two reftest halves differ by a row.
+# Land it only together with device-pixel snapping of painted block boxes (and then
+# re-read every lane's pass list). The units and the helper come with the patch.
+#
+diff --git a/Lite.Tests/InlineSnapTests.cs b/Lite.Tests/InlineSnapTests.cs
+new file mode 100644
+index 00000000..9bc77e4a
+--- /dev/null
++++ b/Lite.Tests/InlineSnapTests.cs
+@@ -0,0 +1,84 @@
++using Lite;
++using Lite.Extensions;
++using Lite.Layout;
++using Lite.Models;
++using SkiaSharp;
++using static Lite.Tests.TestRunner;
++
++namespace Lite.Tests;
++
++/// <summary>Paint-time pixel snapping of inline boxes (CSS 2.1 §10.6.1, §10.8). The painter
++/// rounds each glyph baseline to a whole device pixel; an inline box's content area is placed
++/// about that baseline, so its background and borders move with it. At a fractional line
++/// position a background painted from the unrounded baseline showed a row past its own
++/// glyphs (font-144: a red row under an Ahem span).</summary>
++public static class InlineSnapTests
++{
++    private static void RegisterAhem() => FontRegistry.RegisterFile(Path.Combine(
++        Lite.Conformance.Harness.ConformancePaths.Vendor, "wpt", "fonts", "Ahem.ttf"));
++
++    private static int RedPixels(SKBitmap bitmap)
++    {
++        var red = 0;
++        for (var y = 0; y < bitmap.Height; y++)
++            for (var x = 0; x < bitmap.Width; x++)
++            {
++                var c = bitmap.GetPixel(x, y);
++                if (c.Red > 200 && c.Green < 60 && c.Blue < 60) red++;
++            }
++        return red;
++    }
++
++    [Test]
++    public static void InlineBackground_StaysUnderItsSnappedGlyphs_AtEveryFraction()
++    {
++        RegisterAhem();
++        var red = new List<string>();
++        for (var hundredth = 0; hundredth < 100; hundredth++)
++        {
++            // A spacer of 20.hh px puts the line at every hundredth of a pixel (before the fix
++            // 20.47..20.49 showed a red row). White Ahem glyphs fill
++            // the em box exactly, so any red is background showing past them.
++            var page = Parser.ParseChildPage(
++                "<!DOCTYPE html><html><head><style>body{margin:0}" +
++                $"#s{{height:20.{hundredth:00}px}} p{{margin:0;font:16px Ahem}}" +
++                "span{background:red;color:white}</style></head>" +
++                "<body><div id=s></div><p><span>XXXX</span></p><p>X <span>XX</span> X</p></body></html>",
++                isSrcdoc: true, "http://test/", 200, 100);
++            using var bitmap = Drawer.DrawToBitmap(200, 100, page.Root, new Viewport { ViewportHeight = 100 });
++            if (RedPixels(bitmap) is > 0 and var n) red.Add($"20.{hundredth:00}px: {n}");
++        }
++        True(red.Count == 0, "red background past the glyphs at " + string.Join(", ", red));
++    }
++
++    [Test]
++    public static void BaselineShift_IsTheGlyphSnap()
++    {
++        using var bitmap = new SKBitmap(10, 10);
++        using var canvas = new SKCanvas(bitmap);
++        var page = Parser.ParseChildPage("<!DOCTYPE html><p id=p style='font:20px/1 serif'>x</p>",
++            isSrcdoc: true, "http://test/", 200, 100);
++        var p = FindById(page.Root, "p");
++        True(p is not null, "the paragraph");
++        using var font = TextMeasure.CreateFont(p!);
++        var ascent = TextMeasure.ComputeAscent(font, p!.GetLineHeight(p.GetFontSize()));
++        var rect = new SKRect(0, 10.3f, 50, 30.3f);
++        var shift = Drawer.TextBaselineShift(canvas, p!, "x", font, rect);
++        var baseline = rect.Top + ascent + shift;
++        True(MathF.Abs(baseline - MathF.Round(baseline)) < 0.001f, $"shifted baseline {baseline} is on a pixel");
++        True(MathF.Abs(shift) <= 0.5f, $"shift {shift} is at most half a pixel");
++        // Under a scale the snap is to DEVICE pixels.
++        canvas.Scale(2f);
++        var scaled = Drawer.TextBaselineShift(canvas, p!, "x", font, rect);
++        var device = (rect.Top + ascent + scaled) * 2f;
++        True(MathF.Abs(device - MathF.Round(device)) < 0.001f, $"device baseline {device} is on a pixel");
++    }
++
++    private static LayoutNode? FindById(LayoutNode node, string id)
++    {
++        if (node.Attributes.TryGetValue("id", out var value) && value == id) return node;
++        foreach (var child in node.Children)
++            if (FindById(child, id) is { } hit) return hit;
++        return null;
++    }
++}
+diff --git a/Lite/Drawer.Text.cs b/Lite/Drawer.Text.cs
+index d43ba0a4..dd9d9529 100644
+--- a/Lite/Drawer.Text.cs
++++ b/Lite/Drawer.Text.cs
+@@ -670,6 +670,38 @@ internal static partial class Drawer
+         return (MathF.Round(device) - m.TransY) / m.ScaleY;
+     }
+ 
++    /// <summary>The vertical shift the painter gives one line-positioned text slice: the
++    /// distance from its laid-out baseline to the device pixel <see cref="DrawWrappedText"/>
++    /// snaps that baseline to. The slice's content area, background and borders move by the same
++    /// amount, so the box and its glyphs stay together on the pixel grid the way browsers paint
++    /// them (CSS 2.1 §10.6.1: the content area is placed about the baseline). Snapping the glyphs
++    /// alone left a background a fraction off its own text: at some fractions a whole row of
++    /// it showed past the glyphs (font-144's red row under an Ahem span).</summary>
++    internal static float TextBaselineShift(SKCanvas canvas, LayoutNode node, string text, SKFont font, SKRect lineRect)
++    {
++        var (_, ascent) = TextMeasure.NormalLineMetrics(text, font, node.GetLineHeight(node.GetFontSize()), node);
++        var baseline = lineRect.Top + ascent;
++        return SnapToDevicePixelY(canvas, baseline) - baseline;
++    }
++
++    /// <summary>The same shift for an inline box known only by its content area (a wrapper
++    /// span whose fragments line layout folded from its content): its baseline is its font's
++    /// ascent below the area's top (§10.6.1).</summary>
++    internal static float ContentAreaShift(SKCanvas canvas, LayoutNode node, SKRect contentArea)
++    {
++        var baseline = contentArea.Top + BoxEngine.ContentAreaAscent(node);
++        return SnapToDevicePixelY(canvas, baseline) - baseline;
++    }
++
++    private static SKRect ShiftedY(SKRect rect, float dy) =>
++        dy == 0f ? rect : new SKRect(rect.Left, rect.Top + dy, rect.Right, rect.Bottom + dy);
++
++    private static BoxDimensions ShiftedY(BoxDimensions box, float dy)
++    {
++        box.ContentBox = ShiftedY(box.ContentBox, dy);
++        return box;
++    }
++
+     private static void DrawTextWithSpacing(SKCanvas canvas, string text, float x, float y,
+                                             SKFont font, SKPaint paint, float letterSpacing, float wordSpacing,
+                                             float? tabOriginX = null, LayoutNode? node = null)
+diff --git a/Lite/Drawer.cs b/Lite/Drawer.cs
+index 69574f67..7e9bc888 100644
+--- a/Lite/Drawer.cs
++++ b/Lite/Drawer.cs
+@@ -897,7 +897,9 @@ internal static partial class Drawer
+             {
+                 foreach (var (rect, text) in fragments)
+                 {
+-                    var fragmentBox = BoxEngine.InlineContentArea(node, rect);
++                    // The content area moves with its glyphs' snapped baseline (§10.6.1).
++                    var fragmentBox = ShiftedY(BoxEngine.InlineContentArea(node, rect),
++                                               TextBaselineShift(canvas, node, text, font, rect));
+                     if (bgColor != SKColors.Transparent)
+                     {
+                         using var fragBg = new SKPaint { Color = bgColor };
+@@ -912,7 +914,9 @@ internal static partial class Drawer
+                 return;
+             }
+ 
+-            var inlineBox = BoxEngine.InlineContentArea(node, node.Box);
++            var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
++            var inlineBox = ShiftedY(BoxEngine.InlineContentArea(node, node.Box),
++                                     TextBaselineShift(canvas, node, paintedText, font, node.Box.ContentBox));
+             if (bgColor != SKColors.Transparent)
+             {
+                 // §14.2: a background paints over the PADDING box. For an inline box that is the
+@@ -937,7 +941,6 @@ internal static partial class Drawer
+             // The painted string is the FRAGMENT text — the laid-out visual slice, which also
+             // carries the §16.6.1 line-start strip the raw RenderedText has not been through
+             // (an XML-served document keeps " First " raw; layout laid out "First ").
+-            var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
+             if (!TryPaintCounterBullet(canvas, node, font, paint))
+                 DrawWrappedText(canvas, node, paintedText,
+                     node.Box.ContentBox.Left, node.Box.ContentBox.Top,
+@@ -1681,10 +1684,14 @@ internal static partial class Drawer
+         // the black stripe left of 'Filler Text').
+         var wrapperBackground = paintsOwnBorders && bgColor != SKColors.Transparent &&
+                                 node.InlineFragmentBoxes is { Count: > 0 };
++        // §10.6.1: each wrapper fragment is a content area about its line's baseline; it paints
++        // moved with that baseline to the device pixel its text's glyphs snap to.
++        var wrapperBoxes = node.InlineFragmentBoxes?
++            .Select(b => ShiftedY(b, ContentAreaShift(canvas, node, b.ContentBox))).ToList();
+         if (wrapperBackground)
+         {
+             using var wrapperBg = new SKPaint { Color = bgColor };
+-            foreach (var wrapperBox in node.InlineFragmentBoxes!)
++            foreach (var wrapperBox in wrapperBoxes!)
+             {
+                 canvas.DrawRect(wrapperBox.PaddingBox, wrapperBg);
+                 DrawBackgroundImageIn(canvas, node, wrapperBox.PaddingBox);
+@@ -1694,7 +1701,7 @@ internal static partial class Drawer
+         // layout assembled (side masks included) — this is the only border geometry a wrapper
+         // has, since its painted geometry lives in its content rather than its own Box.
+         if (paintsOwnBorders)
+-            foreach (var wrapperBox in node.InlineFragmentBoxes ?? [])
++            foreach (var wrapperBox in wrapperBoxes ?? [])
+                 DrawBorders(canvas, wrapperBox, node);
+         // An inline element is a hit target over its own fragments (its cursor, §18.1, and
+         // the innermost element for pointer events); anonymous boxes belong to their host.
+@@ -1738,7 +1745,8 @@ internal static partial class Drawer
+             {
+                 var (rect, text) = fragments[fi];
+                 if (hitTarget) _hitRegions.Add(CursorRegion(rect, node, nodeKey: node.NodeKey));
+-                var box = FragmentBox(fi, BoxEngine.InlineContentArea(node, rect));
++                var box = ShiftedY(FragmentBox(fi, BoxEngine.InlineContentArea(node, rect)),
++                                   TextBaselineShift(canvas, node, text, font, rect));
+                 if (paintsOwnBackground && bgColor != SKColors.Transparent)
+                 {
+                     using var fragBg = new SKPaint { Color = bgColor };
+@@ -1754,10 +1762,14 @@ internal static partial class Drawer
+             // UA may also draw the union; per-fragment is the common rendering).
+             if (paintsOwnBorders)
+                 for (var fi = 0; fi < fragments.Count; fi++)
+-                    PaintOutline(canvas, FragmentBox(fi, BoxEngine.InlineContentArea(node, fragments[fi].Rect)), node);
++                    PaintOutline(canvas, ShiftedY(FragmentBox(fi, BoxEngine.InlineContentArea(node, fragments[fi].Rect)),
++                        TextBaselineShift(canvas, node, fragments[fi].Text, font, fragments[fi].Rect)), node);
+             return true;
+         }
+-        var decorated = string.IsNullOrEmpty(node.DisplayText) ? node.Box : BoxEngine.InlineContentArea(node, node.Box);
++        var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
++        var decorated = string.IsNullOrEmpty(node.DisplayText) ? node.Box
++            : ShiftedY(BoxEngine.InlineContentArea(node, node.Box),
++                       TextBaselineShift(canvas, node, paintedText, font, node.Box.ContentBox));
+         if (paintsOwnBackground && bgColor != SKColors.Transparent && !wrapperBackground)
+         {
+             using var bgPaint = new SKPaint { Color = bgColor };
+@@ -1779,7 +1791,6 @@ internal static partial class Drawer
+             // Line-positioned rect (see the generic inline path): no re-alignment, and the
+             // FRAGMENT text — the laid-out slice with the §16.6.1 line-start strip applied —
+             // not the raw RenderedText an XML-served document still carries.
+-            var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
+             if (!TryPaintCounterBullet(canvas, node, font, paint))
+                 DrawWrappedText(canvas, node, paintedText,
+                     node.Box.ContentBox.Left, node.Box.ContentBox.Top,
+@@ -1790,7 +1801,7 @@ internal static partial class Drawer
+         // span): around the unsplit border box, or each fragment a boxless wrapper assembled.
+         if (paintsOwnBorders)
+         {
+-            if (node.InlineFragmentBoxes is { Count: > 0 } wrapperBoxes)
++            if (wrapperBoxes is { Count: > 0 })
+                 foreach (var wrapperBox in wrapperBoxes) PaintOutline(canvas, wrapperBox, node);
+             else if (!node.Box.BorderBox.IsEmpty)
+                 PaintOutline(canvas, decorated, node);
+diff --git a/Lite/Layout/BoxEngine.Inline.cs b/Lite/Layout/BoxEngine.Inline.cs
+index c5184f8f..1c9e1121 100644
+--- a/Lite/Layout/BoxEngine.Inline.cs
++++ b/Lite/Layout/BoxEngine.Inline.cs
+@@ -1256,6 +1256,11 @@ internal static partial class BoxEngine
+         }
+     }
+ 
++    /// <summary>How far an inline box's baseline sits below the top of its content area
++    /// (§10.6.1): the painter snaps that baseline to a device pixel and moves the content area,
++    /// its background and borders with it.</summary>
++    internal static float ContentAreaAscent(LayoutNode node) => ContentAreaMetrics(node).Ascent;
++
+     /// <summary>The font ascent and descent (both positive) that bound an inline box's content
+     /// area (§10.6.1).</summary>
+     private static (float Ascent, float Descent) ContentAreaMetrics(LayoutNode node)

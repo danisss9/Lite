@@ -7,6 +7,21 @@ are in the archived lane notes linked above.
 
 Scope: the lane's **failing** cases only. Manual-pending and unsupported cases are out of batch-3 scope.
 
+## Batch 8 opens with (11 December)
+
+Base `main` after the batch-7 wave-2 merge (`5aad01d4`, the batch-8 setup commit), branch `css21/b8-t`,
+worktree `C:\Repos\Lite\.claude\worktrees\b4-t` (reused). Queue: `T.txt` (79 failing: 36 official, 43 WPT).
+Read "2026-12-15 — Batch 8" under Progress first: it carries the three parked patches and what each measured.
+
+- **First:** paint-time pixel snapping (line-box tops, inline content areas and atomic boxes snapped with the
+  glyph baseline). Measured in batch 8 and PARKED — it loses 12 pass-list cases; see the Progress entry and
+  [patches/t-b8-paint-snapping.diff](patches/t-b8-paint-snapping.diff).
+- Then the parked `normal` line-gap patch (+16 on T.txt, but it flips two route-check units and two of this
+  lane's own cases): [patches/t-b8-normal-line-gap.diff](patches/t-b8-normal-line-gap.diff).
+- Then the "HI" `c55xx` twins, `bidi-002/004` per line, `c542-letter-sp-001`, `escapes-001`,
+  `escaped-newline-001`, `c25-pseudo-elmnt-000` (its `::first-line` background is parked too:
+  [patches/t-b8-first-line-background.diff](patches/t-b8-first-line-background.diff)).
+
 ## Batch 7 opens with (9 December)
 
 Base `9dc8e277` (`main`), branch `css21/b7-t`, worktree `C:\Repos\Lite\.claude\worktrees\b4-t`. Lane Bd folds in: T
@@ -176,6 +191,83 @@ _(Other lanes add cases here that belong to this lane, one line each: case, caus
   `LayoutNode.FirstLineEdges` property.
 
 ## Progress
+
+### 2026-12-15 — Batch 8 (wave 1): every decorating box draws its own line (§16.3.1); the gap, the snap and the ::first-line background re-measured and parked
+
+One engine commit on `css21/b8-t`. `T.txt` 0/79 -> 10/79, and every regression list holds: T-pass 2533/2533,
+canary 960/960, T-route 79 (65 manual-pending, 14 unsupported, 0 fail).
+
+- **§16.3.1 — a decoration belongs to the box that declares it** (`Drawer.Text.cs` `DrawTextDecorations` and
+  `BaselineDrop`, `DrawCommandExtensions.cs` `DecoratingBoxes`/`HasOwnDecoration`). The old painter drew the
+  decorations of the *run*: its own font, its own colour, its own baseline. §16.3.1 says the lines "must be
+  derived from the 'color' property value of the element on which 'text-decoration' is set", so a `div`'s green
+  strike runs across a blue `span` in the div's green, at the div's font position about the div's baseline.
+  - `DecoratingBoxes` walks from the text up to the first float, absolutely positioned box or atomic inline
+    (which keeps its own decoration but carries it no further), across `SplitFrom` for a box split over lines,
+    and stands a `#first-line` proxy in for its block.
+  - `BaselineDrop` re-bases a `vertical-align: sub/super/<length>` descendant onto the decorating box's
+    baseline (§10.8.1), so the line stays where the decorating box put it.
+  - **Painting order (§E.2):** the decorations paint *before* the line's glyphs, so a descender overlaps the
+    underline it runs through — `painting-order-underline-001` puts the div's red underline under the green `p`
+    descenders and passes only in this order.
+  - **A decoration is a rectangle, not a stroke:** solid, on the device pixel grid, at the font's underline
+    thickness. An antialiased 4.7px `overline` at a fractional y blended into #bfbfbf rows and read as grey
+    (`text-decoration-position-001` states "one short straight horizontal black line").
+  - **Moved:** `text-decoration-070`, `-089`, `-color-002`, `-thickness-001` (official + WPT each),
+    `text-decoration-position-001` (WPT), `text-decoration-va-sub-super-001` (WPT).
+  - **Still failing in the cluster, honestly:** `text-decoration-va-sub-super-003` (WPT). The strike belongs to
+    the 4em `#striken` span, so it sits ~19px above the line's baseline; the case states the line must appear
+    *under* the 0.4em `vertical-align: super` text. In browsers that happens because their `super` offset is
+    ~0.34em of the **parent's** font-size (22px here), which puts the raised baseline above the strike. Lite
+    raises `super`/`sub` by 0.15em of the **element's own** font-size (3.8px here), so the raised text stays
+    below the strike and the line reads as "above". §10.8.1 leaves the offset to the UA, so this is a UA-value
+    change with a corpus-wide blast radius (`c544-valgn-*`, `vertical-align-sub/super-001` on J's list): it
+    needs a pass-list run of its own before it lands.
+
+- **Parked 1: paint-time pixel snapping of inline content areas.** Rebuilt (the batch-7 "next step": the content
+  area, its background and borders move with the glyph baseline's device-pixel snap), unit-tested
+  (`InlineSnapTests`: 100 fractions of a pixel, and a scaled canvas snapping to device pixels), and measured:
+  T.txt gains nothing from it but `text-decoration-position-001`'s grey overline (the rectangle painting fixes
+  that on its own), it clears `font-144`'s red row on the route list, and it **loses 12**:
+  `inline-formatting-context-002..007` (css/CSS2/linebox + css21-official/html4), with 005/006 on the canary
+  too. Cause: the test draws an inline background and the reference a float block; snapping one and not the
+  other moves the reftest halves a row apart. It has to land together with device-pixel snapping of painted
+  **block** boxes. Patch: [patches/t-b8-paint-snapping.diff](patches/t-b8-paint-snapping.diff) (units included).
+
+- **Parked 2: the `normal` line-gap patch.** Rebuilt from the batch-7 description (`TextMeasure.LineGap` off the
+  `hhea` table — `SKFontMetrics.Leading` reports a fitted 0.016px for Ahem, which has no gap;
+  `TextMeasure.NormalLineHeight` = ascent + descent + gap; the two struts stop overriding 'normal'; the content
+  area takes half the gap each side). Units `NormalLineHeightTests` (4) passed. Measured on `T.txt`: **+16**
+  (`c5502-imrgn-r-005`, `c5504-imrgn-l-005/006`, `c5505-imrgn-000`, `c5507-ipadn-r-004`, `c5509-ipadn-l-004`,
+  `c5510-ipadn-000`, `margin-percentage-inherit-001`, each official + WPT) — and **−2 of this lane's own**
+  (`c25-pseudo-elmnt-000` ×2, which needs the parked `::first-line` background) plus **two route-check units
+  flip to false passes**: a half-pixel shift of the instruction paragraph re-rasterizes the deliberately broken
+  renders, so
+  `Css21GeneratedRouteChecksTests.GeneratedRoute_FigureLayoutReadsBulletsLettersAndTheBox` reads an 85px
+  `list-style-type: square` marker as a bullet, and
+  `Css21VisualRouteChecksTests.VisualRoute_LineReadingsKeepTheStatedOrderThicknessAndCount` reads two dotted
+  borders as one dashed line. Handed to J (a judge must not depend on subpixel rasterization) and to the
+  integrator (the patch needs block-box snapping and a full cross-lane pass-list read).
+  Patch: [patches/t-b8-normal-line-gap.diff](patches/t-b8-normal-line-gap.diff).
+
+- **Parked 3: the `::first-line` background (§5.12.1).** The fictional first-line inline is the outermost box on
+  the line, so its `background-color` paints over the line's content area, under the text. It moves
+  `c25-pseudo-elmnt-000` (official + WPT) and **loses four**: `first-line-selector-006` (official + WPT) paints
+  red for `span:first-line, div:first-line` — §5.12.1 attaches `:first-line` to **block-level** elements only,
+  so `FirstLineStylesOf` must ignore a rule that matched an inline box — and `first-line-pseudo-014/015`
+  (official) show the fictional box's background has to be assembled per line **fragment** like any inline
+  box's (their inner span is `vertical-align: top` at 1.25em, so one rect over the line's font area leaves red
+  rows the Ahem squares do not cover). The style lookup also feeds `first-line-selector-006`'s red *text* path,
+  which keeps passing only because no background paints. Patch:
+  [patches/t-b8-first-line-background.diff](patches/t-b8-first-line-background.diff).
+
+- **Checks (final head):** units 1130/1130 (the parked snap's two units went with it); css21 gate 52/0; wpt gate
+  86 + 2; `T.txt` 10/79 (4 official, 6 WPT); T-pass 2533/2533 (1216/1216 + 1317/1317); canary 960/960
+  (506/506 + 454/454); T-route 79: 65 manual-pending, 14 unsupported, 0 fail. The branch changes only
+  `Drawer.Text.cs` (T's own) and adds two members to the shared style-getter layer
+  `DrawCommandExtensions.cs`; the lists of the lanes that own a changed file hold on this head:
+  FSV-pass 10143/10143 (5282/5282 + 4861/4861), R2-pass 2568/2568 (1233/1233 + 1335/1335),
+  J-pass 484/484 (275/275 + 209/209).
 
 ### 2026-11-22 — Batch 3: per-character font fallback, inline-block baselines, UAX #29 capitalize
 Six commits on `css21/b3-t` (`ef8345e9`, per-char fallback, the engines' wrap wiring, the
