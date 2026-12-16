@@ -230,8 +230,11 @@ internal static partial class Drawer
                 else
                 {
                     var bulletOffset = markerFont.Size * 0.2f * 2;
-                    DrawBulletMarker(canvas, listStyleType, markerOnRight ? markerX + bulletOffset : markerX - bulletOffset,
-                                     markerY + markerFont.Size * 0.55f, markerFont.Size, markerPaint);
+                    // The disc or ring is centred on a whole device pixel for the same reason the
+                    // run baseline is: a fractional centre puts the antialiased rim of a 'circle'
+                    // on two rows, and the hollow-shape read counts the split rim as two shapes.
+                    DrawBulletMarker(canvas, listStyleType, SnapToDevicePixelY(canvas, markerOnRight ? markerX + bulletOffset : markerX - bulletOffset),
+                                     SnapToDevicePixelY(canvas, markerY + markerFont.Size * 0.55f), markerFont.Size, markerPaint);
                 }
             }
         }
