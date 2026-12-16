@@ -79,14 +79,17 @@ public static class Css21VisualRouteChecksTests
         True(Read(dotted, sentence, "div { height: 1in; width: 1in; outline: 15px green dotted }", div).Cat == WptRunner.Cat.Unsupported,
             "an outline past the page's left edge is unreadable");
         var nested = new VisualCheck("subject-box", Variant: "nested", Count: 2);
-        // Lite paints a double OUTLINE solid and a double border's bands crossing at the
-        // corners (outline-style-005, handed in), so the passing render nests two boxes.
+        // Batch 8 (lane FSV, 1f685033) closed §18.4's double outline: "two solid lines" plus the
+        // gap between them fill the outline width, so a 'double' outline now paints two rings and
+        // the passing render nests two boxes (outline-style-005, batch 7's hand-in). The reading
+        // stays fail-closed the other way: one ring, two colours or a filled box still fail.
         const string two = "<div class=o><div class=i></div></div>";
         const string rings = ".o { border: 3px solid blue; padding: 3px; width: 1in } .i { border: 3px solid blue; height: 1in }";
         Passes(Read(nested, sentence, rings, two), "two nested boxes");
         Fails(Read(nested, sentence, rings.Replace(".i { border: 3px solid blue;", ".i {"), two), "one box");
         Fails(Read(nested, sentence, rings.Replace(".i { border: 3px solid blue;", ".i { border: 3px solid green;"), two), "boxes of two colours");
-        Fails(Read(nested, sentence, css.Replace("5px", "9px") + "double }", div), "double outline painted solid");
+        Passes(Read(nested, sentence, css.Replace("5px", "9px") + "double }", div), "double outline paints two rings");
+        Fails(Read(nested, sentence, css.Replace("5px", "9px") + "solid }", div), "solid outline paints one ring");
         Fails(Read(nested, sentence, "div { height: 1in; width: 1in; background: blue }", div), "filled box");
     }
 
