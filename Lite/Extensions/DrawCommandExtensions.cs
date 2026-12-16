@@ -1990,6 +1990,35 @@ public static class StyleExtensions
         return false;
     }
 
+    /// <summary>CSS 2.1 §16.3.1: the boxes whose 'text-decoration' reaches
+    /// <paramref name="node"/>'s text, nearest first — the box itself, then its ancestors up to
+    /// the first float, absolutely positioned box or atomic inline (whose own decoration still
+    /// counts but goes no further), following the blocks that split an inline. Each draws its
+    /// lines in its own colour and at its own font's position. An anonymous #text box has no
+    /// decoration of its own; a ::first-line proxy stands in for its block.</summary>
+    public static List<LayoutNode> DecoratingBoxes(this LayoutNode node)
+    {
+        var owners = new List<LayoutNode>();
+        for (var n = node; n is not null;)
+        {
+            if (n.TagName != "#text")
+            {
+                if (OwnDecoration(n, "underline") || OwnDecoration(n, "overline") || OwnDecoration(n, "line-through"))
+                    owners.Add(n);
+                if (n.GetFloat() != FloatType.None
+                    || n.GetPosition() is PositionType.Absolute or PositionType.Fixed
+                    || n.GetDisplay() is DisplayType.InlineBlock or DisplayType.InlineTable or DisplayType.InlineFlex)
+                    break;
+            }
+            n = n.TagName == "#first-line" ? n.Parent?.SplitFrom ?? n.Parent?.Parent : n.SplitFrom ?? n.Parent;
+        }
+        return owners;
+    }
+
+    /// <summary>The decoration lines <paramref name="node"/> declares itself (not the ones it
+    /// is reached by).</summary>
+    public static bool HasOwnDecoration(this LayoutNode node, string line) => OwnDecoration(node, line);
+
     private static bool OwnDecoration(LayoutNode node, string line)
     {
         var dec = node.TryResolveStyle(PropertyNames.TextDecoration, out var ov2)
