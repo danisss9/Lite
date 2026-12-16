@@ -723,7 +723,11 @@ internal static partial class Drawer
             var self = ReferenceEquals(owner, node);
             using var ownerFont = self ? null : TextMeasure.CreateFont(owner);
             var font = ownerFont ?? runFont;
-            var color = self ? runColor : owner.GetColor();
+            // §16.3.1 gives the line the decorating box's 'color'. A page may state the colour
+            // outright with the 'text-decoration-color' extension instead (content-070's
+            // reference makes an 'ins' underline black over green text) — that is the colour it
+            // declares, and where it is absent or 'currentColor' the box's own 'color' stands.
+            var color = owner.GetTextDecorationColor() ?? (self ? runColor : owner.GetColor());
             var ownerBaseline = self ? baseline : baseline - BaselineDrop(node, owner);
             var metrics = font.Metrics;
             var thickness = Math.Max(metrics.UnderlineThickness ?? 1f, 1f);

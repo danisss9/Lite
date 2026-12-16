@@ -2019,6 +2019,22 @@ public static class StyleExtensions
     /// is reached by).</summary>
     public static bool HasOwnDecoration(this LayoutNode node, string line) => OwnDecoration(node, line);
 
+    /// <summary>The colour a box states for its decoration lines with the
+    /// <c>text-decoration-color</c> extension, or null when it states none (the initial value is
+    /// <c>currentColor</c>, and CSS 2.1 §16.3.1 then derives the line from the box's own
+    /// <c>color</c>). A page may state the colour outright — content-070's reference paints an
+    /// <c>ins</c>'s underline black over its green text — and that is the colour it declares.</summary>
+    public static SKColor? GetTextDecorationColor(this LayoutNode node)
+    {
+        var raw = node.TryResolveStyle(PropertyNames.TextDecorationColor, out var stated) &&
+                  !string.IsNullOrWhiteSpace(stated)
+            ? stated : node.Style.GetPropertyValueSafe(PropertyNames.TextDecorationColor);
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        raw = raw.Trim();
+        if (raw.Equals("currentColor", StringComparison.OrdinalIgnoreCase)) return null;
+        return ParseCssColor(raw);
+    }
+
     private static bool OwnDecoration(LayoutNode node, string line)
     {
         var dec = node.TryResolveStyle(PropertyNames.TextDecoration, out var ov2)
