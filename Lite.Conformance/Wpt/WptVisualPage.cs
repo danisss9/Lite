@@ -35,11 +35,30 @@ internal static class WptVisualPage
                 .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("userstyle"))
             return null;
         var href = System.Text.RegularExpressions.Regex.Match(text, "<a href=[\"']([^\"']+\\.css)[\"']");
-        if (!href.Success) return null;
+        if (!href.Success)
+            return InlineUserSheet(text) is { } inline ? new Lite.Network.BrowserSession { UserStyleSheet = inline } : null;
         var sheetUrl = new Uri(new Uri("http://harness.invalid/" + path.Replace('\\', '/')), href.Groups[1].Value).AbsolutePath;
         var sheetFile = ConformanceServer.ResolveFile(sheetUrl);
         if (sheetFile is null) return null;
         return new Lite.Network.BrowserSession { UserStyleSheet = File.ReadAllText(sheetFile) };
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex InlineSheetPrerequisite = new(
+        @"set\s+your\s+user\s+style\s*sheet\s+to\s+the\s+following:?\s*(?:</p>)?\s*<pre\b[^>]*>(.*?)</pre>",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+
+    /// <summary>A userstyle case that states its prerequisite sheet inline instead of linking a
+    /// file — Hixie's html-precedence-004/005: "For this test, set your user stylesheet to the
+    /// following:" and the sheet in the next <c>&lt;pre&gt;</c>. The text of that <c>pre</c>
+    /// (entity-decoded, no markup inside) is the sheet, exactly as a tester would paste it. A
+    /// <c>pre</c> holding markup, or none right after the statement, is no prerequisite this
+    /// reads (null).</summary>
+    internal static string? InlineUserSheet(string page)
+    {
+        var match = InlineSheetPrerequisite.Match(page);
+        if (!match.Success || match.Groups[1].Value.Contains('<')) return null;
+        var sheet = System.Net.WebUtility.HtmlDecode(match.Groups[1].Value);
+        return string.IsNullOrWhiteSpace(sheet) ? null : sheet;
     }
 
     /// <summary>How soon a pending one-shot timer must be due for the snapshot to wait for it.</summary>

@@ -349,8 +349,9 @@ def bidi_these_lines_identical(sentence: str) -> dict | None:
         return {'kind': 'edge-letter', 'variant': 'optional-rightmost', 'color': 'blue'}
     if m := re.match(rf'^words\s+2\s+and\s+4\s+from\s+left\s+should\s+be\s+{COLOR}\s*:?$', sentence.strip(), re.I):
         return {'kind': 'edge-letter', 'variant': 'words-2-4', 'color': m.group(1).lower()}
-    if re.match(r'^test\s+passes\s+if\s+["\']text\s+sample["\']\s+becomes\s+white\s+on\s+blue\s+background\s+when\s+the\s+mouse\s+cursor\s+hovers\s+over\s+it\s+or\s+hovers\s+over\s+its\s+right-hand\s+side\.?$', sentence.strip(), re.I):
-        return {'kind': 'text-in-box', 'color': 'blue', 'interaction': {'action': 'hover', 'subject': 'Text sample'}}
+    # first-line-selector-017 ("… white on blue background when the mouse cursor hovers over it or
+    # hovers over its right-hand side") is left to wave 2 (batch 8, lane J): it needs both hover
+    # points (the text and the block's empty right side) and the white-on-blue first-line reading.
 
 
 @rule('clause', 1330)
