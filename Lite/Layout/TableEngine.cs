@@ -84,10 +84,27 @@ internal static class TableEngine
                     if (!collapsedColumns.Contains(c)) { allCollapsed = false; break; }
                 p.Cell.CollapsedByColumn = allCollapsed;
             }
+        // §17.5.5: "If a row or column is collapsed, ... it is removed from the display, and the
+        // space it would normally occupy is made available for other content": the columns after
+        // it move left over its width and spacing. Cells are measured at their full span width;
+        // a spanning cell's content keeps that layout and is clipped where it meets the collapsed
+        // column (column-visibility-004: the 'P' after a collapsed column's 'F' sat a column right).
+        var cols = collapsedColumns.Count > 0 ? collapsedColumns : null;
 
         var colWidths = IsFixedLayout(table)
             ? ComputeFixedColumnWidths(table, placements, colCount, contentW - spacing * (colCount + 1), viewportH)
             : ComputeColumnWidths(table, placements, colCount, contentW - spacing * (colCount + 1), viewportW, viewportH);
+        // An auto-width table was sized without its collapsed columns (MeasureTableContentWidths),
+        // so the columns are distributed over that width plus the collapsed columns' own: the
+        // visible ones keep the widths they would have, and the collapsed ones then drop out.
+        if (collapsedColumns.Count > 0 && !IsFixedLayout(table) && table.IsAutoWidth())
+            for (var pass = 0; pass < 2; pass++)
+            {
+                var extra = collapsedColumns.Sum(c => colWidths[c] + spacing);
+                if (extra <= 0f) break;
+                colWidths = ComputeColumnWidths(table, placements, colCount,
+                    contentW + extra - spacing * (colCount + 1), viewportW, viewportH);
+            }
         var rowHeights = new float[rowCount];
 
         // Caption (CSS 2.1 §17.4): a block spanning the table width, placed above (default) or
@@ -294,13 +311,25 @@ internal static class TableEngine
             foreach (var p in placements)
             {
                 var cell = p.Cell;
-                var cellW = CellSpanWidth(colWidths, p.Col, p.ColSpan, spacing);
+                var cellW = CellSpanWidth(colWidths, p.Col, p.ColSpan, spacing, cols);
+                // §17.5.5: a spanned cell's content is not reflowed into the columns that remain —
+                // the slice that intersects a collapsed column is clipped instead, so the content
+                // is laid out at its full span width and starts that slide's width left of the
+                // cell box. Only the collapsed COLUMN's width moves it: 'border-spacing' is grid
+                // space, not content space, and the gap on the removed column's trailing side has
+                // already taken the following columns with it (column-visibility-004's 'P' sat
+                // 2px left of its column when the spacing was counted too).
+                p.CollapseShift = 0f;
+                if (cols is not null)
+                    for (var c = p.Col; c < p.Col + p.ColSpan - 1 && cols.Contains(c); c++)
+                        p.CollapseShift += colWidths[c];
                 // The span runs from its first row's top to its last row's bottom: the
                 // spacing between the rows is inside it, except before a collapsed row (§17.5.5).
                 var lastRow = Math.Min(p.Row + p.RowSpan, rowCount) - 1;
                 var cellH = rowYs[lastRow] + rowHeights[lastRow] - rowYs[p.Row];
 
-                var cx = CellX(contentX, colWidths, p.Col, spacing) + p.Marg.Left + p.Bord.Left + p.Pad.Left;
+                var cx = CellX(contentX, colWidths, p.Col, spacing, cols) - p.CollapseShift
+                         + p.Marg.Left + p.Bord.Left + p.Pad.Left;
                 var cy = rowYs[p.Row] + p.Marg.Top + p.Bord.Top + p.Pad.Top;
                 var cw = p.MeasuredCW;
                 var finalH = Math.Max(0f,
@@ -315,7 +344,7 @@ internal static class TableEngine
                 // of widening the cell — while the content still lays out at its padded
                 // origin. Shrink the stored padding/border edges to fit so the derived
                 // BorderBox is the column area; the layout calls below keep the real edges.
-                var cellLeft = CellX(contentX, colWidths, p.Col, spacing) + p.Marg.Left;
+                var cellLeft = CellX(contentX, colWidths, p.Col, spacing, cols) + p.Marg.Left;
                 var cellRight = cellLeft + cellW;
                 var boxLeft = Math.Min(Math.Max(cx, cellLeft), cellRight);
                 var boxRight = Math.Min(Math.Max(cx + cw, cellLeft), cellRight);
@@ -343,8 +372,11 @@ internal static class TableEngine
                 // clips the border box against them with Difference.
                 if (collapsedColumns.Count > 0)
                 {
+                    // The runs are measured on the content's full-width layout and kept relative
+                    // to the cell box's border-left (the paint origin), which the leading
+                    // collapsed columns no longer reach.
                     List<(float Start, float End)>? clip = null;
-                    var borderLeft = cx - p.Pad.Left - p.Bord.Left;
+                    var borderLeft = CellX(contentX, colWidths, p.Col, spacing) + p.CollapseShift;
                     var runStart = -1;
                     for (var c = p.Col; c <= p.Col + p.ColSpan; c++)
                     {
@@ -355,7 +387,8 @@ internal static class TableEngine
                             // The run's edges take the flanking border-spacing too: a glyph
                             // whose advance reaches a fraction into the collapsed column's
                             // gap must clip with it (the bicameral-grade 1px encroach).
-                            var runLeft = Math.Max(0f, CellX(contentX, colWidths, runStart, spacing) - spacing - borderLeft);
+                            var runLeft = runStart == p.Col ? -1e6f
+                                : CellX(contentX, colWidths, runStart, spacing) - spacing - borderLeft;
                             var runRight = CellX(contentX, colWidths, c, spacing) - spacing - borderLeft;
                             clip ??= new List<(float Start, float End)>();
                             clip.Add((runLeft, runRight));
@@ -396,8 +429,8 @@ internal static class TableEngine
         // content box. A row group's background image was positioned against a box widened by
         // the outer spacing (background-position-applies-to-001a: 'top right' landed 2px right
         // of the cells). Browsers lay rows out over the same grid extent.
-        var gridLeft = CellX(contentX, colWidths, 0, spacing);
-        var gridRight = CellX(contentX, colWidths, colCount - 1, spacing) + colWidths[colCount - 1];
+        var gridLeft = CellX(contentX, colWidths, 0, spacing, cols);
+        var gridRight = Math.Max(gridLeft, CellX(contentX, colWidths, colCount, spacing, cols) - spacing);
         for (int r = 0; r < rows.Count && r < rowCount; r++)
         {
             var rowNode = rows[r].Row;
@@ -452,8 +485,8 @@ internal static class TableEngine
                     // §17.5: under 'direction: rtl' the logical columns run right to left — the
                     // grid is mirrored (BuildGrid), so the column box covers the mirrored range.
                     if (IsRtl(table)) (first, last) = (colCount - 1 - last, colCount - 1 - first);
-                    var left = CellX(contentX, colWidths, first, spacing);
-                    var right = CellX(contentX, colWidths, last, spacing) + colWidths[last];
+                    var left = CellX(contentX, colWidths, first, spacing, cols);
+                    var right = Math.Max(left, CellX(contentX, colWidths, last + 1, spacing, cols) - spacing);
                     child.Box = new BoxDimensions { ContentBox = new SKRect(left, gridTop, right, gridBottom) };
                     columnExtents.Add((child, first, last));
                 }
@@ -745,8 +778,13 @@ internal static class TableEngine
                 };
                 if (p.Row == 0) tableEdges.Top = Math.Max(tableEdges.Top, W(e, "top") / 2f);
                 if (p.Row + p.RowSpan >= rowCount) tableEdges.Bottom = Math.Max(tableEdges.Bottom, W(e, "bottom") / 2f);
-                if (p.Row == 0 && p.Col == 0) tableEdges.Left = W(e, "left") / 2f;
-                if (p.Row == 0 && p.Col + p.ColSpan >= colCount) tableEdges.Right = W(e, "right") / 2f;
+                // §17.6.2.1: the borders are centred on the grid lines, so the table's own left
+                // and right edges hold half of the border resolved AT THAT EDGE — the widest one
+                // among every cell that meets it, not the first row's (border-collapse-006: a
+                // 150px left border on row 1 and a 100px right border on row 2 make the column
+                // max(75, 50) = 75 wide between an outer 75 and an outer 50, and the table 200).
+                if (p.Col == 0) tableEdges.Left = Math.Max(tableEdges.Left, W(e, "left") / 2f);
+                if (p.Col + p.ColSpan >= colCount) tableEdges.Right = Math.Max(tableEdges.Right, W(e, "right") / 2f);
             }
         }
         var geometry = new CollapsedGeometry(BoxEngine.Generation, cells, tableEdges);
@@ -764,6 +802,9 @@ internal static class TableEngine
         public float NaturalContentH;
         /// <summary>The percentage-height basis the commit pass laid the content out with (§10.5).</summary>
         public float HeightBasis;
+        /// <summary>How far the content lays out left of the cell box: the full width (and
+        /// spacing) of the collapsed columns the cell's span starts with (§17.5.5).</summary>
+        public float CollapseShift;
         public EdgeSizes Pad, Bord, Marg;
     }
 
@@ -1188,22 +1229,27 @@ internal static class TableEngine
     private static bool IsRtl(LayoutNode table) => table.GetDirection() == "rtl";
 
     /// <summary>Computes the X position for a cell starting at column col.</summary>
-    private static float CellX(float contentX, float[] colWidths, int col, float spacing)
+    /// <param name="collapsed">Columns removed by 'visibility: collapse' (§17.5.5): they and
+    /// the spacing after them take no room, so the columns after them move left.</param>
+    private static float CellX(float contentX, float[] colWidths, int col, float spacing, HashSet<int>? collapsed = null)
     {
         var x = contentX + spacing;
         for (int c = 0; c < col; c++)
-            x += colWidths[c] + spacing;
+            if (collapsed is null || !collapsed.Contains(c))
+                x += colWidths[c] + spacing;
         return x;
     }
 
     /// <summary>Computes the total width for a cell spanning colSpan columns.</summary>
-    private static float CellSpanWidth(float[] colWidths, int startCol, int colSpan, float spacing)
+    private static float CellSpanWidth(float[] colWidths, int startCol, int colSpan, float spacing, HashSet<int>? collapsed = null)
     {
         float w = 0f;
+        var visible = 0;
         for (int c = startCol; c < startCol + colSpan && c < colWidths.Length; c++)
         {
+            if (collapsed is not null && collapsed.Contains(c)) continue;
             w += colWidths[c];
-            if (c > startCol) w += spacing;
+            if (visible++ > 0) w += spacing;
         }
         return w;
     }
@@ -1268,9 +1314,11 @@ internal static class TableEngine
                 // The cell's NATURAL content height (pass 1), not its committed content box: the
                 // committed box is stretched to the row, so any baseline shift then "overflowed"
                 // it and grew the last row by the shift (collapsing-border-model-010b's padded
-                // footer cells pushed the table 5px past its 100px).
-                var contentH = Math.Max(0f, p.MeasuredOuterH - p.Marg.Top - p.Bord.Top - p.Pad.Top
-                                                             - p.Pad.Bottom - p.Bord.Bottom - p.Marg.Bottom);
+                // footer cells pushed the table 5px past its 100px). Nor its specified height:
+                // that floors the cell, not its content, so a 'height: 100px' cell whose one line
+                // moves down 18px still fits its 100px row (§17.5.3; table-valign-001's last
+                // table grew to 118px).
+                var contentH = p.NaturalContentH;
                 switch (va)
                 {
                     case VerticalAlignType.Baseline or VerticalAlignType.Length or VerticalAlignType.Percentage:
@@ -1346,7 +1394,7 @@ internal static class TableEngine
         // stored content box is clamped to the column area (CommitPlacements), and a width a
         // rounding step narrower wrapped table-height-algorithm-017's max-content line in two.
         var cx = p.Cell.Box.ContentBox.Left - p.Cell.Box.Padding.Left - p.Cell.Box.Border.Left
-                 + p.Pad.Left + p.Bord.Left;
+                 + p.Pad.Left + p.Bord.Left - p.CollapseShift;
         BoxEngine.LayoutChildrenPublic(p.Cell.Children, cx, cy,
             p.MeasuredCW, viewportW, viewportH, p.HeightBasis);
         // The shift becomes used top padding: the cell box still fills its row and only the
@@ -1594,8 +1642,14 @@ internal static class TableEngine
             colMax[c] = colMin[c];
         }
 
-        var spacingTotal = spacing * (colCount + 1);
-        return (colMin.Sum() + spacingTotal, colMax.Sum() + spacingTotal, colCount);
+        // §17.5.5: a collapsed column's space "is made available for other content": the table
+        // shrinks by its width and spacing (border-collapse-visibility-collapse-001's red table
+        // background showed through the removed column).
+        var collapsed = CollapsedColumnIndices(table);
+        if (IsRtl(table)) collapsed = collapsed.Select(c => colCount - 1 - c).ToHashSet();
+        var visible = Enumerable.Range(0, colCount).Where(c => !collapsed.Contains(c)).ToList();
+        var spacingTotal = spacing * (visible.Count + 1);
+        return (visible.Sum(c => colMin[c]) + spacingTotal, visible.Sum(c => colMax[c]) + spacingTotal, colCount);
     }
 
     /// <summary>

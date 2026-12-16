@@ -700,8 +700,17 @@ internal static partial class Parser
     /// line (an empty <c>&lt;li&gt;</c> is one line tall), which places the marker of an empty item
     /// where the reference puts it (list-style-applies-to-009/012).</para>
     /// </summary>
-    private static void CreateListMarkerChild(LayoutNode node, IElement element)
+    private static void CreateListMarkerChild(LayoutNode node, IElement? element)
     {
+        // §12.5 / §12.1: a ::before or ::after box with 'display: list-item' is a list item too,
+        // and gets its own marker box. Without one the painter drew its inside marker at an
+        // indent layout never reserved: a floated generated item shrank to its text alone, and
+        // the item's own marker and text overlapped it (list-style-position-014/016).
+        foreach (var pseudo in node.Children.ToList())
+            if (pseudo.TagName is "#pseudo-before" or "#pseudo-after" &&
+                pseudo.GetDisplay() == DisplayType.ListItem)
+                CreateListMarkerChild(pseudo, null);
+
         if (node.GetDisplay() != DisplayType.ListItem) return;
 
         // Idempotent across re-projections: replace any marker from an earlier pass.
@@ -718,9 +727,20 @@ internal static partial class Parser
 
         var marker = new LayoutNode(null, "#pseudo-marker", "", node.Style);
         marker.ResetNonInheritedStyles();
+        // §6.2.1: the marker and the item's moved text inherit from the item. Sharing its style
+        // object carries the cascade, not the override channel, where a generated list item's
+        // own declarations live: ::before { color: yellow } painted its text blue, its host's
+        // colour (list-style-position-012/014/016).
+        Layout.StyleResolver.InheritOverrideChannel(node, marker);
         marker.StyleOverrides["display"] = "inline";
         // §10.8.1: the generated box is its own inline box and 'vertical-align' does not inherit.
         marker.StyleOverrides["vertical-align"] = "baseline";
+        // §12.5.1: the marker is a box of its own, and 'background' does not inherit (§14.2), so
+        // it is transparent. The shared style object answered the item's background, and the
+        // marker slot painted it over the inside disc the list-item painter had just drawn
+        // (list-style-position-011/012: a silver box over the blue bullet).
+        marker.StyleOverrides["background-color"] = "transparent";
+        marker.StyleOverrides["background-image"] = "none";
 
         if (position == ListStylePosition.Inside)
         {
@@ -736,7 +756,7 @@ internal static partial class Parser
                 var index = 1;
                 if (node.CounterValues?.TryGetValue("list-item", out var count) == true) index = count;
                 else
-                    for (var sibling = element.PreviousElementSibling; sibling is not null;
+                    for (var sibling = element?.PreviousElementSibling; sibling is not null;
                          sibling = sibling.PreviousElementSibling)
                         if (TagOf(sibling) == "LI") index++;
                 var keyword = CssCounterStyles.Keyword(type);
@@ -756,6 +776,7 @@ internal static partial class Parser
             {
                 var textChild = new LayoutNode(null, "#text", node.DisplayText, node.Style);
                 textChild.ResetNonInheritedStyles();
+                Layout.StyleResolver.InheritOverrideChannel(node, textChild);
                 textChild.StyleOverrides["display"] = "inline";
                 textChild.Parent = node;
                 node.Children.Add(textChild);

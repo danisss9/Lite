@@ -192,6 +192,100 @@ public static class GeneratedContentTests
     }
 
     [Test]
+    public static void InsideMarker_DoesNotPaintItsItemsBackgroundOverItsFigure()
+    {
+        // §12.5.1/§14.2 (list-style-position-011/012): the marker box's background is transparent,
+        // not its item's. The marker slot painted the item's silver over the blue disc.
+        var root = Parse("<div id='t'>T</div>",
+            "body{margin:0} #t{display:list-item;list-style-position:inside;background:silver;color:blue;font-size:85px}");
+        using var bitmap = Drawer.DrawToBitmap(300, 200, root, new Viewport { ViewportHeight = 200 });
+        var blue = 0;
+        for (var y = 0; y < 100; y++)
+        for (var x = 0; x < 55; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if (c.Blue > 200 && c.Red < 60 && c.Green < 60) blue++;
+        }
+        True(blue > 100, $"the inside disc paints over the item's background, got {blue} blue pixels");
+    }
+
+    [Test]
+    public static void GeneratedListItem_GetsAMarkerBoxThatLayoutSizes()
+    {
+        // §12.5/§12.5.1 (list-style-position-014/016): a floated ::before with 'display: list-item'
+        // and an inside marker shrinks to its marker and text. Without a marker box it shrank to
+        // the text alone, and the painter's marker pushed that text over what follows.
+        var withMarker = Parse("<div id='t'>X</div>",
+            "body{margin:0;font-size:40px} #t::before{content:'T';display:list-item;float:left;list-style-position:inside}");
+        var noMarker = Parse("<div id='t'>X</div>",
+            "body{margin:0;font-size:40px} #t::before{content:'T';display:list-item;float:left;list-style:none}");
+        var w = Find(withMarker, "#pseudo-before")!;
+        var n = Find(noMarker, "#pseudo-before")!;
+        True(Find(w, "#pseudo-marker") is not null, "the generated list item has a marker box");
+        True(w.Box.BorderBox.Width > n.Box.BorderBox.Width + 10f,
+            $"the float is wider by its marker ({n.Box.BorderBox.Width} without), got {w.Box.BorderBox.Width}");
+    }
+
+    [Test]
+    public static void GeneratedListItem_TextKeepsItsOwnColour()
+    {
+        // §6.2.1 (list-style-position-012/014/016): the text an inside-marker item moves into a
+        // #text child inherits the generated box's own 'color', not its host's.
+        var root = Parse("<div id='t'>X</div>",
+            "#t{color:blue} #t::before{content:'T';display:list-item;list-style-position:inside;color:yellow}");
+        var pseudo = Find(root, "#pseudo-before")!;
+        var text = pseudo.Children.First(c => c.TagName == "#text");
+        True(text.GetColor() == new SkiaSharp.SKColor(255, 255, 0), $"the generated text is yellow, got {text.GetColor()}");
+    }
+
+    [Test]
+    public static void OutsideMarker_FallsBackPerCharacterLikeText()
+    {
+        // §15.3 (list-style-type-012): the 'georgian' marker "\u10D0." paints in the face that has
+        // the glyph, as the same characters do in a line of text, not as the primary face's
+        // missing-glyph box.
+        var marker = Parse("<div>&nbsp;</div>",
+            "body{margin:0 0 0 100px;font:20px Arial} div{display:list-item;list-style-type:georgian}");
+        var text = Parse("<span>\u10D0.</span>", "body{margin:0 0 0 40px;font:20px Arial}");
+        static (int L, int R) Ink(LayoutNode root, int x0, int x1)
+        {
+            using var bmp = Drawer.DrawToBitmap(200, 40, root, new Viewport { ViewportHeight = 40 });
+            int l = int.MaxValue, r = -1;
+            for (var y = 0; y < 40; y++)
+            for (var x = x0; x < x1; x++)
+                if (bmp.GetPixel(x, y).Red < 128) { l = Math.Min(l, x); r = Math.Max(r, x); }
+            return (l, r);
+        }
+        var (ml, mr) = Ink(marker, 0, 100);
+        var (tl, tr) = Ink(text, 40, 100);
+        True(mr >= 0 && tr >= 0, "both paint ink");
+        True(Math.Abs((mr - ml) - (tr - tl)) <= 1, $"the marker's ink is as wide as the text's ({tr - tl}px), got {mr - ml}px");
+    }
+
+    [Test]
+    public static void OutsideMarker_SitsBesideTheFirstLineBoxAFloatShortened()
+    {
+        // §12.5.1/§9.5 (c565-list-pos-001's family): the outside marker belongs to the item's
+        // first line box. When that line lies in a block child and a float shortens it, the
+        // marker sits at the line box's start edge beside the float, not left of the item's
+        // border box under the float.
+        var root = Parse("<div id='f'></div><ul><li><p>X</p></li></ul>",
+            "body{margin:0;font:20px Arial} #f{float:left;width:100px;height:60px}" +
+            " ul{margin:0;padding:0 0 0 40px;list-style:disc outside} p{margin:0}");
+        using var bitmap = Drawer.DrawToBitmap(300, 80, root, new Viewport { ViewportHeight = 80 });
+        int Ink(int x0, int x1)
+        {
+            var n = 0;
+            for (var y = 0; y < 30; y++)
+            for (var x = x0; x < x1; x++)
+                if (bitmap.GetPixel(x, y).Red < 128) n++;
+            return n;
+        }
+        True(Ink(0, 40) == 0, $"no marker left of the item, under the float ({Ink(0, 40)} ink pixels)");
+        True(Ink(60, 100) > 5, $"the marker sits beside the float, before the line's start ({Ink(60, 100)} ink pixels)");
+    }
+
+    [Test]
     public static void CounterInSquareStyle_PaintsTheListMarkersFigure()
     {
         // Ruling 18 (content-counter-004): 'counter(c, square)' renders the same filled square

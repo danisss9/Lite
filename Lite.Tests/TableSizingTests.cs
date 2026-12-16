@@ -1146,6 +1146,99 @@ public static class TableSizingTests
     }
 
     [Test]
+    public static void CollapsedColumn_GivesUpItsWidthAndSpacing()
+    {
+        // §17.5.5 (column-visibility-004): a 'visibility: collapse' column is removed from the
+        // display and its space made available, so the columns after it move left over its
+        // width and spacing, and an auto-width table shrinks by them.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-spacing:2px;float:left}" +
+            " td{padding:0;width:50px;height:20px} .c{visibility:collapse}</style>" +
+            "<table id='t'><col><col class='c'><col><col>" +
+            "<tr><td></td><td id='span' colspan='2'></td><td></td></tr>" +
+            "<tr><td></td><td></td><td id='third'></td><td></td></tr></table>");
+        var third = Find(root, "TD", "third")!.Box.BorderBox;
+        True(Math.Abs(third.Left - 54f) < 0.5f, $"the third column starts at 2+50+2, got {third.Left}");
+        var span = Find(root, "TD", "span")!.Box.BorderBox;
+        True(Math.Abs(span.Left - 54f) < 0.5f && Math.Abs(span.Width - 50f) < 0.5f,
+            $"the cell spanning the collapsed column keeps only the visible one, got {span.Left}+{span.Width}");
+        var table = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(table.Width - 158f) < 0.5f, $"the table is three columns wide (158px), got {table.Width}");
+    }
+
+    [Test]
+    public static void CollapsedColumn_ClippedOutOfASpanningCellsContent()
+    {
+        // §17.5.5 (column-visibility-004's shape): a cell spanning a collapsed column is not
+        // reflowed — its content keeps the full span's layout and the slice over the collapsed
+        // column is clipped. 'F' sits over the removed column and must not paint; 'P' starts at
+        // the surviving column's left edge and paints all of it (98 of its 100px here was the
+        // content sliding one 'border-spacing' too far left).
+        FontRegistry.RegisterFile(System.IO.Path.Combine(
+            Lite.Conformance.Harness.ConformancePaths.Vendor, "wpt", "fonts", "Ahem.ttf"));
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0} table{font:40px/1 Ahem;border-spacing:2px}" +
+            " td{padding:0;width:40px;height:40px;color:green} .x{color:red}" +
+            " .c{visibility:collapse}</style>" +
+            "<table><col><col class='c'><col><col><tr><td></td>" +
+            "<td colspan='2'><span class='x'>F</span>P</td><td></td></tr>" +
+            "<tr><td></td><td class='x'>F</td><td></td><td></td></tr></table>",
+            isSrcdoc: true, "http://test/", 400, 200);
+        BoxEngine.Layout(page.Root, 400, 200);
+        using var bitmap = Drawer.DrawToBitmap(400, 200, page.Root, new Viewport { ViewportHeight = 200 });
+        int redMinX = int.MaxValue, redMaxX = -1, greenMinX = int.MaxValue, greenMaxX = -1;
+        for (var y = 0; y < 60; y++)
+        for (var x = 0; x < 400; x++)
+        {
+            var c = bitmap.GetPixel(x, y);
+            if (c.Red > 100 && c.Green < 100 && c.Blue < 100) { redMinX = Math.Min(redMinX, x); redMaxX = Math.Max(redMaxX, x); }
+            if (c.Green > 100 && c.Red < 100 && c.Blue < 100) { greenMinX = Math.Min(greenMinX, x); greenMaxX = Math.Max(greenMaxX, x); }
+        }
+        True(redMaxX < 0, $"the slice over the collapsed column does not paint (red at {redMinX}..{redMaxX})");
+        True(Math.Abs(greenMinX - 44f) <= 1f && Math.Abs(greenMaxX - 82f) <= 1f,
+            $"the surviving column paints 44..83, got {greenMinX}..{greenMaxX}");
+    }
+
+    [Test]
+    public static void BaselineShift_FitsInsideACellsSpecifiedHeight()
+    {
+        // §17.5.3 (table-valign-001): a 'height: 100px' cell whose one 20px line moves down to a
+        // 40px neighbour's baseline still fits its 100px row; the specified height floors the
+        // cell, not its content, so the row does not grow by the shift.
+        var root = Layout("<!DOCTYPE html><style>.container{float:left} .control{width:10px;height:100px}" +
+            " table, .control{font-size:20px;float:left;border-spacing:0} td{padding:0}" +
+            " .baseline td{vertical-align:baseline} .one{height:100px} .two{font-size:2em}</style>" +
+            "<p>There must be a blue box below and no red.</p><div class='container'><div class='control'></div>" +
+            "<table id='t' class='baseline'><tr><td class='one'>A</td><td class='two'>B</td></tr></table></div>");
+        var cells = new List<LayoutNode>();
+        void Collect(LayoutNode n) { if (n.TagName == "TD") cells.Add(n); foreach (var c in n.Children) Collect(c); }
+        Collect(Find(root, "TABLE", "t")!);
+        foreach (var td in cells)
+            True(Math.Abs(td.Box.BorderBox.Height - 100f) < 0.5f, $"the row stays 100px tall, got a {td.Box.BorderBox.Height}px cell");
+    }
+
+    [Test]
+    public static void CollapsedTable_HoldsHalfTheWidestBorderAtEachOuterEdge()
+    {
+        // §17.6.2.1 (border-collapse-006): borders are centred on the grid lines, so the table's
+        // left and right edges each hold half of the border resolved at that edge — the widest
+        // one among every cell that meets it, not the first row's. A 150px left border on row 1
+        // and a 100px right border on row 2 make the column max(75, 50) = 75 wide between an
+        // outer 75 and an outer 50, so the table is 200 wide. Reading the right edge from row 1
+        // alone left the table 150 wide and its right half unpainted.
+        var root = Layout("<!DOCTYPE html><style>body{margin:0} table{border-collapse:collapse;" +
+            "background:green} td{padding:0;background:red}</style>" +
+            "<table id='t'><tr><td id='one' style='border-left:150px solid green'><div id='d1' style='width:0'></div></td></tr>" +
+            "<tr><td id='two' style='border-right:100px solid green'><div id='d2' style='width:25px'></div></td></tr></table>");
+        var table = Find(root, "TABLE", "t")!.Box.BorderBox;
+        True(Math.Abs(table.Width - 200f) < 0.5f, $"the table is 75 + 75 + 50 wide, got {table.Width}");
+        var one = Find(root, "TD", "one")!.Box.BorderBox;
+        True(Math.Abs(one.Left - 75f) < 0.5f && Math.Abs(one.Width - 75f) < 0.5f,
+            $"the column spans 75..150, got {one.Left}+{one.Width}");
+        var d2 = Find(root, "DIV", "d2")!.Box.BorderBox;
+        True(Math.Abs(d2.Width - 25f) < 0.5f, $"row 2 has 75-50 = 25px left over, got {d2.Width}");
+    }
+
+    [Test]
     public static void PercentageTableHeight_ResolvesAgainstASpecifiedContainingBlock()
     {
         // §10.5 (table-anonymous-block-015): 'height: 50%' in a 400px div is 200px; in an
