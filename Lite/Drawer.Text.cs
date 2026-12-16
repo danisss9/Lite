@@ -209,7 +209,11 @@ internal static partial class Drawer
                 // mirrors against the RIGHT border edge.
                 var markerX = markerOnRight ? box.BorderBox.Right + 6f - lineEnd
                                             : box.BorderBox.Left - 6f + lineStart;
-                var markerY = lineTop;
+                // A marker lands on whole device pixels like the line's own glyphs, whose baseline
+                // the line painter snaps. A fractional marker baseline split the antialiased ring
+                // of a 'circle' marker into two components a row apart, so the bullet reading
+                // counted two shapes (list-style-type-002).
+                var markerY = SnapToDevicePixelY(canvas, lineTop);
                 var markerAlign = markerOnRight ? SKTextAlign.Left : SKTextAlign.Right;
 
                 if (!string.IsNullOrEmpty(markerText))
@@ -219,8 +223,9 @@ internal static partial class Drawer
                     // box (list-style-type-012). The run is placed by its fallback-aware width and
                     // painted, and logged, in the face each of its segments resolved to.
                     var markerW = TextMeasure.MeasureRun(markerText, markerFont, node);
-                    var markerLeft = markerAlign == SKTextAlign.Right ? markerX - markerW : markerX;
-                    DrawMarkerRun(canvas, markerText, markerLeft, markerY + ascent, markerFont, markerPaint, node);
+                    var markerLeft = SnapToDevicePixelY(canvas, markerAlign == SKTextAlign.Right ? markerX - markerW : markerX);
+                    DrawMarkerRun(canvas, markerText, markerLeft, SnapToDevicePixelY(canvas, markerY + ascent),
+                                  markerFont, markerPaint, node);
                 }
                 else
                 {

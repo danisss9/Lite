@@ -560,8 +560,7 @@ public static class StyleExtensions
                 {
                     if (n.Parent is { } p) return p.GetLineHeight(fontSize);
                     using var nf = TextMeasure.CreateFont(node);
-                    var nm = nf.Metrics;
-                    var nat = -nm.Ascent + nm.Descent;
+                    var nat = TextMeasure.NormalLineHeight(nf);
                     return nat > 0f ? nat : fontSize * 1.4f;
                 }
                 // 'normal' (or an unparseable value) is this element's own cascaded value and
@@ -585,12 +584,13 @@ public static class StyleExtensions
         if (raw is CssLengthValue lh2 && lh2.Value >= 0)
             return CssUnits.ToPx(lh2, fontSize, fontSize, fontSize, fontSize);
 
-        // 'normal' is the FONT's natural line box (ascent+descent), per §10.8.1 and browser
-        // behavior — a flat 1.4em multiple half-led every solid glyph (the Ahem suite's 1in
-        // test glyphs sat 0.2em below their divs and overlapped the reference swatches).
+        // 'normal' is the FONT's natural line box, per §10.8.1 and browser behavior — a flat
+        // 1.4em multiple half-led every solid glyph (the Ahem suite's 1in test glyphs sat 0.2em
+        // below their divs and overlapped the reference swatches). §10.8.1 leaves the value to
+        // the UA; the font's own spacing is ascent + descent + its line gap, and the half-leading
+        // rule splits that gap above and below the baseline (TextMeasure.NormalLineHeight).
         using var naturalFont = TextMeasure.CreateFont(node);
-        var m = naturalFont.Metrics;
-        var natural = -m.Ascent + m.Descent;
+        var natural = TextMeasure.NormalLineHeight(naturalFont);
         return natural > 0f ? natural : fontSize * 1.4f;
     }
 

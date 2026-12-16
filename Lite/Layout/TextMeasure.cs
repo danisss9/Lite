@@ -547,7 +547,53 @@ internal static class TextMeasure
             maxAscent = Math.Max(maxAscent, -segFont.Metrics.Ascent);
             maxDescent = Math.Max(maxDescent, segFont.Metrics.Descent);
         }
-        return (Math.Max(lineHeight, maxAscent + maxDescent), maxAscent);
+        return (Math.Max(lineHeight, maxAscent + maxDescent + LineGap(font)), maxAscent + LineGap(font) / 2f);
+    }
+
+    /// <summary>CSS 2.1 §10.8.1 leaves the used value of 'line-height: normal' to the UA; every
+    /// browser takes the font's own line spacing — ascent + descent + the font's line gap — and
+    /// the half-leading rule below then keeps half of that gap below the baseline, which is where
+    /// the references put the row under a 15px image (c5502-imrgn-r-005).</summary>
+    internal static float NormalLineHeight(SKFont font) =>
+        -font.Metrics.Ascent + font.Metrics.Descent + LineGap(font);
+
+    /// <summary>The font's own line gap at <paramref name="font"/>'s size, from its <c>hhea</c>
+    /// table. <see cref="SKFontMetrics.Leading"/> is not usable here: Skia fits the metrics of an
+    /// alias-edged strike and reports 0.016px of leading for Ahem, which has no line gap at all
+    /// (font-size-116). A face whose tables are unreadable, or whose 'head' names no em size,
+    /// contributes no gap.</summary>
+    internal static float LineGap(SKFont font)
+    {
+        var typeface = font.Typeface;
+        if (typeface is null) return 0f;
+        var key = (typeface.FamilyName, (int)typeface.FontWeight, (int)typeface.FontWidth,
+                   (int)typeface.FontSlant);
+        lock (LineGapRatios)
+        {
+            if (!LineGapRatios.TryGetValue(key, out var ratio))
+                LineGapRatios[key] = ratio = ReadLineGapRatio(typeface);
+            return ratio * font.Size;
+        }
+    }
+
+    private static readonly Dictionary<(string, int, int, int), float> LineGapRatios = [];
+
+    /// <summary>The 'lineGap' of a face's <c>hhea</c> table as a fraction of the em, cached per
+    /// family and style. 'hhea' is version(4) ascender(2) descender(2) lineGap(2) …, and 'head'
+    /// holds unitsPerEm at offset 18.</summary>
+    private static float ReadLineGapRatio(SKTypeface typeface)
+    {
+        const uint hhea = (uint)('h' << 24 | 'h' << 16 | 'e' << 8 | 'a');
+        const uint head = (uint)('h' << 24 | 'e' << 16 | 'a' << 8 | 'd');
+        if (typeface.GetTableSize(hhea) < 10 || typeface.GetTableSize(head) < 20) return 0f;
+        var hheaTable = typeface.GetTableData(hhea);
+        var headTable = typeface.GetTableData(head);
+        if (hheaTable is null || headTable is null || hheaTable.Length < 10 || headTable.Length < 20)
+            return 0f;
+        var unitsPerEm = headTable[18] << 8 | headTable[19];
+        if (unitsPerEm <= 0) return 0f;
+        var gap = (short)(hheaTable[8] << 8 | hheaTable[9]);
+        return gap <= 0 ? 0f : gap / (float)unitsPerEm;
     }
 
     /// <summary>

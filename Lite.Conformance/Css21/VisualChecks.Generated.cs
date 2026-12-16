@@ -1191,10 +1191,35 @@ internal static partial class VisualChecks
     /// <summary>A small round marker: about square, at most 40px, round against the colour it
     /// sits on (a marker may sit on its own background, not the page's), and filled — a disc
     /// covers about 78% of its box, a round letter's ring ('o', 'e') far less.</summary>
+    /// <summary>A disc's corner pixels are only partly covered by its round rim, so they sit much
+    /// closer to the colour around the shape than its middle does; a square's corners are as
+    /// solid as its middle. This is how a marker only six pixels across reads as round when its
+    /// ink extent has no shortened boundary row left to show it (c565-list-pos-001's white
+    /// bullet on navy).</summary>
+    private static bool RoundedCorners(Component c, SKBitmap bitmap)
+    {
+        var around = RingColour(bitmap, c, 1);
+        int From(SKColor a) => Math.Max(Math.Abs(a.Red - around.Red),
+            Math.Max(Math.Abs(a.Green - around.Green), Math.Abs(a.Blue - around.Blue)));
+        var middle = From(bitmap.GetPixel((c.Left + c.Right - 1) / 2, (c.Top + c.Bottom - 1) / 2));
+        if (middle <= InkThreshold) return false;
+        var corners = new[]
+        {
+            bitmap.GetPixel(c.Left, c.Top), bitmap.GetPixel(c.Right - 1, c.Top),
+            bitmap.GetPixel(c.Left, c.Bottom - 1), bitmap.GetPixel(c.Right - 1, c.Bottom - 1),
+        };
+        var covered = corners.Sum(From) / 4;
+        return covered * 2 <= middle;
+    }
+
     private static bool IsBullet(Component c, SKBitmap bitmap)
     {
         if (c.Width is < 3 or > 40 || c.Height is < 3 or > 40 || Math.Abs(c.Width - c.Height) > 2) return false;
-        if (RoundDot([c], bitmap, localBackground: true) is not null) return false;
+        // A 6px disc is at the limit of the row-span read: its ink extent is as square as a
+        // disc's can be at that size, so the boundary-row rule cannot see it. The corner read
+        // can — a disc's corners are half-covered by the round rim, a square's are not.
+        if (RoundDot([c], bitmap, localBackground: true) is not null && !RoundedCorners(c, bitmap))
+            return false;
         var own = 0;
         for (var y = c.Top; y < c.Bottom; y++)
         for (var x = c.Left; x < c.Right; x++)

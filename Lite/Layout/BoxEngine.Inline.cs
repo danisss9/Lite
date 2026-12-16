@@ -298,12 +298,10 @@ internal static partial class BoxEngine
         if (container is not null)
         {
             using var strutFont = TextMeasure.CreateFont(container);
+            // §10.8.1's strut takes the container's line-height; under 'normal' that is the
+            // font's own box INCLUDING its line gap, and the half-leading rule splits the gap
+            // above and below the baseline (TextMeasure.NormalLineHeight).
             var strutLh = container.GetLineHeight(container.GetFontSize());
-            // With 'line-height: normal' the strut is exactly the font's own box — no leading to
-            // split. Our 'normal' is a flat 1.4em, which is generous enough that a strut using it
-            // would poke out above a 16px image on an otherwise-empty line and nudge it down.
-            if (container.IsNormalLineHeight())
-                strutLh = -strutFont.Metrics.Ascent + strutFont.Metrics.Descent;
             strutAbove = TextMeasure.ComputeAscent(strutFont, strutLh);
             strutBelow = strutLh - strutAbove;
         }
@@ -1257,7 +1255,11 @@ internal static partial class BoxEngine
     }
 
     /// <summary>The font ascent and descent (both positive) that bound an inline box's content
-    /// area (§10.6.1).</summary>
+    /// area (§10.6.1). The font's own line gap belongs to its box: half of it is above the ascent
+    /// and half below the descent, so under 'line-height: normal' the content area is exactly the
+    /// line box the strut builds (<see cref="TextMeasure.NormalLineHeight"/>) and the two halves
+    /// of a reftest agree — centring a gap-less content area in the taller line box moved an
+    /// inline border one device row off its float twin (inline-formatting-context-005/006).</summary>
     private static (float Ascent, float Descent) ContentAreaMetrics(LayoutNode node)
     {
         using var font = TextMeasure.CreateFont(node);
@@ -1461,8 +1463,6 @@ internal static partial class BoxEngine
     {
         using var font = TextMeasure.CreateFont(node);
         var lh = node.GetLineHeight(node.GetFontSize());
-        if (node.IsNormalLineHeight())
-            lh = -font.Metrics.Ascent + font.Metrics.Descent;
         var above = TextMeasure.ComputeAscent(font, lh);
         return (above, lh - above);
     }

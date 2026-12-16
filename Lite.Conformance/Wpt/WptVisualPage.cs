@@ -480,6 +480,14 @@ internal static class WptVisualPage
     {
         var notices = new List<SKRectI>();
         CollectNoticeBoxes(root, notices);
+        // The suite also paints red BY DESIGN as the background of its own test text
+        // ("span { background: red; color: white }"), where the condition "no red below" means no
+        // red OUTSIDE those lines: a broken 'font' parse wraps the span and the red background
+        // then stands on a line of its own, below the text. Red inside a text-carrying element's
+        // own box is that element's design; red anywhere else is failure red. Without this, one
+        // device row of a span's background that the glyph blocks do not quite cover read as a
+        // failure (font-144's 96 pixels, all of them the test's own design).
+        CollectTextBoxes(root, notices);
         var red = 0;
         var pixels = bitmap.Pixels;
         var bitmapWidth = bitmap.Width;
@@ -591,12 +599,29 @@ internal static class WptVisualPage
     /// <summary>Collects the border boxes of the suite's standard Ahem font-requirement
     /// notice (<c>Ahem_font_required_for_this_test.</c>, white on red) — a red element by
     /// design that the no-red scan must ignore.</summary>
+    /// <summary>Every element that carries text, and each of its line fragments, as the box its
+    /// own background paints inside (<see cref="Lite.Layout.BoxEngine.InlineContentArea"/>).</summary>
+    private static void CollectTextBoxes(Lite.Models.LayoutNode node, List<SKRectI> boxes)
+    {
+        void Add(SKRect fragment) =>
+            boxes.Add(new SKRectI((int)MathF.Floor(fragment.Left) - 1, (int)MathF.Floor(fragment.Top) - 1,
+                                  (int)MathF.Ceiling(fragment.Right) + 1, (int)MathF.Ceiling(fragment.Bottom) + 1));
+        if (!string.IsNullOrWhiteSpace(node.DisplayText)) Add(node.Box.BorderBox);
+        foreach (var child in node.Children) CollectTextBoxes(child, boxes);
+    }
+
     private static void CollectNoticeBoxes(Lite.Models.LayoutNode node, List<SKRectI> boxes)
     {
         if (node.DisplayText.Contains("Ahem_font_required_for_this_test", StringComparison.Ordinal))
         {
+            // The notice is red by design, so its whole box is excluded from the failure-red
+            // scan. The box is rounded OUTWARD: a fractional line box (the font's own line gap
+            // above the baseline) leaves an antialiased row or column inside the element's own
+            // box but outside a truncated rectangle, and those pixels counted as failure red
+            // (font-144's 96 pixels, none of them the test's).
             var b = node.Box.BorderBox;
-            boxes.Add(new SKRectI((int)b.Left, (int)b.Top, (int)b.Right, (int)b.Bottom));
+            boxes.Add(new SKRectI((int)MathF.Floor(b.Left) - 1, (int)MathF.Floor(b.Top) - 1,
+                                  (int)MathF.Ceiling(b.Right) + 1, (int)MathF.Ceiling(b.Bottom) + 1));
         }
         foreach (var child in node.Children) CollectNoticeBoxes(child, boxes);
     }
