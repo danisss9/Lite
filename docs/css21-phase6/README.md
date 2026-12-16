@@ -57,6 +57,48 @@ The user rules on `rulings-batch8.md` before anything from it is recorded.
 - **Integration happens in a worktree** with junctions to the main checkout's `Lite.Conformance/vendor/*`,
   because the main checkout is shared with the HTML5 track. Remove the junctions before removing the worktree.
 
+### Batch 8 wave-1 integration (16 December, commit `73d386a2`)
+
+Merged in the documented order, `css21/b8-setup` → FSV → T → TbG → J, all five clean (`ort`, no conflicts).
+The lanes' own readings and this merge's agree: 53 cases gained, **0 lost**.
+
+- **Full upstream baseline** (`scripts/run-css21-baseline.ps1 -StartWptServe`, 10 shards, screen, 17,817 cases
+  over 2 suites, source `73d386a2`, 11:55–12:04Z), diffed per case against the batch-8 base baseline
+  (`baseline-fdedd669`), which it reproduces exactly for every case that did not move:
+  - css21-official 8,626/8,992 → **8,652/8,992** (96.2%);
+  - css21-wpt 8,417/8,825 → **8,444/8,825** (95.7%);
+  - combined **17,096/17,817 = 95.95%**, failing 152 → **105**.
+- **Gained (53):** the ten `text-decoration` cases (§16.3.1), `border-style-010` (§8.5.3 groove/ridge halves),
+  the six `outline-*` and `outline-style-*`/`-hidden-001` cases (§18.4: the list item's outline, 'double' as
+  two rings, 'hidden' invalid), `c64-uri-000` (§4.3.4 URL rebasing), `content-counters-018` (patch 021),
+  `c565-list-pos-001` and `list-style-position-011..016`, `list-style-type-012`, `table-valign-001`,
+  `border-collapse-006`, `border-collapse-visibility-collapse-001/002`, `column-visibility-004`
+  (§12.5.1/§15.3/§17.5.3/§17.5.5/§17.6.2.1), and the seven route cases J's reader now decides
+  (`inlines-007`, `outline-color-001/002`, `border-bottom-color-057`, `border-conflict-element-002/037/038`),
+  plus their official twins.
+- **Checks:** units **1,147/1,147**; css21 gate **52 passed, 0 expected-fail**; wpt gate **86 passed,
+  2 expected-fail, 0 unexpected-pass**; `margin-collapse-through-for-various-height-values` re-run alone
+  (passes; it is the known flake).
+- **Two corrections the integrator made, each its own commit:**
+  - `c8082156` — batch 7's R3 fixture asserted the old defect ("Lite paints a double OUTLINE solid",
+    `outline-style-005` handed in). FSV closed it, so the nested reading now passes a correct two-ring
+    `double` outline. The fixture records the new truth and keeps the fail-closed negative (one ring, two
+    colours, a filled box, and a solid outline as one ring).
+  - `73d386a2` — the §16.3.1 fix lost `content-070` (official + WPT): its reference paints an `ins`'s
+    underline black over green text with the `text-decoration-color` extension, and the reference half drew
+    a green line. The painter reads that stated colour (the fork's parser already had it); absent or
+    `currentColor`, the box's own `color` still stands. Unit `TextDecorationColorTests`.
+- **Lane FSV left no notes file and no recorded check readings** (rules 4 and 6). Its seven commits are
+  spec-cited and unit-tested per commit, and this baseline covers its cases, but the lane's own lane-list,
+  pass-list and canary readings are missing from `docs/css21-phase6/`.
+- **Next batch:** T 69 failing (32 official, 37 WPT), FSV 22 (9/13), TbG **0**, J 14 (8/6); route queue
+  **616**. `rulings-batch8.md`'s four rows (nine cases) still await the user's ruling; nothing from it is
+  recorded in `css21-applicability.json`.
+- **Not run:** `scripts/gen_css21_obligation_status.py` — it needs the unit evidence report from the same
+  tree, and writing statuses changes the inventory hash, which is Phase 7's serial work. The dry run against
+  the CSS shards alone demotes 11 `implemented` obligations that are backed by unit tests; that is the
+  missing-evidence artefact, not a regression.
+
 ## Batch 7 (from 8 December)
 
 Batch 7 is the first batch that takes on the route queue as well as the failing cases. Its base is `main` after
