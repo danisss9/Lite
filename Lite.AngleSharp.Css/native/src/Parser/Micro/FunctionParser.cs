@@ -205,6 +205,15 @@ namespace AngleSharp.Css.Parser
             {
                 style = source.ParseIdent();
                 f = source.SkipGetSkip();
+
+                // Lite patch 021, CSS 2.1 §12.2: the style argument of counter()/counters() is
+                // a <'list-style-type'> keyword. An unknown identifier makes the value, and so
+                // the whole 'content' declaration, invalid; the block's earlier valid
+                // declaration then stands (content-counters-018's 'unknowntype').
+                if (style == null || !Map.ListStyles.ContainsKey(style))
+                {
+                    return null;
+                }
             }
 
             if (f == Symbols.RoundBracketClose)

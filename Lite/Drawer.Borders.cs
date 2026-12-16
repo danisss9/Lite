@@ -61,6 +61,54 @@ internal static partial class Drawer
             if (maxWidth <= 0) return;
             var style = node.GetBorderStyleTop();
             if (style == BorderStyle.None || style == BorderStyle.Hidden) return;
+            if (style is BorderStyle.Groove or BorderStyle.Ridge)
+            {
+                // §8.5.3: 'groove' looks carved into the canvas and 'ridge' coming out of it.
+                // As on a square box (DrawBorderSide), the outer half of the top and left
+                // sides takes the dark shade and the outer half of the bottom and right sides
+                // the light one ('groove'; 'ridge' swaps them), the inner halves the opposite.
+                // The two halves are rounded rings, each split along the box's diagonal from
+                // its top-right to its bottom-left corner. One solid stroke read as a single
+                // band (border-style-010: a black groove with 'border-radius: 20px').
+                var baseColor = node.GetBorderTopColor();
+                var dark = DarkenColor(baseColor, 0.6f);
+                var light = LightenColor(baseColor, 1.4f);
+                var outerLead = style == BorderStyle.Groove ? dark : light;
+                var outerTrail = style == BorderStyle.Groove ? light : dark;
+                var half = maxWidth / 2f;
+                var bb = box.BorderBox;
+                using var leading = new SKPath();
+                leading.MoveTo(bb.Left, bb.Bottom);
+                leading.LineTo(bb.Left, bb.Top);
+                leading.LineTo(bb.Right, bb.Top);
+                leading.Close();
+                using var trailing = new SKPath();
+                trailing.MoveTo(bb.Right, bb.Top);
+                trailing.LineTo(bb.Right, bb.Bottom);
+                trailing.LineTo(bb.Left, bb.Bottom);
+                trailing.Close();
+                foreach (var (ringInset, leadColor, trailColor) in new[]
+                         {
+                             (half / 2f, outerLead, outerTrail),
+                             (half * 1.5f, outerTrail, outerLead),
+                         })
+                {
+                    var ring = SKRect.Inflate(bb, -ringInset, -ringInset);
+                    if (ring.Width <= 0 || ring.Height <= 0) continue;
+                    foreach (var (clip, ringColor) in new[] { (leading, leadColor), (trailing, trailColor) })
+                    {
+                        using var rp = new SKPaint
+                        {
+                            Color = ringColor, Style = SKPaintStyle.Stroke, StrokeWidth = half, IsAntialias = true,
+                        };
+                        canvas.Save();
+                        canvas.ClipPath(clip, SKClipOperation.Intersect, antialias: true);
+                        canvas.DrawRoundRect(ring, Math.Max(0, rx - ringInset), Math.Max(0, ry - ringInset), rp);
+                        canvas.Restore();
+                    }
+                }
+                return;
+            }
             using var p = new SKPaint
             {
                 Color = node.GetBorderTopColor(),
@@ -478,6 +526,16 @@ internal static partial class Drawer
 
     // ---- Outline drawing ----
 
+    /// <summary>Fills the ring between <paramref name="outer"/> and <paramref name="inner"/>
+    /// as four axis-aligned rectangles.</summary>
+    private static void FillRing(SKCanvas canvas, SKRect outer, SKRect inner, SKPaint fill)
+    {
+        canvas.DrawRect(new SKRect(outer.Left, outer.Top, outer.Right, inner.Top), fill);
+        canvas.DrawRect(new SKRect(outer.Left, inner.Bottom, outer.Right, outer.Bottom), fill);
+        canvas.DrawRect(new SKRect(outer.Left, inner.Top, inner.Left, inner.Bottom), fill);
+        canvas.DrawRect(new SKRect(inner.Right, inner.Top, outer.Right, inner.Bottom), fill);
+    }
+
     private static void DrawOutline(SKCanvas canvas, BoxDimensions box, LayoutNode node)
     {
         var style = node.GetOutlineStyle();
@@ -495,10 +553,26 @@ internal static partial class Drawer
             var inner = SKRect.Inflate(box.BorderBox, offset, offset);
             var outer = SKRect.Inflate(inner, width, width);
             using var fill = new SKPaint { Color = color, IsAntialias = false };
-            canvas.DrawRect(new SKRect(outer.Left, outer.Top, outer.Right, inner.Top), fill);
-            canvas.DrawRect(new SKRect(outer.Left, inner.Bottom, outer.Right, outer.Bottom), fill);
-            canvas.DrawRect(new SKRect(outer.Left, inner.Top, inner.Left, inner.Bottom), fill);
-            canvas.DrawRect(new SKRect(inner.Right, inner.Top, outer.Right, inner.Bottom), fill);
+            FillRing(canvas, outer, inner, fill);
+            return;
+        }
+
+        if (style == BorderStyle.Double && width >= 3f)
+        {
+            // §18.4 with §8.5.3: a 'double' outline is two solid lines and a gap that together
+            // fill the outline width. Painted as one stroke it read as a single solid ring
+            // (outline-style-005's "two boxes"). Each line is its own closed ring on whole
+            // device pixels, in equal integer thirds like a double border side, so the two
+            // rings stay apart at the corners too.
+            var inner = SKRect.Inflate(box.BorderBox, offset, offset);
+            inner = new SKRect(MathF.Round(inner.Left), MathF.Round(inner.Top),
+                               MathF.Round(inner.Right), MathF.Round(inner.Bottom));
+            var total = Math.Max(3, (int)MathF.Round(width));
+            var line = Math.Max(1, total / 3);
+            var outer = SKRect.Inflate(inner, total, total);
+            using var fill = new SKPaint { Color = color, IsAntialias = false };
+            FillRing(canvas, outer, SKRect.Inflate(outer, -line, -line), fill);
+            FillRing(canvas, SKRect.Inflate(inner, line, line), inner, fill);
             return;
         }
 

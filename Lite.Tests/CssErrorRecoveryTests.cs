@@ -110,6 +110,31 @@ public static class CssErrorRecoveryTests
     }
 
     [Test]
+    public static void SheetUrls_ResolveAgainstTheSheetNotTheDocument()
+    {
+        // CSS 2.1 §4.3.4: partial URLs are relative to the style sheet's source (c64-uri-000).
+        const string sheet = "http://example.test/css/support/a.css";
+        var rebased = Lite.Parser.RebaseUrls(
+            "p { background: red url(support/x.png); }\n" +
+            "q { background-image: URL( 'y.png' ); }\n" +
+            "/* url(comment.png) */ s::before { content: \"url(text.png)\"; }\n" +
+            "t { background: url(#frag) url(data:image/png;base64,AA==) url(http://other.test/z.png); }\n" +
+            "u { background: myurl(not.png); }", sheet);
+        True(rebased.Contains("url(\"http://example.test/css/support/support/x.png\")"), rebased);
+        True(rebased.Contains("url(\"http://example.test/css/support/y.png\")"), rebased);
+        True(rebased.Contains("/* url(comment.png) */"), "comments are copied verbatim");
+        True(rebased.Contains("\"url(text.png)\""), "strings are copied verbatim");
+        True(rebased.Contains("url(#frag)") && rebased.Contains("url(data:image/png;base64,AA==)") &&
+             rebased.Contains("url(http://other.test/z.png)"), "fragment, data and absolute URLs stay");
+        True(rebased.Contains("myurl(not.png)"), "only the url( function is rewritten");
+
+        // An @import'ed sheet's URLs are relative to the imported sheet.
+        var inlined = Lite.Parser.InlineImportsCore("@import url(sub/b.css);", "http://example.test/page.html",
+            (_, _) => ("p { background: url(img.png); }", "utf-8"));
+        True(inlined.Contains("url(\"http://example.test/sub/img.png\")"), inlined);
+    }
+
+    [Test]
     public static void AtImport_HonorsLeadingPositionEofClosureAndEscapedUrls()
     {
         // CSS 2.1 §6.3: @import is ignored after any non-ignored statement other than @charset/@import.
