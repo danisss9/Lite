@@ -140959,14 +140959,26 @@
     },
     {
       "path": "css21-official/html4/c64-uri-000.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.4.3.4, css21.6.3. flags: image. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#url.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-12-16 (user ruling, batch 9 sheet row 2): defective missing-input. The case links html4/support/css1test64a.css, which states url(support/swatch-red.png); a sheet's partial URLs resolve against the sheet (CSS 2.1 4.3.4), so the file it needs is html4/support/support/swatch-red.png - the swatch the suite shipped NAMED red and PAINTED green, which is the whole point of the test. That file is absent from both vendored trees and from the support-restore record, so the line paints red and no engine change can pass it. Its maintained twin css/CSS2/css1/c64-uri-000.xht is authored-equivalent, carries css21.4.3.4, and passes (batch 8, lane FSV's sheet-relative URL rebasing).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.4.3.4",
         "css21.6.3"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "CSS 2.1 REC (2011-06-07) 4.3.4: \"Partial URLs are interpreted relative to the source of the style sheet, not relative to the document.\"",
+        "detail": "html4/support/support/swatch-red.png is absent from both vendored corpora and from the support-restore record."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/css1/c64-uri-000.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -141290,14 +141302,26 @@
     },
     {
       "path": "css21-official/html4/cascade-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4, css21.ua.user-stylesheet. flags: userstyle.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-12-16 (user ruling, batch 9 sheet row 2): defective missing-input. The case links html4/support/cascade.css, which the 2011-03-23 suite shipped and which neither vendored tree nor Css21/css21-support-restore.json holds (cascade.css sets the user-sheet declarations the test reads); with the sheet gone the page paints its own default rather than the declared colours, so no engine change can satisfy it. Its maintained twin css/CSS2/cascade/cascade-001.xht is authored-equivalent, carries css21.6.4, and passes.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4",
         "css21.ua.user-stylesheet"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "CSS 2.1 REC (2011-06-07) 6.4: the cascading order the case states.",
+        "detail": "html4/support/cascade.css is absent from both vendored corpora and from the support-restore record (401 files, none of them this one); scripts/restore-css21-support.py cannot rebuild it without the csswg-test clone."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/cascade/cascade-001.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -141326,14 +141350,26 @@
     },
     {
       "path": "css21-official/html4/cascade-004.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4, css21.ua.user-stylesheet. flags: userstyle.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-12-16 (user ruling, batch 9 sheet row 2): defective missing-input. The case links html4/support/cascade.css, which the 2011-03-23 suite shipped and which neither vendored tree nor Css21/css21-support-restore.json holds (cascade.css sets the user-sheet declarations the test reads); with the sheet gone the page paints its own default rather than the declared colours, so no engine change can satisfy it. Its maintained twin css/CSS2/cascade/cascade-004.xht is authored-equivalent, carries css21.6.4, and passes.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4",
         "css21.ua.user-stylesheet"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "CSS 2.1 REC (2011-06-07) 6.4: the cascading order the case states.",
+        "detail": "html4/support/cascade.css is absent from both vendored corpora and from the support-restore record (401 files, none of them this one); scripts/restore-css21-support.py cannot rebuild it without the csswg-test clone."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/cascade/cascade-004.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -141349,14 +141385,26 @@
     },
     {
       "path": "css21-official/html4/cascade-006.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4, css21.ua.user-stylesheet. flags: userstyle.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-12-16 (user ruling, batch 9 sheet row 2): defective missing-input. The case links html4/support/cascade.css, which the 2011-03-23 suite shipped and which neither vendored tree nor Css21/css21-support-restore.json holds (cascade.css sets the user-sheet declarations the test reads); with the sheet gone the page paints its own default rather than the declared colours, so no engine change can satisfy it. Its maintained twin css/CSS2/cascade/cascade-006.xht is authored-equivalent, carries css21.6.4, and passes.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4",
         "css21.ua.user-stylesheet"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "CSS 2.1 REC (2011-06-07) 6.4: the cascading order the case states.",
+        "detail": "html4/support/cascade.css is absent from both vendored corpora and from the support-restore record (401 files, none of them this one); scripts/restore-css21-support.py cannot rebuild it without the csswg-test clone."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/cascade/cascade-006.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -141394,26 +141442,50 @@
     },
     {
       "path": "css21-official/html4/cascade-010.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.2, css21.ua.user-stylesheet. flags: userstyle.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-12-16 (user ruling, batch 9 sheet row 2): defective missing-input. The case links html4/support/cascade.css, which the 2011-03-23 suite shipped and which neither vendored tree nor Css21/css21-support-restore.json holds (cascade.css sets the user-sheet declarations the test reads); with the sheet gone the page paints its own default rather than the declared colours, so no engine change can satisfy it. Its maintained twin css/CSS2/cascade/cascade-010.xht is authored-equivalent, carries css21.6.4.2, and passes.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.2",
         "css21.ua.user-stylesheet"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "CSS 2.1 REC (2011-06-07) 6.4.2: the cascading order the case states.",
+        "detail": "html4/support/cascade.css is absent from both vendored corpora and from the support-restore record (401 files, none of them this one); scripts/restore-css21-support.py cannot rebuild it without the csswg-test clone."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/cascade/cascade-010.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css21-official/html4/cascade-011.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.2, css21.ua.user-stylesheet. flags: userstyle.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-12-16 (user ruling, batch 9 sheet row 2): defective missing-input. The case links html4/support/cascade.css, which the 2011-03-23 suite shipped and which neither vendored tree nor Css21/css21-support-restore.json holds (cascade.css sets the user-sheet declarations the test reads); with the sheet gone the page paints its own default rather than the declared colours, so no engine change can satisfy it. Its maintained twin css/CSS2/cascade/cascade-011.xht is authored-equivalent, carries css21.6.4.2, and passes.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.2",
         "css21.ua.user-stylesheet"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "CSS 2.1 REC (2011-06-07) 6.4.2: the cascading order the case states.",
+        "detail": "html4/support/cascade.css is absent from both vendored corpora and from the support-restore record (401 files, none of them this one); scripts/restore-css21-support.py cannot rebuild it without the csswg-test clone."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/cascade/cascade-011.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
