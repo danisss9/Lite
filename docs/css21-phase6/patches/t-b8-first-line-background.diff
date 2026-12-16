@@ -1,0 +1,62 @@
+# Parked: the ::first-line background (CSS 2.1 §5.12.1) — batch 8, lane T.
+#
+# Status: NOT landed. It gains c25-pseudo-elmnt-000 (official + WPT) but LOSES four
+# pass-list cases and one spec error was found on it:
+#   - first-line-selector-006 (official + WPT): 'span:first-line, div:first-line
+#     { background: red }' paints red. §5.12.1: ":first-line can only be attached to a
+#     block-level element", so FirstLineStylesOf must ignore a ::first-line rule that
+#     matched an inline box;
+#   - first-line-pseudo-014/015 (official): the fictional first-line box's background
+#     must be assembled per line FRAGMENT like an inline box's (the line's inner span is
+#     'vertical-align: top' at 1.25em, so a single rect over the line's font area leaves
+#     red rows the Ahem squares do not cover).
+# Re-land it on top of a per-fragment fictional-inline-box model, with both fixes.
+#
+--- a/Lite/Drawer.Text.cs
++++ b/Lite/Drawer.Text.cs
+@@ -557,6 +557,22 @@
+                 linePaint = tempPaint;
+             }
+ 
++            // §5.12.1: ::first-line takes the background properties. Its fictional inline box
++            // is the outermost one on the line, so its background paints under the line's text
++            // over the content area of the line's font, and under any inline box that paints a
++            // background of its own (c25-pseudo-elmnt-000: 'p:first-line { background: green }'
++            // painted nothing).
++            if (firstLineStyles is not null && (isFirstLine || firstLineAllLines) &&
++                firstLineStyles.TryGetValue("background-color", out var flBackground) &&
++                Rendering.SvgRenderer.ParseColor(flBackground) is { Alpha: > 0 } flBackgroundColor &&
++                !InlineBoxBelowFirstLinePaintsBackground(node))
++            {
++                var lm = lineFont.Metrics;
++                using var flBackgroundPaint = new SKPaint { Color = flBackgroundColor };
++                canvas.DrawRect(new SKRect(drawX, baseline + lm.Ascent, drawX + drawnWidth, baseline + lm.Descent),
++                    flBackgroundPaint);
++            }
++
+             // §15.6 'font-variant: small-caps': lowercase letters synthesize to small capitals.
+             var smallCaps = IsSmallCaps(lineNode);
+             // §15.5 italic synthesis: the face resolved upright while the node requested
+@@ -699,6 +715,22 @@
+         return drop;
+     }
+ 
++    /// <summary>True when an inline box between <paramref name="node"/> and the block that
++    /// carries the ::first-line styles paints a background of its own: that background already
++    /// lies above the ::first-line one (§5.12.1: the fictional ::first-line inline is the
++    /// outermost box on the line), so the ::first-line background must not cover it.</summary>
++    private static bool InlineBoxBelowFirstLinePaintsBackground(LayoutNode node)
++    {
++        for (var n = node; n is not null; n = n.Parent)
++        {
++            if (n.FirstLineStyles is not null) return false;
++            if (n.TagName.StartsWith('#')) continue;
++            if (n.GetDisplay() != DisplayType.Inline) return false;
++            if (n.GetBackgroundColor().Alpha > 0) return true;
++        }
++        return false;
++    }
++
+     /// <summary>A hit region showing <paramref name="cursorNode"/>'s cursor (CSS 2.1 §18.1),
+     /// including the url() image a custom cursor loaded.</summary>
+     private static HitRegion CursorRegion(SKRect bounds, LayoutNode cursorNode, string? href = null, Guid nodeKey = default)

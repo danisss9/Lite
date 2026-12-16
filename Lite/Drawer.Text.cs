@@ -384,9 +384,6 @@ internal static partial class Drawer
     {
         var whiteSpace = node.GetWhiteSpace();
         var textAlign = node.GetTextAlign();
-        var underline = node.IsUnderline();
-        var lineThrough = node.IsLineThrough();
-        var overline = node.IsOverline();
         var textTransform = node.GetTextTransform();
         var letterSpacing = node.GetLetterSpacing(font.Size);
         var wordSpacing = node.GetWordSpacing(font.Size);
@@ -591,6 +588,11 @@ internal static partial class Drawer
                 }
             }
             var runTabOriginX = synthItalic ? tabOriginX - drawX : tabOriginX;
+            // §E.2 painting order: a decoration paints before the glyphs of its text, so a
+            // descender overlaps the underline it runs through (painting-order-underline-001: the
+            // red 'p' descenders must cover the div's red underline, leaving only green).
+            DrawTextDecorations(canvas, lineNode, lineFont, linePaint.Color, baseline, drawX, drawnWidth);
+
             // text-shadow drawn before (behind) the main text
             if (textShadow.HasValue)
             {
@@ -622,37 +624,85 @@ internal static partial class Drawer
                 _hitRegions.Add(new HitRegion(new SKRect(drawX, lineY, drawX + drawnWidth, lineY + line.Height),
                     CursorType.Text, NodeKey: node.NodeKey) { CursorOnly = true });
 
-            if (headLine ? firstLineNode!.IsUnderline() : underline)
-            {
-                var metrics = lineFont.Metrics;
-                var uY = baseline + (metrics.UnderlinePosition ?? lineFont.Size * 0.1f);
-                var uThick = Math.Max(metrics.UnderlineThickness ?? 1f, 1f);
-                using var lp = new SKPaint { Color = linePaint.Color, StrokeWidth = uThick, IsAntialias = true };
-                canvas.DrawLine(drawX, uY, drawX + drawnWidth, uY, lp);
-            }
-
-            if (headLine ? firstLineNode!.IsOverline() : overline)
-            {
-                // §16.3.1 'overline': a line above the text, at the top of the font's ascent.
-                var oY = baseline + lineFont.Metrics.Ascent;
-                var uThick = Math.Max(lineFont.Metrics.UnderlineThickness ?? 1f, 1f);
-                using var lp = new SKPaint { Color = linePaint.Color, StrokeWidth = uThick, IsAntialias = true };
-                canvas.DrawLine(drawX, oY, drawX + drawnWidth, oY, lp);
-            }
-
-            if (headLine ? firstLineNode!.IsLineThrough() : lineThrough)
-            {
-                var strikY = baseline - lineFont.Size * 0.3f;
-                var uThick = Math.Max(lineFont.Metrics.UnderlineThickness ?? 1f, 1f);
-                using var lp = new SKPaint { Color = linePaint.Color, StrokeWidth = uThick, IsAntialias = true };
-                canvas.DrawLine(drawX, strikY, drawX + drawnWidth, strikY, lp);
-            }
-
             isFirstLine = false;
             tempPaint?.Dispose();
             tempFont?.Dispose();
             lineY += line.Height;
         }
+    }
+
+    /// <summary>CSS 2.1 §16.3.1: draws the underline, overline and line-through of every box
+    /// whose 'text-decoration' reaches this run (<see cref="StyleExtensions.DecoratingBoxes"/>).
+    /// A decoration "must be derived from the 'color' property value of the element on which
+    /// 'text-decoration' is set", and it is that element's line: its own font gives the position
+    /// and thickness, about its own baseline, so it runs straight across descendants of other
+    /// sizes and colours (text-decoration-070/-color-002/-thickness-001/-position-001). A
+    /// descendant shifted by 'vertical-align: sub/super/&lt;length&gt;' leaves the line at the
+    /// decorating box's baseline (text-decoration-va-sub-super-001); under the other non-baseline
+    /// values the run's own baseline stands in for it. The run's own decorations keep its font and
+    /// paint (a ::first-line colour included).</summary>
+    private static void DrawTextDecorations(SKCanvas canvas, LayoutNode node, SKFont runFont, SKColor runColor,
+                                            float baseline, float x, float width)
+    {
+        var owners = node.DecoratingBoxes();
+        if (owners.Count == 0 || width <= 0f) return;
+        var drawn = new HashSet<(string, uint, int, int)>();
+        foreach (var owner in owners)
+        {
+            var self = ReferenceEquals(owner, node);
+            using var ownerFont = self ? null : TextMeasure.CreateFont(owner);
+            var font = ownerFont ?? runFont;
+            var color = self ? runColor : owner.GetColor();
+            var ownerBaseline = self ? baseline : baseline - BaselineDrop(node, owner);
+            var metrics = font.Metrics;
+            var thickness = Math.Max(metrics.UnderlineThickness ?? 1f, 1f);
+            void Line(string kind, float y)
+            {
+                // A decoration is a solid rectangle on the device pixel grid — the font's
+                // underline thickness, centred on the font's position — not an antialiased
+                // hairline: a 4.7px 64px-font 'overline' at a fractional y blended into #bfbfbf
+                // rows and read as a grey line rather than the black one the test states
+                // (text-decoration-position-001).
+                var m = canvas.TotalMatrix;
+                var scaleY = m.ScaleY == 0f ? 1f : MathF.Abs(m.ScaleY);
+                var deviceThickness = MathF.Round(thickness * scaleY);
+                if (deviceThickness < 1f) deviceThickness = 1f;
+                var top = SnapToDevicePixelY(canvas, y - thickness / 2f);
+                var height = deviceThickness / scaleY;
+                if (!drawn.Add((kind, (uint)color, (int)MathF.Round(top * 8f), (int)deviceThickness))) return;
+                using var lp = new SKPaint { Color = color, IsAntialias = false };
+                canvas.DrawRect(new SKRect(x, top, x + width, top + height), lp);
+            }
+            if (owner.HasOwnDecoration("underline"))
+                Line("underline", ownerBaseline + (metrics.UnderlinePosition ?? font.Size * 0.1f));
+            // 'overline': a line above the text, at the top of the font's ascent.
+            if (owner.HasOwnDecoration("overline"))
+                Line("overline", ownerBaseline + metrics.Ascent);
+            if (owner.HasOwnDecoration("line-through"))
+                Line("line-through", ownerBaseline - font.Size * 0.3f);
+        }
+    }
+
+    /// <summary>How far <paramref name="node"/>'s baseline lies below <paramref name="owner"/>'s:
+    /// the 'sub'/'super'/&lt;length&gt;/&lt;percentage&gt; shifts of the inline boxes between them,
+    /// as line layout applies them (§10.8.1). 0 when one of them aligns any other way
+    /// (top, bottom, middle, text-top, text-bottom), whose shift depends on the line.</summary>
+    private static float BaselineDrop(LayoutNode node, LayoutNode owner)
+    {
+        var drop = 0f;
+        for (var n = node; n is not null && !ReferenceEquals(n, owner); n = n.SplitFrom ?? n.Parent)
+        {
+            if (n.TagName.StartsWith('#')) continue;
+            switch (n.GetVerticalAlign())
+            {
+                case VerticalAlignType.Baseline: break;
+                case VerticalAlignType.Sub: drop += n.GetFontSize() * 0.15f; break;
+                case VerticalAlignType.Super: drop -= n.GetFontSize() * 0.15f; break;
+                case VerticalAlignType.Length or VerticalAlignType.Percentage: drop -= n.GetVerticalAlignOffset(); break;
+                default: return 0f;
+            }
+        }
+        return drop;
     }
 
     /// <summary>A hit region showing <paramref name="cursorNode"/>'s cursor (CSS 2.1 §18.1),
