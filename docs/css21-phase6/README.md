@@ -8,6 +8,55 @@ list and a set of files it owns. The integrator session merges lane branches int
 Base commit for wave 1: the partial-class split on `css21/phase6-engine-queue`. That split moved
 `BoxEngine`, `Drawer` and `Parser` into per-area partial files.
 
+## Batch 8 (from 11 December)
+
+Base: `main` after the batch-7 wave-2 merge (`bafd6001`). Lists come from the full upstream baseline at
+`fdedd669`: **152 failing** and **622 in the route queue** (580 manual-pending, 42 unsupported). Branches are
+`css21/b8-<lane>`, cut from `css21/b8-setup` (this section and the splitter change).
+
+- **Folding.** FP (10), S (12) and V (13) fall under the ~20-case rule and fold into **FSV**, which owns the
+  union of F's, P's, S's and V's files. The canary stays at 960 (240 per lane).
+- **Rerouted:** `floats-wrap-bfc-006` ×2 goes to F (TbG found float placement in a BFC, not the table), and
+  `content-counters-018` to S (the cascade keeps an invalid `content` declaration).
+
+### Engine lanes
+
+| Lane | Failing (official/WPT) | Opens with |
+| --- | --- | --- |
+| T | 36/43 | paint-time pixel snapping (line-box tops, inline content areas and atomic boxes snapped with the glyph baseline), then T's parked `normal` line-gap patch (+16 on T.txt, −5 on regression lists without the snap; see T-text.md, batch 7); the "HI" `c55xx` twins, `bidi-002/004`, `c542-letter-sp-001`, `escapes-001`, `escaped-newline-001`, `c25-pseudo-elmnt-000` |
+| FSV | 16/22 | V's outline cases (R3's hand-ins: `outline-*-applies-to-010`, `outline-style-005`, `outline-style-hidden-001`, `border-style-010`); S's `default-attribute-selector-007/008`, `html-attribute-021/022`, `font-147`, `c64-uri-000`, `content-counters-018`, `inherit-static-offset-003`; FP's `root-box-002` (§17.4 caption width), `abspos-024` (bidi trailing neutral, with T), `floats-wrap-bfc-006` |
+| TbG | 7/11 | the outside marker beside a float or on a centred/rtl item through `LayoutNode.FirstLineEdges` (TbG's batch-7 patch; `list-style-position-011..016`, now failing honestly under R5's judges), `list-style-type-012`, `table-valign-001`, collapsed columns, `border-collapse-006` |
+| J | 9/8 | **first** the residue triage (below); then its failing list (`cascade-001..011` official, `html-precedence-004/005`, `vertical-align-sub/super-001`, `abspos-001`, `c565-list-pos-001`, `content-177`) |
+
+Parked, unchanged: `root-canvas-001` (embedded documents), `overflow-propagation-001b/c` and
+`cascade-import-dynamic-control` (HTML track script work).
+
+### The residue triage (lane J)
+
+The route lanes' notes hold exclusion proposals (R1–R5, "Exclusion proposals"). Some are true residue, but
+some are judge gaps a check can close (a template that misses a sentence shape, a judge not handed the
+bitmap or the paint log). J reads every proposal and sorts it:
+1. **Judge gap:** a named fix in a named file, for the route lane of its family in wave 2.
+2. **Engine fact missing:** the check needs a fact the engine does not expose (for example small-caps in
+   the paint log). Name the side channel and the lane that owns it.
+3. **True residue:** no machine reading exists. It goes on `rulings-batch8.md` with the sentence, why no
+   check can read it, the checks tried, and a proposed exclusion (`no-machine-oracle`, or `optional` /
+   `later-feature` where the spec allows), one row per case family.
+
+The user rules on `rulings-batch8.md` before anything from it is recorded.
+
+### Waves and merge
+
+- **Wave 1:** T, FSV, TbG and J. Four sessions, not five: both batch-7 waves hit the account's usage limit
+  with five.
+- **Wave 2:** route lanes R1–R5 on J's triage (judge gaps and the remaining manual-pending), and any engine
+  follow-ups.
+- **Merge order:** FSV → T → TbG → J, then the route lanes. Judges go last.
+- **After each wave:** a full upstream baseline with the 0-loss rule, `scripts/gen_css21_obligation_status.py`,
+  and regenerated lists.
+- **Integration happens in a worktree** with junctions to the main checkout's `Lite.Conformance/vendor/*`,
+  because the main checkout is shared with the HTML5 track. Remove the junctions before removing the worktree.
+
 ## Batch 7 (from 8 December)
 
 Batch 7 is the first batch that takes on the route queue as well as the failing cases. Its base is `main` after

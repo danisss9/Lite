@@ -43,15 +43,14 @@ ARTIFACTS = ROOT / "Lite.Conformance" / "artifacts"
 # into FP, Tb and G into TbG.
 LANES = {
     "T": "text: inline, line box, fonts and bidi",
-    "S": "selectors, cascade and syntax",
-    "FP": "flow and positioning: block, margins, floats, clear, abspos and viewport",
+    "FSV": "flow, positioning, cascade and visual: F, P, S and V folded (batch 8)",
     "TbG": "tables, generated content and lists",
-    "V": "visual: borders, outline and backgrounds (no list in batch 7)",
     "J": "judges, evidence and rulings (no engine)",
 }
 
-# Batch-6 lane names (still used by CASE_LANES and MERGED) -> batch-7 lane.
-FOLD = {"Bd": "T", "F": "FP", "P": "FP", "Tb": "TbG", "G": "TbG"}
+# Batch-6 lane names (still used by CASE_LANES and MERGED) -> batch-8 lane. Batch 8 folds FP, S and V
+# (10, 12 and 13 failing at fdedd669) into FSV under the README's ~20-case rule.
+FOLD = {"Bd": "T", "F": "FSV", "P": "FSV", "FP": "FSV", "S": "FSV", "V": "FSV", "Tb": "TbG", "G": "TbG"}
 
 # Batch-7 route lanes: the unsupported and manual-pending queue, split by routing area. They
 # write machine checks only (no engine changes); see docs/css21-phase6/README.md, batch 7.
@@ -126,9 +125,10 @@ CASE_LANES = {
         "block-in-inline-hittest-margin", "block-in-inline-hittest-relpos-zindex")},
     **{n: "Tb" for n in (                       # table applicability and anonymous wrappers
         "clear-applies-to-015", "float-applies-to-005", "float-applies-to-006",
-        "float-applies-to-015", "floats-wrap-bfc-006", "margin-collapse-134", "blocks-025",
+        "float-applies-to-015", "margin-collapse-134", "blocks-025",
         "margin-right-applies-to-015", "max-width-applies-to-007", "max-width-applies-to-014",
         "max-width-applies-to-015", "min-width-applies-to-007", "min-width-applies-to-015")},
+    "floats-wrap-bfc-006": "F",                 # batch 8: TbG found float placement in a BFC, not the table
     "padding-left-applies-to-010": "G",         # the outside marker (G-generated.md)
     **{n: "S" for n in (                        # parse-time em inherit, nested blocks, @import order
         "blocks-001", "at-charset-034")},
@@ -167,7 +167,7 @@ CASE_LANES = {
         "character-encoding-041", "dom-hover-001", "cascade-001", "cascade-004",
         "cascade-006", "cascade-010", "cascade-011", "html-precedence-004", "html-precedence-005")},
     # batch 7 wave 2: rulings 12, 18, 19, 22 and J's batch-7 hand-ins return the cases to engine lanes
-    **{"absolute-non-replaced-height-013": "P", "replaced-intrinsic-001": "F", "replaced-intrinsic-002": "F", "replaced-intrinsic-003": "F", "replaced-intrinsic-004": "F", "replaced-intrinsic-005": "F", "content-counter-004": "G", "border-collapse-offset-001": "Tb", "border-collapse-offset-002": "Tb", "table-anonymous-block-015": "Tb", "content-counters-018": "G", "text-align-white-space-007": "T", "c64-uri-000": "S"},
+    **{"absolute-non-replaced-height-013": "P", "replaced-intrinsic-001": "F", "replaced-intrinsic-002": "F", "replaced-intrinsic-003": "F", "replaced-intrinsic-004": "F", "replaced-intrinsic-005": "F", "content-counter-004": "G", "border-collapse-offset-001": "Tb", "border-collapse-offset-002": "Tb", "table-anonymous-block-015": "Tb", "content-counters-018": "S", "text-align-white-space-007": "T", "c64-uri-000": "S"},
     **{f"floats-clear-multicol-{s}": "J" for s in (
         "000", "001", "002", "003", "balancing-000", "balancing-001", "balancing-002", "balancing-003")},
     **{n: "J" for n in (                        # judge readings and reference proposals (J-judges.md)
@@ -304,7 +304,7 @@ def main() -> int:
     parser.add_argument("sources", nargs="*",
                         help="shard JSON reports or a baseline CSV (default: the newest complete shard set)")
     parser.add_argument("--out", default=str(ARTIFACTS / "lanes"))
-    parser.add_argument("--canary-per-lane", type=int, default=160)   # 6 lanes x 160 ~ the batch-3..6 canary of ~960
+    parser.add_argument("--canary-per-lane", type=int, default=240)   # batch 8: 4 lanes x 240 keeps the ~960 canary
     args = parser.parse_args()
 
     sources = args.sources or sorted(glob.glob(str(ARTIFACTS / "css21-full-screen-*-of-*.json")))
