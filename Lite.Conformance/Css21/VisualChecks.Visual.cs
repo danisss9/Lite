@@ -671,7 +671,11 @@ internal static partial class VisualChecks
     /// <summary>Runs of ring-coloured ink along one side's outer edge line (one pixel in from
     /// the union extent, past its antialiased fringe; the extent's Right/Bottom are
     /// exclusive). A run and a gap each need two pixels, so antialiasing never splits or
-    /// joins one.</summary>
+    /// joins one. A run counts every tone of the ring's ink, not one exact tone: where a
+    /// dotted side's dots land on fractional device rows each dot is painted at a different
+    /// coverage, and the side's largest segment can itself carry a blended tone
+    /// (outline-style-applies-to-008's left side is half-covered rows of the same blue, so an
+    /// exact-tone read found no run at all and called two dots one unbroken segment).</summary>
     internal static int EdgeRuns(SKBitmap bitmap, string side, int left, int top, int right, int bottom, SKColor color)
     {
         var horizontal = side is "top" or "bottom";
@@ -690,12 +694,27 @@ internal static partial class VisualChecks
         for (var p = from; p < to; p++)
         {
             var pixel = horizontal ? pixels[at * bitmap.Width + p] : pixels[p * bitmap.Width + at];
-            if (Distance(pixel, color) > JoinThreshold) continue;
+            if (!RingInk(pixel, color)) continue;
             // A one-pixel gap is fringe, not a break: it joins the previous run.
             if (runs.Count > 0 && p - runs[^1].End <= 2) runs[^1] = (runs[^1].Start, p);
             else runs.Add((p, p));
         }
         return runs.Count(r => r.End - r.Start + 1 >= 2);
+    }
+
+    /// <summary>Is this pixel the ring's ink? The ring's own tone, or the same ink at partial
+    /// coverage: a chromatic ring admits its own hue at any coverage (a blend toward the page
+    /// keeps the hue, so the tonal axis is not a second colour), and an achromatic one admits
+    /// any gray of about its own lightness, where hue would be undefined. The page's
+    /// background (no hue, far tone) and another colour's ink are never a run.</summary>
+    private static bool RingInk(SKColor pixel, SKColor ring)
+    {
+        if (Distance(pixel, ring) <= JoinThreshold) return true;
+        if (ChannelSpread(ring) >= 24)
+            return ChannelSpread(pixel) >= 24 && HueDistance(pixel, ring) <= 30;
+        var value = Math.Max(Math.Max(pixel.Red, pixel.Green), pixel.Blue);
+        var ringValue = Math.Max(Math.Max(ring.Red, ring.Green), ring.Blue);
+        return ChannelSpread(pixel) <= 24 && Math.Abs(value - ringValue) <= ShadeTolerance;
     }
 
     /// <summary>The connected-ring read: a solid uniform ring paints as one (or few) ink
