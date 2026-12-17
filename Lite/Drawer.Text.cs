@@ -779,8 +779,8 @@ internal static partial class Drawer
             switch (n.GetVerticalAlign())
             {
                 case VerticalAlignType.Baseline: break;
-                case VerticalAlignType.Sub: drop += n.GetFontSize() * 0.15f; break;
-                case VerticalAlignType.Super: drop -= n.GetFontSize() * 0.15f; break;
+                case VerticalAlignType.Sub: drop += Layout.BoxEngine.ParentFontSize(n) * Layout.BoxEngine.SubShiftEm; break;
+                case VerticalAlignType.Super: drop -= Layout.BoxEngine.ParentFontSize(n) * Layout.BoxEngine.SuperShiftEm; break;
                 case VerticalAlignType.Length or VerticalAlignType.Percentage: drop -= n.GetVerticalAlignOffset(); break;
                 default: return 0f;
             }

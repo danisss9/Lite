@@ -1490,13 +1490,33 @@ internal static partial class BoxEngine
             // top/bottom they were treated as (vertical-align-117a, vertical-align-top-bottom-001).
             VerticalAlignType.TextTop => ParentContentArea(item.Node).Ascent,
             VerticalAlignType.TextBottom => item.Height - ParentContentArea(item.Node).Descent,
-            VerticalAlignType.Sub => item.Ascent - fontSize * 0.15f,
-            VerticalAlignType.Super => item.Ascent + fontSize * 0.15f,
+            // §10.8.1 leaves the sub/super shift to the UA, and a UA raises the box by a
+            // fraction of the PARENT's font size, not of the box's own: a 0.4em run raised by
+            // 0.15 of itself moves 3.8px where the 4em block's line-through sits 19.2px above
+            // the baseline (text-decoration-va-sub-super-003), and a 50px Ahem run raised by
+            // 0.15 of itself moves 7.5px where a 50px image on the same baseline reaches 10px
+            // higher (c544-valgn-000). One third up and one fifth down of the parent's font is
+            // the browser convention and satisfies both: 16.7px and 10px at 50px/1in.
+            VerticalAlignType.Sub => item.Ascent - ParentFontSize(item.Node) * SubShiftEm,
+            VerticalAlignType.Super => item.Ascent + ParentFontSize(item.Node) * SuperShiftEm,
             _ => item.Ascent, // baseline
         };
         if (vAlign is VerticalAlignType.Length or VerticalAlignType.Percentage)
             above += item.Node.GetVerticalAlignOffset();
         return above;
+    }
+
+    /// <summary>§10.8.1's UA-defined 'sub'/'super' shifts, in the parent's em.</summary>
+    internal const float SubShiftEm = 0.2f;
+    internal const float SuperShiftEm = 1f / 3f;
+
+    /// <summary>The font size the 'sub'/'super' shift is measured in: the aligned inline box's
+    /// parent's (§10.8.1 is UA-defined, and every browser shifts by the parent's em — a
+    /// 0.4em run inside a 4em block moves as the 4em text does).</summary>
+    internal static float ParentFontSize(LayoutNode node)
+    {
+        var aligned = node.TagName.StartsWith('#') ? node.Parent ?? node : node;
+        return (aligned.Parent ?? aligned).GetFontSize();
     }
 
     /// <summary>The ascent and descent (both positive) of the aligned box's PARENT's first
