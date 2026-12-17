@@ -100,6 +100,27 @@ restored, because until then no engine change can make it pass.
 **Alternative.** Record the official copy as `missing-input` defective now (row 2), accepting that
 its replacement is the WPT twin, which currently fails.
 
+## 4. `html-precedence-005` against its own twin (measured 17 December)
+
+**What it is.** `css/CSS2/cascade/html-precedence-004` and `-005` are one page pair from Hixie's
+cascade suite, and the pair contradicts itself under any single cascade order:
+
+| | markup | the sentence the page prints |
+|---|---|---|
+| `-004` | `<font color="green" class="red">` with the user sheet's `#hixie-cascade-tests .red { color: red }` | "This text should be green" |
+| `-005` | `<font color="red" class="green">` with the user sheet's `#hixie-cascade-tests .green { color: green }` | "This text should be green" |
+
+So `-004` needs the presentational hint to beat the user sheet's rule and `-005` needs the user
+sheet's rule to beat the hint. CSS 2.1 §6.4.4 (and css-cascade-3/4's preshint rule) says the hint is
+an author-level rule of specificity zero, so the hint wins and `-004` passes; Gecko's separate
+preshint level (below user normal) makes `-005` pass and `-004` fail. Lite implements §6.4.4, so
+`-004` passes today and `-005` fails on red ink where the sentence says green.
+
+**Recommendation.** Keep §6.4.4 as it is and record `-005` as a **contradictory twin** (an exclusion
+with `-004`'s pass as its replacement evidence). The alternative — moving presentational hints below
+user normal — gains `-005` and loses `-004`, and moves every `<font>`/`bgcolor`/`align` case that a
+user sheet does not touch, so it is a net-zero trade with a corpus-wide risk.
+
 ## What these rows are worth
 
 | Outcome | Cases |

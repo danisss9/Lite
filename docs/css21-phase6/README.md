@@ -80,6 +80,27 @@ two reads are corpus-neutral: the run before and after them fails the same 80 ca
 
 Units **1,143/1,148**; the five are the absent test262/acid vendor trees.
 
+### Three engine reads fixed, and the queue at 71 (17 December: `016b60a3`, `89efda2e`)
+
+- **`016b60a3` — `sub`/`super` shift by the PARENT's em (§10.8.1).** The UA measured the shift in
+  the run's own font size. `c544-valgn-000` (official + WPT) steps four white Ahem boxes down a line
+  — super, a 50px image, plain, sub — and a 50px run raised 0.15 of itself moves 7.5px where the
+  image reaches 10px higher, so the image read *above* the super box. `text-decoration-va-sub-super-003`
+  puts a 0.4em run in a 4em block: raised 3.8px by the old rule, the block's 19.2px-high strike
+  landed above the text, which the page says must be under it. 1/3 em up and 1/5 em down of the
+  parent's font (the browser convention) satisfies both; `Drawer.BaselineDrop` uses the same
+  constants. **3 gained, 0 lost.**
+- **`89efda2e` — the `::first-line` background (`first-line-selector-016`, official + WPT).** The
+  engine applied the pseudo-element's colour, weight and size to the run and recorded the band's
+  edges for markers, but nothing painted its background, so the page's `div:first-line { background:
+  green }` produced no green at all. Now it paints the band; `LineEdges.BoxTop` carries the line
+  BOX's top (the old `Top` is the first run's top inside it, which `vertical-align: -100px` moves
+  15px away), and `box-no-fail` reads the element that *carries* "FAIL" rather than an ancestor
+  whose aggregated text holds it. **2 gained, 0 lost.** Units 1,143/1,148.
+
+Full 8-shard baseline on `89efda2e` (source `016b60a3`, the reads in the tree): **17,124/17,811 =
+96.16%, 71 failing** — against the 76 this section started from, 5 gained and 0 lost.
+
 ### The selectors that default their attribute (17 December: the `default-attribute-selector` pair)
 
 `default-attribute-selector-007/008` (official + WPT) are those two pages, and both now pass: **17,119/76**
@@ -92,7 +113,7 @@ button's border is closed, and a closed border's own perimeter is inked, so `Rec
 A frame that holds a fill insetting it by at most three pixels is a border, not a shape: the read descends
 through it. Corpus: exactly these four gained, nothing lost.
 
-### The queue the next batch opens with (76 failing)
+### The queue the next batch opens with (71 failing)
 
 | Theme | Cases | What moves it |
 | --- | --- | --- |
