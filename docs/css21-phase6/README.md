@@ -104,8 +104,15 @@ Units **1,143/1,148**; the five are the absent test262/acid vendor trees.
   and the last line the reverse. §9.10/§8.4 split at the box's START and END, and RTL puts the
   start on the right. **2 gained, 0 lost.**
 
-Full 8-shard baseline on `f689c29c`: **17,126/17,811 = 96.16%, 69 failing** — against the 76 this
-section started from, **7 gained and 0 lost**.
+- **`e4448727` — a justified line is measured against its LINE BOX (`inline-formatting-context-018/019`,
+  official + WPT).** Two faults held the first line at 142px of ink in a 194px line box: the justify
+  target was the `#text` node's own content box (144.9px, the extent of its text) instead of the
+  block's content width, and justification skipped each text node's last line when §16.2 skips the
+  last line of the BLOCK — an atomic inline that wrapped past it keeps the block going. **4 gained,
+  0 lost.**
+
+Full 8-shard baseline on `e4448727`: **17,130/17,811 = 96.19%, 65 failing** — against the 76 this
+section started from, **11 gained and 0 lost** (and 35 gained against the 100 the batch opened with).
 
 ### The selectors that default their attribute (17 December: the `default-attribute-selector` pair)
 
@@ -119,7 +126,7 @@ button's border is closed, and a closed border's own perimeter is inked, so `Rec
 A frame that holds a fill insetting it by at most three pixels is a border, not a shape: the read descends
 through it. Corpus: exactly these four gained, nothing lost.
 
-### The queue the next batch opens with (69 failing)
+### The queue the next batch opens with (65 failing)
 
 | Theme | Cases | What moves it |
 | --- | --- | --- |

@@ -3,7 +3,7 @@
 Measured on `vibe/b9-row1d` (`ed922241`). The 82 paths were re-run in one batch and every one failed exactly
 as the sharded baseline reported, so none of them is a shard flake.
 
-**The queue is 69 as of `f689c29c`**: the two `c5502-imrgn-r-006` copies (`ed701b61`, the span's negative
+**The queue is 65 as of `e4448727`**: the two `c5502-imrgn-r-006` copies (`ed701b61`, the span's negative
 `margin-right`) and the four `default-attribute-selector-007/008` copies (the one-shape read now looks
 through a thin border to the fill it frames) pass; nothing else moved. The runs that show it are the
 17,115/80, 17,119/76 and 17,124/71 ones recorded in `README.md`. The table below is the `ed922241` measurement and keeps
