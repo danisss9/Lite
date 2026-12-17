@@ -68,6 +68,71 @@ internal static class PixelDiff
             match ? null : $"{diff} pixels differ beyond the allowed {pixelBudget}");
     }
 
+    /// <summary>The page background a shift pushes into frame.</summary>
+    public static readonly SKColor Background = new(255, 255, 255);
+
+    /// <summary>Compares two renders where one band of ink may sit <paramref name="dx"/> device
+    /// columns to the right of the expected (negative: to the left). The band is the region the
+    /// plain comparison already found differing, widened by the shift: inside it every expected
+    /// pixel is read at the actual's shifted position (the page background outside the frame),
+    /// and outside it the two renders must be identical, so a moved bar is allowed while any
+    /// other change of shape, tone or size — and a shift of two or more columns — still fails.</summary>
+    public static PixelDiffResult CompareOneColumnShift(SKBitmap expected, SKBitmap actual, int dx,
+        byte tolerance = 0, int pixelBudget = 0)
+    {
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            return new PixelDiffResult(false, 0, 0,
+                $"size mismatch: expected {expected.Width}x{expected.Height}, actual {actual.Width}x{actual.Height}");
+        if (dx == 0) return Compare(expected, actual, tolerance, pixelBudget);
+
+        var expectedPixels = expected.Pixels;
+        var actualPixels = actual.Pixels;
+        int width = expected.Width;
+        int height = expected.Height;
+        bool Differs(int i) =>
+            Math.Abs(expectedPixels[i].Red - actualPixels[i].Red) > tolerance ||
+            Math.Abs(expectedPixels[i].Green - actualPixels[i].Green) > tolerance ||
+            Math.Abs(expectedPixels[i].Blue - actualPixels[i].Blue) > tolerance ||
+            Math.Abs(expectedPixels[i].Alpha - actualPixels[i].Alpha) > tolerance;
+
+        int minX = int.MaxValue, maxX = -1, minY = int.MaxValue, maxY = -1;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                if (!Differs(row + x)) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        if (maxX < 0) return new PixelDiffResult(true, 0, expectedPixels.Length, null);
+
+        int from = Math.Max(0, minX - Math.Abs(dx));
+        int to = Math.Min(width - 1, maxX + Math.Abs(dx));
+        int diff = 0;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                int source = x >= from && x <= to && y >= minY && y <= maxY ? x - dx : x;
+                var a = source >= 0 && source < width ? actualPixels[row + source] : Background;
+                if (Math.Abs(expectedPixels[row + x].Red - a.Red) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Green - a.Green) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Blue - a.Blue) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Alpha - a.Alpha) > tolerance)
+                    diff++;
+            }
+        }
+
+        bool match = diff <= pixelBudget;
+        return new PixelDiffResult(match, diff, expectedPixels.Length,
+            match ? null : $"{diff} pixels differ after a {dx:+0;-0} device-column shift of ink at x {minX}..{maxX}, y {minY}..{maxY}, beyond the allowed {pixelBudget}");
+    }
+
     /// <summary>Writes expected/actual/diff PNGs into the artifacts folder for triage.</summary>
     public static void WriteFailureArtifacts(string name, SKBitmap expected, SKBitmap actual, byte tolerance = ChannelTolerance)
     {

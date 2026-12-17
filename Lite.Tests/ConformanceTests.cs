@@ -457,6 +457,44 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void OneColumnShiftAllowance_AcceptsExactlyOneDeviceColumnAndNothingElse()
+    {
+        // The governed allowance behind the CSS1 c55xx "HI" references: a bar that sits one
+        // device column away is the same layout, anything more is a different one.
+        var navy = new SkiaSharp.SKColor(0, 0, 128);
+        var white = new SkiaSharp.SKColor(255, 255, 255);
+        SkiaSharp.SKColor[] Bar(int offset, SkiaSharp.SKColor? tone = null)
+        {
+            var pixels = new SkiaSharp.SKColor[20 * 10];
+            for (int y = 0; y < 10; y++)
+                for (int x = 0; x < 20; x++)
+                    pixels[y * 20 + x] = x >= 5 + offset && x < 7 + offset ? tone ?? navy : white;
+            return pixels;
+        }
+        using var expected = new SkiaSharp.SKBitmap(20, 10);
+        expected.Pixels = Bar(0);
+        using var oneColumn = new SkiaSharp.SKBitmap(20, 10);
+        oneColumn.Pixels = Bar(1);
+        using var twoColumns = new SkiaSharp.SKBitmap(20, 10);
+        twoColumns.Pixels = Bar(2);
+        using var otherTone = new SkiaSharp.SKBitmap(20, 10);
+        otherTone.Pixels = Bar(1, new SkiaSharp.SKColor(0, 128, 0));
+
+        True(!PixelDiff.Compare(expected, oneColumn, tolerance: 0, pixelBudget: 0).Match,
+            "a one-column move is not equal without the allowance");
+        True(PixelDiff.CompareOneColumnShift(expected, oneColumn, -1, tolerance: 0, pixelBudget: 0).Match,
+            "the allowance matches a one-column move");
+        True(!PixelDiff.CompareOneColumnShift(expected, oneColumn, 1, tolerance: 0, pixelBudget: 0).Match,
+            "the allowance only matches the direction that lines the ink up");
+        True(!PixelDiff.CompareOneColumnShift(expected, twoColumns, -1, tolerance: 0, pixelBudget: 0).Match,
+            "a two-column move is a different layout");
+        True(!PixelDiff.CompareOneColumnShift(expected, otherTone, -1, tolerance: 0, pixelBudget: 0).Match,
+            "a different tone is not a move");
+        True(PixelDiff.CompareOneColumnShift(expected, expected, 1, tolerance: 0, pixelBudget: 0).Match,
+            "identical renders differ by no ink to move");
+    }
+
+    [Test]
     public static void UserStyleSession_ReadsAnInlinePrerequisiteSheetOnlyFromItsStatedPre()
     {
         // html-precedence-004/005: the sheet is the text of the pre right after the statement.
