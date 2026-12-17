@@ -98,8 +98,14 @@ Units **1,143/1,148**; the five are the absent test262/acid vendor trees.
   15px away), and `box-no-fail` reads the element that *carries* "FAIL" rather than an ancestor
   whose aggregated text holds it. **2 gained, 0 lost.** Units 1,143/1,148.
 
-Full 8-shard baseline on `89efda2e` (source `016b60a3`, the reads in the tree): **17,124/17,811 =
-96.16%, 71 failing** — against the 76 this section started from, 5 gained and 0 lost.
+- **`f689c29c` — a split RTL inline borders on its start side first (`rtl-borders-001`, official +
+  WPT).** The fragment split was direction-blind — `border-left` on fragment 0, `border-right` on
+  the last — so the first line showed blue on its left where the page asks for orange on its right
+  and the last line the reverse. §9.10/§8.4 split at the box's START and END, and RTL puts the
+  start on the right. **2 gained, 0 lost.**
+
+Full 8-shard baseline on `f689c29c`: **17,126/17,811 = 96.16%, 69 failing** — against the 76 this
+section started from, **7 gained and 0 lost**.
 
 ### The selectors that default their attribute (17 December: the `default-attribute-selector` pair)
 
@@ -113,7 +119,7 @@ button's border is closed, and a closed border's own perimeter is inked, so `Rec
 A frame that holds a fill insetting it by at most three pixels is a border, not a shape: the read descends
 through it. Corpus: exactly these four gained, nothing lost.
 
-### The queue the next batch opens with (71 failing)
+### The queue the next batch opens with (69 failing)
 
 | Theme | Cases | What moves it |
 | --- | --- | --- |
