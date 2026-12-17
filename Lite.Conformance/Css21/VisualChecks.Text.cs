@@ -707,7 +707,9 @@ internal static partial class VisualChecks
             var comps = Components(bitmap, top, out _);
             if (!TopLevel(comps).Any(s => Matches(boxCol, s.Color) && s.Width >= 20 && s.Height >= 10))
                 return Fail2(assertion, $"no {boxCol} box below the instructions");
-            var failNode = FindNodeByText(root, top, "fail");
+            // The element that CARRIES the word, not the ancestor whose aggregated text holds
+            // it: a block's own box also holds whatever its ::first-line background paints.
+            var failNode = FindNodeByText(root, top, "fail", innermost: true);
             if (failNode is not null)
             {
                 var fb = SKRectI.Round(failNode.Box.BorderBox);

@@ -1764,13 +1764,15 @@ internal static partial class VisualChecks
 
     /// <summary>The first element below <paramref name="top"/> whose text contains (or,
     /// with <paramref name="exact"/>, equals) <paramref name="needle"/>.</summary>
-    private static LayoutNode? FindNodeByText(LayoutNode root, int top, string needle, bool exact = false)
+    private static LayoutNode? FindNodeByText(LayoutNode root, int top, string needle, bool exact = false,
+        bool innermost = false)
     {
         LayoutNode? best = null;
         void Walk(LayoutNode node)
         {
             if (best is not null) return;
-            if (!node.TagName.StartsWith('#') && node.Box.BorderBox.Top >= top)
+            if (!node.TagName.StartsWith('#') && node.Box.BorderBox.Top >= top &&
+                (!innermost || !node.Children.Any(ChildCarries)))
             {
                 var text = Normalize(Text(node));
                 if (exact ? text == needle : text.Contains(needle, StringComparison.Ordinal))
@@ -1780,6 +1782,12 @@ internal static partial class VisualChecks
                 }
             }
             foreach (var child in node.Children) Walk(child);
+        }
+        bool ChildCarries(LayoutNode child)
+        {
+            if (child.TagName.StartsWith('#') || child.Box.BorderBox.Top < top) return false;
+            if (Normalize(Text(child)).Contains(needle, StringComparison.Ordinal)) return true;
+            return child.Children.Any(ChildCarries);
         }
         Walk(root);
         return best;

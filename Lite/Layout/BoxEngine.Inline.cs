@@ -547,9 +547,12 @@ internal static partial class BoxEngine
                         contentLeft = Math.Min(contentLeft, placed[k].relX);
                 var contentRight = lineRight + dx;
                 if (float.IsPositiveInfinity(contentLeft)) contentLeft = contentRight;
+                // BoxTop is the LINE BOX's top (lineY); Top is the first run's top inside it, which
+                // a shifted run (vertical-align: -100px) moves away from the box — the ::first-line
+                // background paints the line box, while an outside marker aligns to the run.
                 firstLineOwner.FirstLineEdges = new LineEdges(bandLeft, bandRight, contentLeft,
                     Math.Max(contentLeft, contentRight), firstLineRunTop!.Value + lineY, thisLineHeight,
-                    firstLineRunTop.Value + lineY + above);
+                    firstLineRunTop.Value + lineY + above, lineY);
             }
             lineY += thisLineHeight;
             hasCommittedLine = true;

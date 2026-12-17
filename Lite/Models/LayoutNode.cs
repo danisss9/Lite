@@ -14,7 +14,7 @@ public readonly record struct EdgeBorder(float Width, BorderStyle Style, SKColor
 /// <summary>One line box's edges, relative to its block container's content box (X to the
 /// left edge, Y to the top edge): see <see cref="LayoutNode.FirstLineEdges"/>.</summary>
 public readonly record struct LineEdges(float BandLeft, float BandRight, float ContentLeft, float ContentRight,
-    float Top, float Height, float Baseline);
+    float Top, float Height, float Baseline, float BoxTop);
 
 /// <summary>A style rule naming a dynamic pseudo-class (:hover, :active, :focus) that could
 /// apply to <paramref name="Element"/>: its selector is kept whole and re-matched against the

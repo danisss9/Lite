@@ -977,6 +977,7 @@ internal static partial class Drawer
             if (rx > 0 || ry > 0) canvas.DrawRoundRect(box.BorderBox, rx, ry, bgPaint);
             else canvas.DrawRect(box.BorderBox, bgPaint);
         }
+        PaintFirstLineBackground(canvas, node);
         var gradient = node.GetLinearGradient();
         if (gradient != null && node != _propagatedBackgroundNode)
             DrawLinearGradient(canvas, box, node, gradient);
@@ -984,6 +985,39 @@ internal static partial class Drawer
             DrawBackgroundImage(canvas, node, box);
         DrawBorders(canvas, box, node);
         PaintOutline(canvas, box, node);
+    }
+
+    /// <summary>CSS 2.1 §5.12.1: a <c>::first-line</c> rule's 'background' paints that line's
+    /// band. Layout already records the band's edges (<see cref="LayoutNode.FirstLineEdges"/>,
+    /// relative to the block container's content box) and the painter already applies the
+    /// pseudo-element's colour and font to the run; nothing painted its background, so
+    /// `first-line-selector-016`'s `div:first-line { background: green }` produced no green at
+    /// all. The band is the line's INLINE CONTENT extent, not the whole line box: §5.12.1's
+    /// background box is the one the line's text occupies.</summary>
+    private static void PaintFirstLineBackground(SKCanvas canvas, LayoutNode node)
+    {
+        if (node.FirstLineStyles is not { } styles || node.FirstLineEdges is not { } edges) return;
+        if (FirstLineBackgroundColour(styles) is not { } colour || colour == SKColors.Transparent) return;
+        var origin = node.Box.ContentBox;
+        var left = origin.Left + Math.Min(edges.ContentLeft, edges.ContentRight);
+        var right = origin.Left + Math.Max(edges.ContentLeft, edges.ContentRight);
+        if (right - left < 1f || edges.Height < 1f) return;
+        var top = origin.Top + edges.BoxTop;
+        using var paint = new SKPaint { Color = colour, IsAntialias = false };
+        canvas.DrawRect(new SKRect(left, top, right, top + edges.Height), paint);
+    }
+
+    /// <summary>The colour a <c>::first-line</c> rule paints, from either the longhand or the
+    /// 'background' shorthand ('background' is what the suite writes for this pseudo-element).</summary>
+    private static SKColor? FirstLineBackgroundColour(Dictionary<string, string> styles)
+    {
+        if (styles.TryGetValue("background-color", out var direct))
+            return Rendering.SvgRenderer.ParseColor(direct.Trim());
+        if (!styles.TryGetValue("background", out var shorthand)) return null;
+        foreach (var token in shorthand.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            if (Rendering.SvgRenderer.ParseColor(token) is { } colour && colour != SKColors.Transparent)
+                return colour;
+        return null;
     }
 
     /// <summary>CSS 2.1 §17.6.1.1: with <c>empty-cells: hide</c>, a table cell with no in-flow
@@ -1109,6 +1143,8 @@ internal static partial class Drawer
 
                     if (node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable)
                         PaintColumnBackgrounds(canvas, node);
+
+                    PaintFirstLineBackground(canvas, node);
                 }
 
                 // In a collapsed table the TABLE's own border does not paint either: its
