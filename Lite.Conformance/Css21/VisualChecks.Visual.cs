@@ -941,13 +941,17 @@ internal static partial class VisualChecks
                 // element's own glyphs stay near an eighth). The band must reach a few pixels
                 // into the filler text's box — its glyphs begin right at the top.
                 var bandBottom = -1;
+                // One copy of the bitmap's pixels for the whole scan: SKBitmap.Pixels copies
+                // the entire bitmap on every read, so indexing it per pixel made this 34-row
+                // scan copy ~20 GB (measured: 44 s for one ui/outline case, 283 s for six).
+                var overlapPixels = bitmap.Pixels;
                 for (var d = 0; d < 34; d++)
                 {
                     long inked = 0;
                     var y = sampleBox.Bottom + d;
                     if (y >= bitmap.Height) break;
                     for (var x = sampleBox.Left; x < sampleBox.Right; x++)
-                        if (Distance(bitmap.Pixels[y * bitmap.Width + x], background) > InkThreshold) inked++;
+                        if (Distance(overlapPixels[y * bitmap.Width + x], background) > InkThreshold) inked++;
                     if (inked >= (sampleBox.Right - sampleBox.Left) / 4) bandBottom = y;
                 }
                 if (bandBottom < fillerBox.Top + 4)
