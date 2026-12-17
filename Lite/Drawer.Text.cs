@@ -543,13 +543,27 @@ internal static partial class Drawer
             // and so does pre/pre-wrap text: §16.2 forbids any justification from altering it.
             var lineWordSpacing = lineBaseWordSpacing;
             var justified = false;
+            // §16.2 justifies a line to its LINE BOX's width. A '#text' node's own content box is
+            // only the extent of its text (144.9px here), so measuring against it left every
+            // justified line inside a block that also holds other inline content unstretched:
+            // inline-formatting-context-018's div is 200px wide with 3px borders — a 194px line
+            // box — and its first line stayed 142px of ink.
+            var justifyWidth = node.TagName == "#text" && node.Parent is { } textParent &&
+                               textParent.Box.ContentBox.Width > 0f
+                ? textParent.Box.ContentBox.Width : maxWidth;
+            // §16.2 justifies every line but the last line OF THE BLOCK. This node's last line is
+            // only that line when the block holds nothing after it on a later line: an atomic
+            // inline that wrapped past it keeps the block going (inline-formatting-context-018's
+            // 'justify' div: its own text is one line, the inline-table is line 2, and the text's
+            // line stayed 142px wide against a 200px content box instead of stretching).
+            var finalLine = lineIndex == lastLineIndex && !AtomicInlineFollowsOnALaterLine(node);
             if (textAlign == TextAlign.Justify && whiteSpace is not (WhiteSpace.Pre or WhiteSpace.PreWrap)
-                && lineIndex != lastLineIndex && lineWidth < LineBandWidth(bands, lineIndex, maxWidth))
+                && !finalLine && lineWidth < LineBandWidth(bands, lineIndex, justifyWidth))
             {
                 var gaps = line.Text.Count(c => c == ' ');
                 if (gaps > 0)
                 {
-                    lineWordSpacing = lineBaseWordSpacing + (LineBandWidth(bands, lineIndex, maxWidth) - lineWidth) / gaps;
+                    lineWordSpacing = lineBaseWordSpacing + (LineBandWidth(bands, lineIndex, justifyWidth) - lineWidth) / gaps;
                     justified = true;
                 }
             }
@@ -569,7 +583,7 @@ internal static partial class Drawer
             // line, a single word, nowrap, or pre/pre-wrap text) aligns to the START edge — the
             // right edge under 'direction: rtl' (text-align-white-space-005..008).
             // CSS Text 3 §7.2: the block's last line takes 'text-align-last'.
-            var drawX = lineAligned ? lineX0 : (lineIndex == lastLineIndex ? lastLineAlign : textAlign) switch
+            var drawX = lineAligned ? lineX0 : (lineIndex == lastLineIndex && !AtomicInlineFollowsOnALaterLine(node) ? lastLineAlign : textAlign) switch
             {
                 TextAlign.Center => lineX0 + (lineMaxW - lineWidth) / 2f,
                 TextAlign.Right => lineX0 + lineMaxW - lineWidth,
@@ -578,7 +592,7 @@ internal static partial class Drawer
             };
 
             // A justified line visually spans the full width (used for underline/strike extents).
-            var drawnWidth = justified ? LineBandWidth(bands, lineIndex, maxWidth) : lineWidth;
+            var drawnWidth = justified ? LineBandWidth(bands, lineIndex, justifyWidth) : lineWidth;
 
             // Apply text-indent on first line. A line-positioned slice (lineAligned) already
             // sits where layout indented its line (§16.1): shifting it again indented the first
@@ -708,6 +722,30 @@ internal static partial class Drawer
             tempFont?.Dispose();
             lineY += line.Height;
         }
+    }
+
+    /// <summary>Whether an atomic inline (inline-block/inline-table/inline-flex, or a replaced
+    /// element) follows this node in its block on a LATER line — the condition for this node's
+    /// last line not being the block's last line (§16.2). Content that shares the line does not
+    /// count: the gaps are widened at draw time only, so stretching them would run the text under
+    /// the following box.</summary>
+    private static bool AtomicInlineFollowsOnALaterLine(LayoutNode node)
+    {
+        if (node.Parent is not { } parent) return false;
+        var seen = false;
+        var lastLineBottom = node.Box.BorderBox.Bottom;
+        foreach (var child in parent.Children)
+        {
+            if (!seen) { if (ReferenceEquals(child, node)) seen = true; continue; }
+            if (child.GetDisplay() == DisplayType.None) continue;
+            if (child.GetPosition() is PositionType.Absolute or PositionType.Fixed) continue;
+            if (child.GetFloat() != FloatType.None) continue;
+            var atomic = child.TagName == "IMG" || (!child.TagName.StartsWith('#') &&
+                child.GetDisplay() is DisplayType.InlineBlock or DisplayType.InlineTable or DisplayType.InlineFlex);
+            if (!atomic) continue;
+            if (child.Box.BorderBox.Top >= lastLineBottom - 1f) return true;
+        }
+        return false;
     }
 
     /// <summary>CSS 2.1 §16.3.1: draws the underline, overline and line-through of every box
