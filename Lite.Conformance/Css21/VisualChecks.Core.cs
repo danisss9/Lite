@@ -1241,7 +1241,12 @@ internal static partial class VisualChecks
     /// either frame.</summary>
     private static bool SameInk(SKColor a, SKColor b, SKColor page)
     {
-        if (Distance(a, page) <= InkThreshold || Distance(b, page) <= InkThreshold) return true;
+        // A pixel at the page's own tone is ZERO coverage of any ink, and zero coverage is a
+        // presence difference, not a fringe: one half paints the shape there and the other does
+        // not, so its boundary moved (first-line-selector-014's bands: a letter two device columns
+        // wider is a different letter, and the band's own interior white-versus-green row is that
+        // difference). The coverage ratio below already floors both pixels at 2% of the ink.
+        if (Distance(a, page) <= InkThreshold || Distance(b, page) <= InkThreshold) return false;
         bool Consistent(double aR, double aG, double aB, double bR, double bG, double bB)
         {
             double? ratio = null;
