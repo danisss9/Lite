@@ -1749,6 +1749,12 @@ internal static partial class Drawer
             // background over the line above it, background-root-017-ref).
             var fragPadding = paintsOwnBorders ? node.GetPadding(0, 0, node.GetFontSize()) : default;
             var fragBorder = paintsOwnBorders ? node.GetBorderWidth() : default;
+            // §9.10 / §8.4: the split sides are the box's START and END, and 'direction: rtl'
+            // puts the start on the right — so a fragment split of an RTL inline draws its
+            // 'border-right' on the FIRST fragment and its 'border-left' on the last.
+            // Reversed, rtl-borders-001's first line showed the blue left border and its last
+            // line the orange right one, the opposite of both the assert and every browser.
+            var rtlSplit = node.GetDirection() == "rtl";
             // The join sides carry no PADDING either: line 1 of a split padded span ends at its
             // text and line 2 starts at its text (inline-formatting-context-022 drew both join
             // sides 1em too wide). The background covers each fragment's padding box (§14.2).
@@ -1766,8 +1772,8 @@ internal static partial class Drawer
                 {
                     Top = fragBorder.Top,
                     Bottom = fragBorder.Bottom,
-                    Left = fi == 0 ? fragBorder.Left : 0f,
-                    Right = fi == fragments.Count - 1 ? fragBorder.Right : 0f,
+                    Left = (rtlSplit ? fi == fragments.Count - 1 : fi == 0) ? fragBorder.Left : 0f,
+                    Right = (rtlSplit ? fi == 0 : fi == fragments.Count - 1) ? fragBorder.Right : 0f,
                 },
             };
             for (var fi = 0; fi < fragments.Count; fi++)
