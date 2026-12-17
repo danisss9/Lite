@@ -1,7 +1,11 @@
 # Batch 9 queue: the 82 failing cases (17 December)
 
 Measured on `vibe/b9-row1d` (`ed922241`). The 82 paths were re-run in one batch and every one failed exactly
-as the sharded baseline reported, so none of them is a shard flake. `difference` compares a case's render with
+as the sharded baseline reported, so none of them is a shard flake.
+
+**The queue is 80 as of `555160b7`**: the two `c5502-imrgn-r-006` copies (`ed701b61`, the span's negative
+`margin-right`) pass, nothing else moved, and the run that shows it is the 17,115/80 one recorded in
+`README.md`. The table below is the `ed922241` measurement and keeps those two rows for the record. `difference` compares a case's render with
 its FIRST reference (the least of its reference graph), which is what the case is judged by.
 
 | Case | Suite | Difference | First cause |
@@ -134,17 +138,18 @@ its FIRST reference (the least of its reference graph), which is what the case i
   move the sixteen `c55xx` cases that work depends on). **This needs a ruling**: either a stated
   one-device-column allowance for these four families, or an exclusion.
 
-## Two harness facts found while verifying (17 December)
+## Two harness facts found while verifying (17 December), both now fixed
 
-- **The baseline script can report a stale aggregate as a fresh one.** It merges every
-  `css21-full-<media>-*-of-<n>.json` in `artifacts/` younger than twelve hours and only checks that it found
-  `n` of them. When a run's shards die before writing their reports, the previous run's files satisfy both
-  conditions, so the aggregator re-reports the OLD source id and counts and still exits 0 (seen twice today:
-  the "14:08" run's report is the 12:16 run's, source `69f8f1ca`). Delete the shard reports before a run, or
-  make the script compare each report's start time with this run's.
-- **`css/CSS2/ui/outline-005.xht` now takes 43-45s by itself** (it was under 2s in the 12:16 baseline, whose
-  slowest case in that shard was 7.2s), and both sharded runs stopped producing output at exactly that case
-  and never wrote reports. Measured with this session's comparator and with `69f8f1ca`'s, so it is not the
-  look-same or line-start change; the cause is not yet known and it blocks a trustworthy full run.
-  Until it is understood, `ed701b61`'s two fixed cases are confirmed and its corpus-wide 0-loss check is
-  **not** done.
+- **The baseline script could report a stale aggregate as a fresh one.** It merged every
+  `css21-full-<media>-*-of-<n>.json` in `artifacts/` younger than twelve hours and only checked that it found
+  `n` of them. When a run's shards died before writing their reports, the previous run's files satisfied
+  both conditions, so the aggregator re-reported the OLD source id and counts and still exited 0 (seen
+  twice: the "14:08" run's report was the 12:16 run's, source `69f8f1ca`). Fixed in `0f2df5de`: a shard
+  report counts only if it started after this run did, and stale `*-of-<n>.json` files are deleted before
+  launching.
+- **`css/CSS2/ui/outline-005.xht` took 43-45 s by itself**, and both sharded runs stopped producing output
+  at exactly that case and never wrote reports. The cause was in the case runner, not the engine: the
+  overlap clause of `VisualChecks.OutlineText` indexed `SKBitmap.Pixels` once per pixel, and that property
+  copies the whole bitmap on every read (a 34-row scan copied ~20 GB). Fixed in `555160b7`; the 170-case
+  `outline` filter now runs in 20 s. `ed701b61`'s corpus-wide 0-loss check is done: 17,115/80 with the same
+  failing set as `ed922241` minus its two fixed copies.

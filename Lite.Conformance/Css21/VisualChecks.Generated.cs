@@ -1222,7 +1222,18 @@ internal static partial class VisualChecks
         // A 6px disc is at the limit of the row-span read: its ink extent is as square as a
         // disc's can be at that size, so the boundary-row rule cannot see it. The corner read
         // can — a disc's corners are half-covered by the round rim, a square's are not.
-        if (RoundDot([c], bitmap, localBackground: true) is not null && !RoundedCorners(c, bitmap))
+        // The boundary-row read alone is not enough the other way round either: a 21px square
+        // marker's antialiased corners shorten its top row by the two pixels the rule allows,
+        // so it reads as round there. A shape the component read calls rectangular and the
+        // corner read calls square is a filled square (§12.6.2's 'square' marker), which the
+        // sentence's "bullet (filled-in circle)" does not accept.
+        // The corner read needs corners to read: below about three rim widths the circle's own
+        // rim covers the box corners, so a 5x6 disc reads as square there (measured: the
+        // marker-background bullet on its orange padding). Only a shape big enough to HAVE
+        // corners is judged by them.
+        if (!RoundedCorners(c, bitmap) &&
+            (RoundDot([c], bitmap, localBackground: true) is not null ||
+             c.Rectangular && Math.Min(c.Width, c.Height) >= 9))
             return false;
         var own = 0;
         for (var y = c.Top; y < c.Bottom; y++)

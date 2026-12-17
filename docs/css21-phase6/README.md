@@ -48,21 +48,39 @@ edge a shape's boundary moved across counted as a fringe (`first-line-selector-0
 device columns wider — compared equal). Zero coverage is refused; the coverage ratio's own 2% floor is the
 ruled budget. Corpus-neutral (the same 18 gained, 0 lost).
 
-### Two open guardrails, both from `13eea50c`
+### Both `13eea50c` guardrails closed, and the run that proves it (17 December: `555160b7`)
 
-Both are fail-closed negatives in the units: they pass at `810a6575` and fail from `13eea50c` on. Neither is
-a corpus case, so neither is queue work — but a dotted border that reads as dashed is a false pass waiting
-for the whole `border-*-style` family.
+The two fail-closed negatives the row-1 merge left open are fixed, and the full corpus run that carries them
+is clean.
 
-- `Css21GeneratedRouteChecksTests.GeneratedRoute_FigureLayoutReadsBulletsLettersAndTheBox`: a `square` yellow
-  marker must fail a "blue bullet (filled-in circle)" sentence and now passes. The marker roundness read
-  ("a marker only a few pixels across reads as round by its corners", c565-list-pos-001) is too generous.
-- `Css21VisualRouteChecksTests.VisualRoute_LineReadingsKeepTheStatedOrderThicknessAndCount`: a page painting
-  two `dotted` blue lines must fail a "two dashed blue lines" check and now passes as "one blue dashed
-  line". With the taller line box the dots' phase puts neighbouring dots against each other, so they merge
-  into one segment and the dash/dot rule sees a dash. The paint is right; the read needs the dot pitch.
+- **The 43-45 s `ui/outline-*` stall is the case runner's own read, not the engine.** `outline-005` rendered
+  in 0.4 s (`--render`: 4 s) yet the case took 44 s; a dump of the spinning worker's stacks (dotnet-dump on
+  the `--wpt-worker-server` child, taken during the stall) put it in `VisualChecks.OutlineText`'s overlap
+  scan, which indexed `SKBitmap.Pixels` once per pixel — and that property copies the whole bitmap on every
+  read, so a 34-row scan over an 800x600 render copied ~20 GB. One copy per scan: the whole 170-case
+  `outline` filter now runs in 20 s, and both sharded baselines that died at this family wrote their
+  reports. This is why `ed701b61`'s corpus-wide 0-loss check could not be finished before.
+- `GeneratedRoute_FigureLayoutReadsBulletsLettersAndTheBox`: a 21px `square` marker passed a "bullet
+  (filled-in circle)". The boundary-row read calls it round because its antialiased corners shorten the top
+  row by exactly the two pixels that read allows, and `IsBullet` only consulted the corner read when that
+  first read said "square". A shape the component read calls rectangular and the corner read calls square is
+  a filled square — but only where corners can be read at all: below ~3 rim widths the disc's own rim covers
+  the box corners (a 5x6 marker bullet on orange read as square), so the new clause starts at 9 px.
+- `VisualRoute_LineReadingsKeepTheStatedOrderThicknessAndCount`: two `dotted` blue lines passed a "two
+  dashed" check. The dots read 3x2 with 3 px gaps — exactly the 1.5x thickness the dash rule allowed
+  through — while a dash reads 9x2. §8.5.3 makes a dash three times the border's width against the dot's
+  one, and the boundary row/column read shrinks both by the same rim, so the dash bound is now 2x thickness.
 
-### The queue the next batch opens with (82 failing: 34 official, 48 WPT)
+Full upstream baseline on `555160b7` with these reads in the tree (8 shards, screen, 17,811 cases, source
+`555160b7`, 16:01-16:06Z): css21-official 8,662/8,986 (96.4%), css21-wpt 8,453/8,825 (95.8%), combined
+**17,115/17,811 = 96.09%**. Against the queue at `810a6575` that is **100 -> 80 failing: 20 gained, 0 lost**,
+and against the row-1 run (`ed922241`, 82) the failing set is identical except the two `c5502-imrgn-r-006`
+copies `ed701b61` fixed — so that commit's corpus-wide 0-loss claim now holds. `ed701b61`'s pen fix and these
+two reads are corpus-neutral: the run before and after them fails the same 80 cases.
+
+Units **1,143/1,148**; the five are the absent test262/acid vendor trees.
+
+### The queue the next batch opens with (80 failing: 33 official, 47 WPT)
 
 | Theme | Cases | What moves it |
 | --- | --- | --- |

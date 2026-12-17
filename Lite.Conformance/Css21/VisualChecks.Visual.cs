@@ -509,7 +509,11 @@ internal static partial class VisualChecks
             if (!interior) continue;
             var length = along ? s.Width : s.Height;
             var thickness = along ? s.Height : s.Width;
-            if (check.Shape == "dashed" && length < 1.5 * thickness)
+            // §8.5.3: a dash is a short segment, a dot is a square of the border's width —
+            // three times the width against one. A dot's antialiased run is wider than its
+            // thickness (measured: 3x2 at a 2px read, exactly the 1.5x the old bound allowed
+            // through), while a dash's run is four times it (9x2), so the boundary sits at 2x.
+            if (check.Shape == "dashed" && length < 2 * thickness)
                 return $"segment at ({s.Left},{s.Top}) {s.Width}x{s.Height} is a dot, not a dash";
             if (check.Shape == "dotted" && length > 1.5 * thickness + EdgeTolerance)
                 return $"segment at ({s.Left},{s.Top}) {s.Width}x{s.Height} is a dash, not a dot";
