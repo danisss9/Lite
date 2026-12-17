@@ -3,9 +3,11 @@
 Measured on `vibe/b9-row1d` (`ed922241`). The 82 paths were re-run in one batch and every one failed exactly
 as the sharded baseline reported, so none of them is a shard flake.
 
-**The queue is 80 as of `555160b7`**: the two `c5502-imrgn-r-006` copies (`ed701b61`, the span's negative
-`margin-right`) pass, nothing else moved, and the run that shows it is the 17,115/80 one recorded in
-`README.md`. The table below is the `ed922241` measurement and keeps those two rows for the record. `difference` compares a case's render with
+**The queue is 76 as of `fba4d388`**: the two `c5502-imrgn-r-006` copies (`ed701b61`, the span's negative
+`margin-right`) and the four `default-attribute-selector-007/008` copies (the one-shape read now looks
+through a thin border to the fill it frames) pass; nothing else moved. The runs that show it are the
+17,115/80 and 17,119/76 ones recorded in `README.md`. The table below is the `ed922241` measurement and keeps
+those six rows for the record. `difference` compares a case's render with
 its FIRST reference (the least of its reference graph), which is what the case is judged by.
 
 | Case | Suite | Difference | First cause |

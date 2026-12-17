@@ -80,7 +80,19 @@ two reads are corpus-neutral: the run before and after them fails the same 80 ca
 
 Units **1,143/1,148**; the five are the absent test262/acid vendor trees.
 
-### The queue the next batch opens with (80 failing: 33 official, 47 WPT)
+### The selectors that default their attribute (17 December: the `default-attribute-selector` pair)
+
+`default-attribute-selector-007/008` (official + WPT) are those two pages, and both now pass: **17,119/76**
+on `fba4d388`, the same run's 76 being the 80 above minus these four, 0 lost. The pages are right and were
+right before: an `<input>`/`<button>` paints its 100x100 green background inside the UA's 1px gray border,
+so the render holds a 102x102 **hollow gray frame** around a 100x100 green fill. The "one green square"
+read took the outermost component (the frame — the fill is *inside* it, so `TopLevel` drops it) and reported
+"not rectangular" (`-007`, its input's border is open on one side) or "dominant color #a0a0a0" (`-008`, its
+button's border is closed, and a closed border's own perimeter is inked, so `Rectangular` says nothing).
+A frame that holds a fill insetting it by at most three pixels is a border, not a shape: the read descends
+through it. Corpus: exactly these four gained, nothing lost.
+
+### The queue the next batch opens with (76 failing)
 
 | Theme | Cases | What moves it |
 | --- | --- | --- |

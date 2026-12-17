@@ -776,7 +776,7 @@ internal static partial class VisualChecks
             failure = check.Kind switch
             {
                 "one-shape" => check.Variant == "tiny" && shapes.Count == 0 && bitmap is not null
-                    ? TinyInk(bitmap, top) : OneShape(check, shapes),
+                    ? TinyInk(bitmap, top) : OneShape(check, shapes, nested),
                 "same-dimension" => SameDimension(check, shapes),
                 "bar-gap" => BarGap(shapes, bitmap),
                 "line-style" => LineStyle(check, shapes),
@@ -965,8 +965,35 @@ internal static partial class VisualChecks
         return list;
     }
 
-    private static string? OneShape(VisualCheck check, IReadOnlyList<Component> shapes)
+    /// <summary>A box may be painted as a fill inside a thin border, and the border is its own
+    /// component: a hollow ring around the background. `default-attribute-selector-007/008` state
+    /// "a green square" for a form control whose UA border draws that ring — the square is the
+    /// green fill, not the gray 1px frame, and a hollow ring is not a shape the sentence can name
+    /// (it only ever failed here as "not rectangular"). Descend through a frame that holds a fill
+    /// insetting it by at most three pixels — a border, not a ring: a wider hollow ring is a ring,
+    /// and the reader that wants one says so. The frame may read as rectangular either way (a
+    /// closed border's own perimeter is inked), so the frame's shape says nothing here.</summary>
+    private static IReadOnlyList<Component> DescendThroughBorders(IReadOnlyList<Component> shapes,
+        IReadOnlyList<Component>? nested)
     {
+        var inside = nested;
+        while (inside is not null && shapes.Count == 1)
+        {
+            var frame = shapes[0];
+            var held = inside.Where(c => !c.Equals(frame) &&
+                c.Left >= frame.Left && c.Right <= frame.Right && c.Top >= frame.Top && c.Bottom <= frame.Bottom).ToList();
+            var fills = held.Where(c => c.Left - frame.Left <= 3 && frame.Right - c.Right <= 3 &&
+                c.Top - frame.Top <= 3 && frame.Bottom - c.Bottom <= 3).ToList();
+            if (fills.Count == 0) break;
+            shapes = TopLevel(fills);
+            inside = held;
+        }
+        return shapes;
+    }
+
+    private static string? OneShape(VisualCheck check, IReadOnlyList<Component> shapes, IReadOnlyList<Component>? nested = null)
+    {
+        shapes = DescendThroughBorders(shapes, nested);
         if (check.Shades && check.Color is { } shadeName)
         {
             // "a shade or shades of <color>": every shape must be one, then the touching
