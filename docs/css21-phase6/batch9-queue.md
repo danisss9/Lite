@@ -116,5 +116,35 @@ its FIRST reference (the least of its reference graph), which is what the case i
   the page. No browser composites the reference's way either, so this group needs a ruling (a fringe
   tolerance, as the batch-9 row-1 budget already gives the look-same pair), not engine work.
 
-- **The `c55xx` text-vs-swatch bars (10 copies).** The `span`'s `margin-right: -4em` puts the following cells
-  where the reference's swatch row has the leading white cell. The same geometry bug in all five tests.
+- **The `c55xx` text-vs-swatch bars (10 copies).** Taken, 17 December (`ed701b61`). `c5502-imrgn-r-006`
+  (official + WPT) is fixed: the span's `margin-right: -4em` pulls the trailing run back over the span's own
+  cells, the pen then sits left of the band's start, and the line-start test read that as a fresh line and
+  stripped the run's leading space — the bar came out one cell left of its swatch row. Whether a line is at
+  its start is what has been placed on it, not where the pen sits.
+  The other four tests (`c5502-imrgn-r-003`, `c5504-imrgn-l-003`, `c5507-ipadn-r-003`,
+  `c5509-ipadn-l-003`, each official + WPT) are **not a layout bug**. Their whole "HI" bitmap matches; the
+  only difference is that the reference's "I" image sits **one device column left** of the page's "I" cell:
+  - the page paints cells on a 15px grid from x=23, so its I stem is at [143, 158);
+  - the reference builds HI from images (`padding-left: 45px`, a 15+30+15 H, one collapsed space, then
+    `img#I { padding-left: 25px }`), so its I ink starts at 113 + space + 25 = [142, 157) with our default
+    serif's 4px space at 16px (Times New Roman, 0.25em).
+  For them to line up the default space has to be **5px** at 16px (0.3125em) — DejaVu Serif's 5.09px does,
+  Times' 4px does not. The suite's references were authored against a DejaVu-class default; our default
+  serif is Times by design (its 1.107em box is what the row-1 line-gap work needs, and swapping it would
+  move the sixteen `c55xx` cases that work depends on). **This needs a ruling**: either a stated
+  one-device-column allowance for these four families, or an exclusion.
+
+## Two harness facts found while verifying (17 December)
+
+- **The baseline script can report a stale aggregate as a fresh one.** It merges every
+  `css21-full-<media>-*-of-<n>.json` in `artifacts/` younger than twelve hours and only checks that it found
+  `n` of them. When a run's shards die before writing their reports, the previous run's files satisfy both
+  conditions, so the aggregator re-reports the OLD source id and counts and still exits 0 (seen twice today:
+  the "14:08" run's report is the 12:16 run's, source `69f8f1ca`). Delete the shard reports before a run, or
+  make the script compare each report's start time with this run's.
+- **`css/CSS2/ui/outline-005.xht` now takes 43-45s by itself** (it was under 2s in the 12:16 baseline, whose
+  slowest case in that shard was 7.2s), and both sharded runs stopped producing output at exactly that case
+  and never wrote reports. Measured with this session's comparator and with `69f8f1ca`'s, so it is not the
+  look-same or line-start change; the cause is not yet known and it blocks a trustworthy full run.
+  Until it is understood, `ed701b61`'s two fixed cases are confirmed and its corpus-wide 0-loss check is
+  **not** done.
