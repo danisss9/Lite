@@ -260,11 +260,40 @@ internal static partial class VisualChecks
     /// whose bounding box is about square, whose bounding box is small, and roundish.</summary>
     private static string? HollowCircle(IReadOnlyList<Component> shapes)
     {
-        if (shapes.Count != 1) return $"{shapes.Count} shape(s) below (needs exactly 1)";
-        var s = shapes[0];
+        // An antialiased ring's rim varies in tone around the circle, so the segmentation can
+        // split one ring into arcs a pixel apart (list-style-type-002/016's 8x8 marker). Pieces
+        // whose boxes meet within a device pixel are one shape; two separate dots do not meet.
+        var merged = MergeTouching(shapes);
+        if (merged.Count != 1) return $"{merged.Count} shape(s) below (needs exactly 1)";
+        var s = merged[0];
         if (s.Width > 24 || s.Height > 24) return $"the shape is {s.Width}x{s.Height}px — not a bullet";
         if (Math.Abs(s.Width - s.Height) > 3) return $"the shape is {s.Width}x{s.Height}px — not round";
         return null;
+    }
+
+    /// <summary>The components with those whose bounding boxes meet or nearly meet merged, so one
+    /// shape whose ink is not a single tonal run counts once.</summary>
+    private static List<Component> MergeTouching(IReadOnlyList<Component> shapes)
+    {
+        var list = shapes.ToList();
+        for (var merged = true; merged;)
+        {
+            merged = false;
+            for (var i = 0; i < list.Count && !merged; i++)
+            for (var j = i + 1; j < list.Count && !merged; j++)
+            {
+                var (a, b) = (list[i], list[j]);
+                if (b.Left > a.Right + 1 || a.Left > b.Right + 1 || b.Top > a.Bottom + 1 || a.Top > b.Bottom + 1)
+                    continue;
+                var union = new Component(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top),
+                    Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom), a.Rectangular && b.Rectangular, a.Color);
+                list.RemoveAt(j);
+                list.RemoveAt(i);
+                list.Add(union);
+                merged = true;
+            }
+        }
+        return list;
     }
 
     /// <summary>"There is a bullet (■) below": one small filled square (the square list
