@@ -934,8 +934,11 @@ internal static partial class BoxEngine
             // right after a span's opening border is at the line's start (§16.6.1) and goes, as
             // in browsers — keeping it opened ' OneTwoThree' one space past the border
             // (block-in-inline-insert-001-nosplit-ref).
-            var atLineStart = lineX <= bandLeft ||
-                placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
+            // The test is what has been PLACED, not where the pen now sits: a negative margin-right
+            // on an inline box pulls lineX back to (or past) the band's start with content already
+            // on the line, and the space after it is not at the line's start — stripping it moved
+            // c5502-imrgn-r-006's trailing run one cell left of its swatch row.
+            var atLineStart = placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
 
             // Skip whitespace-only text at the start of a line — a COLLAPSING one (§16.6.1):
             // under white-space:pre/pre-wrap a preserved space at a line's start renders, and
