@@ -555,7 +555,15 @@ internal static class TextMeasure
     /// the half-leading rule below then keeps half of that gap below the baseline, which is where
     /// the references put the row under a 15px image (c5502-imrgn-r-005).</summary>
     internal static float NormalLineHeight(SKFont font) =>
-        -font.Metrics.Ascent + font.Metrics.Descent + LineGap(font);
+        HasNoEm(font) ? 0f : -font.Metrics.Ascent + font.Metrics.Descent + LineGap(font);
+
+    /// <summary>§15.7: a zero font size paints and measures nothing, so the em box has no ascent,
+    /// no descent and no line gap. Skia does not honour a zero <see cref="SKFont.Size"/> — it
+    /// reports the metrics of its 1px floor — so the font's box has to be zeroed here rather than
+    /// read off the font: otherwise a 'font-size: 0' block's whitespace run gives its line a
+    /// 0.9px ascent and a 0.2px descent, and a float whose only children are two 100px boxes
+    /// grows one device row under them (table-vertical-align-baseline-008).</summary>
+    internal static bool HasNoEm(SKFont font) => font.Size <= 0f;
 
     /// <summary>The font's own line gap at <paramref name="font"/>'s size, from its <c>hhea</c>
     /// table. <see cref="SKFontMetrics.Leading"/> is not usable here: Skia fits the metrics of an
@@ -604,6 +612,9 @@ internal static class TextMeasure
     /// </summary>
     public static float ComputeAscent(SKFont font, float lineHeight)
     {
+        // No em box (§15.7): the half-leading rule splits a stated line-height evenly, with no
+        // font box to bias it (see HasNoEm — Skia's zero-size metrics are its 1px floor).
+        if (HasNoEm(font)) return lineHeight / 2f;
         var ascent = -font.Metrics.Ascent;
         var descent = font.Metrics.Descent;
         var halfLeading = (lineHeight - (ascent + descent)) / 2f;

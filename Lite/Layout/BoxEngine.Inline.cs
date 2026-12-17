@@ -1268,6 +1268,9 @@ internal static partial class BoxEngine
         // (TextMeasure.NormalLineHeight) and centring it in the line moves nothing. A gap-less
         // content area centred in the taller line box put an inline's border and background one
         // device row off its float twin (inline-formatting-context-004..007, display-008/009/012).
+        // No em box (§15.7) is no content area either: the font's own box is zero, not Skia's
+        // 1px-floor metrics (TextMeasure.HasNoEm).
+        if (TextMeasure.HasNoEm(font)) return (0f, 0f);
         var half = TextMeasure.LineGap(font) / 2f;
         return (-font.Metrics.Ascent + half, font.Metrics.Descent + half);
     }
