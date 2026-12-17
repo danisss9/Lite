@@ -814,7 +814,7 @@ internal static partial class VisualChecks
                 "spans-stack" => SpansStack(check, shapes),
                 "slant-pair" => SlantPair(check, shapes),
                 "line-below" => LineBelow(check, shapes),
-                "hollow-circle" => HollowCircle(shapes),
+                "hollow-circle" => HollowCircle(bitmap, top),
                 "tiny-square" => TinySquare(shapes),
                 _ => throw new InvalidDataException($"Unknown visual check kind: {check.Kind}"),
             };
@@ -2017,7 +2017,12 @@ internal static partial class VisualChecks
     /// a judge can read (border-*-width-092's "a thin line", content-counters-003's counters),
     /// although most judges drop them as antialiasing fringes (a glyph's 1px tail must not
     /// become a "shape").</summary>
-    internal static List<Component> Components(SKBitmap bitmap, SKRectI region, out bool clipped, bool keepThin = false)
+    /// <summary>Every component of the region's ink, each as a bounding box, a rectangularity
+    /// flag and its dominant colour. Two neighbouring ink pixels join when their colours are
+    /// close (<paramref name="bridgeInk"/> joins any two, for a shape whose own coverage varies:
+    /// an antialiased ring's rim is a different tone at every arc).</summary>
+    internal static List<Component> Components(SKBitmap bitmap, SKRectI region, out bool clipped, bool keepThin = false,
+        bool bridgeInk = false)
     {
         region.Intersect(new SKRectI(0, 0, bitmap.Width, bitmap.Height));
         int width = bitmap.Width, height = bitmap.Height;
@@ -2052,7 +2057,7 @@ internal static partial class VisualChecks
                     int nx = x + dx, ny = y + dy;
                     if (nx < region.Left || nx >= region.Right || ny < region.Top || ny >= region.Bottom) continue;
                     var n = ny * width + nx;
-                    if (!seen[n] && Ink(n) && Distance(pixels[n], pixels[i]) <= JoinThreshold) { seen[n] = true; stack.Push(n); }
+                    if (!seen[n] && Ink(n) && (bridgeInk || Distance(pixels[n], pixels[i]) <= JoinThreshold)) { seen[n] = true; stack.Push(n); }
                 }
             }
             if (!keepThin && (right == left || maxY == minY)) continue;
@@ -2065,8 +2070,9 @@ internal static partial class VisualChecks
     }
 
     /// <summary>Connected components of ink at or below <paramref name="top"/>.</summary>
-    internal static List<Component> Components(SKBitmap bitmap, int top, out bool clipped, bool keepThin = false) =>
-        Components(bitmap, new SKRectI(0, top, bitmap.Width, bitmap.Height), out clipped, keepThin);
+    internal static List<Component> Components(SKBitmap bitmap, int top, out bool clipped, bool keepThin = false,
+        bool bridgeInk = false) =>
+        Components(bitmap, new SKRectI(0, top, bitmap.Width, bitmap.Height), out clipped, keepThin, bridgeInk);
 
     private static readonly (int, int)[] Neighbours = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
