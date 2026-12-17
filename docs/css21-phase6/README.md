@@ -8,6 +8,81 @@ list and a set of files it owns. The integrator session merges lane branches int
 Base commit for wave 1: the partial-class split on `css21/phase6-engine-queue`. That split moved
 `BoxEngine`, `Drawer` and `Parser` into per-area partial files.
 
+## Batch 9 (from 16 December)
+
+Base: `main` after the batch-8 wave-1 merge (`c951e98d`). This section's work is on `css21/b9-row1d`, a
+worktree with a junction to the main checkout's `Lite.Conformance/vendor/wpt` (it also needs the main
+checkout's `litequickjs.dll` and `artifacts/wpt-manifest.json`; remove the junction before removing the
+worktree). The queue at `810a6575` was **100 failing**, 574 manual-pending and 42 unsupported.
+
+### Row 1 follow-up (17 December: `d59daf6b`, `69f8f1ca`, `ed922241`)
+
+Full upstream baseline (`scripts/run-css21-baseline.ps1 -StartWptServe`, 8 shards, screen, 17,811 cases,
+source `ed922241`, 12:16–12:25Z), diffed per case against `810a6575`:
+
+- css21-official 8,661/8,986 (96.4%), css21-wpt 8,452/8,825 (95.8%), combined **17,113/17,811 = 96.08%**;
+- failing 100 → **82: 18 gained, 0 lost** (the 16 `c55xx` line-gap cases, `text-align-white-space-007`,
+  `margin-collapse-through-for-various-height-values`, and their twins).
+- **Units** 1,141/1,148 in this worktree; five of the seven are the absent test262/acid vendor trees. The two
+  css21 guardrails that remain are the open ones below.
+
+**The seven losses the row-1 merge reported are settled.** Three were real, four never reproduce.
+
+- `border-left-style-applies-to-010` and `border-right-style-applies-to-010` (official + WPT) pass in the
+  full 8-shard run above **and** 10/10 filtered repeats on the merged head; their earlier "no dashed line
+  below the instructions" is not reproducible and no check they use was touched. Nothing to fix.
+- `d59daf6b` — `outline-style-applies-to-008` (official + WPT). The 10px dots on an inline box land on
+  fractional device rows, so each is a different coverage of the same blue, and the side's largest segment
+  (the corner dot) carried a 75% blend as its colour; the outer-edge run read matched only that tone, found
+  no run at all and called two dots one unbroken segment. A run now counts the ring's own hue at any
+  coverage, and any gray of its lightness for an achromatic ring; the page's background and another colour's
+  ink are still never a run.
+- `69f8f1ca` — `table-vertical-align-baseline-008`. Skia reports the metrics of its 1px floor for a zero
+  `SKFont` size, so the `font-size: 0` whitespace run between two 100px boxes gave the line a 0.9px ascent
+  and a 0.2px descent and the float's red background grew one device row under both children. §15.7's zero em
+  box has no ascent, descent or gap, so it is zeroed where the font's box is read (`TextMeasure.HasNoEm`).
+
+**A guardrail the merge had loosened** — `ed922241`. The batch-9 look-same fringe budget returned true
+whenever either differing pixel was the page's own tone, which is zero coverage of any ink, so any interior
+edge a shape's boundary moved across counted as a fringe (`first-line-selector-014`'s bands — a letter two
+device columns wider — compared equal). Zero coverage is refused; the coverage ratio's own 2% floor is the
+ruled budget. Corpus-neutral (the same 18 gained, 0 lost).
+
+### Two open guardrails, both from `13eea50c`
+
+Both are fail-closed negatives in the units: they pass at `810a6575` and fail from `13eea50c` on. Neither is
+a corpus case, so neither is queue work — but a dotted border that reads as dashed is a false pass waiting
+for the whole `border-*-style` family.
+
+- `Css21GeneratedRouteChecksTests.GeneratedRoute_FigureLayoutReadsBulletsLettersAndTheBox`: a `square` yellow
+  marker must fail a "blue bullet (filled-in circle)" sentence and now passes. The marker roundness read
+  ("a marker only a few pixels across reads as round by its corners", c565-list-pos-001) is too generous.
+- `Css21VisualRouteChecksTests.VisualRoute_LineReadingsKeepTheStatedOrderThicknessAndCount`: a page painting
+  two `dotted` blue lines must fail a "two dashed blue lines" check and now passes as "one blue dashed
+  line". With the taller line box the dots' phase puts neighbouring dots against each other, so they merge
+  into one segment and the dash/dot rule sees a dash. The paint is right; the read needs the dot pitch.
+
+### The queue the next batch opens with (82 failing: 34 official, 48 WPT)
+
+| Theme | Cases | What moves it |
+| --- | --- | --- |
+| `c55xx` twins (`imrgn`/`ipadn`/`padn`) | 10 | engine: the margin/padding pair against a float's own row |
+| abspos / containing block | 8 | engine: `abspos-inline`, `containing-block-018`, `inherit-static-offset-003` |
+| `vertical-align: sub`/`super` UA offset | 7 | engine: the UA's offset, stated per family |
+| selectors (`default-attribute-selector-007/008`, `first-line-selector-016`) | 6 | engine/cascade |
+| cascade and XML attributes (`html-attribute-021/022`, `html-precedence-005`, `cascade-import-dynamic-control`) | 6 | engine |
+| bidi split boxes (`bidi-002/004`, `rtl-borders-001`) | 5 | engine: T's per-line split |
+| fonts / face resolution (`font-family-015`, `font-size-116`, `font-weight-016`, `font-matching-rule-014`) | 5 | engine; `font-matching-rule-014` waits on the font restore (batch-9 sheet row 3) |
+| syntax escapes (`escapes-001`, `escaped-newline-001`) | 4 | engine: the UA default font |
+| inline formatting context (`-018`, `-019`) | 4 | engine |
+| margin collapse (`-020`, `-021`) | 4 | engine, same ground as the escapes |
+| em-based inherited margins (`margin-em-inherit-001`, `padding-em-inherit-001`) | 4 | engine |
+| root box / root canvas | 4 | engine; `root-canvas-001` is embedded documents (parked) |
+| floats (`floats-wrap-bfc-006`, `floats-line-wrap-shifted-001`) | 3 | engine |
+| iframe paint / overflow propagation | 3 | HTML track (parked) |
+| list markers (`list-style-position-024`) | 2 | engine |
+| single-page diagnoses (`c25-pseudo-elmnt-000`, `c42-ibx-ht-000`, `c542-letter-sp-001`, `content-177`) | 7 | per case |
+
 ## Batch 8 (from 11 December)
 
 Base: `main` after the batch-7 wave-2 merge (`bafd6001`). Lists come from the full upstream baseline at
