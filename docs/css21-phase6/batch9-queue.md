@@ -114,6 +114,31 @@ its FIRST reference (the least of its reference graph), which is what the case i
   its own baseline: the four `vertical-align-sub/super-001` copies are reftests and would shift in both
   documents, but any reference that places the run with an explicit offset would not.
 
+## Three diagnoses taken later on 17 December (no engine change yet)
+
+- **`list-style-position-024` (official + WPT): the innermost `inside` marker sits ~96px left of
+  where the reference puts it.** The page is `<html dir="rtl">` with three nested `list-style-position:
+  inside` items; the reference repeats the same nesting with literal `<div>` text. Actual vs expected
+  differ by 128 px, all of them in the marker glyphs: at y 84 ours has blue at x 528..529 and the
+  reference at x 631..632; the *text* rows match. So RTL line layout is right and the generated
+  marker box is not at the line's start edge (it should be the rightmost inline box for an RTL
+  item). This is §12.5.1 marker placement under `direction: rtl`, not bidi reordering of the run.
+- **`font-weight-016` (WPT): a positioned `z-index: 1` FIRST child is painted before its in-flow
+  siblings.** `.overlap` (white, 120x80, `position: absolute; z-index: 1`) must cover the two 40px
+  Ahem lines below it, leaving a narrow green sliver. Layout is right — `--geom` puts the overlap at
+  (0, 34.4) 120x80 and `.a` at 34.4..74.4, `.b` at 74.4..114.4, so it covers both. Painting is not:
+  a `LITE_Z_TRACE` run on `PaintStackingItem` and the block background shows the order
+  `[bg] div#parent`, `[z] item DIV z=1`, `[bg] white 120x80`, `[bg] .a`, `[bg] .b` — the stacking
+  item paints between its parent's own background and its in-flow siblings, which is the reverse of
+  Appendix E steps 3 then 6/7 (`SplitInFlowNode` does skip stacking items, so the call comes from
+  somewhere else and needs a focused look).
+- **`margin-em-inherit-001` / `padding-em-inherit-001` (4 copies) are NOT the paint-edge snapping
+  case the earlier note called them.** The reference hardcodes `height: 194px`; the test's box is the
+  auto height of a 40px line holding a 100px image, so its height is the strut's ascent+descent.
+  Lite computes 193.13px and the reference 194px — the difference is the `line-height: normal`
+  metric, i.e. **ruling row 1's `hhea` line gap**, not a fractional painted edge. Value depends on
+  taking row 1 (which was parked for its 5 loss-side readings).
+
 ## Shape of the queue
 
 | Difference | Cases |
