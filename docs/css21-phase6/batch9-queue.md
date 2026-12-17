@@ -95,6 +95,25 @@ its FIRST reference (the least of its reference graph), which is what the case i
 | `abspos-001` | official | 494 rows / 118459 px | unclassified: reftest mismatch, needs its own diagnosis |
 | `abspos-001` | WPT | 494 rows / 118459 px | unclassified: reftest mismatch, needs its own diagnosis |
 
+## Two diagnoses taken on 17 December (not fixed: both are engine work)
+
+- **`first-line-selector-016` (official + WPT): the `:first-line` background is never painted.** The page's
+  `div:first-line { background: green }` produces no green in the render (measured: the whole page below the
+  instructions is white), and the check wants the green first-line box the sentence describes. The engine
+  applies `:first-line`'s `color`, `font-weight` and `font-size` to the run (Drawer.Text.cs) and records the
+  band's edges (`LayoutNode.FirstLineEdges`, used for markers), but nothing paints a background over that
+  band. `html-attribute-021/022` are the same "no green box" message but are **embedded documents**
+  (`<iframe marginheight/marginwidth>`), so they stay parked with the HTML track.
+- **`text-decoration-va-sub-super-003` (WPT): the decoration lands above the raised run, not under it.** The
+  strike is already positioned at the *decorating* box's baseline (`Drawer.BaselineDrop`, §16.3.1), but the
+  UA's `vertical-align: super` raises the run by `0.15em` **of the run's own font size** — 3.8px for a
+  0.4em run in a 4em block — while the 4em block's strike sits 19.2px above its baseline. Measured: the
+  black band is at y 83-85 and the orange "abcde" ink at 88-97, i.e. the line is above the text and the read
+  wants it under. Browsers raise by a fraction of the **parent's** font size (~1/3 em), which puts the ink
+  above the line. That is a UA-metric change for the whole corpus (`<sub>`/`<sup>` included), so it needs
+  its own baseline: the four `vertical-align-sub/super-001` copies are reftests and would shift in both
+  documents, but any reference that places the run with an explicit offset would not.
+
 ## Shape of the queue
 
 | Difference | Cases |
