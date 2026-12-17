@@ -60,6 +60,14 @@ if ($StartWptServe) {
     Write-Host "wpt serve ready at $WptBaseUrl (pid $($wptServe.Id))"
 }
 
+# Freshness is this run's own start, not a rolling window: a shard that dies before writing its
+# report used to leave the PREVIOUS run's files inside a twelve-hour window, so the aggregator
+# re-reported that run's source id and counts and still exited 0. Any shard reports still on disk
+# from an earlier run are removed first for the same reason.
+$runStart = Get-Date
+Get-ChildItem $artifacts -Filter "css21-full-$Media-*-of-$ShardCount.json" -ErrorAction SilentlyContinue |
+    Remove-Item -Force -ErrorAction SilentlyContinue
+
 $procs = @()
 for ($i = 0; $i -lt $ShardCount; $i++) {
     $out = Join-Path $logDir "shard-$i.out.log"
@@ -85,7 +93,7 @@ try {
 }
 
 $reports = @(Get-ChildItem $artifacts -Filter "css21-full-$Media-*-of-$ShardCount.json" |
-    Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-12) } |
+    Where-Object { $_.LastWriteTime -gt $runStart } |
     Sort-Object Name)
 if ($reports.Count -ne $ShardCount) {
     throw "Expected $ShardCount fresh shard reports, found $($reports.Count); not aggregating."
