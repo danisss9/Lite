@@ -23,14 +23,35 @@ internal static class WptRunner
         var errors = new List<string>();
         HtmlApplicability.Validate(applicability, errors);
         if (errors.Count > 0) { foreach (var error in errors) Console.WriteLine(error); return 2; }
-        // '|' separates alternative substrings so a baseline can run one memory-bounded phase
-        // of the reviewed queue (the encoding legacy-mb pages hold ~4 GB each) without
-        // overlapping another phase's paths.
-        var terms = filter?.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // A worktree that has never been provisioned has neither the vendored corpus nor the
+        // manifest (both live in gitignored directories). Running anyway is worse than failing:
+        // without the manifest the runner cannot read a case's kind, so every reftest executes as
+        // a testharness page and burns its whole budget -- four `encoding/eof-*.html` paths read
+        // as timeouts that way and are ~60 ms passes with the manifest present. Refuse instead.
+        if (!Directory.Exists(Path.Combine(ConformancePaths.Vendor, "wpt")))
+        {
+            Console.WriteLine($"html5: the vendored WPT corpus is missing at '{Path.Combine(ConformancePaths.Vendor, "wpt")}'.");
+            Console.WriteLine("       run scripts/fetch-tests.ps1 first (Windows tar must precede Git Bash tar on PATH).");
+            return 2;
+        }
+        if (!File.Exists(WptCatalog.ManifestPath))
+        {
+            Console.WriteLine($"html5: the WPT manifest is missing at '{WptCatalog.ManifestPath}'.");
+            Console.WriteLine("       without it every reftest runs as a testharness page and burns its budget; run");
+            Console.WriteLine("       scripts/build-wpt-manifest.ps1 -Python <real python> first.");
+            return 2;
+        }
+        // '|' separates alternative terms. A plain term is a substring match (the historical
+        // behaviour); '^prefix' anchors to the start of the path and '@file' reads one term per
+        // line, which is how the three lanes select exactly their own directories (docs/
+        // html5-three-lane-plan.md). Substring terms remain valid so the memory-bounded baseline
+        // phases (the encoding legacy-mb pages hold ~4 GB each) keep working unchanged.
+        var terms = FilterTerms.Parse(filter, out var filterError);
+        if (filterError is not null) { Console.WriteLine(filterError); return 2; }
         var paths = applicability["tests"]!.AsArray().OfType<System.Text.Json.Nodes.JsonObject>()
             .Where(HtmlApplicability.IsIncluded)
             .Select(t => t["path"]!.GetValue<string>())
-            .Where(p => terms is null or { Length: 0 } || terms.Any(term => p.Contains(term, StringComparison.Ordinal)))
+            .Where(p => terms is null || terms.Length == 0 || terms.Any(term => term.Matches(p)))
             .OrderBy(static x => x, StringComparer.Ordinal);
         var entries = shard.Apply(paths.SelectMany(Expand)).ToArray();
         if (entries.Length == 0) { Console.WriteLine("html5: no reviewed applicable tests match."); return 2; }

@@ -244,7 +244,10 @@ internal static class Program
               --require-es2020-ready   (profile) Require complete ES2020 language and host evidence
               --suite es2020-inventory Export test/section inventories and an exhaustive remaining-work report
               --suite es2020-host      Run Lite browser JavaScript integration tests
-              --filter <substring>   Only run tests whose path contains the substring
+              --filter <terms>       Only run tests matching the terms: a plain term is a substring,
+                                     '^prefix' anchors to the start of the path, '@file' reads one
+                                     term per line ('#' comments), and '|' separates terms. The
+                                     html5 lanes use --filter "@artifacts/lanes/html5/A.terms".
                                      (css21-full: @<file> runs exactly the paths listed one per line;
                                      html5: '|' separates alternative substrings)
               --parallel N           Run the html5 reviewed queue over N persistent workers (1 = serial default;
