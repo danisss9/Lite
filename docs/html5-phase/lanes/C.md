@@ -68,6 +68,23 @@ the worktree and both are load-bearing for the numbers below:
 3. Then, in batch order: `html/rendering` + `html/obsolete` (HB7), the replaced-element and
    obsolete-processing obligations with fixtures authored for the 2014 features upstream removed.
 
+### Shard-scheduled, not lane work (18 December)
+
+The chunked legacy-multibyte decode families are **removed from the lane queue** and are scheduled
+as a shard job by the integrator, on the measured cost rather than on judgement:
+
+| Family | Files | Chunks | Measured cost | Total |
+| --- | --- | --- | --- | --- |
+| `legacy-mb-*/**/*-decode*.html` (big5, euc-kr, shift_jis, euc-jp, iso-2022-jp) | 34 | 279 | **~11 min per chunk** (a chunk is 1,000 subtests over a ~4 GB page; ~60 s when the page fits its budget, 179 s+ when the page itself is the problem) | **~51 h** |
+
+They are **not** a conformance question any more: the decode floor is green (batch 1 §6, re-verified
+at 1,000/1,000 subtests for euc-jp chunk 1 and 3,000/3,000 for `big5-decode.html`). Nothing a lane
+batch does can improve them; only throughput can. Do not include them in a lane run, a `--baseline`
+sweep, or a "re-run my cluster" claim — say **shard-scheduled** and name the file list
+(`artifacts/base-decode.txt`, 279 entries).
+
+Everything at ~8 s per plain path (the 338-path rendering baseline) stays ordinary lane work.
+
 ## 4. Measurement protocol for the encoding cluster
 
 The cluster is 116 reviewed applicable files / 1,281 expanded harness entries. A single
