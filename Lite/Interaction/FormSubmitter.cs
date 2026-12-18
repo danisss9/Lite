@@ -61,64 +61,38 @@ internal static class FormSubmitter
         return new FormSubmission(resolved, "POST", BuildQuery(form, submitter), "application/x-www-form-urlencoded");
     }
 
-    /// <summary>Encodes a form's successful controls as a multipart/form-data body (RFC 7578),
-    /// including file parts (filename + content-type) for &lt;input type=file&gt;.</summary>
+    /// <summary>
+    /// Encodes a form's successful controls as a multipart/form-data body (REC §4.10.22.7 over
+    /// RFC 2388), including file parts (filename + content-type) for &lt;input type=file&gt;.
+    /// </summary>
     internal static string BuildMultipartBody(LayoutNode form, string boundary)
     {
+        var collected = CollectEntries(form);
+        var encoding = FormEncoding.PickEncoding(form, collected);
+        IReadOnlyList<FormEntry> entries = FormEncoding.ApplyCharsetSubstitution(collected, encoding);
+
         var sb = new StringBuilder();
-        foreach (var ctrl in Descendants(form))
+        foreach (var entry in entries)
         {
-            if (ctrl.TagName is not ("INPUT" or "SELECT" or "TEXTAREA")) continue;
-            if (ctrl.Attributes.ContainsKey("disabled")) continue;
-            if (!ctrl.Attributes.TryGetValue("name", out var name) || string.IsNullOrEmpty(name)) continue;
-
-            var type = ctrl.Attributes.GetValueOrDefault("type", ctrl.TagName == "BUTTON" ? "submit" : "text").ToLowerInvariant();
-
-            if (ctrl.TagName == "INPUT" && type is "checkbox" or "radio")
+            if (entry.IsFile)
             {
-                if (!FormState.IsChecked(ctrl.NodeKey, ctrl.Attributes.ContainsKey("checked"))) continue;
-                AppendTextPart(sb, boundary, name, ctrl.Attributes.GetValueOrDefault("value", "on"));
-            }
-            else if (type == "file")
-            {
-                var files = FormState.GetFiles(ctrl.NodeKey);
-                if (files.Count == 0)
-                {
-                    // An empty file control still contributes a part with an empty filename.
-                    sb.Append("--").Append(boundary).Append("\r\n")
-                      .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(name))
-                      .Append("\"; filename=\"\"\r\n")
-                      .Append("Content-Type: application/octet-stream\r\n\r\n\r\n");
-                    continue;
-                }
-                foreach (var file in files)
-                {
-                    sb.Append("--").Append(boundary).Append("\r\n")
-                      .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(name))
-                      .Append("\"; filename=\"").Append(FormEncoding.EscapeMultipartName(file.Name)).Append("\"\r\n")
-                      .Append("Content-Type: ").Append(string.IsNullOrEmpty(file.Type) ? "application/octet-stream" : file.Type).Append("\r\n\r\n")
-                      .Append(file.TextContent).Append("\r\n");
-                }
-            }
-            else if (type is "submit" or "reset" or "button" or "image")
-            {
+                sb.Append("--").Append(boundary).Append("\r\n")
+                  .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(entry.Name))
+                  .Append("\"; filename=\"").Append(FormEncoding.EscapeMultipartName(entry.Value)).Append("\"\r\n")
+                  .Append("Content-Type: ").Append(string.IsNullOrEmpty(entry.FileType) ? "application/octet-stream" : entry.FileType)
+                  .Append("\r\n\r\n")
+                  .Append(entry.FileContent ?? string.Empty).Append("\r\n");
                 continue;
             }
-            else
-            {
-                var value = FormState.GetTextValue(ctrl.NodeKey, ctrl.Attributes.GetValueOrDefault("value"));
-                AppendTextPart(sb, boundary, name, value);
-            }
+            // A non-file field must not carry a Content-Type header (§4.10.22.7).
+            sb.Append("--").Append(boundary).Append("\r\n")
+              .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(entry.Name))
+              .Append("\"\r\n\r\n")
+              .Append(FormEncoding.NormalizeMultipartValue(entry.Value)).Append("\r\n");
         }
         sb.Append("--").Append(boundary).Append("--\r\n");
         return sb.ToString();
     }
-
-    private static void AppendTextPart(StringBuilder sb, string boundary, string name, string value) =>
-        sb.Append("--").Append(boundary).Append("\r\n")
-          .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(name))
-          .Append("\"\r\n\r\n")
-          .Append(FormEncoding.NormalizeMultipartValue(value)).Append("\r\n");
 
     /// <summary>
     /// Builds an application/x-www-form-urlencoded string from a form's controls (§4.10.22.6),
@@ -126,13 +100,33 @@ internal static class FormSubmitter
     /// percent-encoding step. The encoding is resolved once per submission, so a form with
     /// <c>accept-charset</c> cannot half-encode its controls.
     /// </summary>
-    internal static string BuildQuery(LayoutNode form, LayoutNode? submitter = null) =>
-        BuildQuery(form, submitter, FormEncoding.Select(form));
+    internal static string BuildQuery(LayoutNode form, LayoutNode? submitter = null)
+    {
+        var entries = CollectEntries(form, submitter);
+        var encoding = FormEncoding.PickEncoding(form, entries);
+        return SerializeUrlEncoded(FormEncoding.ApplyCharsetSubstitution(entries, encoding), encoding);
+    }
 
     /// <summary>The same serialisation with the encoding already selected by the caller.</summary>
-    internal static string BuildQuery(LayoutNode form, LayoutNode? submitter, IFormEncoding encoding)
+    internal static string SerializeUrlEncoded(IReadOnlyList<FormEntry> entries, IFormEncoding encoding)
     {
-        var pairs = new List<string>();
+        var pairs = new List<string>(entries.Count);
+        foreach (var entry in entries)
+        {
+            pairs.Add(FormEncoding.SerializeUrlEncoded(entry.Name, encoding) + "=" +
+                      FormEncoding.SerializeUrlEncoded(entry.Value, encoding));
+        }
+        return string.Join("&", pairs);
+    }
+
+    /// <summary>
+    /// The form data set (REC §4.10.22.4): the successful controls in tree order, with a file
+    /// control contributing one entry per selected file whose value is the file's <i>name</i>
+    /// (§4.10.22.6/§4.10.22.7 both say so) and whose part data multipart needs.
+    /// </summary>
+    internal static List<FormEntry> CollectEntries(LayoutNode form, LayoutNode? submitter = null)
+    {
+        var entries = new List<FormEntry>();
         foreach (var ctrl in Descendants(form))
         {
             if (ctrl.TagName is not ("INPUT" or "SELECT" or "TEXTAREA" or "BUTTON")) continue;
@@ -140,32 +134,38 @@ internal static class FormSubmitter
             if (!ctrl.Attributes.TryGetValue("name", out var name) || string.IsNullOrEmpty(name)) continue;
 
             var type = ctrl.Attributes.GetValueOrDefault("type", ctrl.TagName == "BUTTON" ? "submit" : "text").ToLowerInvariant();
+            var hidden = type == "hidden";
 
             if (ctrl.TagName == "INPUT" && type is "checkbox" or "radio")
             {
                 if (!FormState.IsChecked(ctrl.NodeKey, ctrl.Attributes.ContainsKey("checked"))) continue;
-                pairs.Add(FormEncoding.SerializeUrlEncoded(name, encoding) + "=" +
-                          FormEncoding.SerializeUrlEncoded(ctrl.Attributes.GetValueOrDefault("value", "on"), encoding));
+                entries.Add(new FormEntry(name, ctrl.Attributes.GetValueOrDefault("value", "on"), hidden));
+            }
+            else if (type == "file")
+            {
+                var files = FormState.GetFiles(ctrl.NodeKey);
+                if (files.Count == 0)
+                {
+                    // An empty file control still submits: its value is the empty file name.
+                    entries.Add(new FormEntry(name, "", hidden, IsFile: true));
+                    continue;
+                }
+                foreach (var file in files)
+                    entries.Add(new FormEntry(name, file.Name, hidden, IsFile: true,
+                        string.IsNullOrEmpty(file.Type) ? "application/octet-stream" : file.Type, file.TextContent));
             }
             else if (ctrl.TagName == "BUTTON" || type is "submit" or "reset" or "button" or "image")
             {
                 if (ReferenceEquals(ctrl, submitter) && type == "submit")
-                    pairs.Add(FormEncoding.SerializeUrlEncoded(name, encoding) + "=" +
-                              FormEncoding.SerializeUrlEncoded(ctrl.Attributes.GetValueOrDefault("value", ""), encoding));
-                continue;
-            }
-            else if (type == "file")
-            {
-                continue;
+                    entries.Add(new FormEntry(name, ctrl.Attributes.GetValueOrDefault("value", ""), hidden));
             }
             else
             {
                 var value = FormState.GetTextValue(ctrl.NodeKey, ctrl.Attributes.GetValueOrDefault("value"));
-                pairs.Add(FormEncoding.SerializeUrlEncoded(name, encoding) + "=" +
-                          FormEncoding.SerializeUrlEncoded(value, encoding));
+                entries.Add(new FormEntry(name, value ?? "", hidden));
             }
         }
-        return string.Join("&", pairs);
+        return entries;
     }
 
     /// <summary>Builds the URL to navigate to when the form is submitted.</summary>

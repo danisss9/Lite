@@ -12,9 +12,10 @@ namespace Lite.Interaction;
 /// <see cref="GetBytes"/> implements the Encoding Standard's <c>encode</c> algorithm in its
 /// <c>html</c> error mode, which is the mode the URL-encoded serialiser uses: a code point the
 /// selected encoding cannot represent is emitted as the ASCII sequence
-/// <c>&amp;#</c> <i>decimal code point</i> <c>;</c> rather than dropped or replaced. A UTF-8
-/// encoder never hits that path (every code point is representable), but a legacy encoder does,
-/// so the contract is stated here rather than left to each implementation to invent.
+/// <c>&amp;#</c> <i>decimal code point</i> <c>;</c> rather than dropped or replaced — which is
+/// also REC §4.10.22.6's own "replace the character by &#nnn;" step, done once here instead of in
+/// every caller. A UTF-8 encoder never hits that path (every code point is representable), but a
+/// legacy encoder does, so the contract is stated rather than left to each implementation.
 /// </remarks>
 internal interface IFormEncoding
 {
@@ -40,36 +41,45 @@ internal sealed class Utf8FormEncoding : IFormEncoding
         Encoding.UTF8.GetBytes(JsBlob.ToUsvString(value ?? string.Empty));
 }
 
+/// <summary>One entry of a form data set: the name/value pair the encoders serialise, plus what
+/// multipart needs to write a file part (REC §4.10.22.4).</summary>
+internal readonly record struct FormEntry(
+    string Name,
+    string Value,
+    bool Hidden = false,
+    bool IsFile = false,
+    string? FileType = null,
+    string? FileContent = null);
+
 /// <summary>
-/// Form-submission encoding selection (HTML §4.10.22.5) and the percent-encoding step of the
-/// URL-encoded serialiser (§4.10.22.6).
+/// Form-submission encoding selection (REC §4.10.22.5) and the serialisation steps of §4.10.22.6
+/// (URL-encoded) and §4.10.22.7 (multipart).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The extension seam is <see cref="LabelResolver"/>: given an Encoding Standard label (the thing
-/// an <c>accept-charset</c> attribute holds, e.g. <c>windows-1252</c>) it returns an encoder, or
-/// null when this build cannot encode with that encoding. Today the default resolver answers for
-/// UTF-8's labels only, which is exactly what the default build can encode; when the WHATWG legacy
-/// encoders land, replacing this one function is the whole integration, and the 584 accept-charset
-/// entries need no second rewrite of <see cref="FormSubmitter"/>.
+/// The extension seam is <see cref="LabelResolver"/>: given an Encoding Standard label (what an
+/// <c>accept-charset</c> attribute holds, e.g. <c>windows-1252</c>) it returns an encoder, or null
+/// when this build cannot encode with that encoding. Today's default answers for UTF-8's labels,
+/// which is exactly what the default build can encode; when the WHATWG legacy encoders land,
+/// replacing that one function is the whole integration.
 /// </para>
 /// <para>
-/// Selection follows the REC in order: with no <c>accept-charset</c> (or an empty one) the form
-/// takes the node document's encoding; otherwise the first token whose encoding this build can
-/// encode with wins, and an attribute whose tokens are all unsupported falls back to UTF-8.
+/// Selection is <b>not</b> "first supported token". REC §4.10.22.5 picks, among the candidates, the
+/// one that can represent the most characters of the submission's own names and values, so a form
+/// listing <c>windows-1252 utf-8</c> whose data contains a character outside windows-1252 submits as
+/// UTF-8. It also drops non-ASCII-compatible encodings unless the caller set the REC's
+/// <i>allow non-ASCII-compatible encodings</i> flag, which form submission never does: a form must
+/// not submit as UTF-16 even if <c>accept-charset</c> asks for it or the document was decoded as it.
 /// </para>
 /// </remarks>
 internal static class FormEncoding
 {
-    /// <summary>ASCII whitespace and comma, the separators §4.10.22.5 splits on.</summary>
-    private static readonly char[] Separators = [' ', '\t', '\n', '\f', '\r', ','];
-
     private static readonly char[] HexDigits = "0123456789ABCDEF".ToCharArray();
 
     /// <summary>
     /// The label → encoder seam. Assign to plug in the Encoding Standard's encoders; return null
-    /// (never throw) for a label this build cannot encode with, so one unknown token cannot break
-    /// a submission that has another usable one.
+    /// (never throw) for a label this build cannot encode with, so one unknown token cannot break a
+    /// submission that has another usable one.
     /// </summary>
     internal static Func<string, IFormEncoding?> LabelResolver { get; set; } = DefaultLabelResolver;
 
@@ -86,11 +96,26 @@ internal static class FormEncoding
 
     /// <summary>
     /// A label → encoder lookup that keeps the built-in UTF-8 labels working under a plugged-in
-    /// resolver. Replacement encoders are additive: an implementation's table will answer for
-    /// UTF-8 as well, but a resolver that only answers for its own encodings must not be able to
-    /// make a <c>utf-8</c> token unsupported.
+    /// resolver: replacement encoders are additive, so a resolver that only answers for its own
+    /// encodings cannot make a <c>utf-8</c> token unsupported.
     /// </summary>
     private static IFormEncoding? Resolve(string label) => LabelResolver(label) ?? DefaultLabelResolver(label);
+
+    /// <summary>
+    /// Whether an encoding is an <i>ASCII-compatible character encoding</i> in the Encoding
+    /// Standard's sense, which is the filter REC §4.10.22.5 step 5 applies. The Standard's table
+    /// marks exactly replacement, UTF-16BE, UTF-16LE and ISO-2022-JP as not ASCII-compatible; the
+    /// <c>utf-16</c> spelling is matched by prefix because it is a label for UTF-16LE and a
+    /// resolver may hand the label back rather than the canonical name.
+    /// </summary>
+    internal static bool IsAsciiCompatible(string? canonicalName)
+    {
+        var name = (canonicalName ?? string.Empty).Trim();
+        if (name.Length == 0) return true;
+        if (name.StartsWith("utf-16", StringComparison.OrdinalIgnoreCase)) return false;
+        return !name.Equals("replacement", StringComparison.OrdinalIgnoreCase)
+            && !name.Equals("iso-2022-jp", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Resolves a canonical Encoding Standard name (<c>UTF-8</c>, <c>windows-1252</c>…).</summary>
     internal static IFormEncoding? ForCanonicalName(string? canonicalName)
@@ -99,28 +124,110 @@ internal static class FormEncoding
         return Resolve(canonicalName);
     }
 
-    /// <summary>The encoding a form submits with (§4.10.22.5).</summary>
-    internal static IFormEncoding Select(LayoutNode form) =>
-        Select(form.Attributes.GetValueOrDefault("accept-charset"), form.DocumentState?.Charset);
+    /// <summary>The encoding a form submits with (REC §4.10.22.5), over its rendered node.</summary>
+    internal static IFormEncoding PickEncoding(LayoutNode form, IReadOnlyList<FormEntry> entries) =>
+        PickEncoding(form.Attributes.GetValueOrDefault("accept-charset"), form.DocumentState?.Charset, entries);
 
     /// <summary>
-    /// The same selection, over the two inputs the algorithm actually reads, so it can be tested
-    /// and reused without a rendered node.
+    /// The same selection over the three inputs the algorithm actually reads, so it is testable and
+    /// reusable without a rendered node. With no accept-charset the document's encoding is used only
+    /// if it is ASCII-compatible, and UTF-8 is the fallback in every other case (§4.10.22.6/§4.10.22.7).
     /// </summary>
-    internal static IFormEncoding Select(string? acceptCharset, string? documentCharset)
+    internal static IFormEncoding PickEncoding(string? acceptCharset, string? documentCharset,
+        IReadOnlyList<FormEntry>? entries = null)
     {
+        entries ??= [];
+
         if (string.IsNullOrEmpty(acceptCharset))
-            return ForCanonicalName(documentCharset) ?? Utf8FormEncoding.Instance;
+        {
+            var fromDocument = ForCanonicalName(documentCharset);
+            return fromDocument is not null && IsAsciiCompatible(fromDocument.CanonicalName)
+                ? fromDocument
+                : Utf8FormEncoding.Instance;
+        }
 
-        var tokens = acceptCharset.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
-        if (tokens.Length == 0) return Utf8FormEncoding.Instance;
-
-        foreach (var token in tokens)
+        // §4.10.22.5 step 2: split on spaces. A comma is NOT a separator in this algorithm, so
+        // "utf-8,windows-1252" is one token, which fails to resolve — and the form falls to UTF-8.
+        var candidates = new List<IFormEncoding>();
+        foreach (var token in acceptCharset.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             var encoding = Resolve(token);
-            if (encoding is not null) return encoding;
+            if (encoding is null) continue;                                // step 4: resolution failure
+            if (!IsAsciiCompatible(encoding.CanonicalName)) continue;      // step 5: the ACO filter
+            candidates.Add(encoding);
         }
-        return Utf8FormEncoding.Instance;
+        if (candidates.Count == 0) return Utf8FormEncoding.Instance;       // step 6
+
+        // §4.10.22.5 steps 7–10: the candidate that can represent the most characters of the
+        // submission wins, first one on a tie. With no entries every candidate represents zero, so
+        // the first candidate wins — the plain "first supported token" behaviour.
+        var best = candidates[0];
+        var bestCount = -1;
+        foreach (var candidate in candidates)
+        {
+            var count = RepresentableCharacters(candidate, entries);
+            if (count > bestCount)
+            {
+                best = candidate;
+                bestCount = count;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// How many characters of the entries' names and values the encoding can represent
+    /// (§4.10.22.5 step 8), counted by code point and with duplicates kept, as the REC says.
+    /// </summary>
+    private static int RepresentableCharacters(IFormEncoding encoding, IReadOnlyList<FormEntry> entries)
+    {
+        var count = 0;
+        foreach (var entry in entries)
+        {
+            count += RepresentableIn(encoding, entry.Name);
+            count += RepresentableIn(encoding, entry.IsFile ? entry.FileType ?? string.Empty : entry.Value);
+        }
+        return count;
+    }
+
+    private static int RepresentableIn(IFormEncoding encoding, string text)
+    {
+        var count = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var length = char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]) ? 2 : 1;
+            var codePoint = length == 2 ? text.Substring(i, 2) : text[i].ToString();
+            if (!IsUnencodable(encoding.GetBytes(codePoint))) count++;
+            i += length - 1;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Whether <see cref="IFormEncoding.GetBytes"/> answered in the html error mode, i.e. produced
+    /// the ASCII escape <c>&amp;#nnn;</c> instead of encoded bytes. A single code point that the
+    /// encoding can represent never produces that shape, so the test is exact for the documented
+    /// contract and needs no second interface member.
+    /// </summary>
+    private static bool IsUnencodable(byte[] bytes) =>
+        bytes.Length >= 4 && bytes[0] == (byte)'&' && bytes[1] == (byte)'#' && bytes[^1] == (byte)';';
+
+    /// <summary>
+    /// The <c>_charset_</c> substitution of REC §4.10.22.6 and §4.10.22.7: a hidden control named
+    /// <c>_charset_</c> submits the name of the selected encoding as its value.
+    /// </summary>
+    internal static IReadOnlyList<FormEntry> ApplyCharsetSubstitution(IReadOnlyList<FormEntry> entries,
+        IFormEncoding encoding)
+    {
+        List<FormEntry>? replaced = null;
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            if (!entry.Hidden || !entry.Name.Equals("_charset_", StringComparison.Ordinal)) continue;
+            replaced ??= [.. entries];
+            replaced[i] = entry with { Value = encoding.CanonicalName };
+        }
+        return replaced ?? entries;
     }
 
     /// <summary>
@@ -146,8 +253,8 @@ internal static class FormEncoding
     /// <summary>
     /// A multipart/form-data part name as RFC 7578 §5.1 requires it (§4.10.22.7): the three
     /// characters that would break the Content-Disposition header — CR, LF and the double quote —
-    /// are written as <c>%0D</c>, <c>%0A</c> and <c>%22</c>. Nothing else is touched, so a name with
-    /// a space or a non-ASCII code point survives intact.
+    /// are written as <c>%0D</c>, <c>%0A</c> and <c>%22</c> (the REC allows exactly this: "quotes
+    /// could be changed to %22"). Nothing else is touched.
     /// </summary>
     internal static string EscapeMultipartName(string? name) =>
         (name ?? string.Empty)
