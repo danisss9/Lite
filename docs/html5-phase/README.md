@@ -99,6 +99,23 @@ failure reads as "could not find file ...meta.json" rather than as a missing inp
 | `b1a1c0ea` lane C batch 2 | the Encoding Standard's legacy encoders on lane B's `LabelResolver` seam (Big5, EUC-KR, Shift_JIS, EUC-JP, ISO-2022-JP, `html` error mode), 13 tests; a media element renders none of its content and a poster sizes the box, embedded-content core 35/121 → 41/121, 7 tests | the `*-encoder*` pages still throw on `HTMLAnchorElement.search` (lane A), so the encoders flip zero WPT entries until URLUtils lands |
 | `8bd7d4e4` integrator | the router now retires cases the reviewed manifest no longer calls `included`/`mixed`: 313 on the 19 November report, A 2,214→2,053, B 3,089→2,973, C 2,440→2,404, each retired path in `retired.txt` | — |
 
+## Known harness gaps (integrator custody)
+
+- **No WPT template substitution.** `ConformanceServer` serves `vendor/wpt` with
+  `UseStaticFiles`, so `{{ports[http][1]}}`, `{{host}}` and `{{GET[...]}}` reach the engine raw and
+  the page dies on its first line: lane B measured **26 of 37** `empty` outcomes this way
+  (`SyntaxError: invalid property name` on `cors/support.js?pipe=sub`, `Invalid URL: //www1.{{host}}`).
+  The fix is a middleware in front of `UseStaticFiles` that resolves overrides-then-vendor the same
+  way, substitutes the common tokens, and does nothing at all to a file without one — the same
+  server feeds the CSS 2.1 and official suites, so a mistake there costs both tracks. Queued, not
+  started.
+- **The legacy-encoder pages need budget to be observable at all.** Nine prefixes in
+  `Wpt/test-timeouts.txt` now carry the 900 s ceiling; under the default they end at harness status
+  2 with every subtest "did not run", which reads as a timeout and credits nothing.
+- **Checkpoints used to kill long runs silently.** Two lane runs stopped at exactly 500 and 100
+  outcomes with no trace and no summary — the checkpoint boundary, which was the largest allocation
+  in the run. `ExecutionEvidence.WriteCheckpoint` now drops the subtest arrays and logs its size.
+
 ## Known tool gaps
 
 - **The WPT sparse checkout omits `media/` and `images/`** (`test-suites.lock.json`
