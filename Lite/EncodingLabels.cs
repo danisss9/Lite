@@ -157,11 +157,24 @@ internal static class EncodingLabels
         ["windows-31j"] = "Shift_JIS",
         ["x-sjis"] = "Shift_JIS",
         ["unicode-1-1-utf-8"] = "UTF-8",
+        ["unicode11utf8"] = "UTF-8",
+        ["unicode20utf8"] = "UTF-8",
+        ["x-unicode20utf8"] = "UTF-8",
         ["utf-8"] = "UTF-8",
         ["utf8"] = "UTF-8",
-        ["utf-16"] = "UTF-8",
-        ["utf-16le"] = "UTF-8",
-        ["utf-16be"] = "UTF-8",
+        // UTF-16 is a real encoding of the standard, not a UTF-8 spelling: only the *meta*
+        // declaration is normalized to UTF-8 (the encoding-change rule), which is applied by
+        // the prescan resolver, not here. A transport charset that says utf-16 decodes as
+        // UTF-16LE exactly as its label says.
+        ["utf-16"] = "UTF-16LE",
+        ["utf-16le"] = "UTF-16LE",
+        ["csunicode"] = "UTF-16LE",
+        ["iso-10646-ucs-2"] = "UTF-16LE",
+        ["ucs-2"] = "UTF-16LE",
+        ["unicode"] = "UTF-16LE",
+        ["unicodefeff"] = "UTF-16LE",
+        ["utf-16be"] = "UTF-16BE",
+        ["unicodefffe"] = "UTF-16BE",
         ["gb18030"] = "gb18030",
         ["csmacintosh"] = "macintosh",
         ["mac"] = "macintosh",
@@ -172,6 +185,7 @@ internal static class EncodingLabels
         ["iso-2022-cn"] = "replacement",
         ["iso-2022-cn-ext"] = "replacement",
         ["iso-2022-kr"] = "replacement",
+        ["replacement"] = "replacement",
         ["cp1250"] = "windows-1250",
         ["windows-1250"] = "windows-1250",
         ["x-cp1250"] = "windows-1250",
@@ -195,7 +209,6 @@ internal static class EncodingLabels
         ["us-ascii"] = "windows-1252",
         ["windows-1252"] = "windows-1252",
         ["x-cp1252"] = "windows-1252",
-        ["x-user-defined"] = "windows-1252",
         ["cp1253"] = "windows-1253",
         ["windows-1253"] = "windows-1253",
         ["x-cp1253"] = "windows-1253",
@@ -231,32 +244,58 @@ internal static class EncodingLabels
         ["windows-874"] = "windows-874",
         ["x-mac-cyrillic"] = "x-mac-cyrillic",
         ["x-mac-ukrainian"] = "x-mac-cyrillic",
+        // x-user-defined is its own encoding of the standard (U+F780..U+F7FF for the high
+        // half), not a spelling of windows-1252; document.characterSet must say so.
+        ["x-user-defined"] = "x-user-defined",
     };
 
     /// <summary>The canonical name for a label, or null when the label names no encoding.</summary>
     internal static string? CanonicalName(string? label) =>
         label is not null && CanonicalByLabel.TryGetValue(label.Trim(), out var name) ? name : null;
 
+    /// <summary>How many labels the table resolves. The standard's table has 228; the number is
+    /// asserted by the unit suite so a row cannot go missing silently (it had 218 once).</summary>
+    internal static int LabelCount => CanonicalByLabel.Count;
+
     /// <summary>Decodes <paramref name="bytes"/> using the WHATWG Encoding Standard decoder for
     /// <paramref name="canonicalName"/>. The five legacy multi-byte encodings whose Windows/.NET
     /// codepages diverge from the standard (Big5, EUC-KR, Shift_JIS, EUC-JP, ISO-2022-JP) use
-    /// our spec-exact <see cref="Lite.Encoding.WhatwgLegacyDecoders"/> tables; all others delegate
-    /// to <see cref="EncodingFor"/>.</summary>
+    /// our spec-exact <see cref="Lite.Encoding.WhatwgLegacyDecoders"/> tables; the two encodings
+    /// with no code page at all (<c>replacement</c>, <c>x-user-defined</c>) are decoded here;
+    /// everything else delegates to <see cref="EncodingFor"/>.</summary>
     internal static string Decode(string canonicalName, byte[] bytes)
     {
         if (WhatwgLegacyDecoders.TryDecode(canonicalName, bytes, out var text))
             return text;
+        // §14.1 replacement: every non-empty input decodes to exactly one U+FFFD and stops.
+        if (canonicalName == "replacement")
+            return bytes.Length == 0 ? string.Empty : "\uFFFD";
+        if (canonicalName == "x-user-defined")
+            return DecodeXUserDefined(bytes);
         return (EncodingFor(canonicalName) ?? System.Text.Encoding.UTF8).GetString(bytes);
     }
 
-    /// <summary>A decoder for a canonical name. The replacement encoding and the rare
-    /// ISO-8859-10/14 pages the framework does not ship decode as UTF-8: their documents are
-    /// ASCII in practice, and the reported characterSet keeps the canonical name either way.</summary>
+    /// <summary>§15.1 x-user-defined: ASCII bytes decode as themselves, 0x80..0xFF become
+    /// U+F780..U+F7FF (the private-use window that keeps the byte value recoverable).</summary>
+    private static string DecodeXUserDefined(ReadOnlySpan<byte> bytes)
+    {
+        var chars = new char[bytes.Length];
+        for (var i = 0; i < bytes.Length; i++)
+            chars[i] = bytes[i] < 0x80 ? (char)bytes[i] : (char)(0xF780 + bytes[i] - 0x80);
+        return new string(chars);
+    }
+
+    /// <summary>A decoder for a canonical name. <c>replacement</c> and <c>x-user-defined</c> have
+    /// no code page (they are decoded by <see cref="Decode"/>); the rare ISO-8859-10/14 pages the
+    /// framework does not ship decode as UTF-8: their documents are ASCII in practice, and the
+    /// reported characterSet keeps the canonical name either way.</summary>
     internal static Encoding? EncodingFor(string canonicalName)
     {
         var codePage = canonicalName switch
         {
             "UTF-8" => 65001,
+            "UTF-16LE" => 1200,
+            "UTF-16BE" => 1201,
             "IBM866" => 866,
             "ISO-8859-2" => 28592,
             "ISO-8859-3" => 28593,
