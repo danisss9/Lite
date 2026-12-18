@@ -36,7 +36,7 @@ the batch plan's §3 and §6 until the plan document lands.
 ## 1. Measurement
 
 The cluster is **769 manifest entries**: 437 `included`, 327 `post-target`, 5 `profile-excluded`
-before this batch, and 402 / 362 / 5 after it (manifest total unchanged at 12,575).
+before this batch, and 405 / 359 / 5 after it (manifest total unchanged at 12,575).
 
 Measured on this worktree (Release, net8.0, four workers, one build), **478 in-cluster cases** from
 the 437 applicable entries: **17 pass / 393 fail / 43 empty / 25 timeout**.
@@ -72,11 +72,11 @@ paths the manifest does not already hold ("Existing entries always win") and it 
 gap, recorded as a patch request in §7.1; the precedent the batch plan cites for this exact work
 (`scripts/review-phase1b-post-target-cleanup.py`) is the pattern followed instead.
 
-Totals: **35 entries reclassified `post-target`**, **193 letter-keyed `post-target` reasons
-re-cited**, **402 applicable entries confirmed in place**. Manifest effects: `included` 5,500 →
-5,465; `post-target` 5,629 → 5,664.
+Totals: **32 entries reclassified `post-target`**, **193 letter-keyed `post-target` reasons
+re-cited**, **405 applicable entries confirmed in place**. Manifest effects: `included` 5,500 →
+5,468; `post-target` 5,629 → 5,661.
 
-### 2.1 The 35 reclassifications, by feature (each a ledger reduction)
+### 2.1 The 32 reclassifications, by feature (each a ledger reduction)
 
 | # | N | Path(s) | Why it is not a 2014 obligation (REC clause → pinned dependency snapshot) |
 | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ re-cited**, **402 applicable entries confirmed in place**. Manifest effects: `in
 | 12 | 4 | `fetch/api/request/request-keepalive-quota.html`, `fetch/api/redirect/redirect-keepalive.any.js`, `…redirect-keepalive.https.any.js`, `fetch/api/cors/cors-keepalive.any.js` | `Request.keepalive` (2016); the 2014 fetch has no outliving-request queue. REC §2.6.2. |
 | 13 | 1 | `fetch/api/request/request-structure.any.js` | Asserts the Request attribute inventory itself: `destination` (2016), `duplex` (2019), `priority`. REC §2.6.2. |
 | 14 | 5 | `fetch/api/basic/stream-safe-creation.any.js`, `…/stream-response.any.js`, `…/error-after-response.any.js`, `fetch/api/crashtests/huge-fetch.any.js`, `fetch/api/response/response-cancel-stream.any.js` | ReadableStream bodies (2015); the 2014 Body mixin is arrayBuffer/blob/formData/json/text over a byte sequence. REC §2.6.2. |
-| 15 | 6 | `fetch/api/cors/cors-preflight-referrer.any.js`, `fetch/api/redirect/redirect-referrer.any.js`, `…-referrer-override.any.js`, `fetch/api/request/request-init-001.sub.html`, `…-init-003.sub.html`, `…-clone.sub.html` | `RequestInit.referrerPolicy` and the per-response referrer policy were split into the Referrer Policy specification (2015+); the 2014 RequestInit carries `referrer` (a URL) only, and REC §2.6.2 fixes the referrer from the referring document. |
+| 15 | 3 | `fetch/api/cors/cors-preflight-referrer.any.js`, `fetch/api/redirect/redirect-referrer.any.js`, `…-referrer-override.any.js` | `RequestInit.referrerPolicy` and the per-response referrer policy were split into the Referrer Policy specification (2015+); the 2014 RequestInit carries `referrer` (a URL) only, and REC §2.6.2 fixes the referrer from the referring document. These three files assert nothing else. |
 | 16 | 1 | `fetch/connection-pool/network-partition-key.html` | Network partition keys (2022; the file links `fetch.spec.whatwg.org#network-partition-keys`). REC §2.6.2 has one connection pool. |
 | 17 | 1 | `cors/preflight-cache-partitioning.sub.window.js` | Preflight-cache partitioning by top-level site (2020+); the 2014 CORS protocol keys the cache by URL and credentials mode only. REC §2.6.7. Also needs `{{hosts[alt][]}}`. |
 | 18 | 2 | `FileAPI/BlobURL/cross-partition-navigation.https.html`, `…-self-fetch.https.html` | Storage partitioning of Blob URL navigation; the files drive `cross-origin-embedder-policy/credentialless` and `anonymous-iframe` dispatchers (2020+). 2014 [FILEAPI] `createObjectURL` has a single URL store. REC §2.6.2, §4.10.5.1.14. |
@@ -119,6 +119,16 @@ assertions and a whole-file reclassification would delete a real obligation:
   referrer-policy as fixture.
 - `uievents/**` — DOM Level 3 Events is the pinned snapshot; the blockers are harness (testdriver
   input automation, multi-frame procedures) and engine gaps, not classification.
+- `fetch/api/request/request-init-001.sub.html`, `…-init-003.sub.html`, `…-clone.sub.html` — each
+  asserts the whole `RequestInit` member set (method, referrer, mode, credentials, cache, redirect,
+  integrity, headers, body — all 2014) *through* one table entry that reads `referrerPolicy`, and
+  003 additionally expects `referrerPolicy: ""` in `expectedDefault`. They are de facto `mixed`:
+  the 2014 obligation is real, and the file cannot go green without the 2015 member. Deleting the
+  obligation to make the number move would be the wrong trade, and implementing the 2015 member to
+  make it move would be later-than-target behaviour. Recorded here as the candidate set for the
+  manifest's `mixed` + assertion-inventory instrument (which today has exactly one entry in the
+  whole manifest), not reclassified. `fetch/api/basic/referrer.any.js` is in the same position and
+  can be split the same way.
 
 ### 2.2 The 193 re-cited reasons
 

@@ -176,9 +176,6 @@ RECLASSIFY: list[tuple[str, list[str]]] = [
             "fetch/api/cors/cors-preflight-referrer.any.js",
             "fetch/api/redirect/redirect-referrer.any.js",
             "fetch/api/redirect/redirect-referrer-override.any.js",
-            "fetch/api/request/request-init-001.sub.html",
-            "fetch/api/request/request-init-003.sub.html",
-            "fetch/api/request/request-clone.sub.html",
         ],
     ),
     (

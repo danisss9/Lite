@@ -42444,8 +42444,8 @@
     },
     {
       "path": "fetch/api/request/request-clone.sub.html",
-      "classification": "post-target",
-      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): RequestInit.referrerPolicy and the per-response referrer policy were split out of the 2014 fetch model into the Referrer Policy specification (2015+); the 2014 RequestInit carries `referrer` (a URL) only, and REC §2.6.2 fixes the referrer from the referring document, not from a per-request policy member. REC §2.6.2 (Processing model: fetching resources) references [FETCH]; the pinned snapshot is the WHATWG Fetch Standard as of 28 October 2014, so this is not a 2014 HTML 5.0 obligation."
+      "classification": "included",
+      "reason": "Reviewed 2026-11-05 (included, reviewed-failing — feeds the Milestone 4 engine queue): the file asserts the 2014 REC §2.6 fetching-resources dependency (the fetch algorithm the REC invokes for every resource load) as the REC maps it — a 2014-target dependency obligation — but the page runs under a .sub. multi-host origin or reads get_host_info, which real upstream wptserve must serve; the single-origin ConformanceServer cannot produce the substitutions/origins the assertions read (the Milestone 3 serving residual). The upstream-serving recording remains the Milestone 6 evidence step. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
     },
     {
       "path": "fetch/api/request/request-consume-empty.any.js",
@@ -42464,13 +42464,13 @@
     },
     {
       "path": "fetch/api/request/request-init-001.sub.html",
-      "classification": "post-target",
-      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): RequestInit.referrerPolicy and the per-response referrer policy were split out of the 2014 fetch model into the Referrer Policy specification (2015+); the 2014 RequestInit carries `referrer` (a URL) only, and REC §2.6.2 fixes the referrer from the referring document, not from a per-request policy member. REC §2.6.2 (Processing model: fetching resources) references [FETCH]; the pinned snapshot is the WHATWG Fetch Standard as of 28 October 2014, so this is not a 2014 HTML 5.0 obligation."
+      "classification": "included",
+      "reason": "Reviewed 2026-11-05 (included, reviewed-failing — feeds the Milestone 4 engine queue): the file asserts the 2014 REC §2.6 fetching-resources dependency (the fetch algorithm the REC invokes for every resource load) as the REC maps it — a 2014-target dependency obligation — but the page runs under a .sub. multi-host origin or reads get_host_info, which real upstream wptserve must serve; the single-origin ConformanceServer cannot produce the substitutions/origins the assertions read (the Milestone 3 serving residual). The upstream-serving recording remains the Milestone 6 evidence step. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
     },
     {
       "path": "fetch/api/request/request-init-003.sub.html",
-      "classification": "post-target",
-      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): RequestInit.referrerPolicy and the per-response referrer policy were split out of the 2014 fetch model into the Referrer Policy specification (2015+); the 2014 RequestInit carries `referrer` (a URL) only, and REC §2.6.2 fixes the referrer from the referring document, not from a per-request policy member. REC §2.6.2 (Processing model: fetching resources) references [FETCH]; the pinned snapshot is the WHATWG Fetch Standard as of 28 October 2014, so this is not a 2014 HTML 5.0 obligation."
+      "classification": "included",
+      "reason": "Reviewed 2026-11-05 (included, reviewed-failing — feeds the Milestone 4 engine queue): the file asserts the 2014 REC §2.6 fetching-resources dependency (the fetch algorithm the REC invokes for every resource load) as the REC maps it — a 2014-target dependency obligation — but the page runs under a .sub. multi-host origin or reads get_host_info, which real upstream wptserve must serve; the single-origin ConformanceServer cannot produce the substitutions/origins the assertions read (the Milestone 3 serving residual). The upstream-serving recording remains the Milestone 6 evidence step. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
     },
     {
       "path": "fetch/api/request/request-init-contenttype.any.js",

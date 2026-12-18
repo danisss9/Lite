@@ -53,7 +53,7 @@ nineteen `cors/` pages report `empty` because the CORS harness cannot initialise
 below was chosen to move that number; the number is what the classification pass had to be made
 against.
 
-After the classification pass the runnable queue shrinks from 437 to 402 entries (35 entries moved
+After the classification pass the runnable queue shrinks from 437 to 405 entries (32 entries moved
 out of the 2014 gate). The no-regression gate for this lane is
 `Lite.Conformance/artifacts/lanes/html5/B-pass.txt`: the 15 pre-change passing paths that survive
 the reclassification. Two of the 17 pre-change passes are deliberately **not** banked
@@ -68,13 +68,13 @@ Full ruling text is the lane doc's §2 (`docs/html5-phase/lanes/B.md`). The appl
 `scripts/review-hb8-dependency-floor.py`, the only writer:
 
 ```
-35 entries reclassified post-target
+32 entries reclassified post-target
 193 letter-keyed post-target reasons re-cited
-402 applicable entries confirmed in place
+405 applicable entries confirmed in place
 manifest total unchanged: 12,575 entries
 ```
 
-No entry was reclassified on a hunch. Each of the 35 was read in `vendor/wpt` first, and the
+No entry was reclassified on a hunch. Each of the 32 was read in `vendor/wpt` first, and the
 citation names both sides: the REC clause that references the dependency, and the feature that
 postdates the pinned snapshot. Cases where a later member sits next to 2014-target assertions in
 the same file were left `included` on purpose — reclassifying `fetch/api/basic/referrer.any.js`
@@ -211,6 +211,6 @@ dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-bu
 ## 7. Verdicts, case by case
 
 Every judged case in the cluster now carries one of three verdicts with its clause: `post-target`
-(362 entries, feature named + REC clause), `included` confirmed (402 entries, REC clause named),
+(359 entries, feature named + REC clause), `included` confirmed (405 entries, REC clause named),
 `profile-excluded` (5 entries, the 2026-10-24 worker scope decision). Nothing in this cluster is
 `unreviewed`.
