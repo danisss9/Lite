@@ -61,6 +61,34 @@ the reclassification. Two of the 17 pre-change passes are deliberately **not** b
 batch reclassified them out of the 2014 queue — the engine implements both, but a 2023 `size`
 getter and a 2016 keepalive queue are extensions, not evidence for the pinned REC.
 
+### 1.3 The gate run (after)
+
+Same command, same build plus the `JsBlob` fix, `--baseline` against that list, identity
+`completed: true` (revision `f17a3e43`, source `f759e22a`, engine `af6306b8`, harness `8ef3b0ac`,
+suite inputs `c189bf3d`, native build `fcccda0f`):
+
+```
+html5: 15/498 reviewed tests passed; this is not a profile-readiness claim.
+html5: baseline 15/15 in-scope passing paths held (0 regressed, 0 missing).
+exit 0
+```
+
+498 outcomes less the 55 leaked `html/` paths = **443 in-cluster cases: 15 pass / 363 fail /
+42 empty / 23 timeout**. Against the before run: 478 → 443 cases (−35, the 32 reclassified entries'
+expanded cases), passes 17 → 15 (−2: the two reclassified passes), and **0 losses** on the banked
+list — which is the batch's exit condition.
+
+| root | before: cases / pass | after: cases / pass | delta |
+| --- | --- | --- | --- |
+| `fetch/` | 225 / 2 | 203 / 1 | −19 entries reclassified, −1 pass (keepalive quota) |
+| `uievents/` | 77 / 7 | 77 / 7 | none (D3E is the pinned snapshot) |
+| `FileAPI/` | 67 / 0 | 63 / 0 | −4 entries; one Blob subtest flips to pass (§4.1) |
+| `url/` | 46 / 5 | 38 / 4 | −8 entries, −1 pass (`size`) |
+| `cookies/` | 33 / 1 | 33 / 1 | none |
+| `cors/` | 24 / 1 | 23 / 1 | −1 entry |
+| `mimesniff/` | 6 / 1 | 6 / 1 | none |
+| **total** | **478 / 17** | **443 / 15** | **−35 cases, −2 passes, 0 regressions** |
+
 
 ## 2. Classification rulings
 
@@ -160,6 +188,11 @@ surrogate code units are replaced, not encoded. An astral code point (`a` + U+1F
 UTF-8 bytes, so pairs are not split. `--filter BlobUsvStringTests`: 6 passed, 0 failed. Adjacent
 suites re-run on the same build: `--filter CookieTests` 7/7, `--filter Blob` 8/8,
 `--filter FormData` 1/1 — no regression in the surfaces the change touches.
+
+And the WPT observer moved: in the gate run, `FileAPI/unicode.any.js`'s "Test that unpaired
+surrogates are replaced by Blob constructor" flips from status 1 (assert_equals failed) to status
+0. The file as a whole still fails because three of its four subtests need `new File(...)`, which is
+`JsFile`.
 
 ### 4.2 What this does not claim
 

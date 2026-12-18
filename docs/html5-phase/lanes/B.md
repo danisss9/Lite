@@ -53,6 +53,26 @@ the 437 applicable entries: **17 pass / 393 fail / 43 empty / 25 timeout**.
 | **total** | **17** | **393** | **43** | **25** | **478** |
 
 Anchored prefix filter only: the raw report holds 533 outcomes, 55 of which are `html/` paths that
+
+**After** the batch (405 applicable entries, 443 in-cluster cases, identity completed, same build
+plus the `JsBlob` fix): **15 pass / 363 fail / 42 empty / 23 timeout**, and the no-regression gate
+holds — `html5: baseline 15/15 in-scope passing paths held (0 regressed, 0 missing)`, exit 0. The
+pass count is 15 rather than 17 because two of the pre-change passes were reclassified out of the
+2014 queue on purpose (§2.1).
+
+| root | before (cases / pass) | after (cases / pass) | what moved |
+| --- | --- | --- | --- |
+| `fetch/` | 225 / 2 | 203 / 1 | 19 entries reclassified; the keepalive-quota pass left with them |
+| `uievents/` | 77 / 7 | 77 / 7 | nothing reclassified (D3E is the pinned snapshot) |
+| `FileAPI/` | 67 / 0 | 63 / 0 | 4 entries reclassified; one Blob subtest now passes (§4) |
+| `url/` | 46 / 5 | 38 / 4 | 8 entries reclassified; the `size` pass left with them |
+| `cookies/` | 33 / 1 | 33 / 1 | nothing reclassified (per-file reasoning, §2.1) |
+| `cors/` | 24 / 1 | 23 / 1 | 1 entry reclassified |
+| `mimesniff/` | 6 / 1 | 6 / 1 | nothing reclassified |
+| **total** | **478 / 17** | **443 / 15** | 32 entries, 35 cases out of the 2014 gate |
+
+Evidence identity of the gate run: revision `f17a3e43`, source `f759e22a`, engine `af6306b8`,
+harness `8ef3b0ac`, suite inputs `c189bf3d`, native build `fcccda0f`, `completed: true`.
 the substring `--filter` also matched (§7.2). Those 55 are absent 404 page loads, not this cluster.
 
 The dependency floor is therefore **not** measured-green: it is 3.2% green, over a mostly absent
@@ -158,6 +178,10 @@ cases where the page builds the string itself so the code unit crosses the JS bo
 `new Blob(['abc\uDC00def\uD800ghi']).text()` reads back the two-replacement form and `size` is 15,
 and an astral code point stays four UTF-8 bytes.
 
+Measured at WPT subtest level on the gate run: `FileAPI/unicode.any.js` "Test that unpaired
+surrogates are replaced by Blob constructor" flips from status 1 to status 0. The file stays red
+because three of its four subtests need `new File(...)`, which is `JsFile`, not this file.
+
 Custody was held to `JsBlob` deliberately: every other file this cluster needs (`JsUrl`,
 `JsUrlSearchParams`, `JsLocation`, `JsNavigator`, `JsXmlHttpRequest`, `JsWindowProxy`) is exactly
 the set `vibe/html5-hb1-encoding` rewrites unmerged.
@@ -192,3 +216,20 @@ blockers, and the non-fail triage of this lane's 496 cases with the K4 tool that
 3. **`docs/html5-three-lane-plan.md` / `docs/html5-phase/README.md`** — missing from every branch
    (§0). The custody table and the Wave 0 triage numbers this batch was briefed with are not in the
    repository in any reviewable form.
+
+## 8. Batch handoff
+
+- **Branch:** `vibe/dependency-floor-hb8-review`, five commits, not merged. Handed back for the
+  HB8 merge window.
+- **Merge order:** land `vibe/html5-hb1-encoding` first if it is accepted. Both branches touch
+  `Lite/Scripting/Dom/` heavily; HB1 rewrites `JsUrl`, `JsUrlSearchParams`, `JsLocation`,
+  `JsNavigator`, `JsXmlHttpRequest` and `JsWindowProxy`, and this branch deliberately does not.
+  `Lite/Scripting/Dom/JsBlob.cs`, `Lite.Tests/BlobUsvStringTests.cs`, the review script, the
+  manifest and `docs/html5-phase/` are disjoint from HB1's file set, so a conflict there would be
+  a real surprise.
+- **Integration record:** the batch plan asks a closing batch to write one into
+  `docs/html5-batch-plan.md`, which exists only on `vibe/html5-hb1-encoding`. This branch does not
+  create a second copy of that file; the record is owed by whoever lands the batch plan on `main`.
+- **Not done by this batch, and deliberately:** the triage of the lane's 496 non-fail cases and the
+  K4 manual-evidence capture tool (§5 of the rulings file says why), the FileReader/File packages
+  and MSE scope ruling, and any engine work in the six files HB1 rewrites.
