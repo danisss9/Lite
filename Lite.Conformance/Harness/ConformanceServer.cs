@@ -178,6 +178,52 @@ internal static class ConformanceServer
             await next();
         });
 
+        // wptserve substitutes these when it serves a page; without the pass, the tokens reach
+        // the engine raw and the page dies on its first line. That is the single largest source of
+        // false "empty" outcomes in the queue: lane B triaged 26 of 37 to exactly this
+        // (SyntaxError: invalid property name from a raw {{ports[http][1]}}, Invalid URL:
+        // //www1.{{host}}...). Only tokens this harness can answer are replaced; anything else is
+        // left exactly as written, because a page that needs real wptserve must fail rather than be
+        // silently mis-served -- and every file without a token never enters this branch, which
+        // keeps the CSS 2.1 and official suites on the plain static path.
+        app.Use(async (ctx, next) =>
+        {
+            if (!HttpMethods.IsGet(ctx.Request.Method))
+            {
+                await next();
+                return;
+            }
+            var urlPath = ctx.Request.Path.Value ?? "";
+            var file = ResolveFile(urlPath);
+            if (file is null || Path.GetExtension(file).ToLowerInvariant() is not (".html" or ".htm" or ".js" or ".xhtml"))
+            {
+                await next();
+                return;
+            }
+            string text;
+            try
+            {
+                var info = new FileInfo(file);
+                // 1 MiB: templates are small support files and pages; the multi-megabyte
+                // corpus pages (the encoding indexes) stay on the static path so this pass cannot
+                // add a read per request to the slowest cases in the suite.
+                if (info.Length == 0 || info.Length > 1024 * 1024) { await next(); return; }
+                text = await File.ReadAllTextAsync(file, ctx.RequestAborted);
+            }
+            catch (IOException) { await next(); return; }
+            if (!text.Contains("{{", StringComparison.Ordinal)) { await next(); return; }
+
+            var port = ctx.Request.Host.Port ?? 80;
+            var substituted = WptTemplate.Substitute(text, port, ctx.Request.Query,
+                out var replaced);
+            if (replaced == 0) { await next(); return; }
+
+            if (!contentTypes.TryGetContentType(file, out var contentType))
+                contentType = "text/plain";
+            ctx.Response.ContentType = contentType;
+            await ctx.Response.WriteAsync(substituted, ctx.RequestAborted);
+        });
+
         // overrides\ first (custom testharnessreport.js, local smoke tests), then vendor\wpt\.
         foreach (var root in new[] { ConformancePaths.Overrides, Path.Combine(ConformancePaths.Vendor, "wpt"), ConformancePaths.Vendor })
         {
