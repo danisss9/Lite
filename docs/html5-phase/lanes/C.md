@@ -305,3 +305,66 @@ grammars above in `docs/html5-phase/README.md`, because the failure is silent an
    rulings §4.
 5. Do not read the encoder commit as a cluster gain: 814 entries stay red until P1(b)/(c) land, and
    the 19 `*-encode-form*` files need the harness timeout question answered as well.
+
+## 9. Batch 3 exit (18 December 2026)
+
+Verdicts and citations: [rulings-batch-3.md](../rulings-batch-3.md). One code commit, from `main` at
+`12226d35`.
+
+**The `x-user-defined` meta rule is fixed** — the only known regression in `main` from this lane's
+work. The label table is right (the encoding exists and `characterSet` reports it when a user asks
+for it); the *declaration* step is where HTML restricts it, and `<meta charset=x-user-defined>` now
+rewrites to windows-1252 and leaves the document there, exactly as the UTF-16 → UTF-8 rule beside it
+does in `EncodingSniffer.ResolveMeta`. `Document-characterSet-normalization-1/-2.html` both pass
+(315 + 339 subtests), transport still decodes `x-user-defined` to U+F780..U+F7FF, and 4 new tests in
+`Lite.Tests/EncodingSnifferMetaTests.cs` hold the two halves apart. Batch 1's own test asserted the
+opposite and has been corrected with the reason.
+
+**HB4 wave 1 is measured complete: 627 entries, 112 pass** — core 41/121, canvas 11/69, iframe
+27/123, media-elements 33/314. `bfcache` (6) stays parked. The wave's honesty is in the verdicts:
+not one of the canvas directory's 58 failures is a rendering rule (the paint path passes everything
+the directory compares; the element's *script* surface is what is missing), the iframe directory is
+navigation and sandboxing, and 180 of media-elements' 281 failures are one absent capability, the
+WebVTT text-track surface.
+
+**The encoders are observable for the first time, and the bytes are not ours yet.** `a.search`
+(Lane A) means the pages assert instead of throwing: the standalone encoder pages now fail on bytes,
+where the UTF-8 escapes (`expected "%26%2319970%3B", got "%E4%B8%82"` for U+4E02) show the query is
+percent-encoded in UTF-8 rather than the document's encoding — selection and byte body, Lane A. The
+one standalone pass (`big5-enc-ascii.html`) is a false green: its assertion accepts the raw input as
+success. The `*-encode-form*` family is a different wall: with lane B's 900 s ceiling the chunks run
+to completion (74 s each) and report **every subtest `status 3`** — the form submission navigation
+never settles, so the encoder, the selection and the serialiser are all still unreached; the later
+chunks blow even 900 s. Report the split, never a total.
+
+### Patch requests opened this batch
+
+**P10 — the canvas element's script surface** (`Lite/Scripting/Dom/JsElement.cs`): `toDataURL`,
+`toBlob`, `width`/`height` reflecting attributes, `getContext` option conversion, `ImageData`
+validation, `Path2D`, and `getClientRects()` returning no rect for a non-rendered element. 33
+entries in `the-canvas-element` alone; the last item is read by focus tests across the program.
+
+**P11 — the WebVTT text-track surface**: `HTMLTrackElement`, `TextTrack`, `TextTrackCue`,
+`TextTrackList`, `TrackEvent`, `addTextTrack`, §4.8.13 cue rendering. 180 entries, the largest single
+block left in `html/semantics/embedded-content`.
+
+**P6 extension** — 16 `.tentative` paths in `the-iframe-element` and 6 Permissions-Policy
+`autoplay` paths in `media-elements` cannot carry 2014 obligations.
+
+**P12 — a hard per-entry wall-clock kill in the harness.** A page that spins inside a synchronous
+loop, or waits on a fetch that never settles, holds a worker forever: the reviewed kill budget is
+enforced between subtests, not within one. It cost this batch a full re-shard of the media directory
+(`track/track-element/cors/042.html`). Without it a measurement can be silently truncated.
+
+### Handover for batch 4
+
+1. Do not re-measure wave 1. Its reports are complete and the numbers are above; re-running it is a
+   shard job, not a batch (`w2-media-*` cost ~35 min wall with three hand shards).
+2. The next work with a Lane C shape is **not** in embedded-content: it is `html/rendering` +
+   `html/obsolete` (HB7), where the replaced-element and obsolete-processing obligations live and
+   the fixtures have to be authored for the 2014 features upstream has since removed.
+3. `Lite/Media/**` has no video decoder (`SimulatedMediaBackend` only), so every media *render*
+   comparison is blocked on a capability, not a rule. Do not schedule them as lane fixes.
+4. `ISO-2022-JP` half-width katakana stays pinned and deferred; GBK/gb18030 are the two encoder
+   families still unimplemented in custody, and they cannot show at WPT level until Lane A's byte
+   body lands.
