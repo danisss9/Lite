@@ -98,13 +98,25 @@ internal static class EncodingSniffer
     }
 
     /// <summary>Resolves a meta-declared label: the canonical name plus its decoder, with the
-    /// encoding-change rule that a declared UTF-16 decodes as UTF-8. Unknown labels yield null
-    /// (the declaration is ignored); the replacement encoding keeps its name (characterSet
+    /// encoding-change rules that a meta declaration has to obey — a declared UTF-16 decodes as
+    /// UTF-8, and a declared <c>x-user-defined</c> decodes as windows-1252. Unknown labels yield
+    /// null (the declaration is ignored); the replacement encoding keeps its name (characterSet
     /// reports "replacement") while its decoder emits a single replacement character.</summary>
     private static ResolvedEncoding? ResolveMeta(string? label)
     {
         if (EncodingLabels.CanonicalName(label) is not { } name) return null;
         if (name is "UTF-16LE" or "UTF-16BE") return new ResolvedEncoding(EncodingNames.Utf8);
+
+        // x-user-defined is the standard's <em>user override</em> encoding: it exists so a person
+        // can force a byte-preserving 0x80..0xFF mapping from a browser menu, and it is not
+        // selectable from in-band content. Both the prescan and the "change the encoding" step
+        // therefore rewrite it to windows-1252 (the fallback encoding), which is why
+        // dom/nodes/Document-characterSet-normalization-2.html lists "x-user-defined" among
+        // windows-1252's <meta> labels. The rule is about the <b>declaration</b> only: a transport
+        // label of x-user-defined still decodes as x-user-defined (U+F780..U+F7FF), which is what
+        // ResolveTransport does and what EncodingSnifferTests pins.
+        if (name == "x-user-defined") return new ResolvedEncoding("windows-1252");
+
         return new ResolvedEncoding(name);
     }
 

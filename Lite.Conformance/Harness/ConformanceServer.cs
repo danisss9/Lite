@@ -95,6 +95,45 @@ internal static class ConformanceServer
         contentTypes.Mappings[".xht"] = cssRegressionMode ? "text/html" : "application/xhtml+xml";
         contentTypes.Mappings[".xhtml"] = cssRegressionMode ? "text/html" : "application/xhtml+xml";
 
+        // One implementation of "serve this file with wptserve's tokens answered", used by both the
+        // plain path below and the .headers path above it. Returns false when the file is not a
+        // template this pass can speak for, so every caller falls through to the ordinary static
+        // path -- which is what keeps the CSS 2.1 and official suites byte-identical.
+        async Task<bool> TryServeTemplateAsync(HttpContext ctx, string file, long? byteLimit)
+        {
+            if (Path.GetExtension(file).ToLowerInvariant() is not (".html" or ".htm" or ".js" or ".xhtml"))
+                return false;
+            byte[] source;
+            try
+            {
+                var info = new FileInfo(file);
+                // 1 MiB: templates are small support files and pages; the multi-megabyte corpus
+                // pages (the encoding indexes) stay on the static path so this pass cannot add a
+                // read per request to the slowest cases in the suite.
+                if (info.Length == 0 || info.Length > 1024 * 1024) return false;
+                source = await File.ReadAllBytesAsync(file, ctx.RequestAborted);
+            }
+            catch (IOException) { return false; }
+
+            var port = ctx.Request.Host.Port ?? 80;
+            if (!WptTemplate.TrySubstitute(source, port,
+                    name => ctx.Request.Query.TryGetValue(name, out var values) && values.Count > 0
+                        ? values[0]
+                        : null,
+                    out var body, out _))
+                return false;
+
+            // A .headers Content-Length that undershoots the file is a truncation test; apply it to
+            // the substituted bytes and let the length header describe what is actually sent.
+            if (byteLimit is long limit && limit < body.Length) body = body[..(int)limit];
+
+            if (string.IsNullOrEmpty(ctx.Response.ContentType))
+                ctx.Response.ContentType = contentTypes.TryGetContentType(file, out var mapped) ? mapped : "text/plain";
+            ctx.Response.ContentLength = body.Length;
+            await ctx.Response.Body.WriteAsync(body, ctx.RequestAborted);
+            return true;
+        }
+
         // WPT convention: a sibling "<file>.headers" supplies the response headers for <file>.
         // Several CSS 2.1 encoding tests declare the stylesheet's charset only that way, so
         // without this the engine never sees the header it is being tested on.
@@ -130,6 +169,12 @@ internal static class ConformanceServer
                 }
                 if (!hasContentType && contentTypes.TryGetContentType(file, out var mappedType))
                     ctx.Response.ContentType = mappedType;
+                // A .headers sibling must not take the file off the template pass: 519 files in the
+                // corpus are shadowed by one, and 50 of them carry tokens -- including
+                // common/get-host-info.sub.js, the support file that builds every cross-origin URL
+                // in WPT. Serving it byte-for-byte is what left lane B reading a raw
+                // //www1.{{host}}:{{ports[http][0]}} out of a *substituted* run.
+                if (await TryServeTemplateAsync(ctx, file, declaredContentLength)) return;
                 var fileLength = new FileInfo(file).Length;
                 if (declaredContentLength is long limit && limit < fileLength)
                     await ctx.Response.SendFileAsync(file, 0, limit);
@@ -178,6 +223,21 @@ internal static class ConformanceServer
             await next();
         });
 
+        // A .py file is a wptserve handler, not an asset: the static middleware would serve its
+        // source with a 200, and a test then compares its response body against Python. With the
+        // template pass in place that stopped being invisible -- cors/preflight-cache.htm reports
+        // `expected "1" but got "def main(request, response):..."`. Every handler this harness does
+        // not emulate 404s, so the case fails on a missing response instead of a wrong one.
+        app.Use(async (ctx, next) =>
+        {
+            if (Path.GetExtension(ctx.Request.Path.Value ?? "").Equals(".py", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Response.StatusCode = 404;
+                return;
+            }
+            await next();
+        });
+
         // wptserve substitutes these when it serves a page; without the pass, the tokens reach
         // the engine raw and the page dies on its first line. That is the single largest source of
         // false "empty" outcomes in the queue: lane B triaged 26 of 37 to exactly this
@@ -195,33 +255,7 @@ internal static class ConformanceServer
             }
             var urlPath = ctx.Request.Path.Value ?? "";
             var file = ResolveFile(urlPath);
-            if (file is null || Path.GetExtension(file).ToLowerInvariant() is not (".html" or ".htm" or ".js" or ".xhtml"))
-            {
-                await next();
-                return;
-            }
-            string text;
-            try
-            {
-                var info = new FileInfo(file);
-                // 1 MiB: templates are small support files and pages; the multi-megabyte
-                // corpus pages (the encoding indexes) stay on the static path so this pass cannot
-                // add a read per request to the slowest cases in the suite.
-                if (info.Length == 0 || info.Length > 1024 * 1024) { await next(); return; }
-                text = await File.ReadAllTextAsync(file, ctx.RequestAborted);
-            }
-            catch (IOException) { await next(); return; }
-            if (!text.Contains("{{", StringComparison.Ordinal)) { await next(); return; }
-
-            var port = ctx.Request.Host.Port ?? 80;
-            var substituted = WptTemplate.Substitute(text, port, ctx.Request.Query,
-                out var replaced);
-            if (replaced == 0) { await next(); return; }
-
-            if (!contentTypes.TryGetContentType(file, out var contentType))
-                contentType = "text/plain";
-            ctx.Response.ContentType = contentType;
-            await ctx.Response.WriteAsync(substituted, ctx.RequestAborted);
+            if (file is null || !await TryServeTemplateAsync(ctx, file, null)) await next();
         });
 
         // overrides\ first (custom testharnessreport.js, local smoke tests), then vendor\wpt\.

@@ -131,13 +131,19 @@ public static class EncodingLabelResolutionTests
     }
 
     [Test]
-    public static void MetaDeclaredXUserDefined_KeepsItsCanonicalName()
+    // Batch 3 corrected this test's premise: the label table maps the label to its own canonical
+    // name (still asserted), but a meta declaration may not select the user-override encoding — the
+    // declaration step rewrites it to windows-1252 (rulings-batch-3.md §1, and the 339 subtests of
+    // dom/nodes/Document-characterSet-normalization-2.html). Two steps, asserted separately.
+    public static void MetaDeclaredXUserDefined_IsRewrittenToWindows1252()
     {
+        Equal("x-user-defined", EncodingLabels.CanonicalName("x-user-defined"));
+
         var bytes = new List<byte>(Encoding.ASCII.GetBytes("<meta charset=\"x-user-defined\">"));
-        bytes.Add(0x80); // the high half decodes into the U+F780 window
+        bytes.Add(0x80);
         var (text, charset) = EncodingSniffer.DecodeDocumentWithEncoding(bytes.ToArray(), null);
-        Equal("x-user-defined", charset);
-        True(text.EndsWith("\uF780", StringComparison.Ordinal),
-            "0x80 under x-user-defined must decode to U+F780, not \u20AC");
+        Equal("windows-1252", charset);
+        True(text.EndsWith("\u20AC", StringComparison.Ordinal),
+            "0x80 under a declaration rewritten to windows-1252 is the euro sign");
     }
 }
