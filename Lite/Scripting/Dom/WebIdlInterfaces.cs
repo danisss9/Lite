@@ -37,6 +37,8 @@ internal static class WebIdlInterfaces
         [typeof(JsUrl)] = "URL",
         [typeof(JsUrlSearchParams)] = "URLSearchParams",
         [typeof(JsFormData)] = "FormData",
+        [typeof(JsHeaders)] = "Headers",
+        [typeof(JsResponse)] = "Response",
         [typeof(JsCanvas)] = "HTMLCanvasElement",
         [typeof(JsCanvasContext2D)] = "CanvasRenderingContext2D",
         [typeof(JsTextMetrics)] = "TextMetrics",
