@@ -1,0 +1,112 @@
+# Batch 10 ruling sheet (18 December 2026)
+
+Five rows needed a decision only the user can make: **exclusions** (cases whose feature belongs to
+another track) and **comparison allowances** (a judge reading a picture more leniently). **All five
+were ruled on 2026-12-18.** Rows 1 and 4 are recorded in `css21-applicability.json` (row 1 as
+`no-machine-oracle` residue entries, row 4 as a `defective` self-contradiction with `html-
+precedence-004` as its passing replacement). Rows 2 and 3 are ruled but their **judge-code
+implementation is pending** — the acceptance criteria are specified below; until the judges
+implement them those 5 cases keep failing. Row 5 needed no decision.
+
+Everything here was measured on `vibe/b9-row1d` at `e91344f4` (17,144/17,811 passing, **51
+failing**) with `scripts/run-css21-baseline.ps1 -ShardCount 8 -StartWptServe`; per-case pixel
+diffs against the saved baselines (`b10-baseline-pristine` → `b10-baseline-b1`).
+
+Two engine clusters landed this batch instead of rulings: `abspos-001` ×2 (the injected UA sheet
+painting itself as a page of text — commit `e91344f4`) and the batch's earlier `list-style-
+position-024`/`abspos-024` ×4 (`28f57f98`). A UA-default-font experiment (Arial → the serif
+generic) was measured and **reverted**: +10 gained but 35 lost (net −25), the losses being
+self-describing judges whose expected geometry is tuned to the current default font's metrics.
+
+## Index
+
+| # | Item | Recommendation | Moves | Kind |
+|---|---|---|---|---|
+| 1 | The parked 10: iframe/embedded-document cases | exclude with reason "HTML track / embedded documents" | 10 | Clear |
+| 2 | `vertical-align-sub-001`/`super-001` ×4: text-over-text AA fringe | coverage reading on the pair judge, or exclude | 4 | Comparison |
+| 3 | `font-weight-016` (WPT): Skia faux-bold paints a symmetric fringe | fringe allowance on the check, or exclude | 1 | Comparison |
+| 4 | `html-precedence-005` (WPT): contradictory twin of `-004` | record as contradictory twin (batch 9 row 4, still open) | 1 | Clear |
+| 5 | `font-matching-rule-014` ×2: missing italic face | keep applicable; waits on the font restore + italic work (batch 9 row 3) | 2 | Clear |
+
+## 1. The parked 10: iframe and embedded-document cases
+
+| Cases | Count | Why they cannot pass on this track |
+|---|---|---|
+| `html-attribute-021`/`022` (official + WPT) | 4 | iframe `marginheight`/`marginwidth` presentational hints — an HTML-track feature; the fail-closed text-in-corner check never sees its green box |
+| `overflow-propagation-001b`/`001c` (WPT) | 2 | script-driven iframe paint: overflow propagating out of an embedded document (6,190 px each) |
+| `root-canvas-001` (official + WPT) | 2 | root-canvas background propagation with embedded documents (25,600 px each) |
+| `cascade-import-dynamic-control` (WPT) | 1 | script-driven iframe paint |
+| `cross-domain-iframe-paint-order` (WPT) | 1 | script-driven iframe paint |
+
+**Recommendation.** Record all 10 as excluded with the reason "HTML track / embedded-document
+painting", the same disposition prior batches gave the iframe cases. **Alternative.** Leave them
+failing — honest, but 10 of the remaining 51 and none is reachable by CSS 2.1 engine work.
+
+## 2. `vertical-align-sub-001`/`super-001` ×4: the text-over-text AA fringe
+
+**What it is.** Both spans are absolutely positioned at the same static position with the same
+96 px font; the green second span must cover the red first. Pixel decomposition of the diff:
+actual = red text at coverage ≈0.70 with green text at ≈0.80 composited **over** it; expected =
+green over white only. The red channel is identical in both (red and white share r=255); green and
+blue are lower in the actual by exactly the red underlayer's contribution. Where the green glyph's
+antialiased edge has partial coverage, src-over compositing lets the red underneath show through.
+**Text painted over text cannot reproduce the reference's green-over-white edges — no browser
+composites the reference's way either** (batch-9 queue note). 1,466–1,578 differing pixels per
+case, every one at a glyph edge; the static positions and glyph shapes agree.
+
+**Recommendation (ruled 2026-12-18: coverage allowance — judge implementation pending).** A
+coverage reading on the pair judge for these 4 cases. Acceptance criterion, from the pixel
+decomposition: at every differing pixel the actual is the expected darkened by an underlayer
+showing through the covering ink's partial coverage — channel-wise `actual ≤ expected`, the
+difference vector `(expected − actual)` is non-negative in every channel and zero wherever the
+covering ink has full coverage, and the differing pixels all sit at glyph edges of an otherwise
+identical shape. A pixel that is brighter than the expected in any channel, or a differing pixel
+inside a full-coverage glyph interior, still fails. **Alternative (not taken).** Exclude the 4 with
+the reason "reference unattainable by antialiased text-over-text compositing".
+
+## 3. `font-weight-016` (WPT): Skia faux-bold paints a symmetric fringe
+
+**What it is.** The paint order is correct (traced: the white `z-index:1` box paints last through
+the root's non-negative-z pass). The judge's render shows the red fully covered (0 px) and the
+green as a **U-shaped faux-bold fringe, 204 px**: two 1 px vertical slivers at x=7 and x=128
+(y 89..129) plus a bottom connector row (y=130) — one connected component of bbox 122×42, which
+the solid-line judge rejects (thin=42 > 30). Skia's faux-bold extends ink symmetrically on all
+sides (green ink 122×42 vs the red's 120×39); the 2012-era browsers this suite was written
+against produced a single asymmetric line. This is a judge-vs-render mismatch, not an engine bug —
+changing faux-bold engine-wide would move every bold reading.
+
+**Recommendation (ruled 2026-12-18: fringe allowance — judge implementation pending).** A fringe
+allowance stated on this check: accept the symmetric-extension fringe around an otherwise-covered
+glyph run — concretely, when the covered (red) ink reads 0 px and the covering (green) ink's
+connected components differ from the reference's only by a thin symmetric extension (≤ 2 device
+columns on any side) around an otherwise matching shape. **Alternative (not taken).** Exclusion
+with the reason recorded.
+
+## 4. `html-precedence-005` (WPT): the contradictory twin — still open from batch 9
+
+Batch 9 row 4 recommended keeping §6.4.4 and recording `-005` as the contradictory twin of
+`-004` (the two cases assert opposite precedence for the same construct; both cannot pass). The
+ruling was never recorded. **Recommendation.** Record it now. **Alternative.** Leave both failing.
+
+## 5. `font-matching-rule-014` ×2: waits on inputs, not on a ruling to fail
+
+Batch 9 row 3: the official copy names `support/AHEM_MissingItalicOblique.ttf`, which neither
+vendored tree nor the restore record holds, and the WPT twin fails on its own paint reading
+(italic-face work). **Recommendation.** Keep applicable; revisit when the font restore and the
+italic-face work land. No decision needed this batch — listed so the queue accounting stays
+honest.
+
+## Not rulings — engine work still open (36 cases)
+
+`escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
+the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
+×2 (the `::first-line` background band never paints — white text on white), `c42-ibx-ht-000` ×2
+(inline content-area vs line-height), `content-177` (the `::before` run and the text run
+rasterize at slightly different sub-pixel positions), `root-box-002` ×2 (§17.4: a caption's auto
+width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
+`bidi-004`, `floats-wrap-bfc-006` ×2, `inherit-static-offset-003`, `abspos-inline-007`,
+`c542-letter-sp-001` ×2, `floats-line-wrap-shifted-001`, `containing-block-018` (official),
+`font-family-015` (11 red px), `font-size-116` (27 red px), `absolute-non-replaced-width-028`
+(scrollbar thumb read), and the default-font-dependent group (`escapes-001` ×2,
+`margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4) whose fix measured net −25
+and was reverted pending a judge-geometry retune.
