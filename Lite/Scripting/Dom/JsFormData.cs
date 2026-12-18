@@ -4,8 +4,10 @@ using Lite.Interaction;
 namespace Lite.Scripting.Dom;
 
 /// <summary>
-/// XMLHttpRequest/fetch FormData. Holds string entries (file entries are out of scope until file
-/// input lands), preserving insertion order and duplicate keys like the WHATWG spec.
+/// XMLHttpRequest/fetch FormData. Holds string entries, preserving insertion order and duplicate
+/// keys like the WHATWG spec. A file control contributes its file's <i>name</i>: the entry store is
+/// string-valued, so a <see cref="JsFile"/>-valued entry (XHR2 §5.1's File branch) is not yet
+/// representable — recorded as a patch request rather than faked.
 /// </summary>
 public class JsFormData
 {
@@ -13,19 +15,20 @@ public class JsFormData
 
     public JsFormData() { }
 
-    /// <summary>new FormData(form) — pre-populates from a &lt;form&gt;'s successful controls.</summary>
+    /// <summary>
+    /// <c>new FormData(form)</c>: the form's <i>entry list</i> (REC §4.10.22.4), not a serialised
+    /// body. The difference is observable, so the entry list is read directly rather than built by
+    /// serialising a query and decoding it again: constructing an entry list performs no
+    /// percent-encoding (a value's <c>%</c> or <c>+</c> comes through as itself), consults no
+    /// <c>accept-charset</c> (a form whose charset is windows-1252 hands over the same string it
+    /// holds), and does not do the <c>_charset_</c> substitution, which is a step of submission
+    /// (§4.10.22.6), not of entry-list construction.
+    /// </summary>
     public JsFormData(JsElement? form)
     {
         if (form?.Node is not { } node) return;
-        var query = FormSubmitter.BuildQuery(node);
-        if (string.IsNullOrEmpty(query)) return;
-        foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var eq = part.IndexOf('=');
-            var key = eq < 0 ? part : part[..eq];
-            var val = eq < 0 ? "" : part[(eq + 1)..];
-            _entries.Add(new(Decode(key), Decode(val)));
-        }
+        foreach (var entry in FormSubmitter.CollectEntries(node))
+            _entries.Add(new(entry.Name, entry.Value));
     }
 
     public void append(string name, string value) => _entries.Add(new(name, value));
@@ -67,6 +70,4 @@ public class JsFormData
     public string[] keys() => _entries.Select(p => p.Key).ToArray();
     public string[] values() => _entries.Select(p => p.Value).ToArray();
     public string[][] entries() => _entries.Select(p => new[] { p.Key, p.Value }).ToArray();
-
-    private static string Decode(string s) => Uri.UnescapeDataString(s.Replace('+', ' '));
 }

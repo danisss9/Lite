@@ -243,7 +243,9 @@ take the serializer half of `accept-charset` now rather than wait for the encode
   ASCII `&#NNN;` sequence), a UTF-8 implementation, and `FormEncoding` with
   - `Select(form)` / `Select(acceptCharset, documentCharset)` — §4.10.22.5: no or empty
     `accept-charset` takes the document's charset; otherwise the first token whose encoding this
-    build can encode with wins; all-unsupported falls back to UTF-8;
+    build can encode with wins; all-unsupported falls back to UTF-8. **This selection rule was
+    wrong and §5b below replaces it** (it is a best-fit choice over the data, and it refuses
+    non-ASCII-compatible encodings); the serialisers around it stand as written here;
   - `SerializeUrlEncoded(value, encoding)` — §4.10.22.6: the text becomes bytes in the selected
     encoding, U+0020 becomes `+`, and every byte outside ASCII alphanumeric + `*` `-` `.` `_` is
     percent-encoded with uppercase hex. That fixes the two things `Uri.EscapeDataString` got wrong
@@ -280,6 +282,57 @@ multipart part *content* still goes out as UTF-8 because `Parser.cs:900` writes 
 with `Encoding.UTF8.GetBytes`. Carrying legacy-encoded multipart bytes needs a byte body on
 `NavigationRequest` (this lane's file) consumed by `Parser.cs` (not this lane's), so it is a
 separate patch request, and `§4.10.22.6` — where the 584 entries are — does not need it.
+
+## 5b. The encoding *selection* was wrong: §4.10.22.5 is a best-fit rule that refuses UTF-16
+
+Rule 5a's selection was "the first `accept-charset` token this build can encode with". That is not
+what the REC says, and the difference is observable — with Lane C's 228-row label table in the
+resolver, `accept-charset="utf-16"` would have resolved and a form would have submitted as UTF-16.
+
+**Is the REC silent? No.** Read against the 28 Oct 2014 REC
+(<https://www.w3.org/TR/2014/REC-html5-20141028/forms.html>), §4.10.22.5 "pick an encoding for a
+form, optionally with an *allow non-ASCII-compatible encodings* flag set" is explicit:
+
+- step 2 — "Split input on spaces." **A comma is not a separator**, so `utf-8,windows-1252` is one
+  token, fails to resolve, and the form falls through to UTF-8.
+- step 5 — "If the *allow non-ASCII-compatible encodings* flag is not set, remove any encodings
+  that are not ASCII-compatible character encodings."
+- step 6 — nothing left → UTF-8.
+- steps 7–10 — best fit: count the characters of *this submission's* names and values that each
+  candidate can represent, take the candidate with the highest count, first one on a tie.
+
+Form submission never sets that flag (`§4.10.22.6`/`§4.10.22.7` call the algorithm with it unset),
+so the refusal of UTF-16 is specified behaviour, not a judgement call. §4.10.22.6/§4.10.22.7 repeat
+the filter for the other branch: with no `accept-charset`, the document's encoding is used only if
+it is ASCII-compatible, otherwise UTF-8.
+
+**Where the refusal lives: `FormEncoding.PickEncoding`, this lane.** The clause is in the selection
+algorithm that `FormSubmitter` runs, so it is engine work even in a build whose only encoder is
+UTF-8; deferring it to Lane C's resolver would put a REC obligation in a dependency that does not
+own it and would make the refusal disappear the day somebody plugs in a permissive table. Lane C's
+resolver returning null for a non-ASCII-compatible name (the coordinator's instruction to C) is
+kept as **defence in depth** — two independent guards, either of which alone would satisfy the
+clause — and `IsAsciiCompatible` matches on the canonical name by `utf-16` *prefix*, because
+`utf-16` is a label for UTF-16LE and a resolver may hand the label back.
+
+**Two more rules from the same clauses, added because the only correct place for them is here**
+
+- §4.10.22.6/§4.10.22.7: a file control contributes the file's **name only** as its value. It was
+  previously skipped outright, so a `<input type=file>` never submitted at all.
+- §4.10.22.6/§4.10.22.7: a hidden control named `_charset_` submits the selected encoding's name as
+  its value.
+
+**Tests** — `Lite.Tests/FormEncodingTests.cs`, 17/17 (`--filter FormEncodingTests`), `--filter Form`
+116/116: `Pick_RefusesANonAsciiCompatibleEncoding` (`utf-16`, `utf-16le utf-16be`, `iso-2022-jp`,
+a `utf-16` document charset, and a later compatible token still winning),
+`Pick_SplitsOnSpacesOnly`, `Pick_BestFitBeatsAttributeOrder` (windows-1252 first, data outside it →
+UTF-8; tie → first), `Pick_DefaultsToTheDocumentEncoding`,
+`BuildQuery_SubmitsAFileControlsNameOnly`, `BuildQuery_SubstitutesTheCharsetHiddenControl`, plus
+the §4.10.22.6 byte rules and the §4.10.22.7 multipart rules.
+
+**Not done, deliberately**: no legacy encoder is added here. The seam still resolves UTF-8 only
+until Lane C lands, so this batch's form claims remain "the serialiser and the selection are
+correct", with no delta claimed on the 584 `accept-charset` entries.
 
 ## 6. Exact commands
 
