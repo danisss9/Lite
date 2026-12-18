@@ -326,6 +326,13 @@ indexed object, so there is no way to express it from `JsFormData` — patch req
 four filename assertions additionally need a `File`-valued entry (XHR2 §5.1) plus `DataTransfer`,
 which is Lane A's `JsFile` and a separate surface; not claimed here.
 
+**No-regression evidence on the final tree** (after both engine commits, provisioned harness,
+start-anchored filters): the full cluster — 413 cases, 16 pass — re-ran with
+`--baseline artifacts/lanes/html5/B-pass.txt` at `16/16 held, 0 regressed, 0 missing`; and the 16
+banked paths were re-run on their own with exact `^path` terms on the final tree, `16/16 reviewed
+tests passed, 0 regressed, 0 missing`. None of the banked paths constructs a `FormData`, but the
+exact-path run exists so that claim is measured rather than argued.
+
 ## 5. Parked, with reasons
 
 `docs/html5-phase/rulings-batch-8.md §5` — the FileReader surface, `new File`, MSE, the uievents
