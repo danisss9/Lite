@@ -97,6 +97,9 @@ internal static class WebIdlInterfaces
                     "DocumentType", "Window", "Location", "History", "Navigator", "Event",
                     "CustomEvent", "CSSStyleDeclaration", "DOMTokenList", "NodeList",
                     "HTMLCollection", "MediaQueryList", "Selection", "Range", "Attr",
+                    // §4.2's fallback interface and the §4.8.11/§4.2.6 leaf interfaces a
+                    // wrapper can be branded with but that no tag name reaches directly.
+                    "HTMLUnknownElement", "HTMLMediaElement", "CDATASection", "ProcessingInstruction",
                 }) KnownInterfaces.Add(known);
             }
         return KnownInterfaces.Contains(name);
@@ -106,9 +109,48 @@ internal static class WebIdlInterfaces
     {
         // SVG content keeps one interface in the 2014 snapshot; MathML nodes have none
         // (they are plain Elements). Tags are stored uppercased by the projection.
-        if (SvgTags.Contains(tagName.ToLowerInvariant())) return "SVGElement";
-        return ElementTags.TryGetValue(tagName.ToLowerInvariant(), out var name) ? name : "HTMLElement";
+        var local = tagName.ToLowerInvariant();
+        if (SvgTags.Contains(local)) return "SVGElement";
+        if (ElementTags.TryGetValue(local, out var name)) return name;
+        // HTML 5.0 §4.2: the element interface table covers every element this specification
+        // defines, so a name it does not define is HTMLUnknownElement — not HTMLElement.
+        // §4.2's own table ends in plain HTMLElement for the elements that have no dedicated
+        // interface, and §10 still defines the obsolete ones, so both sets stay HTMLElement.
+        if (PlainHtmlTags.Contains(local)) return "HTMLElement";
+        // MathML has no Host interface in the 2014 snapshot, so its elements are plain
+        // Elements. The projection carries only the tag name (no namespace) and cannot tell
+        // them apart from an invented HTML name, so they keep the pre-existing HTMLElement
+        // answer rather than being newly reported as HTMLUnknownElement.
+        return MathMlTags.Contains(local) ? "HTMLElement" : "HTMLUnknownElement";
     }
+
+    /// <summary>HTML 5.0 §4.2 elements whose entry in the interface table is plain
+    /// <c>HTMLElement</c>, together with the obsolete-but-still-defined names of §10. Kept
+    /// separate from <see cref="ElementTags"/> because a missing name here is the difference
+    /// between HTMLElement and HTMLUnknownElement, which WPT asserts directly.</summary>
+    private static readonly HashSet<string> PlainHtmlTags = new(StringComparer.Ordinal)
+    {
+        // §4.2 conforming elements with no dedicated interface.
+        "abbr", "address", "article", "aside", "b", "bdi", "bdo", "cite", "code", "dd", "dfn",
+        "dt", "em", "figcaption", "figure", "footer", "header", "hgroup", "i", "kbd", "main",
+        "mark", "nav", "noscript", "rp", "rt", "ruby", "s", "samp", "section", "small", "strong",
+        "sub", "summary", "sup", "u", "var", "wbr",
+        // §10.2 obsolete features: defined elements, so not HTMLUnknownElement.
+        "acronym", "basefont", "bgsound", "big", "blink", "center", "isindex", "menuitem",
+        "multicol", "nextid", "nobr", "noembed", "noframes", "rb", "rtc", "spacer", "strike",
+        "tt", "xmp",
+    };
+
+    /// <summary>MathML local names (MathML in HTML, §4.8.15's <c>math</c> subtree). The 2014
+    /// snapshot gives them no interface; the tag-only projection cannot distinguish them from
+    /// an invented HTML name, so they keep HTMLElement rather than becoming "unknown".</summary>
+    private static readonly HashSet<string> MathMlTags = new(StringComparer.Ordinal)
+    {
+        "math", "maction", "maligngroup", "malignmark", "menclose", "merror", "mfenced", "mfrac",
+        "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo", "mover", "mpadded", "mphantom",
+        "mroot", "mrow", "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup", "mtable",
+        "mtd", "mtext", "mtr", "munder", "munderover", "semantics", "annotation", "annotation-xml",
+    };
 
     private static readonly HashSet<string> SvgTags = new(StringComparer.Ordinal)
     {
@@ -130,6 +172,7 @@ internal static class WebIdlInterfaces
         ["style"] = "HTMLStyleElement", ["script"] = "HTMLScriptElement",
         ["iframe"] = "HTMLIFrameElement", ["frame"] = "HTMLFrameElement",
         ["div"] = "HTMLDivElement", ["p"] = "HTMLParagraphElement", ["img"] = "HTMLImageElement",
+        ["span"] = "HTMLSpanElement",
         ["input"] = "HTMLInputElement", ["button"] = "HTMLButtonElement", ["form"] = "HTMLFormElement",
         ["label"] = "HTMLLabelElement", ["fieldset"] = "HTMLFieldSetElement", ["legend"] = "HTMLLegendElement",
         ["select"] = "HTMLSelectElement", ["datalist"] = "HTMLDataListElement",

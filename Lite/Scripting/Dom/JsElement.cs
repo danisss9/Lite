@@ -245,6 +245,112 @@ public class JsElement
         }
     }
 
+    // ---- HTML §2.5.2 HTMLHyperlinkElementUtils (a, area) ----
+    // One mechanism, not a second URL parser: every member below is the href content attribute
+    // resolved against the document's base URL through the same JsUrl the page-level URL and
+    // URLSearchParams objects use. href alone reflects the attribute verbatim; the component
+    // setters re-serialise the parsed URL back into href, which is why `search`/`hash` are
+    // observable through getAttribute afterwards.
+
+    /// <summary>The REC applies the mixin to the hyperlink elements only.</summary>
+    private bool IsHyperlink => Node.TagName is "A" or "AREA";
+
+    private string HyperlinkBaseUrl => JsEngine.For(_engine)?.DocumentBaseUrl ?? "about://lite/";
+
+    /// <summary>The hyperlink's URL: the href attribute resolved against the base URL. Null
+    /// when the element is not a hyperlink or the value is not a parseable URL at all.</summary>
+    private JsUrl? HyperlinkUrl()
+    {
+        if (!IsHyperlink) return null;
+        try { return new JsUrl(getAttribute("href") ?? string.Empty, HyperlinkBaseUrl); }
+        catch { return null; }
+    }
+
+    /// <summary>Read one component of the hyperlink's URL, or the empty string when the
+    /// element is not a hyperlink or its href does not parse.</summary>
+    private string HyperlinkComponent(Func<JsUrl, string> read) =>
+        HyperlinkUrl() is { } url ? read(url) : string.Empty;
+
+    /// <summary>Mutate one component and write the whole URL back into href, so the attribute
+    /// and every sibling member stay consistent (setting `search` is visible through
+    /// getAttribute('href')).</summary>
+    private void HyperlinkRewrite(Action<JsUrl> mutate)
+    {
+        if (HyperlinkUrl() is not { } url) return;
+        mutate(url);
+        setAttribute("href", url.href);
+    }
+
+    /// <summary>href: the attribute verbatim when set (per the REC the getter returns the
+    /// serialisation of the URL, so it is absolute), the empty string when absent. An EMPTY
+    /// attribute is still "set" — it resolves to the base URL — so presence, not length,
+    /// decides.</summary>
+    public string href
+    {
+        get
+        {
+            if (!IsHyperlink || !Node.Attributes.ContainsKey("href")) return string.Empty;
+            return HyperlinkComponent(u => u.href);
+        }
+        set { if (IsHyperlink) setAttribute("href", value); }
+    }
+
+    public string origin => HyperlinkComponent(u => u.origin);
+
+    public string protocol
+    {
+        get => HyperlinkComponent(u => u.protocol);
+        set => HyperlinkRewrite(u => u.protocol = value);
+    }
+
+    public string username
+    {
+        get => HyperlinkComponent(u => u.username);
+        set => HyperlinkRewrite(u => u.username = value);
+    }
+
+    public string password
+    {
+        get => HyperlinkComponent(u => u.password);
+        set => HyperlinkRewrite(u => u.password = value);
+    }
+
+    public string host
+    {
+        get => HyperlinkComponent(u => u.host);
+        set => HyperlinkRewrite(u => u.host = value);
+    }
+
+    public string hostname
+    {
+        get => HyperlinkComponent(u => u.hostname);
+        set => HyperlinkRewrite(u => u.hostname = value);
+    }
+
+    public string port
+    {
+        get => HyperlinkComponent(u => u.port);
+        set => HyperlinkRewrite(u => u.port = value);
+    }
+
+    public string pathname
+    {
+        get => HyperlinkComponent(u => u.pathname);
+        set => HyperlinkRewrite(u => u.pathname = value);
+    }
+
+    public string search
+    {
+        get => HyperlinkComponent(u => u.search);
+        set => HyperlinkRewrite(u => u.search = value);
+    }
+
+    public string hash
+    {
+        get => HyperlinkComponent(u => u.hash);
+        set => HyperlinkRewrite(u => u.hash = value);
+    }
+
     /// <summary>textContent over the script-visible children: the engine-injected origin
     /// sheets are not author content, so their CSS text must not leak into an ancestor's
     /// textContent (document.write-02 reads documentElement.textContent).</summary>
