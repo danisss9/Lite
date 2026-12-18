@@ -1,46 +1,322 @@
-# Lane B — environment
+# Lane B — environment: browsing contexts, navigation, forms, editing/selection, dependency floor
 
-Browsing contexts, navigation, forms, editing and the dependency suites as HTTP-visible
-user-agent behaviour. K3 (`window.open`, joint session history, frame document identity across
-open/close), form submission and constraint validation, `fetch`/CORS/cookies/File API, hit
-testing and focus, plus the evidence harness those need.
+Batch: **HB8 (dependency floor)** — classification before code.
+Branch: `vibe/dependency-floor-hb8-review`, cut from `main` at `9147e6a5`.
 
-## Custody
+## 0. Custody and queue order
 
-`Lite/BrowserWindow.cs`, `Lite/Interaction/**`, `Lite/Network/**`,
+Exclusive edits: `Lite/BrowserWindow.cs`, `Lite/Interaction/**`, `Lite/Network/**`,
 `Lite/Models/{DocumentState,Page,HitRegion}.cs`, and in `Lite/Scripting/Dom/`: `JsWindow`,
 `JsWindowProxy`, `JsHistory`, `SessionHistory`, `JsLocation`, `JsNavigator`, `JsWorker`,
 `JsXmlHttpRequest`, `JsFetch`, `JsUrl`, `JsUrlSearchParams`, `JsStorage`, `JsMessageChannel`,
 `JsPluginArray`, `JsBlob`, `JsFormData`, `JsFileList`, `JsSelection`, `EditingCommands`,
-`JsStyle`, `JsStyleSheet`.
+`JsStyle`, `JsStyleSheet`. Shared files change only through a patch request recorded here (§7).
 
-## Queue
+Queue order for this lane, per the batch plan's HB8 row (a batch that depends on nothing and runs
+from HB0 in parallel):
 
-`artifacts/lanes/html5/B.terms` / `B.txt` / `B-pass.txt`. Order:
+1. **HB8 classification** — `^fetch/|^cors/|^url/|^cookies/|^FileAPI/|^mimesniff/|^uievents/`
+   (769 manifest entries). Review each against the 2014 dependency snapshot; confirm it or
+   reclassify it `post-target`. **Done in this batch (§2).**
+2. HB8 engine work on what remains (K3 `window.open`, joint session history, frame document
+   identity, form submission and constraint validation, fetch/CORS/cookies/File API, focus and hit
+   testing) — §4 for what this batch took, §5 for what it parked.
+3. Then this lane's HB5/HB6 material (browsing contexts, interaction, editing) once HB8's floor is
+   measured.
 
-1. K3 browsing contexts and session history (`html/browsers/**`) — the largest cheap cluster
-2. the dependency suites — `cookies`, `url`, `FileAPI`, `uievents`, `mimesniff`, `fetch`, `cors`;
-   each entry checked against the 2014 dependency snapshot first, with later bindings moved to
-   `post-target` and given a reason
-3. forms: `valueAsDate`, email/IDN validity, color and number formatting, activation and event
-   order, cloning steps, submission encodings, constraint validation, keygen
-4. focus and hit testing (`html/interaction/focus`)
-5. editing/selection and drag-and-drop behind testdriver automation
+### Documentation gap found at kickoff (recorded, not silently worked around)
 
-The editing block (`editing/**`, `html/editing/**`, `selection/**`) is the designated
-transferable package: if this lane is a wave behind after browsers, it moves to C by the plan's
-§3.3 rule.
+Three of the four kickoff documents do not exist in the repository on any branch:
+`docs/html5-phase/README.md`, `docs/html5-three-lane-plan.md` and `docs/html5-phase/lanes/B.md`.
+Only `docs/html5-batch-plan.md` exists, and only on `vibe/html5-hb1-encoding` (read via
+`git show`; it governs batch order). This file is the lane doc that was missing. The lane plan's
+custody table and truth rules are therefore taken from this batch's own task statement and from
+the batch plan's §3 and §6 until the plan document lands.
 
-## Rules this lane carries
+## 1. Measurement
 
-- Nothing here may be "fixed" by weakening the harness: a `manual-pending` or `unsupported`
-  route is a decision with a reason, never a pass.
-- Testdriver cases must run unattended in CI before their family flips.
-- This lane also owns the rotating duty work when it is its turn: triage every
-  `crash`/`timeout`/`empty`/`unsupported` outcome, and keep the K4 capture tool moving.
+The cluster is **769 manifest entries**: 437 `included`, 327 `post-target`, 5 `profile-excluded` at
+kickoff, and **392 / 372 / 5** after this batch (manifest total unchanged at 12,575).
 
-## Ruling log
+### 1.1 The harness had to be provisioned before any number meant anything
 
-| Date | Batch | Family | Judgement | Result |
-| --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+`Lite.Conformance/vendor/**` and `Lite.Conformance/artifacts/**` are both gitignored, so this
+worktree started with **no vendored tests and no WPT case-kind manifest**. I copied the pinned
+corpus (`vendor/wpt` at `4fea7806`, the revision in `test-suites.lock.json`) in, but the first two
+cluster runs here were still **unprovisioned**: `WptCatalog.ManifestPath` is
+`artifacts/wpt-manifest.json`, and without it `CatalogCase(path)` returns null, so every page is
+executed as a testharness page. The measured effect on this cluster: manual-kind cases burned their
+whole budget and reported `timeout` (18 of them), the two reftest pages ran as testharness, and the
+crashtests ran as ordinary pages.
+
+The manifest now in place came from the sibling worktree `b9-row1d` and is verified, not assumed:
+`sha256 = 3545ab86…` equals its own `meta.json` `manifestSha256`, its `suiteLockSha256` equals this
+worktree's `test-suites.lock.json`, and its `revision` equals the pin. With it, the runner routes
+kinds properly and the same cluster reports 18 `unsupported` (the manual cases) where it used to
+report timeouts.
+
+Every count below is **anchored-prefix filtered** (see §7.2) and comes from the provisioned run.
+
+### 1.2 Counts, before → after
+
+| root | kickoff | after the classification pass |
+| --- | --- | --- |
+| `fetch/` | 526 entries | 180 cases: 3 pass / 165 fail / 10 empty / 2 timeout |
+| `uievents/` | 70 entries | 73 cases: 6 pass / 48 fail / 6 empty / 7 timeout / 6 unsupported |
+| `FileAPI/` | 67 entries | 63 cases: 0 pass / 48 fail / 2 empty / 1 timeout / 12 unsupported |
+| `cookies/` | 70 entries | 33 cases: 1 pass / 31 fail / 1 empty |
+| `url/` | 25 entries | 38 cases: 4 pass / 34 fail |
+| `cors/` | 27 entries | 22 cases: 1 pass / 3 fail / 18 empty |
+| `mimesniff/` | 6 entries | 4 cases: 1 pass / 3 fail |
+| **total** | **769 entries** | **413 cases: 16 pass / 332 fail / 37 empty / 18 unsupported / 10 timeout** |
+
+Unprovisioned, the same cluster read 478 cases / 17 pass / 393 fail / 43 empty / 25 timeout. The
+difference is harness, not engine: the manual cases moved from timeout to `unsupported`, the two
+crashtests came out green, and the 13 `tentative` entries left the queue (§2.3).
+
+The dependency floor is **3.9% green over a mostly absent engine** — no `Request`/`Response`/
+`Headers` constructor (`fetch/` 165 failures), no `FileReader`, `new File(…)` an illegal
+constructor, eighteen `cors/` pages `empty` because the CORS harness cannot initialise, and `url/`
+34 failures dominated by the missing URLUtils surface on elements (§4.2). That is the honest shape
+of the floor, and it is what the 45 reclassifications and 392 confirmations were made against.
+
+### 1.3 The gate
+
+`--baseline` against this lane's own list (`artifacts/lanes/html5/B-pass.txt`, 16 paths banked from
+the provisioned run):
+
+```
+html5: 16/468 reviewed tests passed; this is not a profile-readiness claim.
+html5: baseline 16/16 in-scope passing paths held (0 regressed, 0 missing).
+exit 0
+```
+
+Evidence identity: revision `711d3841`, source `3a2261f2`, engine `af6306b8`, harness `8ef3b0ac`,
+suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
+
+## 2. Classification rulings (applied by script, never by hand)
+
+Only writer: **`scripts/review-hb8-dependency-floor.py`** — dated, idempotent by an `HB8` marker,
+structural invariants checked before it writes, and byte-shape preserving (a no-op round trip of
+the manifest is byte-identical, verified before the first real run).
+
+`scripts/propose-html5-applicability.py --apply` **cannot perform this pass**: it only *appends*
+paths the manifest does not already hold ("Existing entries always win") and it refuses to write
+`included`, so a reclassification of an existing entry has no route through it. That is a tooling
+gap, recorded as a patch request in §7.1; the precedent the batch plan cites for this exact work
+(`scripts/review-phase1b-post-target-cleanup.py`) is the pattern followed instead.
+
+Totals: **45 entries reclassified `post-target`** (32 read against their 2014 snapshot, 13 by the
+`.tentative` rule of §2.3), **193 letter-keyed `post-target` reasons re-cited**, **392 applicable
+entries confirmed in place**. Manifest effects: `included` 5,500 → 5,455; `post-target` 5,629 →
+5,674.
+
+### 2.1 The 32 snapshot reclassifications, by feature (each a ledger reduction)
+
+| # | N | Path(s) | Why it is not a 2014 obligation (REC clause → pinned dependency snapshot) |
+| --- | --- | --- | --- |
+| 1 | 1 | `url/urlsearchparams-size.any.js` | `URLSearchParams.size` added to the URL Standard in 2023 (whatwg/url#734). 2014 IDL: append/delete(name)/get/getAll/has(name)/set/stringifier. REC §2.5.2. |
+| 2 | 1 | `url/urlsearchparams-sort.any.js` | `sort()` added 2018; no ordering step in the 2014 interface. REC §2.5.2. |
+| 3 | 1 | `url/urlsearchparams-foreach.any.js` | iterable declarations (forEach/entries/keys/values) added 2016; the 2014 interface is a plain stringifier. REC §2.5.2. |
+| 4 | 1 | `url/urlsearchparams-delete.any.js` | two-argument `delete(name, value)` is post-2014 (`params.delete('a','c')`, line 70). REC §2.5.2. |
+| 5 | 1 | `url/urlsearchparams-has.any.js` | two-argument `has(name, value)` is post-2014 (`params.has('a','b')`). REC §2.5.2. |
+| 6 | 1 | `url/url-statics-parse.any.js` | static `URL.parse()` added 2023 with `canParse()`; the 2014 IDL has neither. REC §2.5.2. |
+| 7 | 2 | `url/IdnaTestV2.any.js`, `url/IdnaTestV2-removed.any.js` | `IdnaTestV2.txt` is the Unicode IDNA corpus first published with Unicode 10.0 (2017); drives UTS46 transitional/non-transitional processing the 2014 [URL] snapshot predates. REC §2.5.2. |
+| 8 | 2 | `fetch/api/request/destination/fetch-destination.https.html`, `…-prefetch.https.html` | `Request.destination` (2016) **and** a Service Worker harness (`service_worker_test()` at initialisation, 2015+). The four sibling files of the same directory were already `post-target` from the 2026-11-05 review; these two were left `included` by an inventory batch that recorded only that they failed. REC §2.6.2. |
+| 9 | 1 | `fetch/api/request/request-reset-attributes.https.html` | Runs only inside a service worker global (2015+); no worker-registration step in REC §2.6.2's fetch. |
+| 10 | 1 | `fetch/api/request/request-init-priority.any.js` | `RequestInit.priority` post-2014 (reworked 2023). REC §2.6.2. |
+| 11 | 1 | `fetch/api/headers/header-setcookie.any.js` | `Set-Cookie` visibility and `getSetCookie()` postdate 2014, when Set-Cookie was a forbidden response-header name with no `Headers` entry. REC §2.6.2. |
+| 12 | 4 | `fetch/api/request/request-keepalive-quota.html`, `fetch/api/redirect/redirect-keepalive.any.js`, `…redirect-keepalive.https.any.js`, `fetch/api/cors/cors-keepalive.any.js` | `Request.keepalive` (2016); the 2014 fetch has no outliving-request queue. REC §2.6.2. |
+| 13 | 1 | `fetch/api/request/request-structure.any.js` | Asserts the Request attribute inventory itself: `destination` (2016), `duplex` (2019), `priority`. REC §2.6.2. |
+| 14 | 5 | `fetch/api/basic/stream-safe-creation.any.js`, `…/stream-response.any.js`, `…/error-after-response.any.js`, `fetch/api/crashtests/huge-fetch.any.js`, `fetch/api/response/response-cancel-stream.any.js` | ReadableStream bodies (2015); the 2014 Body mixin is arrayBuffer/blob/formData/json/text over a byte sequence. REC §2.6.2. |
+| 15 | 3 | `fetch/api/cors/cors-preflight-referrer.any.js`, `fetch/api/redirect/redirect-referrer.any.js`, `…-referrer-override.any.js` | `RequestInit.referrerPolicy` and the per-response referrer policy were split into the Referrer Policy specification (2015+); the 2014 RequestInit carries `referrer` (a URL) only, and REC §2.6.2 fixes the referrer from the referring document. These three files assert nothing else. |
+| 16 | 1 | `fetch/connection-pool/network-partition-key.html` | Network partition keys (2022; the file links `fetch.spec.whatwg.org#network-partition-keys`). REC §2.6.2 has one connection pool. |
+| 17 | 1 | `cors/preflight-cache-partitioning.sub.window.js` | Preflight-cache partitioning by top-level site (2020+); the 2014 CORS protocol keys the cache by URL and credentials mode only. REC §2.6.7. Also needs `{{hosts[alt][]}}`. |
+| 18 | 2 | `FileAPI/BlobURL/cross-partition-navigation.https.html`, `…-self-fetch.https.html` | Storage partitioning of Blob URL navigation; the files drive `cross-origin-embedder-policy/credentialless` and `anonymous-iframe` dispatchers (2020+). 2014 [FILEAPI] `createObjectURL` has a single URL store. REC §2.6.2, §4.10.5.1.14. |
+| 19 | 1 | `FileAPI/url/url-lifetime.html` | Worker-termination Blob URL revocation and a per-environment Blob URL store are post-2014 (2014 revokes on document unload); its execution surface is a worker global, which the 2026-10-24 scope decision excludes. |
+| 20 | 1 | `FileAPI/historical.https.html` | Service Worker harness (2015+) plus an assertion that `File.lastModifiedDate` is *absent* — a File API member removal after the 2014 snapshot, which still defines it. REC §4.10.5.1.14. |
+
+Two of these (row 1 and row 12's `request-keepalive-quota.html`) were **passing** before the
+reclassification. They were reclassified anyway: a 2023 `size` getter or a 2016 keepalive queue is
+not 2014 evidence, and counting a green that binds later-than-pinned behaviour is the mirror image
+of implementing later behaviour to earn one. Both were therefore dropped from this lane's passing
+list (`artifacts/lanes/html5/B-pass.txt` names them explicitly).
+
+Deliberately **not** reclassified, because the file mixes a later member with 2014-target
+assertions and a whole-file reclassification would delete a real obligation:
+
+- `fetch/api/basic/referrer.any.js` — four `referrerPolicy` subtests beside two `Request.referrer`
+  subtests that assert REC §2.6.2's referrer determination.
+- `cookies/name/name.html` — one cookie-prefix subtest (2015+) among 26 RFC 6265 name tests.
+- `cookies/attributes/attributes-ctl.sub.html` — SameSite is the vehicle for RFC 6265 §5.2
+  control-character parsing; the assertions are about the CTLs.
+- `fetch/origin/assorted.window.js` — `Origin`-header behaviour (REC §2.6.2, §5.3) with
+  referrer-policy as fixture.
+- `uievents/**` — DOM Level 3 Events is the pinned snapshot; the blockers are harness (testdriver
+  input automation, multi-frame procedures) and engine gaps, not classification.
+- `fetch/api/request/request-init-001.sub.html`, `…-init-003.sub.html`, `…-clone.sub.html` — each
+  asserts the whole `RequestInit` member set (method, referrer, mode, credentials, cache, redirect,
+  integrity, headers, body — all 2014) *through* one table entry that reads `referrerPolicy`, and
+  003 additionally expects `referrerPolicy: ""` in `expectedDefault`. They are de facto `mixed`:
+  the 2014 obligation is real, and the file cannot go green without the 2015 member. Deleting the
+  obligation to make the number move would be the wrong trade, and implementing the 2015 member to
+  make it move would be later-than-target behaviour. Recorded here as the candidate set for the
+  manifest's `mixed` + assertion-inventory instrument (which today has exactly one entry in the
+  whole manifest), not reclassified. `fetch/api/basic/referrer.any.js` is in the same position and
+  can be split the same way.
+
+### 2.2 The 193 re-cited reasons
+
+A 2026-11-05 static sweep classified 193 of this cluster's entries `post-target` with reasons keyed
+on the file-name initial letter ("F — the directory's own feature postdates the 2014 REC"). The
+verdict is right; the citation was empty. Each directory now carries its dependency clause:
+`fetch/metadata` 70 (Fetch Metadata headers, 2017+), `fetch/fetch-later` 36 (fetchLater, 2023+),
+`fetch/corb` 22 (CORB, 2018+), `fetch/orb` 13 (ORB, 2019+), `fetch/compression-dictionary` 11
+(2023+), `cookies/samesite` 20 (RFC 6265bis, 2016+), `cookies/prefix` 11 (`__Host-`/`__Secure-`,
+2015+), `cookies/partitioned-cookies` 6 (CHIPS, 2020+), `cookies/schemeful-same-site` 4 (2020+).
+Entries that already carried a specific dated citation were left alone (30 of them).
+
+### 2.3 The 13 `.tentative` entries (13 reclassifications, no engine work implied)
+
+WPT suffixes a file `.tentative` when its assertions do **not** match any agreed specification —
+the behaviour is a proposal under discussion, so there is nothing to conform to, and implementing
+it would mean implementing a proposal. That makes a tentative case the one entry class the WPT
+corpus itself certifies as not a 2014 obligation, whatever the feature area. 13 of this cluster's
+applicable entries are tentative and are now `post-target` with that citation:
+
+`fetch/api/redirect/redirect-location-escape`, `fetch/content-encoding/zstd/big-window-zstd-body`,
+`fetch/h1-parsing/h1-parsing`, `fetch/http-cache/{credentials,no-vary-search}`,
+`fetch/security/dangling-markup/dangling-markup-mitigation` (and its `-data-url` variant),
+`mimesniff/sniffing/{html-comment,mislabeled-binary-resource}`,
+`uievents/mouse/{mouse_boundary_events_after_reappending_last_over_target,
+offset_and_page_after_dispatch, synthetic-mouse-enter-leave-over-out-button-state-after-target-removed}`,
+`cors/simple-requests-ch`.
+
+One of those, `uievents/mouse/offset_and_page_after_dispatch.tentative.html`, was **passing** before
+this rule; it is reclassified anyway, on the same reasoning as the two passing snapshot
+reclassifications in §2.1 — a green that binds an unspecified proposal is not 2014 evidence.
+
+## 3. HB1 review (`vibe/html5-hb1-encoding`) — sound, with one open question
+
+Read, not merged. Verdict and reservation in `docs/html5-phase/rulings-batch-8.md §3`.
+
+## 4. Engine work taken in this batch
+
+`Lite/Scripting/Dom/JsBlob.cs`: Web IDL's **convert to a USVString** for the Blob constructor's
+DOMString parts (File API §5.1 step 2 — the Blob that REC §2.6 fetches). Lone surrogates become
+U+FFFD; surrogate pairs and non-NFC code points pass through unchanged; `size` counts the converted
+bytes.
+
+Pinned by `Lite.Tests/BlobUsvStringTests.cs`, 6/6 green: the conversion directly on five inputs
+(lone low, lone high, high followed by non-low, a pair, a non-NFC code point), and two end-to-end
+cases where the page builds the string itself so the code unit crosses the JS boundary —
+`new Blob(['abc\uDC00def\uD800ghi']).text()` reads back the two-replacement form and `size` is 15,
+and an astral code point stays four UTF-8 bytes.
+
+Measured at WPT subtest level on the gate run: `FileAPI/unicode.any.js` "Test that unpaired
+surrogates are replaced by Blob constructor" flips from status 1 to status 0. The file stays red
+because three of its four subtests need `new File(...)`, which is `JsFile`, not this file.
+
+Custody was held to `JsBlob` deliberately: every other file this cluster needs (`JsUrl`,
+`JsUrlSearchParams`, `JsLocation`, `JsNavigator`, `JsXmlHttpRequest`, `JsWindowProxy`) is exactly
+the set `vibe/html5-hb1-encoding` rewrites unmerged.
+
+### 4.2 The encoding block handed over mid-batch (investigated, not taken)
+
+Lane C's encoding batch handed this lane two mechanisms worth more than any single `fetch` entry.
+Both were investigated here; neither is taken in this batch, and one of them is **not in this
+lane's custody**:
+
+1. **URLUtils on `a` and `area` — not this lane's file.** Lane C measured `a.search` as
+   `undefined`. It is worse than that: in this cluster's provisioned run every
+   `url/a-element*.html` subtest fails the same way, including `href`
+   (`assert_equals: href expected (string) "http://example.org/" but got (undefined) undefined`).
+   There is no URLUtils mixin on elements at all — `grep -rn URLUtils Lite/` returns nothing, and
+   `Lite/Scripting/Dom/JsElement.cs` exposes no `protocol`/`host`/`hostname`/`port`/`pathname`/
+   `search`/`hash`/`origin` member. `JsUrl` already parses and serialises correctly, so the fix is a
+   thin delegation from the element wrapper to `new JsUrl(hrefAttribute, documentBaseUrl)`, but the
+   file that must grow those members is **`Lite/Scripting/Dom/JsElement.cs`, which is not in this
+   lane's custody**. Custody request: hand `JsElement.cs`'s URLUtils members to this lane (they are
+   browsing-context/URL surface, not element reflection), or have the element lane make the change
+   against a `JsUrl` helper. Sized: 8 `url/a-element*` cases × ~200 subtests each.
+2. **`accept-charset` form-data encoding — this lane's file, parked on a dependency.**
+   `Lite/Interaction/FormSubmitter.cs` builds `application/x-www-form-urlencoded` with
+   `Uri.EscapeDataString` (`Encode`, line 203): that is UTF-8 always, escapes `*` as `%2A` where
+   REC §4.10.22.6 leaves `*` literal, leaves `~` raw where the serializer escapes it as `%7E`, and
+   ignores the form's `accept-charset` and the document's encoding entirely (HTML §4.10.22.6 step
+   4: convert names and values to the selected encoding, *then* percent-encode the bytes). The
+   serializer half is a ten-line fix in this lane. The *encoding selection* half needs an encoder,
+   and `Lite/Encoding/` currently has decoders only (`WhatwgLegacyDecoders`), so it waits on Lane C's
+   WHATWG encoder. Sized: 584 expanded entries, all of them blocked on the same two steps.
+
+## 5. Parked, with reasons
+
+`docs/html5-phase/rulings-batch-8.md §5` — the FileReader surface, `new File`, MSE, the uievents
+blockers, and the non-fail triage of this lane's 496 cases with the K4 tool that depends on it.
+
+## 6. Exact commands
+
+`docs/html5-phase/rulings-batch-8.md §6`.
+
+## 7. Patch requests for shared files
+
+1. **`scripts/propose-html5-applicability.py`** — add a reclassification mode
+   (`--reclassify <file> --batch <id> --clause "…"`) that rewrites existing entries under the same
+   sanity gates and the same structural validation as `--apply`. Today the only script that can
+   *rewrite* a classification is a bespoke one-shot per batch
+   (`review-phase1b-post-target-cleanup.py`, `review-hb8-dependency-floor.py`), which is how a
+   manifest accumulates N near-identical scripts.
+2. **`Lite.Conformance/Wpt/WptRunner.RunHtml`** — `--filter` splits on `|` and matches
+   *substrings*, while the lane program's filter grammar is anchored
+   (`^fetch/|^cors/|…`). A lane that passes its cluster's grammar therefore also selects every path
+   that merely *contains* the root: `cors/` selects
+   `html/semantics/embedded-content/media-elements/track/track-element/cors/003.html`, and `url/`
+   selects `html/infrastructure/urls/base-url/…`. With the `html` suite directory absent on this
+   worktree that produced **55 phantom `crash` outcomes** (404 page loads) among 533, which reads
+   as a crash-ridden cluster when the cluster has no crashes at all. Either support a leading `^`
+   anchor, or document that a lane must post-filter by anchored prefix; this batch did the latter
+   and reports anchored counts only (§1).
+3. **`docs/html5-three-lane-plan.md` / `docs/html5-phase/README.md`** — missing from every branch
+   (§0). The custody table and the Wave 0 triage numbers this batch was briefed with are not in the
+   repository in any reviewable form.
+
+## 8. Batch handoff
+
+- **Branch:** `vibe/dependency-floor-hb8-review`, five commits, not merged. Handed back for the
+  HB8 merge window.
+- **Merge order:** land `vibe/html5-hb1-encoding` first if it is accepted. Both branches touch
+  `Lite/Scripting/Dom/` heavily; HB1 rewrites `JsUrl`, `JsUrlSearchParams`, `JsLocation`,
+  `JsNavigator`, `JsXmlHttpRequest` and `JsWindowProxy`, and this branch deliberately does not.
+  `Lite/Scripting/Dom/JsBlob.cs`, `Lite.Tests/BlobUsvStringTests.cs`, the review script, the
+  manifest and `docs/html5-phase/` are disjoint from HB1's file set, so a conflict there would be
+  a real surprise.
+- **Integration record:** the batch plan asks a closing batch to write one into
+  `docs/html5-batch-plan.md`, which exists only on `vibe/html5-hb1-encoding`. This branch does not
+  create a second copy of that file; the record is owed by whoever lands the batch plan on `main`.
+- **Not done by this batch, and deliberately:** the triage of the lane's 496 non-fail cases and the
+  K4 manual-evidence capture tool (§5 of the rulings file says why), the FileReader/File packages
+  and MSE scope ruling, and any engine work in the six files HB1 rewrites.
+
+## Integrator verification and merge (17 December)
+
+- Manifest recounted from the lane commit: **12,575 entries, included 5,500 → 5,455, post-target
+  5,629 → 5,674**, 0 entries without a reason, 0 duplicate paths, `inventoryComplete` true. The
+  45-entry reduction matches the batch's own count.
+- The batch's `--filter` complaint is explained and closed: this branch is based on `9147e6a5`,
+  before the anchored grammar (`29488ecc`), so `^prefix` matched nothing and plain terms such as
+  `cors/` and `url/` selected `html/…/track-element/cors/*` and `html/infrastructure/urls/*`.
+  Re-run any cluster count taken that way with `--filter "@Lite.Conformance/artifacts/lanes/html5/B.terms"`,
+  which is start-anchored and generated from the manifest.
+- Merged as a partial integration: the 45 reclassifications and the `JsBlob` USVString fix land;
+  **no `html5.*` family flips**, and the 1,281-entry encoding block stays red until the encoder
+  halves land (patch request P1).
+
+Two custody facts recorded from this batch, both routed:
+
+1. `href`/`search` are undefined on `<a>`/`<area>` — there is no URLUtils mixin on elements at all
+   (`grep -rn URLUtils Lite/` is empty). `JsUrl` parses correctly; the missing members belong to
+   `Lite/Scripting/Dom/JsElement.cs`, which is **Lane A's** custody. The whole `url/` element
+   cluster (34 failing cases here, plus the 235 query-encoding entries) waits on it.
+2. `FormSubmitter.Encode` is `Uri.EscapeDataString` — UTF-8 always, `*`→`%2A`, `~` raw, no
+   `accept-charset` — against §4.10.22.6 step 4. The serializer half is ready in this lane; the
+   encoding-selection half needs the WHATWG encoder in `Lite/Encoding/**` (Lane C).

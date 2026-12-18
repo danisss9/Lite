@@ -17,12 +17,51 @@ public class JsBlob
         var sb = new StringBuilder();
         foreach (var part in parts ?? [])
         {
-            if (part.IsString()) sb.Append(part.AsString());
+            if (part.IsString()) sb.Append(ToUsvString(part.AsString()));
             else if (part.ToObject() is JsBlob inner) sb.Append(inner._content);
             else if (part.ToObject() is JsFile file) sb.Append(file.text());
         }
         _content = sb.ToString();
         _type = NormalizeType(options);
+    }
+
+    /// <summary>
+    /// Web IDL's "convert to a USVString", which the File API applies to every DOMString part of
+    /// the Blob constructor (File API §5.1 step 2; HTML 5.0 §2.6 references the resulting Blob).
+    /// A lone surrogate cannot be encoded, so it is replaced with U+FFFD rather than truncated or
+    /// flushed as a private-use marker: new Blob(['abc\uDC00def\uD800ghi']).text() must read back
+    /// "abc\uFFFDdef\uFFFDghi". Pairs are preserved verbatim, and no normalisation happens — the
+    /// File API keeps the caller's code points.
+    /// </summary>
+    internal static string ToUsvString(string value)
+    {
+        var clean = true;
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (!char.IsSurrogate(value[i])) continue;
+            if (char.IsHighSurrogate(value[i]) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                i++;
+                continue;
+            }
+            clean = false;
+            break;
+        }
+        if (clean) return value;
+
+        var sb = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+            {
+                sb.Append(c).Append(value[i + 1]);
+                i++;
+            }
+            else if (char.IsSurrogate(c)) sb.Append('\uFFFD');
+            else sb.Append(c);
+        }
+        return sb.ToString();
     }
 
     /// <summary>Constructs a blob from text with an explicit media type (used by the URL registry).</summary>
