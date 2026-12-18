@@ -227,3 +227,64 @@ A fresh worktree worth knowing about: it needs `vendor/wpt`, `artifacts/wpt-mani
 native bridge — either gcc, or `-p:LiteQuickJsPrebuilt=true -p:LiteQuickJsPrebuiltSource=<dll>`,
 which only verifies against the committed build record, so a locally rebuilt stamp must be
 copied in as well.
+
+## 8. Batch 2 exit (18 December 2026)
+
+Verdicts and citations: [rulings-batch-2.md](../rulings-batch-2.md). Batch 2 is two commits, both
+in Lane C custody, rebased onto `main` at `3b71c074`:
+
+| Commit | Subject | Surface |
+| --- | --- | --- |
+| `bd652924` | a media element renders none of its content, and a poster sizes the box | `Lite/Layout/BoxEngine.{Normalize,Block}.cs`, `Lite/Drawer.cs` |
+| `b3986c80` | the Encoding Standard's legacy encoders, on lane B's form seam | `Lite/Encoding/WhatwgEncoders.cs` (new), `WhatwgLegacyDecoders.cs` |
+
+**HB4 wave 1 is closed** for its core: 121 entries, `35/121` → `41/121`, **6 gains, 0 losses**
+(§3 of the rulings). The wave is not the cluster: `media-elements` (314), `the-iframe-element` (123)
+and `the-canvas-element` (69) are still unmeasured — the first on the throughput wall, the other two
+scheduled as wave 2.
+
+**HB1's encoder half is closed in custody and flips nothing at WPT level.** The encoder, its `html`
+error mode and the form seam are pinned by 13 unit tests; the standalone `*-encoder.html` pages fail
+at `a.search.substr(1)` (`HTMLAnchorElement.search` is `undefined`) before any encoder is called, so
+they stay red until P1(b). Say this in the report rather than counting the commit as a cluster gain.
+
+Verification on this tree, after the rebase: `WhatwgEncoderTests` 13, `Encoding` 47,
+`ReplacedMediaContentTests` 7, `Media` 19, `Form` 120 — all passed. The canary
+(`canary.txt`, `--baseline C-pass.txt`) **151/151 passed, 34/34 in-scope paths held**; the cluster
+baseline (`artifacts/base-rest.txt`, 338 paths) **323/325 held, 2 stale, 0 missing** — the two are
+`html/rendering/replaced-elements/…/object_border_{perc,pixel}.xhtml`, proven stale by rebuilding
+the parent commit, and need pruning from `C-pass.txt` by the bank's owner.
+
+The CSS canary was required this batch (both `Lite/Layout/**` and `Lite/Drawer.cs` moved) and was
+run: the curated gate `--suite css21` → **52/52 passed, 0 failed**, and the six `css/CSS2` fixtures
+that contain a `<video>` (two of them reference pages) → **4/4 candidates passed** via
+`--suite css21-full --media screen --catalog wpt --filter "@artifacts/css-canary.paths"`. Note for
+the next lane: **`@file` means two different things** — `Wpt.FilterTerms` for `--suite html5`/`wpt`
+(one *term* per line, `^` anchors, `#` comments) and an exact path list for `--suite css21-full`,
+where an anchored line matches nothing and the run dies with `css21-full: empty selection.`
+
+### Patch request opened this batch
+
+**P9 — `Lite.Conformance/test-suites.lock.json`'s WPT sparse checkout omits `media` and `images`.**
+Every reftest whose reference graph reaches `/media/` or `/images/` resolves against a missing file
+and reports a false failure; adding them by hand
+(`git -C Lite.Conformance/vendor/wpt sparse-checkout add media images`) changes results in the
+`html/semantics/embedded-content` cluster. Integrator custody. Second half: document the two `@file`
+grammars above in `docs/html5-phase/README.md`, because the failure is silent and immediate.
+
+### Handover for batch 3
+
+1. **The throughput wall is the constraint, not correctness** (rulings §5.2): ~11 min per legacy-mb
+   decode chunk (~4 GB page), ~5 min per `bfcache` entry, ~90 s per `*-encode-form*` entry (~10 s
+   timeout burned repeatedly). 279 decode chunks ≈ 51 h; the 512 unmeasured embedded-content
+   entries ≈ 8 h, three quarters of it `media-elements` pages timing out at harness status 2. These
+   want explicit overnight `--shard` slices, not a batch.
+2. **`bfcache` is parked wholesale** (6 entries, ~30 min, tests a cache this build does not have).
+3. Next substantive work: wave 2 = `the-iframe-element` (123) + `the-canvas-element` (69) — neither
+   has the timeout shape — then `the-img-element` intrinsic sizing (blocked first on P7's `Image`
+   constructor and the harness duplicate-name gate).
+4. `ISO-2022-JP`'s half-width katakana pointer (U+FF61 at 161 where the vector expects 2) is one
+   table defect shared by decoder and encoder; pinned in the unit tests, deferred, tracked in
+   rulings §4.
+5. Do not read the encoder commit as a cluster gain: 814 entries stay red until P1(b)/(c) land, and
+   the 19 `*-encode-form*` files need the harness timeout question answered as well.
