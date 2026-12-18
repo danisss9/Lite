@@ -674,6 +674,17 @@ internal static class TableEngine
         var pad = caption.GetPadding(width, viewportH, fs);
         var bord = caption.GetBorderWidth();
         var marg = caption.GetMargin(width, viewportH, fs);
+        // §10.3.3: with 'width: auto' any 'auto' horizontal margins resolve to 0 and the width
+        // fills the containing block — here the table wrapper (§17.4). GetSize solves a constant
+        // ('auto') margin as (total - size)/2, a centring heuristic meant for fixed-width boxes;
+        // applied to an auto-width caption it shrank root-box-002's html:before caption to its
+        // min-content width (92px auto margins each side of a 200px wrapper), so its white
+        // background no longer covered the table's red border-top.
+        if (caption.IsAutoWidth())
+        {
+            if (caption.IsAutoMarginLeft()) marg.Left = 0f;
+            if (caption.IsAutoMarginRight()) marg.Right = 0f;
+        }
         // Its containing block is the table wrapper (§17.4): an explicit width is its own,
         // 'auto' fills the wrapper's width.
         var cw = caption.IsAutoWidth()

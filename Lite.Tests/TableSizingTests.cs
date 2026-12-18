@@ -1268,6 +1268,40 @@ public static class TableSizingTests
             $"the next group's cell takes the first column below it, got {b} under {a}");
     }
 
+    [Test]
+    public static void TableCaption_AutoWidthWithAutoMarginsFillsTheWrapper()
+    {
+        // CSS 2.1 §17.4 + §10.3.3: a table-caption's containing block is the table wrapper, and
+        // with 'width: auto' any 'auto' horizontal margins resolve to 0 — the caption fills the
+        // wrapper's width. GetSize solved the constant 'auto' margin as (total - size)/2 (a
+        // centring heuristic for fixed-width boxes), which shrank root-box-002's html:before
+        // caption to its min-content width and left the table's red border-top showing.
+        var captionStyle = Parser.ParseFragment("<div style='margin-top:0;margin-right:auto;margin-bottom:-1.2em;margin-left:auto;padding:0'></div>")[0].Style;
+        var caption = new LayoutNode(null, "CAPTION", "cap", captionStyle);
+        caption.StyleOverrides["display"] = "table-caption";
+        var cellStyle = Parser.ParseFragment("<div style='width:100px;height:20px;padding:0'></div>")[0].Style;
+        var row = new LayoutNode(null, "TR", "", Parser.ParseFragment("<div></div>")[0].Style);
+        row.StyleOverrides["display"] = "table-row";
+        foreach (var text in new[] { "a", "b" })
+        {
+            var cell = new LayoutNode(null, "TD", text, cellStyle);
+            cell.StyleOverrides["display"] = "table-cell";
+            row.AddChild(cell);
+        }
+        var table = new LayoutNode(null, "TABLE", "",
+            Parser.ParseFragment("<div style='width:200px;border-spacing:0'></div>")[0].Style);
+        table.StyleOverrides["display"] = "table";
+        table.AddChild(caption);
+        table.AddChild(row);
+
+        TableEngine.LayoutTable(table, 0, 0, 200, 800, 600);
+
+        True(Math.Abs(caption.Box.ContentBox.Width - 200f) < 0.01f,
+            $"the auto-width caption should fill the 200px wrapper, got {caption.Box.ContentBox.Width}");
+        True(caption.Box.Margin.Left == 0f && caption.Box.Margin.Right == 0f,
+            $"auto horizontal margins should resolve to 0, got {caption.Box.Margin.Left}/{caption.Box.Margin.Right}");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);
