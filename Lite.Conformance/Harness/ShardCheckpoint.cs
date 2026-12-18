@@ -39,8 +39,8 @@ internal static class ShardCheckpoint
         if (_active is not { } state) return;
         try
         {
-            ExecutionEvidence.Write(state.Destination, state.Identity, state.Started, state.Outcomes,
-                verifyIdentity: false);
+            ExecutionEvidence.WriteCheckpoint(state.Destination, state.Identity, state.Started,
+                state.Outcomes);
             Console.Error.WriteLine($"[shard] checkpoint written to {state.Destination}");
         }
         catch { /* an OOM at write time leaves whatever the periodic checkpoints saved */ }
@@ -59,8 +59,7 @@ internal static class ShardCheckpoint
                 new("wpt", "(harness)", "crash",
                     $"shard terminated by an unhandled {detail} before the queue finished", []),
             };
-            ExecutionEvidence.Write(state.Destination, state.Identity, state.Started, outcomes,
-                verifyIdentity: false);
+            ExecutionEvidence.WriteCheckpoint(state.Destination, state.Identity, state.Started, outcomes);
             Console.Error.WriteLine($"[shard] last-chance checkpoint written to {state.Destination}");
         }
         catch

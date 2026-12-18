@@ -118,6 +118,23 @@ internal static class ExecutionEvidence
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
+    /// <summary>
+    /// Writes a resume checkpoint: the same report shape, with the subtest arrays dropped.
+    ///
+    /// A checkpoint is a last-chance artifact, not evidence -- readers reject a report whose
+    /// <c>Completed</c> is false, and the final verifying write supersedes it. Keeping the
+    /// subtest arrays made this the largest allocation in a run: a dom/ cluster of 100 outcomes
+    /// carries tens of thousands of subtest records, and a lane rotating six workers at ~1.6 GB
+    /// each can be killed outright at a checkpoint boundary, silently (no trace, no summary), which
+    /// is exactly what two unattended runs did on 18 December. Path, outcome and detail survive,
+    /// which is what a resume or a triage needs.
+    /// </summary>
+    internal static void WriteCheckpoint(string path, EvidenceIdentity identity, DateTime started,
+        IReadOnlyList<TestEvidence> tests) =>
+        Write(path, identity, started,
+            tests.Select(t => t with { Subtests = Array.Empty<SubtestEvidence>() }).ToArray(),
+            verifyIdentity: false);
+
     internal static void Write(string path, EvidenceIdentity identity, DateTime started,
         IReadOnlyList<TestEvidence> tests, bool verifyIdentity = true)
     {

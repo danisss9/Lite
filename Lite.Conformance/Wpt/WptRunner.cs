@@ -87,8 +87,16 @@ internal static class WptRunner
                     // A checkpoint failure must not kill the shard: the runs whose parents died
                     // silently mid-queue all stopped at a 100-outcome checkpoint boundary, so
                     // the write path itself was killing the run. Log and continue — the final
-                    // (verifying) write is the evidence that matters.
-                    try { ExecutionEvidence.Write(destination, identity, started, outcomes, verifyIdentity: false); }
+                    // (verifying) write is the evidence that matters. The write drops the subtest
+                    // arrays (ExecutionEvidence.WriteCheckpoint): they were the largest
+                    // allocation in the run, and a lane rotating several workers at ~1.6 GB each
+                    // gets killed at exactly these boundaries with no trace and no summary.
+                    try
+                    {
+                        ExecutionEvidence.WriteCheckpoint(destination, identity, started, outcomes);
+                        var bytes = new FileInfo(destination).Length;
+                        Console.Error.WriteLine($"[checkpoint] {outcomes.Count} outcomes, {bytes / 1024} KiB (subtests trimmed)");
+                    }
                     catch (Exception checkpointError) { Console.Error.WriteLine($"[checkpoint] write failed: {checkpointError}"); }
                 }
             }
@@ -369,7 +377,7 @@ internal static class WptRunner
                     // silently mid-queue all stopped at a 100-outcome checkpoint boundary, so
                     // the write path itself was killing the run. Log and continue — the final
                     // (verifying) write is the evidence that matters.
-                    try { ExecutionEvidence.Write(destination, identity, started, outcomes, verifyIdentity: false); }
+                    try { ExecutionEvidence.WriteCheckpoint(destination, identity, started, outcomes); }
                     catch (Exception checkpointError) { Console.Error.WriteLine($"[checkpoint] write failed: {checkpointError}"); }
                 }
             }
