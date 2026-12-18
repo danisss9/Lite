@@ -102,6 +102,90 @@ of through a promise, `getSetCookie` does not exist (2020), no forbidden-header 
 and the static `Response.error()`/`Response.redirect()` are missing because the host bridge projects
 instance members only.
 
+## 4b. `Request`, and what the template pass did to this lane's `empty` bucket
+
+**`Request` (Fetch §4.3 of the 2014 snapshot)** — `new Request(input, init)` over the same
+`JsHeaders` list, with the field defaults the reviewed page asserts (`method` GET, `referrer`
+`about:client`, `referrerPolicy` `""`, `mode` `cors`, `credentials` `same-origin`, `cache` `default`,
+`redirect` `follow`, `integrity` `""`), URL resolution against the document base (fragment kept —
+§4.3's `url` getter does not exclude it, unlike `Response.url`), the forbidden-method check
+(CONNECT/TRACE/TRACK → throw), `Content-Type: text/plain;charset=UTF-8` when a string body arrives
+without one, and `clone()` over an independent list.
+
+Before → after on the four Fetch-surface cases, measured on this tree:
+
+| Case | Before `Request` | After |
+|---|---|---|
+| `fetch/api/headers/headers-structure.any.js` | PASS (8) | PASS (8) |
+| `fetch/api/response/response-init-001.any.js` | PASS (9) | PASS (9) |
+| `fetch/api/request/request-clone.sub.html` | FAIL — `'Request' is not defined` (2/2) | **PASS (2)** |
+| `fetch/api/request/request-init-003.sub.html` | EMPTY — `'Request' is not defined` | **PASS (4)** |
+
+Banked list 24 → 26, gate `26/26 held, 0 regressed, 0 missing`. Registration followed the extended
+custody definition in all three places (`SetValue`, `WebIdlInterfaces` row, non-element `protos`
+entry) in the same commit.
+
+**The template pass (`24e205c7`) reshaped this lane's `empty` bucket, as the coordinator predicted.**
+The 26 paths that were `empty` for that reason were re-run: **23 are now honest `fail`s with real
+assertions**, and 3 are still `empty` for three different, named reasons:
+
+- `cors/basic.htm` — 8/12 fail, `Got response expected true got false`: the page's CORS headers come
+  from `cors/resources/cors-makeheader.py`, which the harness still cannot run (patch request 6). The
+  substitution was necessary, not sufficient.
+- `cors/status.htm` — 2/5 fail, "CORS allowed, response status 400" raising the xhr *error* event
+  where a response is expected: this lane's `JsXmlHttpRequest`/CORS handling.
+- `uievents/textInput/basic.html` — `expected 1 but got 0` on the `textInput`-event count, i.e. the
+  legacy `textInput` event (and part of the `beforeinput` sequence) is not dispatched; the
+  `contenteditable` third of the page still times out.
+- still `empty`: `cors/remote-origin.htm` (harness status 2 — needs `www2.` host mapping),
+  `cookies/domain/domain-attribute-idn-host.sub.https.html` (`Invalid URI` — IDN host),
+  `fetch/api/redirect/redirect-back-to-original-origin.any.js`, which still shows a **raw
+  `//www1.{{host}}:{{ports[http][0]}}`** — i.e. the substitution does not reach this one, and it is
+  worth a look at whether `.any.js` wrappers or the `.js` source itself are outside the pass.
+
+None of those 23 is a regression: they were never passing, they were unreachable.
+
+## 4c. A host that does not resolve is a network error, reported promptly
+
+The `.headers` fix (`f441e520`) turned `www1.127.0.0.1` from an unparseable URL into a name that
+simply does not resolve here — and that exposed a real defect in this lane's request paths: the
+failure was left to the socket handler, whose connect budget outlives a page's whole test budget. A
+page with twenty cross-origin subtests therefore reported **nothing** instead of twenty verdicts.
+
+Fixed in three places, all in this lane's custody:
+
+- `Lite/Network/HostResolution.cs` (new): a resolution check in front of both request paths, with an
+  in-process cache (positive 5 min, negative 2 s) and a fast path for IP literals — the conformance
+  server's own origin never touches the resolver. The cached negative is short on purpose, so a name
+  that starts working mid-run is not poisoned.
+- `JsXmlHttpRequest.DoHttp`: an unresolvable host returns the request-error result, so XHR reaches
+  `readyState 4`, `status 0` and fires `error` (XHR §4.6.6) microseconds after `send()`.
+- `JsFetch.Execute`: the same check rejects the promise (Fetch §4.1's network error), named
+  `Name resolution failed: <host>` so a reader can tell it from a CORS rejection.
+- `BrowserSession.CreateClient`: `SocketsHttpHandler` with `ConnectTimeout = 2 s` instead of the
+  default `HttpClientHandler`, which bounds the *other* failure mode (a host that resolves but does
+  not accept) for every request the engine makes, not just the two paths above. Cookie and redirect
+  behaviour is unchanged — `ConnectTimeout` is the only reason for the switch and the comment says so.
+
+**Measured**, `^cors/|^fetch/api/redirect/|^uievents/textInput/` (39 cases):
+
+| Case | Before this fix | After |
+|---|---|---|
+| `cors/status-async.htm` | timeout, **no subtests reported** | **fail, 17/24 subtests reporting** (`expected 200 but got 0` — the honest verdict for a request that never got a response) |
+| `cors/credentials-flag.htm` | fail, 11 subtests in `status 2` (silence) | fail, **11 subtests green, 3 still `status 2`** |
+
+**The 11 green ones are not credited.** They assert that a credentialed cross-origin request *should
+be disallowed*, and they are now green because the name does not resolve — not because a CORS
+decision was made. That is the same class of false pass this lane has been refusing to bank: nothing
+about `Access-Control-Allow-Credentials: TRUE` was verified. They become meaningful when the `cors/`
+python handlers and the `www1.`/`www2.` host mapping exist (patch request 6), and until then they
+stay uncredited. The 3 remaining `status 2` subtests ("Don't send cookie by default", "part 2",
+"Don't obey Set-Cookie when withCredentials=false") wait on a `load` that cannot happen; they need
+cookie semantics on a *resolvable* cross-origin host, so they are the same patch request.
+
+Banked list unchanged at 26 (`26/26 held, 0 regressed, 0 missing`), which is the point: the fix
+changed reporting, not verdicts.
+
 ## 5. The testdriver input bridge: what exists, what is missing, what it would take
 
 The coordinator asked for this scoped, since `Lite/Network` and `BrowserWindow.cs` are mine. The
@@ -200,9 +284,11 @@ Reports under `Lite.Conformance/artifacts/lanes/html5/` (gitignored, regenerable
 | `mouse-after2.json` | the 7 mouse cases after the pointer-event fix: 4 pass, 2 wheel timeouts, 1 hit-target failure |
 | `gate-promote.json` | the banked list after promotion: **20/20 held, 0 regressed, 0 missing** |
 | `wheel-after.json`, `mouse-after3.json` | the wheel pair and the whole mouse set after the wheel op: 6 pass, 1 hit-target failure |
-| `gate-22.json`, `gate-24.json` | the banked list after each promotion: **22/22** then **24/24 held, 0 regressed, 0 missing** |
-| `fetchsurface-after.json` | the four Fetch-surface cases: 2 pass, 2 blocked on `Request` → tokens |
+| `gate-22.json`, `gate-24.json`, `gate-26.json` | the banked list after each promotion: **22/22**, **24/24**, **26/26 held, 0 regressed, 0 missing** |
+| `fetchsurface-before-request.json`, `fetchsurface-after-request.json` | the four Fetch-surface cases before and after `Request`: 2 pass → 4 pass |
+| `cors-slice-after.json` | the 39-case cors slice after the fail-fast fix: 1 pass, 36 fail, 1 empty, 1 unsupported |
+| `template-after.json` | the 26 template-blocked paths re-run after the pass: 23 `empty` → honest `fail`, 3 still empty, each named |
 | `encform-sample.json` | the encoder-family sample (incomplete by design — see §7) |
 
 Units: `--filter FormEncodingTests` 17/17, `FormDataEntryListTests` 4/4, `TestDriverSequenceTests`
-4/4, `FetchSurfaceTests` 7/7, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.
+4/4, `FetchSurfaceTests` 11/11, `NetworkFailureTests` 3/3, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.

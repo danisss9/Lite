@@ -39,6 +39,7 @@ internal static class WebIdlInterfaces
         [typeof(JsFormData)] = "FormData",
         [typeof(JsHeaders)] = "Headers",
         [typeof(JsResponse)] = "Response",
+        [typeof(JsRequest)] = "Request",
         [typeof(JsCanvas)] = "HTMLCanvasElement",
         [typeof(JsCanvasContext2D)] = "CanvasRenderingContext2D",
         [typeof(JsTextMetrics)] = "TextMetrics",
