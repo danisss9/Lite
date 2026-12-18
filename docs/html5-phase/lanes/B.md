@@ -249,6 +249,45 @@ lane's custody**:
    and `Lite/Encoding/` currently has decoders only (`WhatwgLegacyDecoders`), so it waits on Lane C's
    WHATWG encoder. Sized: 584 expanded entries, all of them blocked on the same two steps.
 
+### 4.3 Follow-up after the merge: the form-data serialiser half landed
+
+On the coordinator's instruction the `accept-charset` work did not wait for the encoder:
+
+- `Lite/Interaction/FormEncoding.cs` (new) carries the selection algorithm (§4.10.22.5) and the
+  URL-encoded serialiser (§4.10.22.6) — `<c>*</c>` literal, `~` → `%7E`, space → `+`, bytes in the
+  *form's* encoding — plus the multipart escaping and CRLF normalisation of §4.10.22.7.
+- The seam is `FormEncoding.LabelResolver`: one function from an Encoding Standard label to an
+  `IFormEncoding`. Lane C's encoder replaces that function and the 584 entries need no second
+  rewrite; a replacement is additive, so it cannot make `utf-8` unsupported.
+- Verified with a stand-in windows-1252 encoder through the real form path: `café` is `caf%E9` under
+  `accept-charset="windows-1252"` and `caf%C3%A9` without it. 13 new tests, adjacent form suites
+  green (19/5/4/1).
+- Still open, and not this lane's alone: legacy-encoded **multipart** bytes need a byte body on
+  `NavigationRequest` consumed by `Parser.cs:900` (which UTF-8-encodes the body today).
+
+### 4.4 Handoff to Lane A: `new File(...)` (`JsFile`)
+
+Routed out of this lane as the coordinator asked. The file is
+`Lite/Scripting/Dom/JsFileList.cs` (`JsFile`, line 7: a thin wrapper over `SelectedFile` with
+`name`/`size`/`type`/`lastModified`/`text()` and **no constructor surface**, so
+`new File([...], name, {type})` throws `TypeError: Illegal constructor: File`).
+
+Live applicable cases that need it (from this cluster's applicable set):
+
+- `FileAPI/file/File-constructor-endings.any.js` and `FileAPI/file/File-constructor-endings.html`
+  — the `
+`/``/`
+` name-ending rules of File API §5.3;
+- `FileAPI/unicode.any.js` — 2 of its 4 subtests (the File halves of the NFC and unpaired-surrogate
+  cases; the Blob halves are green since this batch's `JsBlob` fix);
+- the 12 `FileAPI/file/send-file-form*.html|any.js` cases are *form* submission of a File control
+  and belong here (§4.10.22.6/§4.10.22.7 with the encoding seam of §4.3), not to `JsFile` — they
+  need a `File` *instance* only as a fixture, so Lane A's constructor unblocks them too.
+
+The File constructor is `new File(fileBits, fileName, options)` with the same USVString conversion
+`Lite/Scripting/Dom/JsBlob.ToUsvString` already implements and this batch pinned with tests, so the
+implementation is mostly delegating to `JsBlob` plus a `name`/`lastModified` pair.
+
 ## 5. Parked, with reasons
 
 `docs/html5-phase/rulings-batch-8.md §5` — the FileReader surface, `new File`, MSE, the uievents
