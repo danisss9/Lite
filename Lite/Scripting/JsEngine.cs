@@ -421,6 +421,7 @@ internal class JsEngine : IDisposable
         // instanceof and __lite_brand answer for them too.
         _engine.SetValue("Headers", typeof(JsHeaders));
         _engine.SetValue("Response", typeof(JsResponse));
+        _engine.SetValue("Request", typeof(JsRequest));
 
         // Blob and blob: URL registry (File API dependency). Blob URLs resolve during
         // iframe navigation through Parser.ParseChildPage.
@@ -691,7 +692,7 @@ internal class JsEngine : IDisposable
             Window: null, Location: null, History: null, Storage: null, Navigator: null,
             Screen: null, DOMException: null, CSSStyleDeclaration: null, MediaError: null,
             ValidityState: null, FormData: null, Blob: null, File: 'Blob', FileList: null,
-            URL: null, URLSearchParams: null, Headers: null, Response: null,
+            URL: null, URLSearchParams: null, Headers: null, Response: null, Request: null,
             XMLHttpRequest: null, XMLHttpRequestUpload: null, MessageChannel: null,
             MessagePort: 'EventTarget', TextMetrics: null, DOMRect: null, DOMRectReadOnly: null,
             CanvasRenderingContext2D: null, MutationObserver: null, MutationRecord: null,

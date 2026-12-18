@@ -332,3 +332,173 @@ public class JsResponse
         return engine.Evaluate($"JSON.parse({literal})").ToObject();
     }
 }
+
+/// <summary>
+/// The Fetch dependency's <c>Request</c> interface (Fetch §4.3 of the 2014 snapshot):
+/// <c>new Request(input, init)</c> where the input is a URL string or another Request, the init
+/// overrides any of the request's fields, the [SameObject] <c>headers</c> list, and <c>clone()</c>
+/// over an independent copy.
+/// </summary>
+/// <remarks>
+/// Deliberate gaps, in the same spirit as <see cref="JsResponse"/>: there is no
+/// <c>ReadableStream</c> (so <c>body</c> is null and <c>bodyUsed</c> is always false), a string body
+/// sets <c>Content-Type: text/plain;charset=UTF-8</c> as §4.3 step 8 requires but the bytes are
+/// kept as text; and the request guard is not enforced (no forbidden-header filtering, only the
+/// forbidden-method check). <c>fetch()</c> keeps its own native path — this class is constructor
+/// surface for script that builds requests, not a re-plumbing of the fetch shim.
+/// </remarks>
+public class JsRequest
+{
+    private const string ClientReferrer = "about:client";
+
+    public JsRequest() : this(null, null) { }
+
+    public JsRequest(JsValue? input, JsValue? init = null)
+    {
+        var engine = JsEngine.Instance;
+        var baseUrl = engine?.DocumentBaseUrl;
+
+        // §4.3 step 1-3: a Request input is copied, a string input is parsed against the base URL.
+        if (input is not null && input.ToObject() is JsRequest source)
+        {
+            Url = source.Url;
+            Method = source.Method;
+            Referrer = source.Referrer;
+            ReferrerPolicy = source.ReferrerPolicy;
+            Mode = source.Mode;
+            Credentials = source.Credentials;
+            Cache = source.Cache;
+            Redirect = source.Redirect;
+            Integrity = source.Integrity;
+            HasBody = source.HasBody;
+            _headers = source._headers;
+        }
+        else
+        {
+            var raw = input is null || input.IsUndefined() ? string.Empty : input.AsString();
+            Url = Lite.Network.UrlUtils.Resolve(raw, baseUrl) ?? raw;
+            Method = "GET";
+            Referrer = ClientReferrer;
+            ReferrerPolicy = string.Empty;
+            Mode = "cors";
+            Credentials = "same-origin";
+            Cache = "default";
+            Redirect = "follow";
+            Integrity = string.Empty;
+            _headers = new JsHeaders();
+        }
+
+        if (init is null || !init.IsObject()) return;
+
+        var method = init.Get("method");
+        if (!method.IsUndefined() && !method.IsNull())
+        {
+            var text = method.AsString();
+            // §4.3: CONNECT, TRACE and TRACK are a TypeError; every other method is normalized.
+            var upper = text.ToUpperInvariant();
+            if (upper is "CONNECT" or "TRACE" or "TRACK")
+                throw new ArgumentException($"Forbidden method: {upper}", "method");
+            Method = upper;
+        }
+
+        var referrer = init.Get("referrer");
+        if (!referrer.IsUndefined() && !referrer.IsNull())
+        {
+            var text = referrer.AsString();
+            Referrer = text.Length == 0 ? string.Empty : text;
+        }
+
+        ReferrerPolicy = Text(init, "referrerPolicy", ReferrerPolicy);
+        Mode = Text(init, "mode", Mode);
+        Credentials = Text(init, "credentials", Credentials);
+        Cache = Text(init, "cache", Cache);
+        Redirect = Text(init, "redirect", Redirect);
+        Integrity = Text(init, "integrity", Integrity);
+
+        var headers = init.Get("headers");
+        if (!headers.IsUndefined() && !headers.IsNull())
+        {
+            // An init replaces the list outright when copied from a Request, and starts empty when
+            // the input was a string (§4.3 step 40 for a Request input, step 41 otherwise).
+            var replacement = new JsHeaders();
+            if (input?.ToObject() is JsRequest)
+                foreach (var pair in _headers.Pairs) replacement.append(pair.Key, pair.Value);
+            foreach (var pair in new JsHeaders(headers).Pairs) replacement.append(pair.Key, pair.Value);
+            _headers = replacement;
+        }
+
+        var body = init.Get("body");
+        if (!body.IsUndefined() && !body.IsNull())
+        {
+            BodyText = body.IsString() ? body.AsString() : body.AsString();
+            HasBody = true;
+            // §4.3 step 8: a string body is text/plain;charset=UTF-8, and the Content-Type header is
+            // set only when the caller did not supply one.
+            if (!_headers.has("content-type")) _headers.append("content-type", "text/plain;charset=UTF-8");
+        }
+    }
+
+    /// <summary>A copy constructor for <see cref="clone"/>, which already holds validated state.</summary>
+    private JsRequest(JsRequest source)
+    {
+        Url = source.Url;
+        Method = source.Method;
+        Referrer = source.Referrer;
+        ReferrerPolicy = source.ReferrerPolicy;
+        Mode = source.Mode;
+        Credentials = source.Credentials;
+        Cache = source.Cache;
+        Redirect = source.Redirect;
+        Integrity = source.Integrity;
+        BodyText = source.BodyText;
+        HasBody = source.HasBody;
+        _headers = new JsHeaders();
+        foreach (var pair in source._headers.Pairs) _headers.append(pair.Key, pair.Value);
+    }
+
+    private readonly JsHeaders _headers = new();
+
+    private static string Text(JsValue init, string name, string fallback)
+    {
+        var value = init.Get(name);
+        return value.IsUndefined() || value.IsNull() ? fallback : value.AsString();
+    }
+
+    /// <summary>The serialized URL, fragment included (Fetch §4.3's <c>url</c> getter does not
+    /// exclude it, unlike <c>Response.url</c>).</summary>
+    public string url => Url;
+    public string method => Method;
+    public JsHeaders headers => _headers;
+    public string destination => string.Empty;
+    public string referrer => Referrer;
+    public string referrerPolicy => ReferrerPolicy;
+    public string mode => Mode;
+    public string credentials => Credentials;
+    public string cache => Cache;
+    public string redirect => Redirect;
+    public string integrity => Integrity;
+    public bool keepalive => false;
+    public bool isReloadNavigation => false;
+    public bool isHistoryNavigation => false;
+    public bool bodyUsed => false;
+
+    /// <summary>No <c>ReadableStream</c> here — null, as for <see cref="JsResponse.body"/>.</summary>
+    public object? body => null;
+
+    internal string Url { get; private set; } = string.Empty;
+    internal string Method { get; private set; } = "GET";
+    internal string Referrer { get; private set; } = ClientReferrer;
+    internal string ReferrerPolicy { get; private set; } = string.Empty;
+    internal string Mode { get; private set; } = "cors";
+    internal string Credentials { get; private set; } = "same-origin";
+    internal string Cache { get; private set; } = "default";
+    internal string Redirect { get; private set; } = "follow";
+    internal string Integrity { get; private set; } = string.Empty;
+    internal string BodyText { get; private set; } = string.Empty;
+    internal bool HasBody { get; private set; }
+
+    /// <summary>An independent copy: a §4.3 Request clone copies the header list, so mutating one
+    /// leaves the other alone. There is no body stream to disturb, so the bodyUsed check cannot
+    /// fire here.</summary>
+    public JsRequest clone() => new(this);
+}

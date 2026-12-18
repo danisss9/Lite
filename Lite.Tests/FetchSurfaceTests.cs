@@ -136,4 +136,72 @@ public static class FetchSurfaceTests
             """, "__out");
         Equal("true|quux|quux|clone-only|true|", (string?)result);
     }
+
+    [Test]
+    public static void Request_DefaultsAndUrlResolution()
+    {
+        // The reviewed page asserts exactly these defaults, and that "" resolves against the
+        // document's URL rather than staying empty.
+        var e = NewEngine();
+        var result = Run(e, """
+            var r = new Request("");
+            var full = new Request("http://url.test:1234/path/subpath?query=true#fragment");
+            globalThis.__out = [r.method, r.referrer, r.referrerPolicy, r.mode, r.credentials,
+                                r.cache, r.redirect, r.integrity, r.bodyUsed, String(r.body),
+                                r.headers.keys().length > 0,
+                                full.url].join('|');
+            """, "__out");
+        True((string?)result == "GET|about:client||cors|same-origin|default|follow||false|null|false|http://url.test:1234/path/subpath?query=true#fragment",
+            $"unexpected request defaults: {result}");
+    }
+
+    [Test]
+    public static void Request_InitOverridesAndStringBodySetsContentType()
+    {
+        var e = NewEngine();
+        var result = Run(e, """
+            var r = new Request("http://x.test/a", {
+              method: 'post', mode: 'same-origin', credentials: 'include', cache: 'no-cache',
+              redirect: 'error', integrity: 'sum', referrerPolicy: 'origin', body: 'hello'
+            });
+            globalThis.__out = [r.method, r.mode, r.credentials, r.cache, r.redirect, r.integrity,
+                                r.referrerPolicy, r.headers.get('content-type')].join('|');
+            """, "__out");
+        Equal("POST|same-origin|include|no-cache|error|sum|origin|text/plain;charset=UTF-8", (string?)result);
+    }
+
+    [Test]
+    public static void Request_ForbiddenMethodsThrow()
+    {
+        var e = NewEngine();
+        var result = Run(e, """
+            var out = [];
+            ['CONNECT', 'TRACE', 'TRACK', 'connect'].forEach(function (method) {
+              try { new Request('http://x.test/', {method: method}); out.push('no-throw'); }
+              catch (e) { out.push('threw'); }
+            });
+            try { new Request('http://x.test/', {method: 'put'}); out.push('put-ok'); }
+            catch (e) { out.push('put-threw'); }
+            globalThis.__out = out.join(',');
+            """, "__out");
+        Equal("threw,threw,threw,threw,put-ok", (string?)result);
+    }
+
+    [Test]
+    public static void Request_CloneIsIndependentAndCopiesFromRequest()
+    {
+        var e = NewEngine();
+        var result = Run(e, """
+            var source = new Request('http://x.test/a', {headers: {a: '1', b: '2'}, method: 'post'});
+            var copy = source.clone();
+            source.headers.delete('a');
+            var fromRequest = new Request(source, {headers: {c: '3'}});
+            globalThis.__out = [copy.headers.get('a'), copy.headers.get('b'), source.headers.get('a'),
+                                fromRequest.method, fromRequest.headers.get('c'),
+                                fromRequest.headers.get('b'), (copy instanceof Request)].join('|');
+            """, "__out");
+        // The clone keeps 'a'; the source lost it. A Request init replaces the copy's list (so 'b'
+        // is still there from the input, 'c' from the init) and keeps the method.
+        Equal("1|2||POST|3|2|true", (string?)result);
+    }
 }

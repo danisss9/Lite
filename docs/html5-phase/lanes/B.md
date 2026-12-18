@@ -123,6 +123,17 @@ suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
   only rewrites a prototype when the interface has a `protos` entry — without it
   `new Headers() instanceof Headers` is false, which is the thing the grant asked to get right. No
   element-interface row was touched and nothing was reordered.
+- **`Request` closed the Fetch surface.** With the template pass landed, the two cases that were
+  blocked on it became measurable and both pass: `request-clone.sub.html` (2 subtests) and
+  `request-init-003.sub.html` (4 subtests) — banked list 24 → 26, gate `26/26 held, 0 regressed, 0
+  missing`. Registration used the extended custody definition: `SetValue` + `WebIdlInterfaces` row +
+  non-element `protos` entry, one commit.
+- **What the template pass did to the triage.** This lane's 26 template-blocked paths were re-run:
+  23 went from `empty` to honest `fail` with real assertions (`cors/*` now fails on the missing
+  python handlers, `uievents/textInput/*` on the never-dispatched `textInput` event), and 3 stayed
+  empty for three named reasons — `www2.` host mapping, an IDN host, and one `.any.js` page that
+  still shows raw `{{host}}`, which suggests the substitution does not reach `.any.js` sources.
+  Cluster counts shift for that reason, not from a regression.
 - **`relatedTarget` is set** on the boundary events (both the bubbling pair and the enter/leave
   chain) — the gap named in the previous batch's patch request 8 is closed in this lane's own
   dispatch, and a point outside the viewport now has no hit target, so a pointer leaving the window
