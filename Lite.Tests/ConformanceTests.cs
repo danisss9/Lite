@@ -495,6 +495,60 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void CoverageUnderlayerAllowance_AcceptsOnlyEdgeDarkening()
+    {
+        // Batch-10 ruling row 2 (vertical-align-sub/super-001): text painted over text may show
+        // the underlayer through the covering ink's antialiased edges. Every differing pixel must
+        // be the expected darkened channel-wise, off the page background, and outside
+        // full-coverage interiors; anything brighter, on the background, or interior still fails.
+        var white = new SkiaSharp.SKColor(255, 255, 255);
+        var green = new SkiaSharp.SKColor(0, 128, 0);
+        var darker = new SkiaSharp.SKColor(0, 100, 0);
+        // expected: a 6x6 green block (x/y 2..7) on white; interior = x/y 3..6.
+        SkiaSharp.SKColor[] Render(bool darkenRing = false, bool brightenRing = false,
+            bool darkenInterior = false, bool darkenBackground = false)
+        {
+            var pixels = new SkiaSharp.SKColor[10 * 10];
+            for (int y = 0; y < 10; y++)
+                for (int x = 0; x < 10; x++)
+                {
+                    bool ink = x >= 2 && x <= 7 && y >= 2 && y <= 7;
+                    bool interior = x >= 3 && x <= 6 && y >= 3 && y <= 6;
+                    var c = ink ? green : white;
+                    if (darkenRing && ink && !interior) c = darker;
+                    if (brightenRing && ink && !interior) c = new SkiaSharp.SKColor(0, 200, 0);
+                    if (darkenInterior && interior) c = darker;
+                    if (darkenBackground && !ink) c = new SkiaSharp.SKColor(200, 200, 200);
+                    pixels[y * 10 + x] = c;
+                }
+            return pixels;
+        }
+        using var expected = new SkiaSharp.SKBitmap(10, 10);
+        expected.Pixels = Render();
+        using var edgeDarkened = new SkiaSharp.SKBitmap(10, 10);
+        edgeDarkened.Pixels = Render(darkenRing: true);
+        using var brightened = new SkiaSharp.SKBitmap(10, 10);
+        brightened.Pixels = Render(brightenRing: true);
+        using var interiorDarkened = new SkiaSharp.SKBitmap(10, 10);
+        interiorDarkened.Pixels = Render(darkenInterior: true);
+        using var backgroundDarkened = new SkiaSharp.SKBitmap(10, 10);
+        backgroundDarkened.Pixels = Render(darkenBackground: true);
+
+        True(!PixelDiff.Compare(expected, edgeDarkened, tolerance: 0, pixelBudget: 0).Match,
+            "edge darkening is not equal without the allowance");
+        True(PixelDiff.CompareCoverageUnderlayer(expected, edgeDarkened, tolerance: 0).Match,
+            "the allowance matches an underlayer showing through the covering ink's edges");
+        True(!PixelDiff.CompareCoverageUnderlayer(expected, brightened, tolerance: 0).Match,
+            "a pixel brighter than the expected in any channel still fails");
+        True(!PixelDiff.CompareCoverageUnderlayer(expected, interiorDarkened, tolerance: 0).Match,
+            "a differing pixel inside a full-coverage interior still fails");
+        True(!PixelDiff.CompareCoverageUnderlayer(expected, backgroundDarkened, tolerance: 0).Match,
+            "a differing pixel on the page background (underlayer fully visible) still fails");
+        True(PixelDiff.CompareCoverageUnderlayer(expected, expected, tolerance: 0).Match,
+            "identical renders have no differing pixel to disallow");
+    }
+
+    [Test]
     public static void UserStyleSession_ReadsAnInlinePrerequisiteSheetOnlyFromItsStatedPre()
     {
         // html-precedence-004/005: the sheet is the text of the pre right after the statement.

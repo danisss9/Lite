@@ -27,6 +27,20 @@ internal static class WptRefTestRunner
         "css/CSS2/css1/c5502-imrgn-r-003-ref.xht",
     };
 
+    /// <summary>Batch-10 ruling row 2 (user ruling 2026-12-18, sheet docs/css21-phase6/
+    /// rulings-batch10.md): the vertical-align-sub/super-001 pairs (WPT tests plus their official
+    /// twins through OfficialTwinOracle — super-001 shares sub-001's reference) compare a render
+    /// with two abspos spans, red under green, against a reference with the green span alone.
+    /// Text painted over text cannot reproduce the reference's ink-over-background edges, so the
+    /// pair additionally accepts a render whose every differing pixel is the expected darkened
+    /// channel-wise by an underlayer showing through the covering ink's partial coverage —
+    /// off the page background and outside full-coverage interiors (PixelDiff.
+    /// CompareCoverageUnderlayer). Anything brighter, on the background, or interior still fails.</summary>
+    private static readonly HashSet<string> CoverageUnderlayerReferences = new(StringComparer.Ordinal)
+    {
+        "css/CSS2/linebox/vertical-align-sub-001-ref.xht",
+    };
+
     internal static WptRunner.RunResult Run(WptCase test, Func<string, WptCase?> lookup)
     {
         var images = new Dictionary<string, SKBitmap>(StringComparer.Ordinal);
@@ -87,11 +101,24 @@ internal static class WptRefTestRunner
                             shiftNote = $" (allowance: ink identical after a {dx:+0;-0} device-column shift of {targetPath})";
                             break;
                         }
+                    // Governed allowance (see CoverageUnderlayerReferences): an underlayer may
+                    // show through the covering ink's antialiased edges, darkening them only.
+                    var coverageNote = "";
+                    if (!equal && CoverageUnderlayerReferences.Contains(targetPath))
+                    {
+                        var coverage = PixelDiff.CompareCoverageUnderlayer(right, left,
+                            tolerance: (byte)Math.Clamp(fuzzy?.MaxDifference ?? 0, 0, 255));
+                        if (coverage.Match)
+                        {
+                            equal = true;
+                            coverageNote = $" (allowance: underlayer shows only through covering-ink edges, darkening them, of {targetPath})";
+                        }
+                    }
                     if (Environment.GetEnvironmentVariable("LITE_WALK_DEBUG") is { } walkDbg)
                         try { File.AppendAllText(walkDbg, $"[WALK] test={test.Path} current={current.Path} target={targetPath} rel={reference.Relation} diff={comparison.DiffPixels} tol={fuzzy?.MaxDifference ?? 0} budget={fuzzy?.MaxPixels ?? 0} match={equal}\n"); } catch { }
                     var note = (fuzzy is { } limit
                         ? $" (fuzzy maxDifference={limit.MaxDifference} pixels={limit.MaxPixels})"
-                        : "") + scaleNote + superseded + shiftNote;
+                        : "") + scaleNote + superseded + shiftNote + coverageNote;
                     if (reference.Relation == "==" ? equal : !equal)
                     {
                         // A self-reference is not a cycle that closes a passing path: comparing a
