@@ -27,6 +27,7 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 3 | `font-weight-016` (WPT): Skia faux-bold paints a symmetric fringe | fringe allowance on the check, or exclude | 1 | Comparison |
 | 4 | `html-precedence-005` (WPT): contradictory twin of `-004` | record as contradictory twin (batch 9 row 4, still open) | 1 | Clear |
 | 5 | `font-matching-rule-014` ×2: missing italic face | keep applicable; waits on the font restore + italic work (batch 9 row 3) | 2 | Clear |
+| 6 | `floats-wrap-bfc-006` ×2: reference encodes pre-CAPMIN caption behavior | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -115,7 +116,35 @@ vendored tree nor the restore record holds, and the WPT twin fails on its own pa
 italic-face work land. No decision needed this batch — listed so the queue accounting stays
 honest.
 
-## Not rulings — engine work still open (36 cases)
+## 6. `floats-wrap-bfc-006` ×2: the reference encodes pre-CAPMIN caption behavior
+
+**What it is.** Four outer tables, each a 30-bar left-float staircase (150px…5px, 1px rows,
+`clear:left`) plus a nested table (purple grid box, yellow caption). §9.5: the nested table's
+wrapper must not overlap the floats, so it steps down to the first staircase row whose band
+fits the wrapper width (grid + caption). Two engine behaviors were involved. (a) The §9.5 fit
+check ignored the caption width, placing caption-wider-than-grid tables at staircase row 1
+where the caption then widened the laid-out table past the containing block's edge — fixed and
+verified (diff 34,258 → 5,460 px), then reverted with the rest per this ruling. (b) The grid
+box's width solve floors it by the caption's SPECIFIED width (CAPMIN, css-tables-3 §3.9.3 —
+Chrome behavior), so the purple background paints the caption's width at the cell row. The
+reference encodes the opposite, 2012 CSS 2.1 intent: grid box at grid width, caption
+overflowing it. `floats-wrap-bfc-006` is a known Chromium [Failure] — no modern browser
+passes it.
+
+**The conflict.** `anonymous-table-box-width-001` (currently passing, WPT route) needs exactly
+that specified-width floor: an empty caption with `width:100px` over an empty grid must widen
+the grid box to 100px or its green border-bottom paints nothing. Chrome passes it via CAPMIN;
+Firefox fails it (bug 674520, ignores CAPMIN). The two tests cannot both pass under one uniform
+caption-floor rule.
+
+**Ruling (2026-12-18).** Exclude both routes (`css/CSS2/floats/floats-wrap-bfc-006.xht`,
+`css21-official/html4/floats-wrap-bfc-006.htm`) as no-machine-oracle residue with the reason
+recorded in `css21-applicability.json`; the engine stays Chrome-matching on caption floors and
+all engine changes are reverted. Verified full-baseline data for the declined alternative
+(intrinsic-only grid floor, caption measured as if `width:auto`): +2 gained (this pair), −1
+lost (`anonymous-table-box-width-001`), net +1, no other change across 17,800 cases.
+
+## Not rulings — engine work still open (34 cases)
 
 `escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
 the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
@@ -123,7 +152,7 @@ the tokenizer's backslash-newline patch exists, the failure is downstream), `c25
 (inline content-area vs line-height), `content-177` (the `::before` run and the text run
 rasterize at slightly different sub-pixel positions), `root-box-002` ×2 (§17.4: a caption's auto
 width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
-`bidi-004`, `floats-wrap-bfc-006` ×2, `inherit-static-offset-003`, `abspos-inline-007`,
+`bidi-004`, `inherit-static-offset-003`, `abspos-inline-007`,
 `c542-letter-sp-001` ×2, `floats-line-wrap-shifted-001`, `containing-block-018` (official),
 `font-family-015` (11 red px), `font-size-116` (27 red px), `absolute-non-replaced-width-028`
 (scrollbar thumb read), and the default-font-dependent group (`escapes-001` ×2,

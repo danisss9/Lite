@@ -27136,14 +27136,28 @@
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-006.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 6): no-machine-oracle — the reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]); it conflicts with anonymous-table-box-width-001, which Chrome passes and which requires the caption's specified width to floor the grid box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.5"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The border box of a table, a block-level replaced element, or an element in the normal flow that establishes a new block formatting context (such as an element with 'overflow' other than 'visible') must not overlap any floats in the same block formatting context as the element itself.",
+        "reason": "The reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]): the nested table's grid box stays at its grid width while the caption overflows it. That conflicts with anonymous-table-box-width-001 (Chrome-passing), which requires the caption's specified width to floor the grid box; the two cannot both pass under one uniform caption-floor rule.",
+        "attemptedChecks": [
+          "reftest reference diff (34,258 px wholesale mismatch)",
+          "section 9.5 float-band placement fix (diff reduced to 5,460 px, still failing)",
+          "caption-floor experiment with full 8-shard baselines (+2 gained, -1 lost, net +1)"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "6"
+        }
+      }
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-007.xht",
@@ -160148,14 +160162,28 @@
     },
     {
       "path": "css21-official/html4/floats-wrap-bfc-006.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.5.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.5. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 6): no-machine-oracle — the reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]); it conflicts with anonymous-table-box-width-001, which Chrome passes and which requires the caption's specified width to floor the grid box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.5"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The border box of a table, a block-level replaced element, or an element in the normal flow that establishes a new block formatting context (such as an element with 'overflow' other than 'visible') must not overlap any floats in the same block formatting context as the element itself.",
+        "reason": "The reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]): the nested table's grid box stays at its grid width while the caption overflows it. That conflicts with anonymous-table-box-width-001 (Chrome-passing), which requires the caption's specified width to floor the grid box; the two cannot both pass under one uniform caption-floor rule.",
+        "attemptedChecks": [
+          "reftest reference diff (34,258 px wholesale mismatch)",
+          "section 9.5 float-band placement fix (diff reduced to 5,460 px, still failing)",
+          "caption-floor experiment with full 8-shard baselines (+2 gained, -1 lost, net +1)"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "6"
+        }
+      }
     },
     {
       "path": "css21-official/html4/floats-wrap-bfc-007.htm",
