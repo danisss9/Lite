@@ -1,0 +1,117 @@
+# HTML 5.0 lane program
+
+Home of the three-lane parallel work on `html5ProfileReady`. The plan that defines the lanes,
+the custody table, the truth rules and the waves is
+[html5-three-lane-plan.md](../html5-three-lane-plan.md); this directory is the operational
+record — what each lane owns, what it is doing now, and the decisions it has taken.
+
+| Lane | Mission | Branch | Owner of |
+| --- | --- | --- | --- |
+| A — spine | parser, DOM authority, scripting, document metadata | `html5-a-spine` | `Lite/Parser.cs`, the vendored fork, `Lite/Scripting/{JsEngine,*}` and the DOM bindings |
+| B — environment | browsing contexts, navigation, forms, editing, dependency suites | `html5-b-environment` | `Lite/BrowserWindow.cs`, `Interaction/`, `Network/`, the window/history/fetch bindings |
+| C — paint & media | layout/paint, embedded content, media, encoding decoders, obsolete | `html5-c-paint` | `Lite/Layout/`, `Drawer*`, `Parser.Cascade*`, `Rendering/`, `Media/`, `Encoding*` |
+
+Custody is exclusive: the exact file lists are in the plan's §3.1. Files not listed there are
+shared and travel as patch requests (§4.1).
+
+## Relationship to the batch plan
+
+`docs/html5-batch-plan.md` (16 December, on `vibe/html5-hb1-encoding`, not yet merged) defines
+the merge windows HB0–HB9 and the protocol each lane follows. It is the batch sequence; this
+document is the standing three-lane cut that runs those batches in parallel. Read both: the
+batch plan says *what closes when*, this says *who owns which files while it does*.
+
+| Batch | Lane that runs it | Note |
+| --- | --- | --- |
+| HB0 re-bank and split | integrator (all three contribute) | the router below is its split step |
+| HB1 decoder floor and dead cases | C | **the decoders are already landed on `main`** (`Lite/Encoding/WhatwgLegacyDecoders.cs` + `Tables/`, 10 December) — see the measurement note |
+| HB2 DOM authority residue | A | |
+| HB3 parser, scripting, dynamic markup | A | K1 default-ON |
+| HB4 semantics and forms (4 waves) | B (forms, validation), C (embedded content, tabular) | wave 1 embedded → C, wave 2 forms → B |
+| HB5 browsing contexts, navigation | B | K3 |
+| HB6 editing, selection, dnd | B (transferable to C, plan §3.3) | needs testdriver |
+| HB7 rendering and obsolete | C | waits for the CSS rendering batch |
+| HB8 dependency floor | B | `vibe/html5-hb1-encoding` already carries URL/URLSearchParams work to review |
+| HB9 evidence closure | integrator | `scripts/gen_html5_obligation_status.py` is the only writer of statuses |
+
+Where the two disagree, the batch plan wins on *order* and this document wins on *custody*.
+
+## Wave 0 measurement status (17 December)
+
+Measured today on this checkout (`main` + the in-flight XHR work, Windows x64):
+
+| Gate | Result |
+| --- | --- |
+| `html5-tokenizer` | 7,052/7,053 decided (+1 pinned runner-excluded U+FFFF sentinel) — unchanged |
+| `html5-parse` | 1,891/1,891 decided (+0 runner-excluded scripted cases) — unchanged |
+| units | 1,148/1,148 in the 16 December artifact, but that run did not finalise; a full run today **stalls after `Es2020Tests`** and never reaches the remaining fixtures. Isolated tests pass, so this is an ordering/state hang — a P1 under the triage rules |
+| full queue | **not run** — 7,743 cases, hours on one machine; the ledger below still comes from the 19 November bank |
+| `--suite profile` | **does not finish**: killed after 20+ minutes over the 124 MB `html5-results.json`, and it also stalls (>120 s, no output) with an 88-test evidence file, so the report size is not the cause. The blocker ledger is blocked on this — diagnose before HB9 relies on the flag |
+
+Spot checks that correct the stale bank, and the reason the re-bank is not optional:
+
+- the legacy multibyte decoders **landed on 10 December**, so `encoding/legacy-mb-*` is not the
+  921-case wall the 19 November run shows: `big5-decode.html` passes 3,000/3,000 subtests in
+  three variants, `big5-decode-errors.html` 8/8.
+- `html/rendering/non-replaced-elements/form-controls/select-fixedpos-crash.html` and
+  `html/rendering/widgets/the-select-element/select-as-listbox-default-styles.tentative.html`
+  now pass; `editing/crashtests/caret-display-list-002.html` is a `test-wait` timeout, not the
+  stack-overflow the bank records. Three of the four banked crashes are gone.
+- the `fetch/content-length/content-length.html` "crash" is a 500 response, i.e. harness.
+
+`artifacts/lanes/html5/triage.md` groups the 845 non-fail cases of the bank into 333 manual,
+238 engine, 149 timeout, 101 harness, 12 print-excluded and 4 crashes — a first pass from the
+runner's own detail text, to be replaced by the re-bank.
+
+## The queue
+
+`scripts/split-html5-lanes.py` routes the reviewed queue into the three lanes from the newest
+full `--suite html5` report and writes, under `Lite.Conformance/artifacts/lanes/html5/`
+(untracked, regenerated on demand):
+
+| File | Use |
+| --- | --- |
+| `A.terms`, `B.terms`, `C.terms` | the lane's filter: `--filter "@Lite.Conformance/artifacts/lanes/html5/A.terms"` |
+| `*.txt` | the lane's non-passing paths, one per line |
+| `*.tsv` | the same cases with outcome and the runner's detail |
+| `*-pass.txt` | the lane's banked passing paths — its own `--baseline` list, so a change cannot regress a neighbour |
+| `*-blockers.md` | the profile requirements the lane must close, with status and whether a test is mapped |
+| `canary.txt` | the fixed stratified sample every lane re-runs for zero losses |
+| `summary.md` | counts per lane and outcome, and the joint families that need a co-signed flip |
+
+The router is a partition, not a suggestion: a path that matches no route is reported as
+unrouted and the script exits non-zero, because an unrouted case is a decision nobody has made.
+Route prefixes live in the script (one table, reviewed like code), so a new WPT directory is
+routed by editing the table — never by widening a lane's filter until something matches.
+
+## Filter grammar
+
+`--filter` accepts, since 17 December:
+
+- `^prefix` — start-anchored. Required for lanes: `dom/` as a substring also matches
+  `html/editing/dnd/dom/draggable.html`.
+- `@file` — one term per line, `#` comments, blank lines skipped. This is how a lane passes its
+  whole directory set without a command line the shell has to quote.
+- a plain term — still a substring, so the CI smoke filter and the memory-bounded baseline
+  phases behave exactly as before.
+- `|` separates terms; the forms mix (`^dom/nodes/|lite/`).
+
+`FilterTermTests.LaneFilters_PartitionTheReviewedQueue` asserts against the tracked manifest
+that no included path belongs to two lanes and none belongs to none.
+
+## Lane documents
+
+- [lanes/A.md](lanes/A.md) — spine queue order, ruling log, custody notes
+- [lanes/B.md](lanes/B.md) — environment queue order, ruling log, custody notes
+- [lanes/C.md](lanes/C.md) — paint and media queue order, ruling log, custody notes
+- `rulings-batch-<n>.md` — one file per batch: the family, the clause, the judgement per case,
+  the evidence identity, the flips and the co-signs.
+
+## Batch loop
+
+The nine steps are §6 of the plan. The short form: select a capability, reproduce it, rule on
+every case before touching code, fix or reclassify with a citation, pin `Lite.Tests`, verify
+with `--baseline` plus units and the canary, flip manifests and requirements under the
+whole-family rule with a co-sign, commit `fix(html5)` + `docs(html5)`, hand to the integrator.
+
+No batch closes on a filtered run, on `--baseline` alone, or without the canary.
