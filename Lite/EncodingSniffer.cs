@@ -68,11 +68,12 @@ internal static class EncodingSniffer
         // Implementation-defined default (tentative): UTF-8, with the late-declaration
         // restart applied over the full byte walk (the same comment-aware walker, so a
         // declaration inside <!-- ... --> never applies — the same discrimination a
-        // browser's tokenizer makes before its encoding change).
+        // browser's tokenizer makes before its encoding change). A late declaration that
+        // resolves to UTF-8 is the tentative decode itself, so no restart is needed.
         var html = TextEncoding.Utf8.GetString(bytes);
         if (PrescanCharset(bytes, bytes.Length) is { } declared &&
             ResolveMeta(declared) is { } declaredEncoding &&
-            !declaredEncoding.Encoding.Equals(TextEncoding.Utf8))
+            declaredEncoding.Name != EncodingNames.Utf8)
         {
             return (DecodeResolved(declaredEncoding, bytes), declaredEncoding.Name);
         }
@@ -81,13 +82,11 @@ internal static class EncodingSniffer
     }
 
     private static string DecodeResolved(ResolvedEncoding resolved, byte[] bytes) =>
-        WhatwgLegacyDecoders.TryDecode(resolved.Name, bytes, out var text)
-            ? text
-            : resolved.Encoding.GetString(bytes);
+        EncodingLabels.Decode(resolved.Name, bytes);
 
     /// <summary>A resolved declaration: the canonical Encoding Standard name that
     /// document.characterSet reports, and the decoder for it.</summary>
-    private readonly record struct ResolvedEncoding(string Name, Encoding Encoding);
+    private readonly record struct ResolvedEncoding(string Name);
 
     /// <summary>Resolves a transport-layer label through the standard's label table (a
     /// "utf-16" Content-Type decodes as UTF-16LE per its label; the UTF-16 to UTF-8 remap is a
@@ -95,24 +94,18 @@ internal static class EncodingSniffer
     private static ResolvedEncoding? ResolveTransport(string? label)
     {
         if (EncodingLabels.CanonicalName(label) is not { } name) return null;
-        if (name is "UTF-16LE" or "UTF-16BE")
-        {
-            var codePage = name == "UTF-16LE" ? 1200 : 1201;
-            try { return new ResolvedEncoding(name, Encoding.GetEncoding(codePage)); }
-            catch (ArgumentException) { return new ResolvedEncoding(name, Encoding.UTF8); }
-        }
-        return new ResolvedEncoding(name, EncodingLabels.EncodingFor(name));
+        return new ResolvedEncoding(name);
     }
 
     /// <summary>Resolves a meta-declared label: the canonical name plus its decoder, with the
     /// encoding-change rule that a declared UTF-16 decodes as UTF-8. Unknown labels yield null
     /// (the declaration is ignored); the replacement encoding keeps its name (characterSet
-    /// reports "replacement") while its decoder is the UTF-8 fallback.</summary>
+    /// reports "replacement") while its decoder emits a single replacement character.</summary>
     private static ResolvedEncoding? ResolveMeta(string? label)
     {
         if (EncodingLabels.CanonicalName(label) is not { } name) return null;
-        if (name is "UTF-16LE" or "UTF-16BE") return new ResolvedEncoding(EncodingNames.Utf8, TextEncoding.Utf8);
-        return new ResolvedEncoding(name, EncodingLabels.EncodingFor(name));
+        if (name is "UTF-16LE" or "UTF-16BE") return new ResolvedEncoding(EncodingNames.Utf8);
+        return new ResolvedEncoding(name);
     }
 
     // ----- the prescan: a byte-level walk that honors comments, bogus comments, quoted

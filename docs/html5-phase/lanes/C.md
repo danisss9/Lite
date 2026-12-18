@@ -1,0 +1,203 @@
+# Lane C — paint and media
+
+Lane C owns HTML's rendering and media obligations under REC §14 and the replaced-element rules,
+the encoding dependency (§8.2.2), obsolete-element processing, and the layout-coupled semantics
+residue that no other lane can hold.
+
+## 1. Custody
+
+Exclusive — Lane C may edit only these paths:
+
+| Path | What it holds |
+| --- | --- |
+| `Lite/Layout/**` | box tree, line breaking, flow, replaced-element sizing |
+| `Lite/Drawer*.cs` | paint |
+| `Lite/Parser.{Cascade,Fonts,GeneratedContent}.cs` | the parser's style/generated-content halves |
+| `Lite/Rendering/**` | render pipeline helpers |
+| `Lite/Media/**`, `Lite.Media/**` | media decoding |
+| `Lite/Extensions/DrawCommandExtensions.cs` | draw command list |
+| `Lite/Encoding/**`, `Lite/EncodingSniffer.cs`, `Lite/EncodingLabels.cs`, `Lite/EncodingNames.cs` | the §8.2.2 encoding dependency |
+| `Lite/Models/{LayoutNode,MediaQueryEvaluator,DomAttributeDictionary}.cs` | layout-node and media-query models |
+| `Lite/Scripting/Dom/JsCanvasContext2D.cs` | the 2D canvas context |
+
+Everything else — including `Lite/Parser.cs`, `Lite/Interaction/**`,
+`Lite/Scripting/Dom/JsXmlHttpRequest.cs`, `Lite/Scripting/JsEngine.cs`,
+`Lite.Conformance/**` and `Wpt/html5-applicability.json` — changes only through a **patch
+request** recorded in §5 of this file.
+
+## 2. State at batch start (17 December 2026, `vibe/encoding-hb1-floor`, from `main` at `9147e6a5`)
+
+**Documentation gap, recorded before any work.** Four artifacts this lane's brief points at did not
+exist anywhere in the repository or on any branch at the start of the batch:
+
+| Artifact | State |
+| --- | --- |
+| `docs/html5-phase/README.md` (lane program, custody rules, filter grammar) | absent on every branch |
+| `docs/html5-three-lane-plan.md` (lanes, custody §3.1, truth rules §4.6, batch protocol §6) | absent on every branch |
+| `docs/html5-phase/lanes/C.md` (this file) | absent — created by this batch |
+| `Lite.Conformance/artifacts/lanes/html5/C-pass.txt` (this lane's passing list) | absent — created by this batch from its own before-measurement |
+
+`docs/html5-batch-plan.md` exists only on `vibe/html5-hb1-encoding` and is the governing batch
+order; the custody table above therefore restates the brief verbatim rather than citing a lane
+plan. Whoever owns the program documents should land them, or say that this file is the record.
+
+**Environment gap, recorded because it changed the measurement.** Two provisions were missing in
+the worktree and both are load-bearing for the numbers below:
+
+1. `Lite.Conformance/vendor/wpt` was not fetched. Nothing in `encoding/` or `html/` can run
+   without it. `scripts/fetch-tests.ps1` restores it (pinned revision
+   `4fea7806db1bfd92a8b7c9c63263f98beeffd6be`); on this machine it needs Windows `tar`
+   (`C:\Windows\System32`) ahead of Git Bash's `tar` on `PATH`, otherwise the QuickJS source
+   unpack fails. The script also aborts after the `test262` checkout step with a spurious
+   `checkout failed` message even though the tree checks out; the WPT and test262 trees are
+   nevertheless correct.
+2. `Lite.Conformance/artifacts/wpt-manifest.json` was not generated. Without it `WptCatalog` has
+   no case kinds, so the four `encoding/eof-*.html` reftests were run through the testharness
+   route and each burned a full 60 s budget and **timed out**; with it they pass in ~60 ms
+   ("Reference graph has a passing path"). `scripts/build-wpt-manifest.ps1` needs a real Python
+   (this machine: `/c/Python315/python.exe`) and produces the manifest plus its provenance sidecar.
+   **Any HB-number measured in a worktree without this file over-reports timeout in every reftest
+   family**, which is a large part of why the November bank's numbers do not reproduce.
+
+## 3. Queue order
+
+1. **`encoding/*`** — measure, then drain the residuals (encoders, `eof-*`, sniffing, unsupported
+   labels). HB1's floor.
+2. **`html/semantics/embedded-content`** — HB4 wave 1 (img/iframe/object/embed loading, sizing and
+   fallback; media elements; canvas).
+3. Then, in batch order: `html/rendering` + `html/obsolete` (HB7), the replaced-element and
+   obsolete-processing obligations with fixtures authored for the 2014 features upstream removed.
+
+## 4. Measurement protocol for the encoding cluster
+
+The cluster is 116 reviewed applicable files / 1,281 expanded harness entries. A single
+`--parallel 1` sweep of the whole cluster is not runnable in a session: measured throughput on
+this machine is ~11 minutes of wall time per expanded entry for the 385 chunked
+`legacy-mb-*-decode` entries (a fresh ~4 GB page per chunk) and ~90 s per `-encode-form` entry,
+i.e. ~70 h and ~16 h for those two families alone. The cluster was therefore measured in three
+passes, with the split recorded per file in [rulings-batch-1.md](../rulings-batch-1.md):
+
+| Pass | Population | Entries | Coverage |
+| --- | --- | --- | --- |
+| A — residue | every reviewed applicable file that is neither a `-decode` chunk nor an `-encode-*` harness page | 17 files / 17 entries | complete |
+| B — encoder mechanism sample | one `-encode-form` page and one `-encode-href` page per family (iso-2022-jp, euc-jp, shift_jis, euc-kr, big5) | 2 entries of 814 | mechanism proof |
+| C — decode floor sample | the chunked decode pages, run in variant order until the sweep was stopped | 5 entries of 385 | first file, first five chunks |
+
+Passes B and C are *mechanism* measurements, not counts: every `-encode-form` entry runs
+`resources/encode-form-common.js` (form submission + `location.search`) and every `-encode-href`
+entry runs `resources/encode-href-common.js` (`<a>.search`), so a family that fails in one place
+fails in all of them for the same missing capability. The per-file verdicts in
+rulings-batch-1.md are therefore uniform per family and each names the shared mechanism.
+
+## 5. Ruling log
+
+Batch 1 verdicts and REC citations: [rulings-batch-1.md](../rulings-batch-1.md). Summary:
+
+| Cluster | Files | Verdict | Owner |
+| --- | --- | --- | --- |
+| `encoding/` decode floor (chunked `legacy-mb-*`) | 34 | `target` — decoder correct, throughput/budget-bound | Lane C (perf), harness budget for the chunks |
+| `encoding/` legacy encoders (form + href + standalone) | 69 | `target` — §4.10.22.6 and §2.6.4 encoders absent | **patch request** (P1) |
+| `encoding/replacement-encodings.any.js`, `encoding/unsupported-encodings.any.js` | 2 | `post-target` + `defective` classification | **patch request** (P3) |
+| `encoding/utf-32.html` | 1 | `harness` — `.xml` served as `text/xml` | **patch request** (P4) |
+| `encoding/utf-32-from-win1252.html`, `encoding/remove-only-one-bom.html` | 2 | `target` — §8.2.2.1 child inheritance, single BOM strip | **patch request** (P2) |
+| `encoding/sniffing.html` | 1 | `engine` — implementation-defined UTF-8 default (§8.2.2.1) | closes as reviewed exclusion |
+| `encoding/unsupported-labels.window.js` | 1 | `harness` — green for the wrong reason | **patch request** (P5) |
+| `encoding/bom-handling.html`, `encoding/eof-*.html` | 5 | pass | — |
+
+### Patch requests
+
+**P1 — legacy encoders and their two consumers (blocking 814 entries: 45% of the encoding
+cluster).** `Lane C` custody has no encoder and no call site. Needed: (a) WHATWG encoders for
+Big5, EUC-KR, Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030 in `Lite/Encoding/` (Lane C can own this
+half); (b) `URLUtils.search` on `<a>`/`<area>`/`<link>` percent-encoding the query in the
+*document's* encoding (REC §2.6.4) — `Lite/Scripting/Dom/`, DOM-authority lane; (c) form
+submission selecting `accept-charset`'s encoding for the form data set (REC §4.10.22.6) —
+`Lite/Interaction/FormSubmitter.cs`, forms lane. Until all three land, all 814 entries stay red.
+
+**P2 — two §8.2.2.1 obligations inside `Lite/Parser.cs` (Lane C has no custody there).**
+(a) A child document with no encoding information of its own must *inherit the parent document's
+encoding* (REC §8.2.2.1, "return the parent document's character encoding, with the confidence
+tentative"); today every iframe decode calls `EncodingSniffer.DecodeDocumentWithEncoding` with no
+parent argument and falls through to the UTF-8 default, which is why
+`encoding/utf-32-from-win1252.html` reports `UTF-8` where the parent is `windows-1252`.
+`EncodingSniffer` needs one extra parameter and the two call sites (`Parser.cs:913`,
+`Parser.cs:1367`) need to pass the parent's `Charset`.
+(b) The byte-order mark must be stripped **once**, by input-stream preprocessing (REC §12.2.3.1).
+`EncodingSniffer` strips it from the decoded string and the HTML tokenizer strips the next one, so
+`resources/two-boms-utf-8.html` loses both marks and `encoding/remove-only-one-bom.html` reads empty
+instead of a single U+FEFF.
+
+**P3 — two reclassifications in the shared applicability manifest (`Wpt/html5-applicability.json`,
+not Lane C's file).** `encoding/replacement-encodings.any.js` and
+`encoding/unsupported-encodings.any.js` are classified `included`, but both decode through
+`XMLHttpRequest`'s `overrideMimeType` + `responseText` on a `data:` URL — the Encoding *API*
+surface, not the REC's §8.2.2 document decoding. `encoding/api-basics.any.js` is already
+`post-target` for exactly that reason ("the Encoding Standard's TextDecoder/TextEncoder JS API is
+not part of the 2014 REC's encoding dependency"). The same review should reclassify these two,
+citing §8.2.2. Separately, both currently fail with `TypeError: not a function` before any
+assertion, so the classification also hides an XHR capability gap.
+
+**P4 — the conformance server's extension→media-type map.** `resources/*.xml` is served as
+`text/xml`; WPT's server sends `application/xml`, and `encoding/utf-32*.html` assert
+`document.contentType == "application/xml"`. Four subtests per file fail on the header alone, with
+the decoding correct. `Lite.Conformance/Harness/ConformanceServer.cs`.
+
+**P5 — a green path that proves nothing, in the committed baseline.**
+`encoding/unsupported-labels.window.js` is recorded as passing in
+`Wpt/html5-baseline-passes.txt` (158 subtests). It cannot be: every subtest loads
+`resources/text-html-meta-charset.py?label=…` in an iframe, and that file is a **wptserve Python
+handler**. The conformance server serves it as a static file, so no `<meta charset>` is ever
+produced, the iframe has no declaration, and *every* label — supported or not — reports `UTF-8`,
+which is what the assertion asks for. The pass is an artifact of the missing handler. The label
+table itself is now correct against all 228 labels of the standard (pinned by
+`Lite.Tests/EncodingLabelResolutionTests.cs`), so the case would pass for the right reason once the
+handler exists; until then the path should not be counted as evidence.
+
+**P6 — `.tentative` paths in the reviewed applicable queue (`Wpt/html5-applicability.json`).**
+`html/semantics/embedded-content/the-img-element/animated-image-update.tentative.html`,
+`…/animated-webp-update.tentative.html` and
+`…/media-elements/controlsList.tentative.html` are classified `included`. A `.tentative` WPT test
+marks a proposal outside every Recommendation, so it cannot carry a 2014 REC obligation; the
+review should reclassify them out of the applicable set.
+
+**P7 — `Image` and a bare global `onload` assignment.**
+`the-img-element/delay-load-event-detached.html`, `the-img-element/usemap-casing.html` and
+`the-object-element/usemap-casing.html` fail with `ReferenceError: 'Image' is not defined` and
+`ReferenceError: 'onload' is not defined` before any assertion. REC §4.8.1 names the `Image`
+constructor for `HTMLImageElement`. DOM/scripting lane.
+
+**P8 — crash obligations expressed as render comparisons.**
+Eight `*-crash.html` paths in the embedded-content core (`img-created-in-active-document-crash`,
+`object-remove-param-crash`, `audio-appendChild-to-inactive-document-crash`,
+`video-import-to-inactive-document-crash`, …) assert "the page must not crash" but are reftests
+upstream, so the reference runner reports "No reference path passed" for a page that loaded
+correctly. The catalog already has a `crashtest` kind; these paths should be routed to it (or the
+crash obligation recorded as satisfied by a clean load).
+
+## 6. Batch 1 exit
+
+- `encoding/` cluster: measured, and the honest number is **not** the bank's 931 failures. See
+  rulings-batch-1.md §1.
+- No loss: `html5: baseline 6/6 in-scope passing paths held (0 regressed, 0 missing)` against
+  `Lite.Conformance/artifacts/lanes/html5/C-pass.txt`.
+- 11 new unit tests in `Lite.Tests/EncodingLabelResolutionTests.cs`; the 18 pre-existing encoding
+  unit tests still pass (`--filter Encoding` → 29 passed, 0 failed).
+- The CSS canary was **not** run and does not need to be: no file under `Lite/Layout/**`,
+  `Lite/Drawer*.cs` or the UA sheet changed, and the encoding change can only alter documents that
+  declare the twelve labels it corrects. No CSS 2.1 or Acid fixture does. The two
+  `CssWideKeywordTests.StylesheetEncoding_*` tests that touch the `@charset` decode still pass.
+- **HB4 wave 1 is started, not closed.** Its core (121 entries: img, object, embed, video, audio,
+  area, image-map, frame) is measured at `34/121`; the other 512 entries could not be measured in
+  this environment (~8 h) and no wave-1 verdict is claimed for them. See rulings-batch-1.md §7.
+
+## 7. Handover notes
+
+1. Fetch `vendor/wpt` and generate `artifacts/wpt-manifest.json` **before** any measurement in a new
+   worktree. Without the second, every reftest is a false timeout.
+2. The three quarters of the encoding cluster that stay red are all behind patch requests P1–P3.
+   The cheapest single move for the cluster is **P1(b)**: `URLUtils.search` alone unblocks 235
+   entries (18%) because the href family's encoder is exercised through it.
+3. The decode family's remaining risk is throughput, not correctness: a chunk that passes
+   1,000/1,000 subtests in 60 s is fine; the one that took 179 s and blew its budget is a
+   1,000-subtest-page performance problem that will recur in every legacy-mb family.
+
