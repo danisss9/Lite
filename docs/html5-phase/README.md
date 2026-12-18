@@ -93,6 +93,16 @@ failure reads as "could not find file ...meta.json" rather than as a missing inp
 | Merge | What landed | What it does **not** close |
 | --- | --- | --- |
 | `1bd3de97` lane C batch 1 | the Encoding Standard's 228-row label table, the `replacement` and `x-user-defined` encodings, the sniffer's dead UTF-16 branch, 11 tests | HB1: 814 entries stay red on one out-of-custody mechanism (WHATWG legacy encoder, `URLUtils.search` query encoding, `accept-charset` form-data encoding) per patch request P1 |
+| `c666c921` lane B batch 1 | 45 entries reclassified off the applicable queue on clause citations (32 against the 2014 URL/Fetch/CORS/FileAPI snapshots, 13 by the `.tentative` rule, 193 reasons re-cited), `JsBlob` USVString conversion, 6 tests | HB8 engine work: the `url/` element cluster and 584 `accept-charset` entries wait on lane A (no URLUtils mixin on elements) and lane C (no WHATWG encoder) |
+| `8bd7d4e4` integrator | the router now retires cases the reviewed manifest no longer calls `included`/`mixed`: 313 on the 19 November report, A 2,214→2,053, B 3,089→2,973, C 2,440→2,404, each retired path in `retired.txt` | — |
+
+## Known tool gaps
+
+- `scripts/propose-html5-applicability.py --apply` adds an entry but cannot rewrite an existing
+  one, so a reclassification has no route through it. The sanctioned path is the review script
+  precedent (`review-phase1b-post-target-cleanup.py`): idempotent, one writer per review, a clause
+  citation per entry, path-based rules for classes like `.tentative`. Lane B built
+  `review-hb8-dependency-floor.py` that way; reuse it rather than writing a second writer.
 
 Verified before merging, on a separate provisioning of the lane commit: 29/29 `--filter Encoding`
 and `eucjp-decode-cseucpkdfmtjapanese` chunk 1 at 1,000/1,000 subtests.
