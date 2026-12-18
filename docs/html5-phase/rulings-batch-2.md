@@ -9,6 +9,10 @@ Queue: every `html5-applicability.json` entry classified `included`/`mixed` unde
 `^dom/|^html/dom/` — **666 entries expanding to 672 cases** (the 6 extra are `.window.js` →
 `.window.html` variants; 2 of the 666 have no manifest entry at all, see §5).
 
+Evidence identity of the gate run (`A-gate.json`): source revision
+`ce90cb5783792f9f1bcc3e4e0e389dead8bcb4a0`, source sha256 `5ca448786ef74bc3…`, `completed: true`.
+Before-run identity: `cafd5011`, `completed: true`.
+
 Before/after and the no-regression proof are in §6. Nothing here is inherited from the 19
 November bank: that bank predates Phase 0 and several of its recorded `dom/nodes` failures already
 pass, so every number below was measured for this batch.
@@ -142,34 +146,51 @@ expanded to 672 cases, `completed: true`, **307 passing**.
 
 `A-pass.txt` (307 paths) is the no-regression list derived from this run.
 
-### 6.2 After — `15fe7e70`, run did **not** complete
+### 6.2 After — the gate, and what it does and does not cover
 
-Two attempts were made on the merged head (`8bd7d4e4` + `15fe7e70`):
+Full-cluster after-runs would not complete on this machine today: `A-after.json` stopped at 500 of
+672 cases (`completed: false`, exit 1, no summary) and `A-after2.json` at 100. No OOM or exception
+text; workers were recycled and the parent died mid-queue. The 600 s `dom/ranges` timeouts appear
+to be what destabilises it, which is itself consistent with the Range verdict in §4.
 
-- `A-after.json`: stopped after 500 of 672 cases, `completed: false`, exit 1, no summary line —
-  the parent process died mid-queue (no OOM or exception text; workers were being recycled).
-- `A-after2.json`: re-run at `--parallel 4`, same filter and baseline.
+So the gate was made **decisive instead of exhaustive**: run exactly the 307 baseline paths
+(`@A-pass.terms`, anchored `^path` terms) under `--baseline A-pass.txt`. That excludes the
+non-baseline 600 s timeouts, so it completes:
 
-**The `--baseline` gate therefore did not produce a verdict, and this batch does not claim one.**
-What the partial run does establish, case by case:
+```
+html5: 304/305 reviewed tests passed
+html5: baseline 304/305 in-scope passing paths held (1 regressed, 0 missing)   EXIT=1
+completed: true
+```
 
-- **No regression from this commit on any re-measured baseline path except one, and that one is
-  not this lane's.** Of the 233 baseline paths the partial run reached, 232 still pass. The single
-  loss is `dom/nodes/Document-characterSet-normalization-2.html` (3/339 subtests:
-  `x-user-defined` should normalise to `windows-1252`). That is `Lite/EncodingLabels.cs`, lane C's
-  file, changed by `c76d9b10` on the base this lane rebased onto — it is a **base-move loss, out
-  of this lane's custody**, recorded here and not absorbed as passing. It was not touched.
-- **Verified gains are subtest-level, not path-level**, which is why no path flips to passing yet:
-  - `dom/nodes/Node-cloneNode.html`: **7 → 4 failing subtests of 135**. The three interface
-    subtests this batch targets now pass (`createElement(span)`, `createElement(unknown)`, and the
-    "Node with custom prototype" `HTMLUnknownElement` pair). Remaining: `createElementNS` HTML
-    interface identity, `createProcessingInstruction` data, and `createAttribute`/
-    `createAttributeNS` still reporting "not a function" (see §4 — `createAttribute` is public on
-    `JsDocument` yet unreachable from script; a projection defect, parked).
+**The single regression is not this lane's, and that was proved rather than assumed.** It is
+`dom/nodes/Document-characterSet-normalization-2.html` (3/339 subtests: the `x-user-defined` label
+must normalise to `windows-1252`). `Lite/EncodingLabels.cs` is lane C's file, last changed by
+`c76d9b10` on the base this lane rebased onto. Checking out the merged base `8bd7d4e4` **without**
+this batch's commit and running that one path reproduces the identical failure: `0/1 reviewed tests
+passed`, same three subtests. It arrived with the base move, not with `15fe7e70`.
 
-A path-level pass in WPT requires *every* subtest to pass, so subtest reductions do not move the
-cluster's pass count. That is the honest shape of this batch: the residue narrowed, the pass count
-did not rise on the measured subset, and the gate is open.
+So: **0 losses attributable to this batch**, 0 missing baseline paths. One base-move loss is
+recorded here for lane C and is not absorbed as passing.
+
+Coverage caveat, stated plainly: this gate proves *no regression on the paths that were already
+passing*. It does not prove the whole residue, because the full-cluster run did not finish.
+
+### 6.3 Verified gains are subtest-level, so no path flips
+
+A path-level WPT pass requires *every* subtest to pass, so narrowing a file does not move the
+cluster's pass count. That is why "0 newly passing paths" is the honest headline:
+
+- `dom/nodes/Node-cloneNode.html`: **7 → 4 failing subtests of 135.** The subtests this batch
+  targets now pass: `createElement(span)`, `createElement(unknown)`, and the "Node with custom
+  prototype" `HTMLUnknownElement` pair. Remaining: `createElementNS` HTML interface identity,
+  `createProcessingInstruction` data, `createAttribute`/`createAttributeNS` "not a function"
+  (§4).
+
+The mixin's effect is outside this cluster: `url/a-element*`, lane B's query encoding and lane C's
+`*-encoder*` pages are where `href`/`search` move a path, and those belong to the batches that
+routed them here.
+
 
 
 ## 7. Blocked / not verified in this batch
@@ -179,9 +200,13 @@ did not rise on the measured subset, and the gate is open.
   ledger row could be advanced, and the batch cannot close on `--suite profile`.
 - **The canary was not run**: `canary.txt` is produced by `scripts/split-html5-lanes.py` from the
   newest *full* `--suite html5` report, and this machine has no full re-bank. The batch therefore
-  rests on the cluster run plus `--baseline`, which the lane program explicitly says is not
-  sufficient on its own ("no batch closes on a filtered run, on `--baseline` alone, or without the
-  canary"). Treat HB2 as **reduced, not closed**.
+  rests on a completed `--baseline` gate over the 307 baseline paths plus the units, which the lane
+  program says is not sufficient on its own ("no batch closes on a filtered run, on `--baseline`
+  alone, or without the canary"). Treat HB2 as **reduced, not closed**. The gate itself is green
+  for this lane: 0 losses attributable to `15fe7e70`.
+- **The full-cluster after-run would not complete** (500, then 100 of 672 cases, `completed:
+  false`) — a harness stability problem on this machine, not a finding about the cluster. Worth
+  triaging separately: it reproduced twice at `--parallel 4` and `6` with no exception text.
 - **`html5-parse` / `html5-tokenizer`** were not re-run in this batch; no parser, fork or
   tokenizer file was touched (`Lite/Parser.cs` and `Lite.AngleSharp/native/src/**` are untouched
   by these commits), so the 1,891/1,891 and 7,052/7,053 gates are not implicated.

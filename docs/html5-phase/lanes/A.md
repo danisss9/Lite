@@ -40,7 +40,7 @@ Append one entry per batch: family, clause, judgement per case (`target` / `post
 
 | Date | Batch | Family | Judgement | Result |
 | --- | --- | --- | --- | --- |
-| 18 Dec 2026 | HB2 | `dom/**` + `html/dom/**`, 666 entries / 672 cases re-banked on `cafd5011` (the 19 November bank is stale) | `target` for the element interface table and the hyperlink URL mixin (both fixed); `harness` for 41 `non-cancelable-when-passive` + 2 absent `.window.html`; `engine` for the Range adjustment matrix, `textContent`/`normalize`, `.svg` load stalls, `.xhtml` case folding, reflection | 307 → see [rulings-batch-2.md](../rulings-batch-2.md); **no `html5.*` family flipped**; batch reduced, not closed (no canary, `--suite profile` blocked) |
+| 18 Dec 2026 | HB2 | `dom/**` + `html/dom/**`, 666 entries / 672 cases re-banked on `cafd5011` (the 19 November bank is stale) | `target` for the element interface table and the hyperlink URL mixin (both fixed); `harness` for 41 `non-cancelable-when-passive` + 2 absent `.window.html`; `engine` for the Range adjustment matrix, `textContent`/`normalize`, `createAttribute`'s projection defect, `.svg` load stalls, `.xhtml` case folding, reflection | before **307/672 pass**; gate **304/305 baseline paths held, 1 regressed and proved to be lane C's `x-user-defined` label arriving with the base move (not `15fe7e70`), 0 missing**; **no `html5.*` family flipped**; batch reduced, not closed (no canary, `--suite profile` blocked, full-cluster rerun would not complete) |
 
 ### HB2 detail (18 December)
 
