@@ -107,6 +107,22 @@ suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
   recorded here — that is the durable copy: the four pointer paths above, plus
   `wheel-basic.html` and `wheel-scrolling.html`, which pass once the bridge has a `wheel` op **and**
   the wheel event targets the element under the cursor rather than the scroll container.
+- **The Fetch surface (custody granted for two files, this batch only).** `JsHeaders` and
+  `JsResponse` live in `Lite/Scripting/Dom/JsFetch.cs` (this lane); the globals are registered in
+  `Lite/Scripting/JsEngine.cs` and the interface rows are in `WebIdlInterfaces.cs`, in the same
+  commit. **Two of the four blocked cases pass:** `fetch/api/headers/headers-structure.any.js`
+  (8 subtests) and `fetch/api/response/response-init-001.any.js` (9 subtests) — banked list
+  22 → 24, gate `24/24 held, 0 regressed, 0 missing`. The other two
+  (`request-clone.sub.html`, `request-init-003.sub.html`) moved off `'Headers' is not defined` and
+  now report `'Request' is not defined`; **`Request` is deliberately not shipped**, because both
+  pages assert `referrer: "http://{{host}}:{{ports[http][0]}}/"` and are therefore blocked on the
+  harness's template substitution before a `Request` could be measured — inventing the interface to
+  chase an unmeasurable delta is exactly what this lane does not do. One line-item beyond the
+  literal custody grant, named so it can be reverted: `Headers: null, Response: null` added to the
+  *non-element* interface table inside `InterfaceBootstrap` (JsEngine.cs), because `__lite_brand`
+  only rewrites a prototype when the interface has a `protos` entry — without it
+  `new Headers() instanceof Headers` is false, which is the thing the grant asked to get right. No
+  element-interface row was touched and nothing was reordered.
 - **`relatedTarget` is set** on the boundary events (both the bubbling pair and the enter/leave
   chain) — the gap named in the previous batch's patch request 8 is closed in this lane's own
   dispatch, and a point outside the viewport now has no hit target, so a pointer leaving the window

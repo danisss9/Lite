@@ -80,6 +80,28 @@ that point falls in the paragraph's bottom margin and hit-tests to body, so our 
 paragraph evidently covers its margin box (or the body box differs). Hit-region geometry, my
 custody, separate finding, not claimed here.
 
+## 4a. The Fetch surface: `Headers` and `Response` (custody granted for two files)
+
+`headers-structure.any.js` and `response-init-001.any.js` were blocked on two globals that did not
+exist. Both are now implemented in `Lite/Scripting/Dom/JsFetch.cs` and registered: `JsHeaders` (the
+2014 snapshot's list — lowercase names, trimmed values, duplicates combined with `", "`, sorted
+enumeration, `[SameObject]`) and `JsResponse` (`new Response(body, init)` with §6.2's status range
+and ByteString statusText checks, derived `ok`, `clone()` with an independent header list).
+
+**Measured: both pass** — 8 and 9 subtests respectively — which is the first delta in this dependency
+area that is attributable to this lane's own code since the serialiser. Banked list 22 → 24.
+
+**Not claimed:** `request-clone.sub.html` and `request-init-003.sub.html` are *not* unblocked. They
+now fail later (`'Request' is not defined` instead of `'Headers' is not defined`), and their next
+blocker is not a class but the harness: both assert
+`referrer: "http://{{host}}:{{ports[http][0]}}/"`, i.e. the template tokens of patch request 5. So
+`Request` is not shipped: it would be surface added to chase a delta that cannot be measured yet.
+Also absent by design, and stated in the class remarks: there is no `ReadableStream` (so `body` is
+null, which is what the reviewed page asserts anyway), `text()`/`json()` answer synchronously instead
+of through a promise, `getSetCookie` does not exist (2020), no forbidden-header guard is enforced,
+and the static `Response.error()`/`Response.redirect()` are missing because the host bridge projects
+instance members only.
+
 ## 5. The testdriver input bridge: what exists, what is missing, what it would take
 
 The coordinator asked for this scoped, since `Lite/Network` and `BrowserWindow.cs` are mine. The
@@ -178,8 +200,9 @@ Reports under `Lite.Conformance/artifacts/lanes/html5/` (gitignored, regenerable
 | `mouse-after2.json` | the 7 mouse cases after the pointer-event fix: 4 pass, 2 wheel timeouts, 1 hit-target failure |
 | `gate-promote.json` | the banked list after promotion: **20/20 held, 0 regressed, 0 missing** |
 | `wheel-after.json`, `mouse-after3.json` | the wheel pair and the whole mouse set after the wheel op: 6 pass, 1 hit-target failure |
-| `gate-22.json` | the banked list after both promotions: **22/22 held, 0 regressed, 0 missing** |
+| `gate-22.json`, `gate-24.json` | the banked list after each promotion: **22/22** then **24/24 held, 0 regressed, 0 missing** |
+| `fetchsurface-after.json` | the four Fetch-surface cases: 2 pass, 2 blocked on `Request` → tokens |
 | `encform-sample.json` | the encoder-family sample (incomplete by design — see §7) |
 
 Units: `--filter FormEncodingTests` 17/17, `FormDataEntryListTests` 4/4, `TestDriverSequenceTests`
-4/4, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.
+4/4, `FetchSurfaceTests` 7/7, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.
