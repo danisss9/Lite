@@ -112,6 +112,11 @@ failure reads as "could not find file ...meta.json" rather than as a missing inp
 - **The legacy-encoder pages need budget to be observable at all.** Nine prefixes in
   `Wpt/test-timeouts.txt` now carry the 900 s ceiling; under the default they end at harness status
   2 with every subtest "did not run", which reads as a timeout and credits nothing.
+- **The machine-checked manual route has no input protocol.** `SelfTestOracle.Condition(path)`
+  decides a `manual`-kind case by a check over the rendered frame; two of them state their action
+  as "click in this box", so the oracle needs an optional action step dispatched through
+  `TestDriverBridge` before the check (lane B, 18 Dec). Two cases — queued with the design rather
+  than guessed at, because the same oracle decides every CSS approved render.
 - **Checkpoints used to kill long runs silently.** Two lane runs stopped at exactly 500 and 100
   outcomes with no trace and no summary — the checkpoint boundary, which was the largest allocation
   in the run. `ExecutionEvidence.WriteCheckpoint` now drops the subtest arrays and logs its size.
