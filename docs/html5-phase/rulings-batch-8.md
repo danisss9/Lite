@@ -231,6 +231,56 @@ package, not claimed here.
 | This lane's **496 non-fail cases** (283 manual, 109 engine, 68 timeout, 23 harness, 8 test-wait, 3 print-excluded, 2 crashes) | The triage needs the per-path outcome bank those counts come from, and no such artifact exists in this tree (`Lite.Conformance/artifacts/` is gitignored and was empty in this worktree). Reconstructing it from the stale 18–19 November bank is a different — and by now wrong — measurement. | First task of the HB8 measurement split, on the fresh single-identity bank this batch's run produces. |
 | **K4 manual-evidence capture tool** | The manual bucket is upstream of it: the tool's shape depends on which of the 283 manual cases are procedure-blocked versus statically absent, which is the triage above. | After the triage, in the same batch. |
 
+## 5a. Follow-up landed after the merge: the form-data serialiser (partial)
+
+Landed on `html5/hb8-form-encoding` from `main` (`bf2bd6c5`), on the coordinator's instruction to
+take the serializer half of `accept-charset` now rather than wait for the encoder.
+
+**What changed**
+
+- `Lite/Interaction/FormEncoding.cs` (new): `IFormEncoding` (a byte encoder whose `GetBytes`
+  contract is the Encoding Standard's `html` error mode — an unencodable code point becomes the
+  ASCII `&#NNN;` sequence), a UTF-8 implementation, and `FormEncoding` with
+  - `Select(form)` / `Select(acceptCharset, documentCharset)` — §4.10.22.5: no or empty
+    `accept-charset` takes the document's charset; otherwise the first token whose encoding this
+    build can encode with wins; all-unsupported falls back to UTF-8;
+  - `SerializeUrlEncoded(value, encoding)` — §4.10.22.6: the text becomes bytes in the selected
+    encoding, U+0020 becomes `+`, and every byte outside ASCII alphanumeric + `*` `-` `.` `_` is
+    percent-encoded with uppercase hex. That fixes the two things `Uri.EscapeDataString` got wrong
+    for forms: `*` was being written `%2A` and `~` was left raw instead of `%7E`;
+  - `EscapeMultipartName` / `NormalizeMultipartValue` — §4.10.22.7: CR/LF/`"` in a part name become
+    `%0D`/`%0A`/`%22`, and a value's line breaks normalise to CRLF (neither was done before).
+- `Lite/Interaction/FormSubmitter.cs`: `BuildQuery` resolves the encoding once per submission and
+  serialises through it; the generic URI escaper is gone; multipart parts use the escaping and
+  normalisation above.
+- **The seam** is `FormEncoding.LabelResolver` (`Func<string, IFormEncoding?>`, taking an Encoding
+  Standard *label*). Today's default answers for UTF-8's labels — exactly what this build can
+  encode. Lane C's encoder replaces that one function; a replacement is additive (a plugged-in
+  resolver is consulted first, the built-in UTF-8 labels after it, so no resolver can accidentally
+  make `utf-8` unsupported). Nothing else in `FormSubmitter` needs to change for the 584 entries.
+
+**Evidence**: `--filter FormEncodingTests` 13/13; adjacent `FormTests` 19/19, `Multipart` 5/5,
+`Submit` 4/4, `FormData` 1/1. The seam is tested with a stand-in windows-1252 encoder:
+`café` serialises `q=caf%E9` under `accept-charset="windows-1252"` and `q=caf%C3%A9` without it —
+the same form, two encodings, one code path.
+
+**Sanity run on the family it serves** (`--filter 'form-submission-0'`, provisioned harness, one
+build): 30 cases, 29 fail + 1 timeout, **no before-measurement on that filter so no delta is
+claimed**. What the failure details say is useful anyway:
+`newline-normalization.html` now passes four of its five subtests ("Constructing the entry list
+shouldn't perform newline normalization") and fails only on `new FormData(form)` iteration
+(`value is not iterable`), and `urlencoded2.window.js` fails on
+`TypeError: no setter for property` when the test sets `form.action`/`form.method` — the missing
+element setters, i.e. Lane A's URLUtils item, not the serialiser. So the serialiser is in place
+behind two other gaps, and `new FormData(form)` iteration (`JsFormData.cs`, this lane) is the next
+one to take.
+
+**Not claimed**: the urlencoded body is pure ASCII after percent-encoding, so it travels unchanged;
+multipart part *content* still goes out as UTF-8 because `Parser.cs:900` writes the navigation body
+with `Encoding.UTF8.GetBytes`. Carrying legacy-encoded multipart bytes needs a byte body on
+`NavigationRequest` (this lane's file) consumed by `Parser.cs` (not this lane's), so it is a
+separate patch request, and `§4.10.22.6` — where the 584 entries are — does not need it.
+
 ## 6. Exact commands
 
 ```bash

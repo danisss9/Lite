@@ -86,15 +86,16 @@ internal static class FormSubmitter
                 {
                     // An empty file control still contributes a part with an empty filename.
                     sb.Append("--").Append(boundary).Append("\r\n")
-                      .Append("Content-Disposition: form-data; name=\"").Append(name).Append("\"; filename=\"\"\r\n")
+                      .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(name))
+                      .Append("\"; filename=\"\"\r\n")
                       .Append("Content-Type: application/octet-stream\r\n\r\n\r\n");
                     continue;
                 }
                 foreach (var file in files)
                 {
                     sb.Append("--").Append(boundary).Append("\r\n")
-                      .Append("Content-Disposition: form-data; name=\"").Append(name)
-                      .Append("\"; filename=\"").Append(file.Name).Append("\"\r\n")
+                      .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(name))
+                      .Append("\"; filename=\"").Append(FormEncoding.EscapeMultipartName(file.Name)).Append("\"\r\n")
                       .Append("Content-Type: ").Append(string.IsNullOrEmpty(file.Type) ? "application/octet-stream" : file.Type).Append("\r\n\r\n")
                       .Append(file.TextContent).Append("\r\n");
                 }
@@ -115,11 +116,21 @@ internal static class FormSubmitter
 
     private static void AppendTextPart(StringBuilder sb, string boundary, string name, string value) =>
         sb.Append("--").Append(boundary).Append("\r\n")
-          .Append("Content-Disposition: form-data; name=\"").Append(name).Append("\"\r\n\r\n")
-          .Append(value).Append("\r\n");
+          .Append("Content-Disposition: form-data; name=\"").Append(FormEncoding.EscapeMultipartName(name))
+          .Append("\"\r\n\r\n")
+          .Append(FormEncoding.NormalizeMultipartValue(value)).Append("\r\n");
 
-    /// <summary>Builds an application/x-www-form-urlencoded string from a form's controls.</summary>
-    internal static string BuildQuery(LayoutNode form, LayoutNode? submitter = null)
+    /// <summary>
+    /// Builds an application/x-www-form-urlencoded string from a form's controls (§4.10.22.6),
+    /// converting each name and value to the form's submission encoding (§4.10.22.5) before the
+    /// percent-encoding step. The encoding is resolved once per submission, so a form with
+    /// <c>accept-charset</c> cannot half-encode its controls.
+    /// </summary>
+    internal static string BuildQuery(LayoutNode form, LayoutNode? submitter = null) =>
+        BuildQuery(form, submitter, FormEncoding.Select(form));
+
+    /// <summary>The same serialisation with the encoding already selected by the caller.</summary>
+    internal static string BuildQuery(LayoutNode form, LayoutNode? submitter, IFormEncoding encoding)
     {
         var pairs = new List<string>();
         foreach (var ctrl in Descendants(form))
@@ -133,12 +144,14 @@ internal static class FormSubmitter
             if (ctrl.TagName == "INPUT" && type is "checkbox" or "radio")
             {
                 if (!FormState.IsChecked(ctrl.NodeKey, ctrl.Attributes.ContainsKey("checked"))) continue;
-                pairs.Add(Encode(name) + "=" + Encode(ctrl.Attributes.GetValueOrDefault("value", "on")));
+                pairs.Add(FormEncoding.SerializeUrlEncoded(name, encoding) + "=" +
+                          FormEncoding.SerializeUrlEncoded(ctrl.Attributes.GetValueOrDefault("value", "on"), encoding));
             }
             else if (ctrl.TagName == "BUTTON" || type is "submit" or "reset" or "button" or "image")
             {
                 if (ReferenceEquals(ctrl, submitter) && type == "submit")
-                    pairs.Add(Encode(name) + "=" + Encode(ctrl.Attributes.GetValueOrDefault("value", "")));
+                    pairs.Add(FormEncoding.SerializeUrlEncoded(name, encoding) + "=" +
+                              FormEncoding.SerializeUrlEncoded(ctrl.Attributes.GetValueOrDefault("value", ""), encoding));
                 continue;
             }
             else if (type == "file")
@@ -148,7 +161,8 @@ internal static class FormSubmitter
             else
             {
                 var value = FormState.GetTextValue(ctrl.NodeKey, ctrl.Attributes.GetValueOrDefault("value"));
-                pairs.Add(Encode(name) + "=" + Encode(value));
+                pairs.Add(FormEncoding.SerializeUrlEncoded(name, encoding) + "=" +
+                          FormEncoding.SerializeUrlEncoded(value, encoding));
             }
         }
         return string.Join("&", pairs);
@@ -198,9 +212,6 @@ internal static class FormSubmitter
             }
         }
     }
-
-    // HTML form encoding represents spaces as '+', unlike a generic URI component.
-    private static string Encode(string s) => Uri.EscapeDataString(s ?? "").Replace("%20", "+", StringComparison.Ordinal);
 
     private static string Resolve(string action, string? baseUrl)
     {

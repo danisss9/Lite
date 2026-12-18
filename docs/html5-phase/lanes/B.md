@@ -249,6 +249,22 @@ lane's custody**:
    and `Lite/Encoding/` currently has decoders only (`WhatwgLegacyDecoders`), so it waits on Lane C's
    WHATWG encoder. Sized: 584 expanded entries, all of them blocked on the same two steps.
 
+### 4.3 Follow-up after the merge: the form-data serialiser half landed
+
+On the coordinator's instruction the `accept-charset` work did not wait for the encoder:
+
+- `Lite/Interaction/FormEncoding.cs` (new) carries the selection algorithm (§4.10.22.5) and the
+  URL-encoded serialiser (§4.10.22.6) — `<c>*</c>` literal, `~` → `%7E`, space → `+`, bytes in the
+  *form's* encoding — plus the multipart escaping and CRLF normalisation of §4.10.22.7.
+- The seam is `FormEncoding.LabelResolver`: one function from an Encoding Standard label to an
+  `IFormEncoding`. Lane C's encoder replaces that function and the 584 entries need no second
+  rewrite; a replacement is additive, so it cannot make `utf-8` unsupported.
+- Verified with a stand-in windows-1252 encoder through the real form path: `café` is `caf%E9` under
+  `accept-charset="windows-1252"` and `caf%C3%A9` without it. 13 new tests, adjacent form suites
+  green (19/5/4/1).
+- Still open, and not this lane's alone: legacy-encoded **multipart** bytes need a byte body on
+  `NavigationRequest` consumed by `Parser.cs:900` (which UTF-8-encodes the body today).
+
 ## 5. Parked, with reasons
 
 `docs/html5-phase/rulings-batch-8.md §5` — the FileReader surface, `new File`, MSE, the uievents
