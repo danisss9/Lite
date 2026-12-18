@@ -45,8 +45,8 @@ tests; every one has a deterministic cause visible in the detail text. 27 of the
 | `uievents/order-of-events/mouse-events/mousemove-across.html` | testharness | **Fixed** — `PASS` (2.5 s). Needed `mouseenter`/`mouseleave` as well as `mousemove`; it waits on `mouseleave` to call `t.done()`. |
 | `uievents/order-of-events/mouse-events/mousemove-between.html` | testharness | **Fixed** — `PASS` (2.7 s). |
 | `uievents/order-of-events/mouse-events/mouseover-out.html` | testharness | **Fixed** — `PASS` (0.8 s). |
-| `uievents/order-of-events/mouse-events/wheel-basic.html` | testharness | **Bridge gap** — `TestDriverBridge` has no `wheel` op and the vendor shim's `action_sequence` ignores `source.type === "wheel"`, so the `wheel` event the page waits for is never synthesised. `BrowserWindow.OnWheel(x, y, delta)` already exists and is cancelable/scroll-aware; this is a 3-line op plus a shim branch (§5). |
-| `uievents/order-of-events/mouse-events/wheel-scrolling.html` | testharness | **Bridge gap**, same cause. |
+| `uievents/order-of-events/mouse-events/wheel-basic.html` | testharness | **Fixed in this batch** — `PASS` (1.3 s). Two causes, both closed: the bridge had no `wheel` op and the shim ignored `source.type === "wheel"`; and `OnWheel` dispatched the event at the *scroll container* instead of the element under the cursor, so a page listening on the element it scrolled over never received it. |
+| `uievents/order-of-events/mouse-events/wheel-scrolling.html` | testharness | **Fixed** — `PASS` (0.6 s), same two causes. |
 | `FileAPI/url/url_xmlhttprequest_img.html` | reftest | **Engine, mine** — not a budget: it is a `reftest-wait` page that clears the wait in `img.onload`, after `URL.createObjectURL(xhr.response)` with `responseType = "blob"`. If the blob URL never loads as an image the page never clears, so the kill budget is the symptom. |
 | `fetch/http-cache/basic-auth-cache-test.html` | reftest | **Harness + engine** — the page fetches `http://user:pass@host/fetch/http-cache/resources/securedimage.py` twice (with and without userinfo) and clears `reftest-wait` on the second `img` load. Needs the python-handler emulation (§5) *and* userinfo URLs through the network layer. |
 | `uievents/mouse/crashtests/retrieve_coords_after_moving_target_outside_subdoc_and_hide_the_subdoc.html` | crashtest | **Undetermined — needs a longer isolated run.** It is a crashtest under the 10 s kill budget; "exceeded the reviewed kill budget (no re-run)" cannot distinguish "the engine hangs" from "the page needs more than 10 s". Not claimed either way; the next step is one `LITE_WPT_ISOLATED=1` run with a raised budget. |
@@ -97,8 +97,8 @@ So "the harness seam nobody has built" is, precisely, four bounded gaps — not 
 
 | Gap | What it needs | Cases it unblocks (this cluster) |
 |---|---|---|
-| **Wheel** | a `wheel {x, y, delta}` op in `TestDriverBridge` (calls the existing `BrowserWindow.OnWheel(x, y, delta)`, which already dispatches a cancelable `wheel` and scrolls), plus a `source.type === "wheel"` branch in the shim's `action_sequence` (`scroll` actions with `deltaX/deltaY`). | 2 measured (`wheel-basic.html`, `wheel-scrolling.html`); more in `uievents/**` beyond the dependency cluster. |
-| **`relatedTarget`** | `JsEvent` has no `relatedTarget` member (`Lite/Scripting/Dom/JsEvent.cs`, not this lane). The new boundary events set every other `MouseEvent` field; a page asserting `mouseover.relatedTarget` still fails. | not a pass-blocker in this cluster; it is a correctness gap in the events just added. |
+| ~~Wheel~~ **(landed this batch)** | `wheel {x,y,delta}` op in `TestDriverBridge` → the existing `BrowserWindow.OnWheel`, a `source.type === "wheel"` branch in the shim, and one engine fix the pages exposed: the event now targets the element under the cursor and bubbles to the scroll container instead of being dispatched at the container. | +2 (`wheel-basic.html` 1.3 s, `wheel-scrolling.html` 0.6 s), promoted; `wheel-multiple-sources-deadlock.html` moved from no-verdict to an honest fail. |
+| ~~`relatedTarget`~~ **(landed this batch)** | `JsEvent.relatedTarget` added, set by the boundary dispatch on both the bubbling pair and the non-bubbling enter/leave chain (the element entered for out/leave, the one left for over/enter, null when the pointer enters or leaves the window). Also: a point outside the viewport now has *no* hit target, which is what makes that null correct. | correctness for the events added in the previous batch; pinned by `BoundaryEvents_CarryTheRelatedTarget`. |
 | **Timed pointer interpolation** | the shim replays a tick per action step; `mousemove-action-interpolation.html` asserts *more than 10 `mousemove`s over 500 ms*, i.e. a `pointerMove` with a duration must be interpolated over frames rather than as one jump. Needs `duration`/`tickDuration` honoured with `setTimeout` steps. | 1 measured. |
 | **Manual tests with a mechanical action** | `uievents/interface/{click,dblclick}-event-manual.htm` state their action as "click in this box" and assert the event afterwards — `test_driver.click` does exactly that. They are `manual` kind, so today they are `unsupported`; the existing `IsMachineCheckedManual` route only knows the scroll protocol. Adding a click/dblclick protocol converts them into real verdicts. | 2 of this cluster's 18 `manual` cases. |
 
@@ -177,7 +177,9 @@ Reports under `Lite.Conformance/artifacts/lanes/html5/` (gitignored, regenerable
 | `triage-run.json` | the 47 non-pass paths re-run alone: 0 pass, 37 `empty`, 10 `timeout` — the buckets reproduce |
 | `mouse-after2.json` | the 7 mouse cases after the pointer-event fix: 4 pass, 2 wheel timeouts, 1 hit-target failure |
 | `gate-promote.json` | the banked list after promotion: **20/20 held, 0 regressed, 0 missing** |
+| `wheel-after.json`, `mouse-after3.json` | the wheel pair and the whole mouse set after the wheel op: 6 pass, 1 hit-target failure |
+| `gate-22.json` | the banked list after both promotions: **22/22 held, 0 regressed, 0 missing** |
 | `encform-sample.json` | the encoder-family sample (incomplete by design — see §7) |
 
 Units: `--filter FormEncodingTests` 17/17, `FormDataEntryListTests` 4/4, `TestDriverSequenceTests`
-2/2, `TestDriver` 5/5, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 36/36, `Form` 120/120.
+4/4, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.

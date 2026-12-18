@@ -1,6 +1,6 @@
 /* Lite testdriver backend. Shadows WPT's empty placeholder: implements the
  * test_driver_internal surface the vendored tests exercise — click, send_keys,
- * action_sequence (bless builds on click) — by driving the engine's real input
+ * action_sequence over pointer, key and wheel sources — by driving the engine's real input
  * pipeline through the __lite_testdriver host function the conformance harness
  * registers (see Lite.TestDriverBridge). Capabilities Lite's harness does not
  * provide (bidi, permissions, virtual authenticators, …) are deliberately left
@@ -84,6 +84,19 @@
                 call({ op: "pointer", kind: "down", x: pointer.x, y: pointer.y });
               } else if (action.type === "pointerUp") {
                 call({ op: "pointer", kind: "up", x: pointer.x, y: pointer.y });
+              }
+            } else if (source.type === "wheel") {
+              // A wheel source's action is a scroll: one notch is 120 WHEEL_DELTA units, and the
+              // bridge scales that back to a pixel delta exactly like a native host does.
+              if (action.type === "scroll") {
+                var wx = 0, wy = 0;
+                if (action.origin && typeof action.origin === "object" && action.origin.getBoundingClientRect) {
+                  var wc = center(action.origin);
+                  wx = wc[0]; wy = wc[1];
+                }
+                wx = Math.round(wx + (action.x || 0));
+                wy = Math.round(wy + (action.y || 0));
+                call({ op: "wheel", x: wx, y: wy, delta: -(action.deltaY || 0) });
               }
             } else if (source.type === "key") {
               var isCtrlMeta = action.value === "\uE009" || action.value === "\uE03D" || action.value === "\uE051" || action.value === "\uE053";

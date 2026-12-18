@@ -75,6 +75,14 @@ public class JsEvent
     public float pageY { get; internal set; }
     public int button { get; internal set; }
 
+    /// <summary>
+    /// The other target of a boundary event (UI Events §3.5 — "the primary EventTarget" for
+    /// <c>mouseover</c>/<c>mouseenter</c> is the entered element, for <c>mouseout</c>/<c>mouseleave</c>
+    /// the exited one): the element the pointer came from or went to, or null when it left or
+    /// entered the page. Every other event type reports null.
+    /// </summary>
+    public object? relatedTarget { get; internal set; }
+
     // PopStateEvent / HashChangeEvent properties
     public JsValue? state { get; internal set; }
     public string oldURL { get; internal set; } = string.Empty;

@@ -343,8 +343,12 @@ public class BrowserWindow
             ? FindScrollableAncestor(_rootNode, x, contentPtY)
             : null;
 
-        // Dispatch a cancelable wheel event; preventDefault() suppresses the scroll.
-        var wheelPrevented = DispatchWheelEvent(scrollTarget ?? _rootNode, x, y, contentPtY, -delta / 120f * 60f);
+        // The wheel event targets the element under the cursor and bubbles (UI Events §3.5: the
+        // scrolling container sees it by propagation, not by being the target) — a page listening
+        // on the element it scrolled the pointer over must receive it. preventDefault() suppresses
+        // the scroll regardless of which ancestor the listener sits on.
+        var wheelTarget = HitTargetNode(x, contentPtY) ?? _rootNode;
+        var wheelPrevented = DispatchWheelEvent(wheelTarget, x, y, contentPtY, -delta / 120f * 60f);
 
         if (!wheelPrevented)
         {
@@ -1333,6 +1337,9 @@ public class BrowserWindow
     private LayoutNode? HitTargetNode(int x, float contentY)
     {
         if (_rootNode is null) return null;
+        // Outside the viewport the pointer has left the page: no target, which is what makes a
+        // mouseout carry relatedTarget null rather than pointing at the root.
+        if (x < 0 || contentY < 0 || x >= _width || contentY >= _height) return null;
         for (var ri = _hitRegions.Count - 1; ri >= 0; ri--)
         {
             var region = _hitRegions[ri];
@@ -1360,20 +1367,24 @@ public class BrowserWindow
         // leave events up its chain (deepest first), then the same pair for the new target —
         // over (bubbling) and enter along its chain, outermost first (UI Events §3.5).
         var common = CommonAncestor(previous, target);
+        // The boundary events carry the other target (UI Events §3.5): the element entered for
+        // out/leave, the element left for over/enter, null when the pointer left or entered the page.
+        var entered = target is null ? null : Scripting.Dom.JsElement.For(engine.RawEngine, target);
+        var exited = previous is null ? null : Scripting.Dom.JsElement.For(engine.RawEngine, previous);
         if (previous is not null)
         {
-            DispatchMouseEvent("mouseout", previous, x, y, contentY, engine);
+            DispatchMouseEvent("mouseout", previous, x, y, contentY, engine, entered);
             foreach (var node in Chain(previous, common))
-                DispatchNonBubbling("mouseleave", node, x, y, contentY, engine);
+                DispatchNonBubbling("mouseleave", node, x, y, contentY, engine, entered);
         }
         _pointerTarget = target;
         if (target is not null)
         {
-            DispatchMouseEvent("mouseover", target, x, y, contentY, engine);
+            DispatchMouseEvent("mouseover", target, x, y, contentY, engine, exited);
             var entering = Chain(target, common);
             entering.Reverse();   // outermost first
             foreach (var node in entering)
-                DispatchNonBubbling("mouseenter", node, x, y, contentY, engine);
+                DispatchNonBubbling("mouseenter", node, x, y, contentY, engine, exited);
         }
     }
 
@@ -1398,12 +1409,13 @@ public class BrowserWindow
 
     /// <summary>An enter/leave event: dispatched to one node, never capturing or bubbling (UI
     /// Events §3.5 gives mouseenter/mouseleave <c>bubbles: false</c>).</summary>
-    private void DispatchNonBubbling(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine)
+    private void DispatchNonBubbling(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine,
+        object? related = null)
     {
         // The pointer counterpart fires first, exactly like the mouseover/over pair.
         if (PointerTypeFor(eventType) is { } pointerType)
-            DispatchSingleEvent(pointerType, node, x, y, contentY, engine, bubbles: false);
-        DispatchSingleEvent(eventType, node, x, y, contentY, engine, bubbles: false);
+            DispatchSingleEvent(pointerType, node, x, y, contentY, engine, bubbles: false, related: related);
+        DispatchSingleEvent(eventType, node, x, y, contentY, engine, bubbles: false, related: related);
     }
 
     /// <summary>
@@ -1423,12 +1435,13 @@ public class BrowserWindow
             DispatchMouseEvent("mousemove", target, x, y, contentY, engine);
     }
 
-    private void DispatchMouseEvent(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine)
+    private void DispatchMouseEvent(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine,
+        object? related = null)
     {
         // Pointer event fires before its compatibility mouse event (mousedown→pointerdown, etc.).
         if (PointerTypeFor(eventType) is { } pointerType)
-            DispatchPointerOrMouse(pointerType, node, x, y, contentY, engine, isPointer: true);
-        DispatchPointerOrMouse(eventType, node, x, y, contentY, engine, isPointer: false);
+            DispatchPointerOrMouse(pointerType, node, x, y, contentY, engine, isPointer: true, related);
+        DispatchPointerOrMouse(eventType, node, x, y, contentY, engine, isPointer: false, related);
     }
 
     private bool HandleFramePointer(string eventType, int x, int y)
@@ -1474,6 +1487,7 @@ public class BrowserWindow
         evt.pageX = x;
         evt.pageY = (int)contentY;
         evt.deltaY = deltaY;
+        evt.isTrusted = true;   // user-agent-generated: the host's own wheel, or an injected one
         evt.target = Scripting.Dom.JsElement.For(engine.RawEngine, node);
         EventDispatcher.DispatchEvent(node, evt, engine);
         return evt.defaultPrevented;
@@ -1491,11 +1505,12 @@ public class BrowserWindow
         _ => null,
     };
 
-    private void DispatchPointerOrMouse(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine, bool isPointer) =>
-        DispatchSingleEvent(eventType, node, x, y, contentY, engine, isPointer, bubbles: true, cancelable: true);
+    private void DispatchPointerOrMouse(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine,
+        bool isPointer, object? related = null) =>
+        DispatchSingleEvent(eventType, node, x, y, contentY, engine, isPointer, bubbles: true, cancelable: true, related);
 
     private void DispatchSingleEvent(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine,
-        bool isPointer = false, bool bubbles = true, bool cancelable = true)
+        bool isPointer = false, bool bubbles = true, bool cancelable = true, object? related = null)
     {
         var evt = new Scripting.Dom.JsEvent();
         evt.Init(eventType, bubbles, cancelable);
@@ -1507,6 +1522,7 @@ public class BrowserWindow
         evt.isTrusted = true;
         if (isPointer) { evt.pointerId = 1; evt.pointerType = "mouse"; evt.isPrimary = true; }
         evt.target = Scripting.Dom.JsElement.For(engine.RawEngine, node);
+        evt.relatedTarget = related;
         EventDispatcher.DispatchEvent(node, evt, engine);
     }
 

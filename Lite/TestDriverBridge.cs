@@ -12,7 +12,8 @@ namespace Lite;
 /// OS input into, so injected input exercises focus, form controls, activation and event
 /// dispatch, not a parallel simulation. Operations: <c>refresh</c> (re-render hit regions after
 /// script-driven DOM changes), <c>click {x,y}</c>, <c>pointer {kind,x,y}</c> (move/down/up),
-/// <c>key {kind,key}</c> (down/up), <c>char {ch}</c> (text insertion at the focused control).
+/// <c>key {kind,key}</c> (down/up), <c>char {ch}</c> (text insertion at the focused control),
+/// <c>wheel {x,y,delta}</c> (one WHEEL_DELTA-scaled notch at a point).
 /// </summary>
 internal static class TestDriverBridge
 {
@@ -50,6 +51,18 @@ internal static class TestDriverBridge
             case "char":
                 window.OnChar((char)root.GetProperty("ch").GetInt32());
                 break;
+            case "wheel":
+            {
+                // WHEEL_DELTA units (120 per notch, positive away from the user): OnWheel already
+                // dispatches the cancelable "wheel" event and, unless a listener prevents it,
+                // scrolls — the same path a native host drives.
+                var x = root.TryGetProperty("x", out var wx) && wx.ValueKind == JsonValueKind.Number ? wx.GetInt32() : 0;
+                var y = root.TryGetProperty("y", out var wy) && wy.ValueKind == JsonValueKind.Number ? wy.GetInt32() : 0;
+                var delta = root.TryGetProperty("delta", out var wd) && wd.ValueKind == JsonValueKind.Number
+                    ? (int)Math.Round(wd.GetDouble()) : -120;
+                window.OnWheel(x, y, delta);
+                break;
+            }
         }
     }
 

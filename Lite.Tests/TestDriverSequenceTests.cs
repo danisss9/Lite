@@ -86,4 +86,68 @@ public static class TestDriverSequenceTests
         engine.DrainTree();
         Equal("7,9,true,0,0,true", engine.RawEngine.GetValue("moves").ToString());
     }
+
+    [Test]
+    public static void BoundaryEvents_CarryTheRelatedTarget()
+    {
+        // UI Events §3.5: mouseout's relatedTarget is the element entered, mouseover's is the one
+        // left, mouseleave/mouseenter carry the same counterpart, and a pointer that leaves the page
+        // altogether reports null. A page asserting the pair could not pass before this.
+        var engine = Load(TwoBoxes);
+        engine.Execute("""
+            window.pairs = [];
+            function id(e) { return e.relatedTarget === null ? 'null' : (e.relatedTarget.id || '?'); }
+            ['mouseover', 'mouseout', 'mouseenter', 'mouseleave'].forEach(function (type) {
+              document.getElementById('outer').addEventListener(type, function (e) {
+                pairs.push(type + ':' + (e.target.id || '?') + '>' + id(e));
+              });
+            });
+            """);
+        Drive(engine, "{op: 'refresh'}");
+        Drive(engine, "{op: 'pointer', kind: 'move', x: 100, y: 100}");   // into inner
+        Drive(engine, "{op: 'pointer', kind: 'move', x: 20, y: 20}");     // inner -> outer
+        Drive(engine, "{op: 'pointer', kind: 'move', x: 2000, y: 2000}"); // out of the window
+        engine.DrainTree();
+        var log = engine.RawEngine.GetValue("pairs").ToString();
+        // Entering inner from outside: over/inner>null, and the enter chain reaches outer.
+        Contains("mouseover:inner>null", log);
+        Contains("mouseenter:outer>null", log);
+        // inner -> outer: out/inner>outer, over/outer>inner.
+        Contains("mouseout:inner>outer", log);
+        Contains("mouseover:outer>inner", log);
+        // Leaving the page: out/outer>null.
+        Contains("mouseout:outer>null", log);
+    }
+
+    [Test]
+    public static void Wheel_DispatchesACancelableWheelEventAndScrolls()
+    {
+        // The op the bridge was missing: wheel-basic.html and wheel-scrolling.html wait for a
+        // "wheel" event under setup({explicit_timeout: true}), so without this they hang.
+        var engine = Load("<div id='box' style='position:absolute;left:0;top:0;width:200px;height:100px'></div>" +
+                          "<div style='height:2000px'></div>");
+        engine.Execute("""
+            window.seen = [];
+            window.scrolled = 0;
+            document.addEventListener('wheel', function (e) {
+              seen.push(e.deltaY + ':' + e.isTrusted + ':' + Math.round(e.clientX) + ',' + Math.round(e.clientY));
+              if (window.preventDefaultToo) e.preventDefault();
+            });
+            window.addEventListener('scroll', function () { scrolled++; });
+            """);
+        Drive(engine, "{op: 'refresh'}");
+        Drive(engine, "{op: 'wheel', x: 50, y: 40, delta: -120}");
+        engine.DrainTree();
+        var log = engine.RawEngine.GetValue("seen").ToString();
+        Contains("60:true:50,40", log);   // scrolled 60px per notch, trusted, with the client point
+
+        // And the scroll really happened, then a prevented wheel does not scroll again.
+        var before = Convert.ToDouble(engine.RawEngine.Evaluate("window.scrollY").ToObject());
+        True(before > 0, $"a wheel notch should scroll the page, scrollY = {before}");
+        engine.Execute("window.preventDefaultToo = true;");
+        Drive(engine, "{op: 'wheel', x: 50, y: 40, delta: -120}");
+        engine.DrainTree();
+        var after = Convert.ToDouble(engine.RawEngine.Evaluate("window.scrollY").ToObject());
+        True(Math.Abs(after - before) < 0.5, $"a prevented wheel must not scroll: {before} -> {after}");
+    }
 }

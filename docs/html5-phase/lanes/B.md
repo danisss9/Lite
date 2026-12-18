@@ -102,9 +102,15 @@ suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
   and wait for events that never come). Implemented per UI Events §3.5; **four of them now pass** in
   0.7–2.7 s: `mouseevents-mousemove.htm`, `mousemove-across.html`, `mousemove-between.html`,
   `mouseover-out.html`.
-- **Banked list promoted 16 → 20**, re-run with `--baseline`: `20/20 held, 0 regressed, 0 missing`.
-  `B-pass.txt` lives under gitignored `artifacts/`, so the four paths are also recorded here — that
-  is the durable copy: the four `uievents/order-of-events/mouse-events/` paths above.
+- **Banked list promoted 16 → 20 → 22**, each step re-run with `--baseline` (`20/20`, then `22/22`,
+  0 regressed, 0 missing). `B-pass.txt` lives under gitignored `artifacts/`, so the paths are also
+  recorded here — that is the durable copy: the four pointer paths above, plus
+  `wheel-basic.html` and `wheel-scrolling.html`, which pass once the bridge has a `wheel` op **and**
+  the wheel event targets the element under the cursor rather than the scroll container.
+- **`relatedTarget` is set** on the boundary events (both the bubbling pair and the enter/leave
+  chain) — the gap named in the previous batch's patch request 8 is closed in this lane's own
+  dispatch, and a point outside the viewport now has no hit target, so a pointer leaving the window
+  reports `relatedTarget === null`.
 - **Triage of this lane's non-pass set** (47 of the 413-case cluster: 37 `empty`, 10 `timeout`, plus
   the 18 `manual` cases), re-run alone so the buckets are reproduced rather than inherited: 26 of the
   37 `empty` are the harness (no WPT template substitution: 24 parse-time `invalid property name`,
