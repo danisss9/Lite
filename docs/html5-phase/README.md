@@ -101,12 +101,60 @@ failure reads as "could not find file ...meta.json" rather than as a missing inp
 
 ## Known harness gaps (integrator custody)
 
-- ~~No WPT template substitution.~~ **Landed** (`24e205c7`): `WptTemplate` answers `{{host}}`,
-  `{{ports[...]}}`, `{{domains[...]}}`, `{{location[...]}}` and `{{GET[...]}}`, leaves every other
-  token exactly as written so a page needing pyscript/TLS/second origin still fails, and falls
-  through for any file without a token. `cors/basic.htm` went from `empty` to 12 real subtests. The
-  trade to expect in every lane's numbers: `empty` falls and `fail` rises, because a harness lie
-  became an honest result.
+- ~~No WPT template substitution.~~ **Landed** (`24e205c7`), **extended** (`headers-path fix`):
+  `WptTemplate` answers `{{host}}`, `{{ports[...]}}`, `{{domains[...]}}`, `{{location[...]}}` and
+  `{{GET[...]}}`, leaves every other token exactly as written so a page needing pyscript/TLS/second
+  origin still fails, and falls through for any file without a token. `cors/basic.htm` went from
+  `empty` to 12 real subtests. The trade to expect in every lane's numbers: `empty` falls and `fail`
+  rises, because a harness lie became an honest result.
+  - **The `.headers` path used to bypass the pass.** 519 files in the corpus have a `.headers`
+    sibling and that handler returned before the substitution, so 50 token-bearing files were served
+    raw — including `common/get-host-info.sub.js`, the support file that builds every cross-origin
+    URL in WPT. Lane B's evidence was exact: a raw `//www1.{{host}}:{{ports[http][0]}}` out of a
+    run that was otherwise substituting. Both paths now share one `TryServeTemplateAsync`.
+  - **The pass is byte-level, not text.** A page is served in its own encoding and the corpus holds
+    shift_jis/big5/euc-kr bodies; a decode/re-encode round trip would replace their bytes with
+    U+FFFD and a BOM would vanish. Tokens and answers are ASCII, so the scan splices ASCII into the
+    original bytes.
+  - **Deliberately unanswered:** `{{hosts[alt][]}}` and its siblings name a host this build cannot
+    resolve, so they stay verbatim. Answering them with the page's own host would turn a cross-site
+    test into a same-site one — a false PASS, which is worse than an honest failure.
+  - **Known limit of the answer, not of the pass:** `{{ports[http][1]}}` answers the port that
+    served the request, so a case that genuinely needs two origins has one here. A PASS on such a
+    page is not evidence. Two listeners on one Kestrel would fix it exactly; that is the next
+    harness item, not a batch change.
+- **A `.py` handler no longer serves its source.** The static middleware answered a handler request
+  with the Python file's text under a 200, so a test compared its response body against Python —
+  visible once pages started running: `cors/preflight-cache.htm` reported
+  `expected "1" but got "def main(request, response):…`. Every handler this harness does not
+  emulate now 404s, so a case fails on a missing response instead of a wrong one. This is the
+  largest remaining `cors/` blocker (patch request 6, lane B) and it is why substituting tokens was
+  necessary but not sufficient there.
+
+Measured on the affected families (`^cors/`, `^fetch/api/redirect/`, `^uievents/textInput/`, 39
+cases, same manifest identity `3545ab86…`) with the two harness fixes reverted and restored:
+
+| | before | after |
+| --- | --- | --- |
+| pass / fail / empty / timeout / unsupported | 1 / 35 / 2 / 0 / 1 | 1 / 35 / 1 / 1 / 1 |
+| `fetch/api/redirect/redirect-back-to-original-origin.any.js` | `empty`, `Invalid URL: //www1.{{host}}:{{ports[http][0]}}` | runs: 2 subtests, failing on `host not known (www1.127.0.0.1:… )` |
+| `cors/preflight-cache.htm` detail | `expected "1" but got "def main(request, response):…"` | `expected "1" but got ""` |
+| `cors/script-304.html` (the family's one pass) | pass | **pass** |
+
+Two movements, both stated rather than smoothed over:
+
+- **`cors/status-async.htm` fail → timeout.** It used to report 17 of 24 subtests failing; it now
+  hangs without reporting. That is a loss of information, and the cause is not the pass: the page
+  now fetches a host that does not resolve, and the engine's XHR never completes, so the page dies
+  on the harness budget. **Handed to lane B (`JsXmlHttpRequest`): a name-resolution or connect
+  failure must fire `error` and reject the fetch promise.** Until it does, 27 subtests across
+  `cors/` move from a verdict to `status 2`.
+- **11 subtests on `cors/credentials-flag.htm` moved from *pass* to *timeout*.** Every one of them
+  asserted "…should be disallowed": they passed because the cross-origin request never left the
+  page. Those were false passes of exactly the kind this pass exists to expose, and they now fail
+  for the same engine reason as above. The page's own consequence is worth writing down: a
+  "disallowed" assertion cannot distinguish "the spec blocked it" from "the request never
+  happened", so such a pass was never evidence.
 - **The legacy-encoder pages need budget to be observable at all.** Nine prefixes in
   `Wpt/test-timeouts.txt` now carry the 900 s ceiling; under the default they end at harness status
   2 with every subtest "did not run", which reads as a timeout and credits nothing.
