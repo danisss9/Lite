@@ -23,6 +23,14 @@ internal static class WhatwgLegacyDecoders
     private static readonly Lazy<int[]> Jis0208Index = new(() => LoadTable("jis0208.bin.gz"));
     private static readonly Lazy<int[]> Jis0212Index = new(() => LoadTable("jis0212.bin.gz"));
 
+    // The decoders' own tables, exposed as pointer → code point arrays so the encoders in
+    // WhatwgEncoders can invert exactly the index the standard pairs each encoder with (rather
+    // than a second copy that could drift).
+    internal static int[] Big5 => Big5Index.Value;
+    internal static int[] EucKr => EucKrIndex.Value;
+    internal static int[] Jis0208 => Jis0208Index.Value;
+    internal static int[] Jis0212 => Jis0212Index.Value;
+
     internal static bool TryDecode(string canonicalName, ReadOnlySpan<byte> bytes, out string text)
     {
         switch (canonicalName)

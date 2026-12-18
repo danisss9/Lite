@@ -71,7 +71,7 @@ Per-package queue, from the stale run (this is the shape of the work, not the cu
 | rendering non-replaced/replaced/widgets | 222 | dom/events/* | 61+ |
 | rendering/the-details-element | 23 | obsolete | 14 |
 
-One fact looked like it dominated the plan: **921 of the 931 encoding failures were one
+One fact looked like it dominated the plan: **931 encoding records across 116 distinct files were one
 capability** — the legacy multibyte decoders (Big5 283, EUC-KR 255, Shift_JIS 149, EUC-JP 130,
 ISO-2022-JP 104). Measured on 17 December, that package is already on `main`
 (`Lite/Encoding/WhatwgLegacyDecoders.cs` and `Tables/`, landed 10 December) and `big5-decode.html`
@@ -259,7 +259,7 @@ rules, and finish the encoding dependency: legacy multibyte decoders, embedded c
 media states (2014 semantics), obsolete-element processing, and the layout-coupled semantics
 residue.
 
-**Queue.** `encoding` 931 (921 in five legacy-mb families — one capability);
+**Queue.** `encoding` 931 records over 116 files, 921 of them in five legacy-mb families (one capability, now landed);
 `html/semantics/embedded-content` 542; `html/rendering/non-replaced-elements` 112;
 `replaced-elements` 60; `widgets` 50; `the-details-element` 23; `html/semantics/tabular-data` 28;
 `grouping-content` 24; `interactive-elements` 23; `html/obsolete/**` 14.
