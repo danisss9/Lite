@@ -29,6 +29,7 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 5 | `font-matching-rule-014` ×2: missing italic face | keep applicable; waits on the font restore + italic work (batch 9 row 3) | 2 | Clear |
 | 6 | `floats-wrap-bfc-006` ×2: reference encodes pre-CAPMIN caption behavior | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
 | 7 | `c42-ibx-ht-000` ×2: reference expects legacy paint order over descendant text | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
+| 8 | `content-177` (WPT): text-over-text AA fringe, phase-aligned (row-2 shape) | extend the row-2 coverage allowance to its reference | 1 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -171,12 +172,42 @@ painting. An engine paint-order change was considered and declined: it contradic
 Appendix E, would also cover the span's later green text if borders painted last, and
 carries suite-wide regression risk.
 
-## Not rulings — engine work still open (32 cases)
+## 8. `content-177` (WPT): the text-over-text AA fringe, phase-aligned — row 2's shape
+
+**What it is.** Single WPT route (no official twin). `div { position:relative; font:3em
+sans-serif; color:red }`, both spans `position:absolute; top:0; left:0`: `span.test` (red)
+carries `::before { content:'TEST &#x46;&#x41;&#x49;&#x4c;' }` plus its own `ED`; `span.control`
+(green, later in tree order) carries the same 32-character literal string — CSS content
+strings do not decode HTML entities, which is what the case verifies. The reference is a
+plain static `div` with the green string alone. The entity-literalness aspect was fixed in an
+earlier session (Parser CDATA guard + pin `XhtmlStyleCdata_KeepsCharacterReferencesLiteral`);
+the remaining fail is purely visual.
+
+**Pixel decomposition (verified on the saved render pairs).** 3,438 differing pixels, every
+one the expected darkened channel-wise at a glyph edge, off the page background, outside
+full-coverage interiors — all satisfy `PixelDiff.CompareCoverageUnderlayer`. Zero differing
+pixels sit on the background, which proves no red ink extends beyond the green ink: the red
+runs are phase-aligned with the green run (any sub-pixel misalignment would leave red slivers
+on the background at tolerance 0). The earlier open-work note attributing this fail to the
+runs rasterizing at different sub-pixel positions was wrong. Sampled edge pixel: expected
+(129,192,129) ≈ 50% green over white; actual (129,142,79) = the same green coverage
+composited over the red underlayer (R unchanged — red and white share R=255; G and B lowered
+by the underlayer's contribution through the covering ink's partial coverage).
+
+**Ruling (2026-12-18).** Extend the row-2 governed coverage-underlayer allowance to this
+reference: `css/CSS2/generated-content/content-177-ref.xht` joins
+`WptRefTestRunner.CoverageUnderlayerReferences`. The semantics are unchanged and still
+strict — any pixel brighter than the expected in any channel, any differing pixel on the page
+background (underlayer fully visible), or inside a full-coverage interior still fails. No
+engine change: text painted over text cannot reproduce the reference's ink-over-background
+edges (row 2's principle). Bite proof: without the entry the case fails (0/1, "No reference
+path passed"); with it, it passes.
+
+## Not rulings — engine work still open (31 cases)
 
 `escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
 the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
-×2 (the `::first-line` background band never paints — white text on white), `content-177` (the `::before` run and the text run
-rasterize at slightly different sub-pixel positions), `root-box-002` ×2 (§17.4: a caption's auto
+×2 (the `::first-line` background band never paints — white text on white), `root-box-002` ×2 (§17.4: a caption's auto
 width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
 `bidi-004`, `inherit-static-offset-003`, `abspos-inline-007`,
 `c542-letter-sp-001` ×2, `floats-line-wrap-shifted-001`, `containing-block-018` (official),

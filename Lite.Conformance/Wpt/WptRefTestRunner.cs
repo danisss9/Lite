@@ -35,10 +35,17 @@ internal static class WptRefTestRunner
     /// pair additionally accepts a render whose every differing pixel is the expected darkened
     /// channel-wise by an underlayer showing through the covering ink's partial coverage —
     /// off the page background and outside full-coverage interiors (PixelDiff.
-    /// CompareCoverageUnderlayer). Anything brighter, on the background, or interior still fails.</summary>
+    /// CompareCoverageUnderlayer). Anything brighter, on the background, or interior still fails.
+    /// Batch-10 ruling row 8 (user ruling 2026-12-18, same sheet) extends the same allowance to
+    /// content-177: two abspos spans at one origin, the red ::before+text run under the green
+    /// control run, against a reference with the green string alone. Pixel decomposition of the
+    /// saved pair proved every one of the 3,438 differing pixels is the expected darkened at a
+    /// glyph edge and that no red ink extends beyond the green ink (zero differing pixels on the
+    /// background), so the runs are phase-aligned and only the underlayer shows through.</summary>
     private static readonly HashSet<string> CoverageUnderlayerReferences = new(StringComparer.Ordinal)
     {
         "css/CSS2/linebox/vertical-align-sub-001-ref.xht",
+        "css/CSS2/generated-content/content-177-ref.xht",
     };
 
     internal static WptRunner.RunResult Run(WptCase test, Func<string, WptCase?> lookup)
