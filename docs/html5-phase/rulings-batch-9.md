@@ -1,0 +1,183 @@
+# HB9 rulings — the non-fail triage, the pointer-event floor, and the testdriver scope
+
+Lane B (environment), batch HB9. Branch `html5/hb8-form-encoding` continues as the delivery branch
+(it carries the HB8 merge plus this batch's two engine fixes). Everything below is measured on this
+tree with the provisioned harness — `Lite.Conformance/vendor/wpt` at the pinned revision plus
+`Lite.Conformance/artifacts/wpt-manifest.json` — and start-anchored filters, never substrings.
+
+## 1. What the triage is, and what it is not
+
+The coordinator's brief: the questions `artifacts/lanes/html5/triage.md` asks — which `empty` is a
+page that never called `test()`, which `timeout` is a budget and which is a hang, which `unsupported`
+is K4 — are answerable per path from the runner's own detail text and the page's source, without a
+fresh queue. This section does that for lane B's non-pass cases and nothing else.
+
+**Scope, stated plainly:** the per-path bank the 496-case figure came from does not exist yet (it
+needs a re-bank). What is triaged here is the non-pass set of lane B's *measured cluster* — the
+dependency floor plus `uievents/**` — which is 47 cases of the 413-case run: 37 `empty`, 10
+`timeout`, and the 18 `manual`-kind `unsupported` cases (§4). Nothing outside those buckets is
+triaged, and no queue count is claimed from it.
+
+**Evidence run** (`artifacts/lanes/html5/triage-run.json`): the 47 paths re-run on their own,
+`--parallel 4`, one build, same tree as the cluster run. Result: **0 of 47 pass**, and the buckets
+reproduce exactly — the same 37 `empty` with the same detail text, the same 10 `timeout`. So the
+classifications below are properties of the pages and the harness, not of a stale run.
+
+## 2. The 37 `empty` cases: none of them is "a page that never called `test()`"
+
+`empty` means "the page reported nothing". In this cluster that is never the page declining to run
+tests; every one has a deterministic cause visible in the detail text. 27 of the 37 are the harness,
+9 are engine work in this lane, 1 is Lane A's.
+
+| Class | Count | Paths | Cause (evidence) |
+|---|---|---|---|
+| **Harness: no WPT template substitution** | 24 | `cors/{304,basic,credentials-flag,late-upload-events,origin,preflight-cache,redirect-origin,redirect-preflight,redirect-preflight-2,redirect-userinfo,remote-origin,request-headers,response-headers,simple-requests,status,status-async,status-preflight}.htm`, `cors/cors-safelisted-request-header.any.js` (18), `uievents/textInput/{backspace,basic,delete,delete-selection,enter-input,enter-textarea-contenteditable}.html` (6) | `SyntaxError: invalid property name`. The script served for `cors/support.js?pipe=sub` contains `PORT = {{ports[http][1]}}` **raw**, and `uievents/textInput/support/basic.sub.js?key=a&…` contains `const selectionStart = {{GET[selectionStart]}};` raw. `ConformanceServer` has no token pass at all (§5), so a `.sub.js`/`pipe=sub` script reaches the engine unsubstituted and dies at parse time. |
+| **Harness: same cause, surfacing as a URL error** | 2 | `cookies/domain/domain-attribute-idn-host.sub.https.html`, `fetch/api/redirect/redirect-back-to-original-origin.any.js` | `InternalError: Invalid URI: The hostname could not be parsed.` / `Invalid URL: //www1.{{host}}:{{ports[http][0]}}`. Here the tokens sit inside string literals, so the script parses and the garbage reaches the URL parser. Same missing substitution pass. |
+| **Engine (this lane): the fetch surface** | 4 | `fetch/api/headers/headers-structure.any.js`, `fetch/api/request/{request-clone.sub,request-init-003.sub}.html`, `fetch/api/response/response-init-001.any.js` | `ReferenceError: 'Headers' is not defined` / `'Response' is not defined`. `jsFetch`/`JsXmlHttpRequest` expose no `Headers`/`Response` constructors. Engine work, mine. |
+| **Engine (this lane): worker documents** | 6 | `FileAPI/url/sandboxed-iframe.html`, `fetch/api/basic/request-referrer-redirected-worker.html`, `fetch/api/policies/referrer-{no-referrer,origin,origin-when-cross-origin,unsafe-url}-worker.html` | `harness status 2` after the page's own 10 s wait: the page never reports because its worker (or its sandboxed frame) never delivers. Hang, not budget — nothing arrives at all. |
+| **Lane A: `new File(...)`** | 1 | `FileAPI/url/url-format.any.js` | `TypeError: Illegal constructor: File`. Already routed (`lanes/B.md` §4.4). |
+
+## 3. The 10 `timeout` cases: four were a real engine gap, two are the bridge, four are named
+
+| Path | Kind | Verdict |
+|---|---|---|
+| `uievents/order-of-events/mouse-events/mouseevents-mousemove.htm` | testharness | **Fixed in this batch** — `PASS` (2.6 s). The page awaits `mousemove` events under `setup({explicit_timeout: true})`; the engine never dispatched one (§4). |
+| `uievents/order-of-events/mouse-events/mousemove-across.html` | testharness | **Fixed** — `PASS` (2.5 s). Needed `mouseenter`/`mouseleave` as well as `mousemove`; it waits on `mouseleave` to call `t.done()`. |
+| `uievents/order-of-events/mouse-events/mousemove-between.html` | testharness | **Fixed** — `PASS` (2.7 s). |
+| `uievents/order-of-events/mouse-events/mouseover-out.html` | testharness | **Fixed** — `PASS` (0.8 s). |
+| `uievents/order-of-events/mouse-events/wheel-basic.html` | testharness | **Bridge gap** — `TestDriverBridge` has no `wheel` op and the vendor shim's `action_sequence` ignores `source.type === "wheel"`, so the `wheel` event the page waits for is never synthesised. `BrowserWindow.OnWheel(x, y, delta)` already exists and is cancelable/scroll-aware; this is a 3-line op plus a shim branch (§5). |
+| `uievents/order-of-events/mouse-events/wheel-scrolling.html` | testharness | **Bridge gap**, same cause. |
+| `FileAPI/url/url_xmlhttprequest_img.html` | reftest | **Engine, mine** — not a budget: it is a `reftest-wait` page that clears the wait in `img.onload`, after `URL.createObjectURL(xhr.response)` with `responseType = "blob"`. If the blob URL never loads as an image the page never clears, so the kill budget is the symptom. |
+| `fetch/http-cache/basic-auth-cache-test.html` | reftest | **Harness + engine** — the page fetches `http://user:pass@host/fetch/http-cache/resources/securedimage.py` twice (with and without userinfo) and clears `reftest-wait` on the second `img` load. Needs the python-handler emulation (§5) *and* userinfo URLs through the network layer. |
+| `uievents/mouse/crashtests/retrieve_coords_after_moving_target_outside_subdoc_and_hide_the_subdoc.html` | crashtest | **Undetermined — needs a longer isolated run.** It is a crashtest under the 10 s kill budget; "exceeded the reviewed kill budget (no re-run)" cannot distinguish "the engine hangs" from "the page needs more than 10 s". Not claimed either way; the next step is one `LITE_WPT_ISOLATED=1` run with a raised budget. |
+| `FileAPI/url/sandboxed-iframe.html` | testharness | (counted above with the worker hangs: it times out inside a sandboxed frame and reports `harness status 2`.) |
+
+## 4. The engine gap this triage found: the pointer movement sequence was never dispatched
+
+`Lite/BrowserWindow.cs` dispatched `pointerdown/pointerup/pointermove`, `mousedown/mouseup` and
+`click`, but **never** `mousemove`, `mouseover`, `mouseout`, `mouseenter` or `mouseleave` — there was
+no dispatch site for any of the five anywhere in `Lite/`. `OnMouseMove` updated `:hover` and
+returned; the down/up handlers emitted their own down/up/click. That is why six `uievents` pages had
+been sitting in the `timeout` bucket: with `setup({explicit_timeout: true})` they wait for an event
+that never comes and only the kill budget ends them.
+
+Now (`UI Events §3.5`): on a move, hit-test the topmost non-frame region; if the target changed,
+`mouseout` on the old target (bubbling) then `mouseleave` up its chain deepest-first, `mouseover` on
+the new target (bubbling) then `mouseenter` down its chain outermost-first; then `mousemove` on the
+target. Enter/leave are dispatched to a single node with `bubbles: false`. The pointer counterparts
+(`pointerout/pointerleave/pointerover/pointerenter`) fire first, as they do for down/up/move. Hover
+state is still updated *before* the events, so a listener reading `:hover` sees the new state.
+`OnMouseDown` asks for the same boundary step, so a press enters the element before `mousedown`.
+
+**Measured:** the four pages above turn from 10 s timeouts into 0.7–2.7 s passes; the other three
+mouse cases are unchanged (`click-on-body.html` still fails on the hit target, the two `wheel` pages
+still time out), and the lane's whole banked list holds: **20/20, 0 regressed, 0 missing** after
+promoting the four (`B-pass.txt`, 16 → 20).
+
+**`click-on-body.html`, diagnosed not fixed:** the click lands on `<p id="guineapig">` where the
+test wants `<body>`. The vendor shim clicks the centre of `document.body`'s border box; in a browser
+that point falls in the paragraph's bottom margin and hit-tests to body, so our region for the
+paragraph evidently covers its margin box (or the body box differs). Hit-region geometry, my
+custody, separate finding, not claimed here.
+
+## 5. The testdriver input bridge: what exists, what is missing, what it would take
+
+The coordinator asked for this scoped, since `Lite/Network` and `BrowserWindow.cs` are mine. The
+good news is that the seam already exists and is not a stub:
+
+- `Lite/TestDriverBridge.cs` registers `__lite_testdriver` on the engine and drives the window's
+  **real** input pipeline (`OnMouseMove/OnMouseDown/OnMouseUp/SendKey/OnChar`), with ops
+  `refresh`, `click{x,y}`, `pointer{kind,x,y}`, `key{kind,key}`, `char{ch}`.
+- `Lite.Conformance/overrides/resources/testdriver-vendor.js` shadows WPT's empty placeholder and
+  implements `test_driver_internal.{click,send_keys,action_sequence}` for pointer and key sources.
+- `WptRunner.NeedsInputBridge` routes a page to the in-process testdriver path when its catalog entry
+  or its source mentions `test_driver`.
+
+So "the harness seam nobody has built" is, precisely, four bounded gaps — not a subsystem:
+
+| Gap | What it needs | Cases it unblocks (this cluster) |
+|---|---|---|
+| **Wheel** | a `wheel {x, y, delta}` op in `TestDriverBridge` (calls the existing `BrowserWindow.OnWheel(x, y, delta)`, which already dispatches a cancelable `wheel` and scrolls), plus a `source.type === "wheel"` branch in the shim's `action_sequence` (`scroll` actions with `deltaX/deltaY`). | 2 measured (`wheel-basic.html`, `wheel-scrolling.html`); more in `uievents/**` beyond the dependency cluster. |
+| **`relatedTarget`** | `JsEvent` has no `relatedTarget` member (`Lite/Scripting/Dom/JsEvent.cs`, not this lane). The new boundary events set every other `MouseEvent` field; a page asserting `mouseover.relatedTarget` still fails. | not a pass-blocker in this cluster; it is a correctness gap in the events just added. |
+| **Timed pointer interpolation** | the shim replays a tick per action step; `mousemove-action-interpolation.html` asserts *more than 10 `mousemove`s over 500 ms*, i.e. a `pointerMove` with a duration must be interpolated over frames rather than as one jump. Needs `duration`/`tickDuration` honoured with `setTimeout` steps. | 1 measured. |
+| **Manual tests with a mechanical action** | `uievents/interface/{click,dblclick}-event-manual.htm` state their action as "click in this box" and assert the event afterwards — `test_driver.click` does exactly that. They are `manual` kind, so today they are `unsupported`; the existing `IsMachineCheckedManual` route only knows the scroll protocol. Adding a click/dblclick protocol converts them into real verdicts. | 2 of this cluster's 18 `manual` cases. |
+
+The other 16 `manual` cases genuinely need K4 (a human with a file picker, a real keyboard layout,
+or an input method): `FileAPI/{BlobURL/test2,idlharness,progress}-manual.html`,
+`FileAPI/FileReader/test_{errors,notreadableerrors,securityerrors}-manual.html`,
+`FileAPI/filelist-section/filelist_{multiple_selected_files,selected_file}-manual.html`,
+`FileAPI/reading-data-section/filereader_file{,_img}-manual.html`,
+`FileAPI/url/url_createobjecturl_file{,_img}-manual.html`,
+`uievents/keyboard/key-10{1en-us,2fr-fr}-manual.html`,
+`uievents/order-of-events/focus-events/legacy-manual.html`, `uievents/textInput/smiley-manual.html`.
+No amount of harness makes those machine-checkable, and none of them may be turned into a pass.
+
+## 6. The harness gaps that hold 26 of the 37 `empty` cases
+
+Recorded here because they are the largest single item in the triage and they are *not* this lane's
+files — they are patch requests (§7 of `lanes/B.md`):
+
+1. **Template substitution.** WPT's python server replaces `{{host}}`, `{{ports[http][0]}}`,
+   `{{token}}`, `{{location[…]}}` and `{{GET[…]}}` in any resource served with `?pipe=sub`, and in
+   files whose name contains `.sub.`. `ConformanceServer` replaces nothing, so:
+   - `.sub.html` pages "work" only when the tokens sit in strings (and then feed garbage URLs — that
+     is the two `Invalid URI`/`Invalid URL` cases above);
+   - `.sub.js` and `?pipe=sub` scripts die at parse time (that is the 24 `invalid property name`
+     cases).
+   One middleware pass in `ConformanceServer`, keyed on `.sub.` in the path or `pipe=sub` in the
+   query, covers all 26.
+2. **Python handlers.** 16 of the 18 `cors/*` pages fetch `cors/resources/{cors-makeheader,
+   cors-cookie,preflight,status,304}.py`, and `fetch/http-cache/basic-auth-cache-test.html` needs
+   `securedimage.py` (with `user:pass@`). Today only `dom/nodes/encoding.py` is emulated, inline in
+   the server. These five handlers are small and table-driven (they echo query parameters and set
+   CORS headers); emulating them behind a `resources/*.py` route is the second half of the `cors/`
+   cluster. Note that `cors/` also needs `www1.`/`www2.` host-only-different origins, which the
+   loopback-only server cannot serve without a host-mapping decision — that is the one part I would
+   not guess at.
+
+## 7. The `legacy-mb-*-encode-form` family (the "584"): measured, and it does not yet measure the encoders
+
+The 584 in `rulings-batch-1.md` is **46 paths × their expanded chunk cases**, not 584 subtests: each
+page expands into `?1-1000`, `?1001-2000`, … chunks of 1000 subtests, and the whole family is
+thousands of subtests. Two structural facts came out of measuring it, and both change what a
+"delta" would even mean:
+
+1. **The family is not in `B.terms`.** `B.terms` is the dependency-suite cluster
+   (`^fetch/ ^cors/ ^url/ ^cookies/ ^FileAPI/ ^mimesniff/ ^uievents/`); `encoding/**` is not in it,
+   so a cluster run with `@B.terms` cannot measure these pages at all. They need their own filter.
+2. **The pages do not complete, so today's failures are the page budget, not the bytes.**
+   A 5-page sample (one per encoding family: euc-jp, iso-2022-jp, shift_jis, euc-kr, big5, every
+   chunk) was run on the merged tree — after Lane C's `WhatwgEncoders` and through this lane's
+   seam. **22 chunk-cases observed across all five families, 22 fail with `harness status 2`, and
+   the failing subtests carry `status 3` (did not run) rather than an expected/got assertion.** That
+   is the shape of a page that runs out of time partway through its own 1000-case loop: the first
+   subtests report, the rest never run, and the harness reports the page as timed out. (The run was
+   stopped after 22 of the 65 sample cases — one page's chunks take minutes, the full family hours —
+   so this is the observed shape, not a completion count.)
+   
+   **So no delta is claimed for the 584, and none can be until the pages finish.** Attributing the
+   family to the encoders, the selection or the serialiser would be wrong for the same reason Lane C
+   warned about `a.search.substr(1)`: the mechanism under test is never reached.
+3. **What would make it measurable:** budget headroom for the family (an entry in
+   `Lite.Conformance/Wpt/test-timeouts.txt`, a reviewed shared list this lane does not edit), or a
+   chunked run with a raised per-page budget. With headroom, the split becomes readable directly
+   from each subtest's expected/got:
+   - got = the UTF-8 percent-escapes of the character → **selection** (the form submitted as UTF-8);
+   - got = `%26%23…%3B` where the character *is* encodable → **encoder** (Lane C);
+   - got = the right bytes but the wrong delimiter/`+`/case → **serialisation** (this lane);
+   - got = an assertion about `form.action`/`HTMLAnchorElement.search` → **Lane A's URLUtils**, not
+     this mechanism at all.
+
+## 8. Measurement, and where it lives
+
+Reports under `Lite.Conformance/artifacts/lanes/html5/` (gitignored, regenerable):
+
+| Report | What it is |
+|---|---|
+| `triage-run.json` | the 47 non-pass paths re-run alone: 0 pass, 37 `empty`, 10 `timeout` — the buckets reproduce |
+| `mouse-after2.json` | the 7 mouse cases after the pointer-event fix: 4 pass, 2 wheel timeouts, 1 hit-target failure |
+| `gate-promote.json` | the banked list after promotion: **20/20 held, 0 regressed, 0 missing** |
+| `encform-sample.json` | the encoder-family sample (incomplete by design — see §7) |
+
+Units: `--filter FormEncodingTests` 17/17, `FormDataEntryListTests` 4/4, `TestDriverSequenceTests`
+2/2, `TestDriver` 5/5, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 36/36, `Form` 120/120.

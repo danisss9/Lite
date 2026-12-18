@@ -94,6 +94,31 @@ exit 0
 Evidence identity: revision `711d3841`, source `3a2261f2`, engine `af6306b8`, harness `8ef3b0ac`,
 suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
 
+### 1.4 Batch HB9: what the pointer fix and the triage measured
+
+- **Pointer movement events did not exist.** `OnMouseMove` only updated `:hover`; no dispatch site
+  for `mousemove`/`mouseover`/`mouseout`/`mouseenter`/`mouseleave` existed anywhere in `Lite/`. Six
+  `uievents` pages had therefore been recorded as `timeout` (they `setup({explicit_timeout: true})`
+  and wait for events that never come). Implemented per UI Events §3.5; **four of them now pass** in
+  0.7–2.7 s: `mouseevents-mousemove.htm`, `mousemove-across.html`, `mousemove-between.html`,
+  `mouseover-out.html`.
+- **Banked list promoted 16 → 20**, re-run with `--baseline`: `20/20 held, 0 regressed, 0 missing`.
+  `B-pass.txt` lives under gitignored `artifacts/`, so the four paths are also recorded here — that
+  is the durable copy: the four `uievents/order-of-events/mouse-events/` paths above.
+- **Triage of this lane's non-pass set** (47 of the 413-case cluster: 37 `empty`, 10 `timeout`, plus
+  the 18 `manual` cases), re-run alone so the buckets are reproduced rather than inherited: 26 of the
+  37 `empty` are the harness (no WPT template substitution: 24 parse-time `invalid property name`,
+  2 garbage URLs), 6 are engine hang-in-worker, 4 are this lane's missing `Headers`/`Response`, 1 is
+  Lane A's `new File`. Of the 10 `timeout`: 4 fixed here, 2 are the missing `wheel` bridge op, 1
+  `reftest-wait` that depends on a blob-URL image, 1 that needs the python handler + userinfo URLs,
+  1 crashtest undetermined under the 10 s budget. Verdicts and evidence: `rulings-batch-9.md` §2–§3.
+- **The "584" encoder family is not measurable yet, and is not in `B.terms`.** It is
+  `encoding/legacy-mb-*-encode-form` (46 paths expanding to `?1-1000`… chunks of 1000 subtests). A
+  five-family sample on the merged tree (Lane C's encoders in) shows every chunk-case failing with
+  `harness status 2` and per-subtest `status 3` — the pages do not finish their own loop, so the
+  encoder is never reached. **No delta claimed.** Needs budget headroom (`Wpt/test-timeouts.txt`,
+  shared) before any attribution. Details: `rulings-batch-9.md` §7.
+
 ## 2. Classification rulings (applied by script, never by hand)
 
 Only writer: **`scripts/review-hb8-dependency-floor.py`** — dated, idempotent by an `HB8` marker,
@@ -374,6 +399,29 @@ blockers, and the non-fail triage of this lane's 496 cases with the K4 tool that
    `Symbol.iterator` of the class prototype, so `JsFormData` stays in this lane and nothing else has
    to be special-cased. Adding an indexer to `FormData` instead would be a spec violation
    (`formData[0]` must be `undefined`) and is not proposed.
+5. **`Lite.Conformance/Harness/ConformanceServer.cs`** — WPT template substitution. The server
+   replaces nothing, so `{{host}}`, `{{ports[http][0]}}`, `{{token}}` and `{{GET[…]}}` reach the
+   engine raw. In a `.sub.js` or `?pipe=sub` script the tokens sit in *syntax* positions and the
+   script dies at parse time (`SyntaxError: invalid property name`) — that is 24 of this lane's 37
+   `empty` cases in `cors/*` and `uievents/textInput/*`; in a `.sub.html` they survive as garbage
+   URLs (2 more, `Invalid URI`/`Invalid URL`). One middleware pass keyed on `.sub.` in the path or
+   `pipe=sub` in the query fixes all 26.
+6. **`Lite.Conformance/Harness/ConformanceServer.cs`** — python-handler emulation for
+   `cors/resources/{cors-makeheader,cors-cookie,preflight,status,304}.py` (16 cors paths) and
+   `fetch/http-cache/resources/securedimage.py` (basic auth, 1 reftest). Today only
+   `dom/nodes/encoding.py` is emulated inline. `cors/` additionally needs `www1.`/`www2.`
+   host-only-different origins, which a loopback-only server cannot serve without a host-mapping
+   decision — that part should be decided, not guessed.
+7. **`Lite/TestDriverBridge.cs`** (not in this lane's custody list) — a `wheel {x, y, delta}` op.
+   `BrowserWindow.OnWheel(x, y, delta)` already exists and already dispatches a cancelable `wheel`
+   and scrolls, so the op is three lines; with the matching `source.type === "wheel"` branch in
+   `overrides/resources/testdriver-vendor.js` it unblocks `wheel-basic.html` and `wheel-scrolling.html`
+   (2 measured here, more across `uievents/**`). Also worth one decision: a click/dblclick protocol
+   on the `IsMachineCheckedManual` route, since `uievents/interface/{click,dblclick}-event-manual.htm`
+   state their action as "click in this box" and `test_driver.click` performs exactly that.
+8. **`Lite/Scripting/Dom/JsEvent.cs`** (not in this lane's custody list) — `relatedTarget` on
+   `MouseEvent`. The boundary events this batch added set every other field; a page asserting
+   `mouseover.relatedTarget` still cannot pass.
 
 ## 8. Batch handoff
 
