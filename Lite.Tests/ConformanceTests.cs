@@ -549,6 +549,89 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void FauxBoldFringeAllowance_AcceptsOnlyTheRuledSizeMatchedSymmetricFrame()
+    {
+        // Batch-10 ruling row 3 (font-weight-016): Skia's faux-bold widens the green run's ink
+        // symmetrically around the white box that hides the red run, so the green peeks out as
+        // a thin U-fringe instead of one narrow vertical line. The allowance accepts only a
+        // render whose covered red ink reads 0 px, whose green fringe fits the covered run's
+        // ink size + 2 device columns per side, and whose pixels form a thin symmetric frame.
+        var white = new SkiaSharp.SKColor(255, 255, 255);
+        var green = new SkiaSharp.SKColor(0, 128, 0);
+        var red = new SkiaSharp.SKColor(255, 0, 0);
+        var black = new SkiaSharp.SKColor(0, 0, 0);
+        const int top = 10;
+        const string path = "css/CSS2/fonts/font-weight-016.xht";
+        var check = new Lite.Conformance.Css21.VisualCheck("solid-line", Color: "green", Dimension: "vertical");
+        // The covered red run's ink dimensions come from the layout tree: 12x10, so the fringe
+        // may extend to 16x14 (2 device columns per side). Exactly one red own-text run must exist.
+        Lite.Models.LayoutNode Tree(int redRuns)
+        {
+            var style = Lite.Parser.ParseFragment("<div style=\"color: red\"></div>")[0].Style;
+            var root = new Lite.Models.LayoutNode(null, "HTML", "", style);
+            for (var i = 0; i < redRuns; i++)
+            {
+                var run = new Lite.Models.LayoutNode(null, "DIV", "500", style);
+                run.OwnTextWidth = 12f;
+                run.Box = new Lite.Layout.BoxDimensions { ContentBox = new SkiaSharp.SKRect(0, 0, 12, 10) };
+                root.Children.Add(run);
+            }
+            return root;
+        }
+        // Renders are 40x40 on white; the ruled U-fringe is the left column x=4, the right
+        // column x=17 and the bottom row y=25 (bbox (4,14)..(17,25) = 14x12, inside 16x14).
+        SkiaSharp.SKBitmap Render(Action<SkiaSharp.SKColor[]> paint)
+        {
+            var pixels = new SkiaSharp.SKColor[40 * 40];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = white;
+            paint(pixels);
+            var bmp = new SkiaSharp.SKBitmap(40, 40);
+            bmp.Pixels = pixels;
+            return bmp;
+        }
+        void U(SkiaSharp.SKColor[] p, int l = 4, int r = 17, int t = 14, int b = 25, int leftWidth = 1, int rightWidth = 1)
+        {
+            for (var y = t; y <= b; y++)
+                for (var x = l; x < l + leftWidth; x++) p[y * 40 + x] = green;
+            for (var y = t; y <= b; y++)
+                for (var x = r - rightWidth + 1; x <= r; x++) p[y * 40 + x] = green;
+            for (var x = l; x <= r; x++) p[b * 40 + x] = green;
+        }
+        bool Allow(SkiaSharp.SKBitmap bmp, Lite.Models.LayoutNode tree, string at = path)
+        {
+            var components = Lite.Conformance.Css21.VisualChecks.Components(bmp, top, out _, keepThin: true);
+            return Lite.Conformance.Css21.VisualChecks.TryRulingAllowance(check, bmp, top, tree, at, components, out _);
+        }
+
+        using var valid = Render(p => U(p));
+        True(Allow(valid, Tree(1)), "the ruled U-fringe (red hidden, size-matched, symmetric) is accepted");
+
+        using var redAbove = Render(p => { U(p); p[5 * 40 + 20] = red; });
+        True(!Allow(redAbove, Tree(1)), "a red pixel anywhere in the render (even above the instructions) still fails");
+
+        using var tooWide = Render(p => U(p, l: 2, r: 19));
+        True(!Allow(tooWide, Tree(1)), "a fringe wider than the covered run + 2 columns per side still fails");
+
+        using var asymmetric = Render(p => U(p, leftWidth: 2));
+        True(!Allow(asymmetric, Tree(1)), "unequal left/right slivers (a one-sided spill) still fail");
+
+        using var block = Render(p =>
+        {
+            for (var y = 20; y <= 25; y++)
+                for (var x = 4; x <= 17; x++) p[y * 40 + x] = green;
+        });
+        True(!Allow(block, Tree(1)), "green ink inside the frame (not hugging the left/right/bottom edges) still fails");
+
+        using var stray = Render(p => { U(p); p[30 * 40 + 30] = black; });
+        True(!Allow(stray, Tree(1)), "stray non-green ink below the instructions still fails");
+
+        True(!Allow(valid, Tree(1), at: "css/CSS2/fonts/font-weight-015.xht"),
+            "the allowance is scoped to font-weight-016.xht only");
+        True(!Allow(valid, Tree(2)), "two red own-text runs make the reference ambiguous and fail closed");
+        True(!Allow(valid, Tree(0)), "no red own-text run in the layout tree fails closed");
+    }
+
+    [Test]
     public static void UserStyleSession_ReadsAnInlinePrerequisiteSheetOnlyFromItsStatedPre()
     {
         // html-precedence-004/005: the sheet is the text of the pre right after the statement.

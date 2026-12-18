@@ -82,6 +82,25 @@ connected components differ from the reference's only by a thin symmetric extens
 columns on any side) around an otherwise matching shape. **Alternative (not taken).** Exclusion
 with the reason recorded.
 
+**Operationalization (user ruling 2026-12-18, corrected after the layout trace; implemented).**
+The trace showed the red (`.a`, line y 50..90) and green (`.b`, line y 90..130) runs sit on
+**different lines**, so the first wording ("within the covered red element's box + 2 px") compared
+sizes only and could not fire positionally. Measured geometry: the white `.overlap` box is
+(8,50) 120×80; the red run's ink is 120×40, fully inside it (0 px visible); the green run's
+faux-bold ink is 122×42, visible only as the U-fringe (x=7 column, x=128 column, y=130 row =
+204 px, one component, bbox (7,89) 122×42, all pure #008000). The user ruled on the corrected
+options: **(a)** the covered red ink reads 0 px (no saturated red-hue pixel anywhere in the
+render); **(b) size match** — exactly one red own-text run exists in the layout tree and every
+green component's bbox fits within that run's ink dimensions (advance width × content-box height,
+120×40) + 2 device columns per side (≤ 124×44), position-independent; **(c) thin symmetric
+frame** — every ink pixel of each green component within 2 columns/rows of its bbox's
+left/right/bottom edge, the left and right sliver columns (carrying ink above the bottom band)
+equal in width and non-zero, no non-green ink inside the frame, and every component below the
+instructions green. Scoped by exact path `css/CSS2/fonts/font-weight-016.xht` in
+`VisualChecks.TryRulingAllowance` (`VisualChecks.Allowances.cs`), wired through `ComponentCheck`
+with the layout root; fails closed on any gate. Pin:
+`ConformanceTests.FauxBoldFringeAllowance_AcceptsOnlyTheRuledSizeMatchedSymmetricFrame`.
+
 ## 4. `html-precedence-005` (WPT): the contradictory twin — still open from batch 9
 
 Batch 9 row 4 recommended keeping §6.4.4 and recording `-005` as the contradictory twin of
