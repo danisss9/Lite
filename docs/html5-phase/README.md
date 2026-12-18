@@ -101,14 +101,12 @@ failure reads as "could not find file ...meta.json" rather than as a missing inp
 
 ## Known harness gaps (integrator custody)
 
-- **No WPT template substitution.** `ConformanceServer` serves `vendor/wpt` with
-  `UseStaticFiles`, so `{{ports[http][1]}}`, `{{host}}` and `{{GET[...]}}` reach the engine raw and
-  the page dies on its first line: lane B measured **26 of 37** `empty` outcomes this way
-  (`SyntaxError: invalid property name` on `cors/support.js?pipe=sub`, `Invalid URL: //www1.{{host}}`).
-  The fix is a middleware in front of `UseStaticFiles` that resolves overrides-then-vendor the same
-  way, substitutes the common tokens, and does nothing at all to a file without one — the same
-  server feeds the CSS 2.1 and official suites, so a mistake there costs both tracks. Queued, not
-  started.
+- ~~No WPT template substitution.~~ **Landed** (`24e205c7`): `WptTemplate` answers `{{host}}`,
+  `{{ports[...]}}`, `{{domains[...]}}`, `{{location[...]}}` and `{{GET[...]}}`, leaves every other
+  token exactly as written so a page needing pyscript/TLS/second origin still fails, and falls
+  through for any file without a token. `cors/basic.htm` went from `empty` to 12 real subtests. The
+  trade to expect in every lane's numbers: `empty` falls and `fail` rises, because a harness lie
+  became an honest result.
 - **The legacy-encoder pages need budget to be observable at all.** Nine prefixes in
   `Wpt/test-timeouts.txt` now carry the 900 s ceiling; under the default they end at harness status
   2 with every subtest "did not run", which reads as a timeout and credits nothing.
