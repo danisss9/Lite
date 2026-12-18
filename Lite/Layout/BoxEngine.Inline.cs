@@ -2152,6 +2152,24 @@ internal static partial class BoxEngine
             // never needed to touch (the rtl-span padding reservation, the Latin embed spans
             // the box-model families pin).
             hasBidi = container.GetUnicodeBidi() == "bidi-override";
+            // UAX #9 resolves levels from the paragraph's BASE direction whatever the
+            // characters are, so an RTL paragraph reorders pure-Latin content too: '1. text'
+            // paints '.text .1' — the EN and the neutrals beside it take the paragraph level
+            // and L2 moves the digit to the visual right end. That is exactly what
+            // list-style-position-024's reference shows for its RTL inside marker ('.1' at
+            // the line's start edge); without this the single-line path painted logical
+            // order and the marker sat at the line's left end. The wrapped-line paint path
+            // already gates on base rtl the same way (BidiReordersByLine).
+            // The engagement is limited to runs the pass places exactly — text and the
+            // zero-width markers that ride with it (out-of-flow records, struts). A run
+            // carrying inline EDGES, a line break, an atomic inline or a float keeps the
+            // legacy path: the pass re-anchors a split box's edges to its visual fragments
+            // (§8.6), which diverges from the mirrored join sides the legacy path paints
+            // and the corpus validates (rtl-basic, containing-block-018), and it re-levels
+            // atomic inlines and floats (floats-placement-007).
+            if (!hasBidi && container.GetDirection() == "rtl" && items.All(i =>
+                i.Kind is InlineItemKind.Text or InlineItemKind.OutOfFlow or InlineItemKind.Strut))
+                hasBidi = true;
         }
         if (!hasBidi) return StripExplicitFormatting(items);
 
