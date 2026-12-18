@@ -29,66 +29,75 @@ Environment (this worktree was not prepared for the batch):
   committed build record (`922A24E6…`); `vibe/html5-hb1-encoding`'s does not (`F93F1252…`), and
   the build refuses a mismatch by design.
 
-### 1.2 Cluster counts, before → after
+### 1.2 Cluster counts
 
-Manifest entries and executed cases, before this batch's classification pass (anchored prefix
-filter; the 55 `html/` paths the substring `--filter` also matched are excluded, see §6):
+The measurement below is the **provisioned** one (see 1.4). Case counts are anchored-prefix
+filtered: the raw report holds 468 outcomes, 55 of which are `html/` paths that the substring
+`--filter` also matched (§6, patch request 2), and those are absent 404 loads, not this cluster.
 
-| root | manifest entries | executed cases | pass | fail | empty | timeout |
-| --- | --- | --- | --- | --- | --- | --- |
-| `fetch/` | 526 | 225 | 2 | 208 | 11 | 4 |
-| `uievents/` | 70 | 77 | 7 | 53 | 7 | 10 |
-| `FileAPI/` | 67 | 67 | 0 | 53 | 5 | 9 |
-| `url/` | 25 | 46 | 5 | 40 | 0 | 1 |
-| `cookies/` | 70 | 33 | 1 | 30 | 1 | 1 |
-| `cors/` | 27 | 24 | 1 | 4 | 19 | 0 |
-| `mimesniff/` | 6 | 6 | 1 | 5 | 0 | 0 |
-| **total** | **769** | **478** | **17** | **393** | **43** | **25** |
+| root | manifest entries | executed cases | pass | fail | empty | timeout | unsupported |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `fetch/` | 526 | 180 | 3 | 165 | 10 | 2 | 0 |
+| `uievents/` | 70 | 73 | 6 | 48 | 6 | 7 | 6 |
+| `FileAPI/` | 67 | 63 | 0 | 48 | 2 | 1 | 12 |
+| `url/` | 25 | 38 | 4 | 34 | 0 | 0 | 0 |
+| `cookies/` | 70 | 33 | 1 | 31 | 1 | 0 | 0 |
+| `cors/` | 27 | 22 | 1 | 3 | 18 | 0 | 0 |
+| `mimesniff/` | 6 | 4 | 1 | 3 | 0 | 0 | 0 |
+| **total** | **769** | **413** | **16** | **332** | **37** | **10** | **18** |
 
-Read that table honestly: **3.2% of the dependency floor passes.** The floor is not a floor yet —
-`fetch()` has no `Request`/`Response`/`Headers` constructor at all (`'Request' is not defined`,
-208 `fetch/` failures), `FileReader` does not exist, `new File(…)` is an illegal constructor,
-nineteen `cors/` pages report `empty` because the CORS harness cannot initialise, and the bulk of
-`uievents/`' 10 timeouts are testdriver procedures the harness cannot drive. Nothing in the batch
-below was chosen to move that number; the number is what the classification pass had to be made
-against.
+Read that honestly: **3.9% of the dependency floor passes.** There is no `Request`/`Response`/
+`Headers` constructor at all (`'Request' is not defined`, 165 `fetch/` failures), no `FileReader`,
+`new File(…)` is an illegal constructor, eighteen `cors/` pages are `empty` because the CORS
+harness cannot initialise, the 18 `unsupported` are the manual-kind cases the catalog now routes
+correctly, and most of `uievents/`' 7 timeouts are testdriver procedures the harness cannot drive.
+Nothing in the batch below was chosen to move that number; the number is what the classification
+pass had to be made against.
 
-After the classification pass the runnable queue shrinks from 437 to 405 entries (32 entries moved
-out of the 2014 gate). The no-regression gate for this lane is
-`Lite.Conformance/artifacts/lanes/html5/B-pass.txt`: the 15 pre-change passing paths that survive
-the reclassification. Two of the 17 pre-change passes are deliberately **not** banked
-(`url/urlsearchparams-size.any.js`, `fetch/api/request/request-keepalive-quota.html`) because this
-batch reclassified them out of the 2014 queue — the engine implements both, but a 2023 `size`
-getter and a 2016 keepalive queue are extensions, not evidence for the pinned REC.
+After the classification pass the runnable queue is 392 entries (45 entries moved out of the 2014
+gate, §2.3). The no-regression gate is `Lite.Conformance/artifacts/lanes/html5/B-pass.txt`: the 16
+passing paths of the provisioned run. Five pre-change passes are **not** banked — three because this
+batch reclassified them out of the 2014 queue (`url/urlsearchparams-size.any.js`,
+`fetch/api/request/request-keepalive-quota.html`,
+`uievents/mouse/offset_and_page_after_dispatch.tentative.html`) and two because they never existed
+once the harness was provisioned. The engine implements `URLSearchParams.size` and keepalive, but a
+2023 `size` getter, a 2016 keepalive queue and a `.tentative` proposal are extensions, not evidence
+for the pinned REC.
 
-### 1.3 The gate run (after)
+### 1.3 The gate run
 
-Same command, same build plus the `JsBlob` fix, `--baseline` against that list, identity
-`completed: true` (revision `f17a3e43`, source `f759e22a`, engine `af6306b8`, harness `8ef3b0ac`,
-suite inputs `c189bf3d`, native build `fcccda0f`):
+`--baseline` against that list, on the finished tree, one build, four workers, identity
+`completed: true` (revision `711d3841`, source `3a2261f2`, engine `af6306b8`, harness `8ef3b0ac`,
+suite inputs `f77e9ff1`, native build `fcccda0f`):
 
 ```
-html5: 15/498 reviewed tests passed; this is not a profile-readiness claim.
-html5: baseline 15/15 in-scope passing paths held (0 regressed, 0 missing).
+html5: 16/468 reviewed tests passed; this is not a profile-readiness claim.
+html5: baseline 16/16 in-scope passing paths held (0 regressed, 0 missing).
 exit 0
 ```
 
-498 outcomes less the 55 leaked `html/` paths = **443 in-cluster cases: 15 pass / 363 fail /
-42 empty / 23 timeout**. Against the before run: 478 → 443 cases (−35, the 32 reclassified entries'
-expanded cases), passes 17 → 15 (−2: the two reclassified passes), and **0 losses** on the banked
-list — which is the batch's exit condition.
+**0 losses** on the banked list — the batch's exit condition.
 
-| root | before: cases / pass | after: cases / pass | delta |
-| --- | --- | --- | --- |
-| `fetch/` | 225 / 2 | 203 / 1 | −19 entries reclassified, −1 pass (keepalive quota) |
-| `uievents/` | 77 / 7 | 77 / 7 | none (D3E is the pinned snapshot) |
-| `FileAPI/` | 67 / 0 | 63 / 0 | −4 entries; one Blob subtest flips to pass (§4.1) |
-| `url/` | 46 / 5 | 38 / 4 | −8 entries, −1 pass (`size`) |
-| `cookies/` | 33 / 1 | 33 / 1 | none |
-| `cors/` | 24 / 1 | 23 / 1 | −1 entry |
-| `mimesniff/` | 6 / 1 | 6 / 1 | none |
-| **total** | **478 / 17** | **443 / 15** | **−35 cases, −2 passes, 0 regressions** |
+### 1.4 The harness was not provisioned, and the first numbers were wrong
 
+`Lite.Conformance/vendor/**` and `Lite.Conformance/artifacts/**` are gitignored, so this worktree
+began with no vendored tests and no case-kind manifest. I copied `vendor/wpt` at the pinned
+revision `4fea7806` from the sibling worktree `b9-row1d`, but the first two cluster runs still had
+no `artifacts/wpt-manifest.json` — and `WptCatalog.ManifestPath` is exactly that path, so
+`CatalogCase()` returned null and **every page ran as a testharness page**.
+
+What that cost, measured on this cluster: the 18 manual-kind cases burned their budget and reported
+`timeout`, the 2 reftest pages ran through the testharness route, the 3 crashtests ran as ordinary
+pages, and the totals read 478 cases / 17 pass / 393 fail / 43 empty / 25 timeout. Provisioned, the
+same cluster reads 413 cases / 16 pass / 332 fail / 37 empty / 10 timeout / 18 unsupported. The
+manifest in place is verified, not trusted: its `sha256` equals its `meta.json` `manifestSha256`
+(`3545ab86…`), its `suiteLockSha256` equals this worktree's lock, and its `revision` equals the pin.
+
+Two verdicts written before provisioning had observed outcomes of `timeout`/`empty`
+(`fetch/connection-pool/network-partition-key.html`, `url/IdnaTestV2.any.js`,
+`fetch/api/request/request-structure.any.js`). They were re-checked against the files themselves
+after provisioning and stand — each rests on the file's own `<meta name=help>`/content (network
+partition keys, the UTS46 `IdnaTestV2` corpus, the `Request` member inventory), not on the outcome.
 
 ## 2. Classification rulings
 
@@ -96,13 +105,14 @@ Full ruling text is the lane doc's §2 (`docs/html5-phase/lanes/B.md`). The appl
 `scripts/review-hb8-dependency-floor.py`, the only writer:
 
 ```
-32 entries reclassified post-target
+45 entries reclassified post-target
 193 letter-keyed post-target reasons re-cited
-405 applicable entries confirmed in place
+392 applicable entries confirmed in place
 manifest total unchanged: 12,575 entries
 ```
 
-No entry was reclassified on a hunch. Each of the 32 was read in `vendor/wpt` first, and the
+No entry was reclassified on a hunch. Each of the 32 snapshot reclassifications was read in
+`vendor/wpt` first, and the
 citation names both sides: the REC clause that references the dependency, and the feature that
 postdates the pinned snapshot. Cases where a later member sits next to 2014-target assertions in
 the same file were left `included` on purpose — reclassifying `fetch/api/basic/referrer.any.js`
@@ -126,6 +136,15 @@ The three findings worth carrying out of this pass:
    `included` entry. The named tool for this work in the batch plan is therefore followed by
    precedent (`review-phase1b-post-target-cleanup.py`) rather than by call; the tooling gap is a
    patch request in the lane doc §7.
+
+### 2.3 The 13 `.tentative` reclassifications
+
+WPT's `.tentative` suffix means the assertions do not match any agreed specification: the behaviour
+is a proposal. No clause of the 2014 REC or of its 2014 dependency snapshots can require an
+unspecified proposal, and implementing one would not be conformance work, so all 13 applicable
+tentative entries in this cluster are now `post-target` with that citation (they are listed in the
+lane doc §2.3). One of them — `uievents/mouse/offset_and_page_after_dispatch.tentative.html` — was
+passing; it left the queue and the passing list with the rest.
 
 ## 3. HB1 review — `vibe/html5-hb1-encoding`
 
@@ -244,6 +263,6 @@ dotnet run --project Lite.Conformance/Lite.Conformance.csproj -c Release --no-bu
 ## 7. Verdicts, case by case
 
 Every judged case in the cluster now carries one of three verdicts with its clause: `post-target`
-(359 entries, feature named + REC clause), `included` confirmed (405 entries, REC clause named),
+(372 entries, feature named + REC clause), `included` confirmed (392 entries, REC clause named),
 `profile-excluded` (5 entries, the 2026-10-24 worker scope decision). Nothing in this cluster is
 `unreviewed`.

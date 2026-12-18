@@ -39449,8 +39449,8 @@
     },
     {
       "path": "uievents/mouse/mouse_boundary_events_after_reappending_last_over_target.tentative.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 11/11 subtests fail — After re-appending the last over element at mouseover, mouse boundary events should be fired as just over on the target (assert_equals: expected \"mouseover@div#child, mouseenter@body, mouseenter@div#grandparent, mouseenter@div#parent, mouseenter@div#child, mousemove@div#child\" but); After re-appending the last over element at mouseenter, mouse boundary events should not be fired (assert_equals: expected \"mouseover@div#child, mouseenter@body, mouseenter@div#grandparent, mouseenter@div#parent, mouseenter@div#child, mousemove@div#child\" but); and 9 more. Engine gap: UI event semantics (the UI Events dependency) — owned by the Milestone 4 events and messaging package. HB8 review 2026-12-17: confirmed 2014 target behaviour — the case asserts the DOM Level 3 Events interface set, event order, or activation and focus behaviour that REC §6.1.5, §7.3 and §7.4 require. Any failure is engine work in the HB8 queue and any testdriver need is a harness item, not a classification change."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "uievents/mouse/mouse_boundary_events_after_removing_last_over_element.html",
@@ -39504,13 +39504,13 @@
     },
     {
       "path": "uievents/mouse/offset_and_page_after_dispatch.tentative.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch): executed under the landed testdriver input automation (Milestone 3); every subtest passes. HB8 review 2026-12-17: confirmed 2014 target behaviour — the case asserts the DOM Level 3 Events interface set, event order, or activation and focus behaviour that REC §6.1.5, §7.3 and §7.4 require. Any failure is engine work in the HB8 queue and any testdriver need is a harness item, not a classification change."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "uievents/mouse/synthetic-mouse-enter-leave-over-out-button-state-after-target-removed.tentative.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 4/5 subtests fail — Removing an element at mousedown (assert_true: Removing an element at mousedown: Some events should've been fired after mousedown expected true got false); Removing an element at mouseup (assert_true: Removing an element at mouseup: Some events should've been fired after mousedown expected true got false); and 2 more. Engine gap: UI event semantics (the UI Events dependency) — owned by the Milestone 4 events and messaging package. HB8 review 2026-12-17: confirmed 2014 target behaviour — the case asserts the DOM Level 3 Events interface set, event order, or activation and focus behaviour that REC §6.1.5, §7.3 and §7.4 require. Any failure is engine work in the HB8 queue and any testdriver need is a harness item, not a classification change."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "uievents/order-of-events/focus-events/focus-contained.html",
@@ -43504,8 +43504,8 @@
     },
     {
       "path": "fetch/security/dangling-markup/dangling-markup-mitigation-data-url.tentative.sub.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (included, reviewed-failing — feeds the Milestone 4 engine queue): the file asserts the 2014 REC §2.6 fetching-resources dependency (the fetch algorithm the REC invokes for every resource load) as the REC maps it — a 2014-target dependency obligation — but the page runs under a .sub. multi-host origin or reads get_host_info, which real upstream wptserve must serve; the single-origin ConformanceServer cannot produce the substitutions/origins the assertions read (the Milestone 3 serving residual). The upstream-serving recording remains the Milestone 6 evidence step. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/security/dangling-markup/dangling-markup-mitigation.tentative.https.html",
@@ -58919,8 +58919,8 @@
     },
     {
       "path": "cors/simple-requests-ch.tentative.htm",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: CORS dependency semantics — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour — the case asserts the CORS protocol and its settings attributes as the 2014 [FETCH] snapshot defines them, which REC §2.6.6 and §2.6.7 require. Any failure is engine work in the HB8 queue."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/api/basic/block-mime-as-script.html",
@@ -59044,8 +59044,8 @@
     },
     {
       "path": "fetch/security/dangling-markup/dangling-markup-mitigation.tentative.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 31/31 subtests fail — Fetch: /images/green-1x1.png (assert_equals: expected 200 but got 404); Fetch: /images/gre\\nen-1x1.png (assert_equals: expected 200 but got 404); and 29 more. Engine gap: fetching semantics the REC maps as a dependency — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/stale-while-revalidate/stale-css.html",
@@ -59379,8 +59379,8 @@
     },
     {
       "path": "mimesniff/sniffing/html-comment.tentative.window.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Content starting with <!-- without space or > is sniffed as HTML (promise_test: Unhandled rejection with value: object \"TypeError: not a function\"). Engine gap: MIME-sniffing dependency semantics — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour — the case asserts MIME type parsing, sniffing or media-type matching as the 2014 [MIMESNIFF] snapshot defines them, which REC §2.6.4 requires. Any failure is engine work in the HB8 queue."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "selection/addRange-08.html",
@@ -59714,8 +59714,8 @@
     },
     {
       "path": "fetch/content-encoding/zstd/big-window-zstd-body.tentative.https.any.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Consuming the body of a resource with too large of a zstd window size should reject (assert_unreached: Should have rejected: undefined Reached unreachable code). Engine gap: fetching semantics the REC maps as a dependency — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/content-length/too-long.window.js",
@@ -60424,8 +60424,8 @@
     },
     {
       "path": "fetch/http-cache/no-vary-search.tentative.any.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 13/13 subtests fail — When params is set to true, URL differs only by their parameters (other than `dispatch` and `uuid`) should not be cached (promise_test: Unhandled rejection with value: object \"TypeError: cannot read property 'get' of undefined\"); Ground truth: When key-order is not set, URLs should be compared in an order-sensitive way. (promise_test: Unhandled rejection with value: object \"TypeError: cannot read property 'get' of undefined\"); and 11 more. Engine gap: fetching semantics the REC maps as a dependency — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/local-network-access/iframe.tentative.https.window.js",
@@ -60764,8 +60764,8 @@
     },
     {
       "path": "mimesniff/sniffing/mislabeled-binary-resource.tentative.window.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 3/4 subtests fail — Navigation: binary data served as text/plain should trigger download (assert_true: Binary data served as text/plain should trigger download expected true got false); Navigation: HTML served as text/plain must not be rendered as HTML (assert_equals: HTML elements should not be parsed when served as text/plain expected null but got Element node <div id=\"sniff-marker\">rendered</div>); and 1 more. Engine gap: MIME-sniffing dependency semantics — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour — the case asserts MIME type parsing, sniffing or media-type matching as the 2014 [MIMESNIFF] snapshot defines them, which REC §2.6.4 requires. Any failure is engine work in the HB8 queue."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "selection/addRange-16.html",
@@ -61544,8 +61544,8 @@
     },
     {
       "path": "fetch/api/redirect/redirect-location-escape.tentative.any.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 5/5 subtests fail — Redirect to escaped UTF-8 (assert_true: ../resources/redirect.py?simple=1&location=top.txt%3F%25E2%2598%2583%25e2%2598%2583 ends with top.txt?%E2%98%83%e2%98%83 expected true got false); Redirect to unescaped UTF-8 (assert_true: ../resources/redirect.py?simple=1&location=top.txt%3F%E2%98%83 ends with top.txt?%E2%98%83 expected true got false); and 3 more. Engine gap: fetching semantics the REC maps as a dependency — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/api/request/forbidden-method.any.js",
@@ -61594,8 +61594,8 @@
     },
     {
       "path": "fetch/h1-parsing/h1-parsing.tentative.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 10/12 subtests fail — LF at <after-colon> should result in Network Error (fetch) (assert_unreached: Should have rejected: undefined Reached unreachable code); LF at <after-colon> should result in Network Error frame (assert_equals: expected null but got object \"[object HTMLDocument]\"); and 8 more. Engine gap: fetching semantics the REC maps as a dependency — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/http-cache/cc-request.any.js",
@@ -62294,8 +62294,8 @@
     },
     {
       "path": "fetch/http-cache/credentials.tentative.any.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 2/2 subtests fail — same-origin: 2xAnonymous, 2xCredentialled, 1xAnonymous (promise_test: Unhandled rejection with value: object \"TypeError: cannot read property 'get' of undefined\"); same-origin: 2xCredentialled, 2xAnonymous, 1xCredentialled (promise_test: Unhandled rejection with value: object \"TypeError: cannot read property 'get' of undefined\"). Engine gap: fetching semantics the REC maps as a dependency — owned by the Milestone 4 networking area. HB8 review 2026-12-17: confirmed 2014 target behaviour, not a later feature — the case asserts the fetch algorithm, request/response surface or CORS protocol as the 2014 [FETCH] snapshot defines them, which REC §2.6.2, §2.6.4, §2.6.6 and §2.6.7 require of a user agent. Any failure is engine work in the HB8 queue, not a classification error."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-17 HB8 dependency-floor review): WPT marks the file `.tentative`, which means its assertions do not match any agreed specification — the behaviour it checks is a proposal under discussion, not a defined obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / §6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 dependency snapshots covers this case. Reclassified rather than implemented: a tentative assertion is the one case where the WPT corpus tells you outright that there is nothing to conform to."
     },
     {
       "path": "fetch/http-cache/post-patch.any.js",

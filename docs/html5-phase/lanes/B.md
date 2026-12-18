@@ -35,50 +35,64 @@ the batch plan's §3 and §6 until the plan document lands.
 
 ## 1. Measurement
 
-The cluster is **769 manifest entries**: 437 `included`, 327 `post-target`, 5 `profile-excluded`
-before this batch, and 405 / 359 / 5 after it (manifest total unchanged at 12,575).
+The cluster is **769 manifest entries**: 437 `included`, 327 `post-target`, 5 `profile-excluded` at
+kickoff, and **392 / 372 / 5** after this batch (manifest total unchanged at 12,575).
 
-Measured on this worktree (Release, net8.0, four workers, one build), **478 in-cluster cases** from
-the 437 applicable entries: **17 pass / 393 fail / 43 empty / 25 timeout**.
+### 1.1 The harness had to be provisioned before any number meant anything
 
-| root | pass | fail | empty | timeout | cases |
-| --- | --- | --- | --- | --- | --- |
-| `fetch/` | 2 | 208 | 11 | 4 | 225 |
-| `uievents/` | 7 | 53 | 7 | 10 | 77 |
-| `FileAPI/` | 0 | 53 | 5 | 9 | 67 |
-| `url/` | 5 | 40 | 0 | 1 | 46 |
-| `cookies/` | 1 | 30 | 1 | 1 | 33 |
-| `cors/` | 1 | 4 | 19 | 0 | 24 |
-| `mimesniff/` | 1 | 5 | 0 | 0 | 6 |
-| **total** | **17** | **393** | **43** | **25** | **478** |
+`Lite.Conformance/vendor/**` and `Lite.Conformance/artifacts/**` are both gitignored, so this
+worktree started with **no vendored tests and no WPT case-kind manifest**. I copied the pinned
+corpus (`vendor/wpt` at `4fea7806`, the revision in `test-suites.lock.json`) in, but the first two
+cluster runs here were still **unprovisioned**: `WptCatalog.ManifestPath` is
+`artifacts/wpt-manifest.json`, and without it `CatalogCase(path)` returns null, so every page is
+executed as a testharness page. The measured effect on this cluster: manual-kind cases burned their
+whole budget and reported `timeout` (18 of them), the two reftest pages ran as testharness, and the
+crashtests ran as ordinary pages.
 
-Anchored prefix filter only: the raw report holds 533 outcomes, 55 of which are `html/` paths that
+The manifest now in place came from the sibling worktree `b9-row1d` and is verified, not assumed:
+`sha256 = 3545ab86…` equals its own `meta.json` `manifestSha256`, its `suiteLockSha256` equals this
+worktree's `test-suites.lock.json`, and its `revision` equals the pin. With it, the runner routes
+kinds properly and the same cluster reports 18 `unsupported` (the manual cases) where it used to
+report timeouts.
 
-**After** the batch (405 applicable entries, 443 in-cluster cases, identity completed, same build
-plus the `JsBlob` fix): **15 pass / 363 fail / 42 empty / 23 timeout**, and the no-regression gate
-holds — `html5: baseline 15/15 in-scope passing paths held (0 regressed, 0 missing)`, exit 0. The
-pass count is 15 rather than 17 because two of the pre-change passes were reclassified out of the
-2014 queue on purpose (§2.1).
+Every count below is **anchored-prefix filtered** (see §7.2) and comes from the provisioned run.
 
-| root | before (cases / pass) | after (cases / pass) | what moved |
-| --- | --- | --- | --- |
-| `fetch/` | 225 / 2 | 203 / 1 | 19 entries reclassified; the keepalive-quota pass left with them |
-| `uievents/` | 77 / 7 | 77 / 7 | nothing reclassified (D3E is the pinned snapshot) |
-| `FileAPI/` | 67 / 0 | 63 / 0 | 4 entries reclassified; one Blob subtest now passes (§4) |
-| `url/` | 46 / 5 | 38 / 4 | 8 entries reclassified; the `size` pass left with them |
-| `cookies/` | 33 / 1 | 33 / 1 | nothing reclassified (per-file reasoning, §2.1) |
-| `cors/` | 24 / 1 | 23 / 1 | 1 entry reclassified |
-| `mimesniff/` | 6 / 1 | 6 / 1 | nothing reclassified |
-| **total** | **478 / 17** | **443 / 15** | 32 entries, 35 cases out of the 2014 gate |
+### 1.2 Counts, before → after
 
-Evidence identity of the gate run: revision `f17a3e43`, source `f759e22a`, engine `af6306b8`,
-harness `8ef3b0ac`, suite inputs `c189bf3d`, native build `fcccda0f`, `completed: true`.
-the substring `--filter` also matched (§7.2). Those 55 are absent 404 page loads, not this cluster.
+| root | kickoff | after the classification pass |
+| --- | --- | --- |
+| `fetch/` | 526 entries | 180 cases: 3 pass / 165 fail / 10 empty / 2 timeout |
+| `uievents/` | 70 entries | 73 cases: 6 pass / 48 fail / 6 empty / 7 timeout / 6 unsupported |
+| `FileAPI/` | 67 entries | 63 cases: 0 pass / 48 fail / 2 empty / 1 timeout / 12 unsupported |
+| `cookies/` | 70 entries | 33 cases: 1 pass / 31 fail / 1 empty |
+| `url/` | 25 entries | 38 cases: 4 pass / 34 fail |
+| `cors/` | 27 entries | 22 cases: 1 pass / 3 fail / 18 empty |
+| `mimesniff/` | 6 entries | 4 cases: 1 pass / 3 fail |
+| **total** | **769 entries** | **413 cases: 16 pass / 332 fail / 37 empty / 18 unsupported / 10 timeout** |
 
-The dependency floor is therefore **not** measured-green: it is 3.2% green, over a mostly absent
-engine (`Request`/`Response`/`Headers` undefined, `FileReader` undefined, `new File` an illegal
-constructor, nineteen `cors/` pages `empty`). That is the honest shape of the floor, and it is what
-the 35 reclassifications and the 402 confirmations were made against.
+Unprovisioned, the same cluster read 478 cases / 17 pass / 393 fail / 43 empty / 25 timeout. The
+difference is harness, not engine: the manual cases moved from timeout to `unsupported`, the two
+crashtests came out green, and the 13 `tentative` entries left the queue (§2.3).
+
+The dependency floor is **3.9% green over a mostly absent engine** — no `Request`/`Response`/
+`Headers` constructor (`fetch/` 165 failures), no `FileReader`, `new File(…)` an illegal
+constructor, eighteen `cors/` pages `empty` because the CORS harness cannot initialise, and `url/`
+34 failures dominated by the missing URLUtils surface on elements (§4.2). That is the honest shape
+of the floor, and it is what the 45 reclassifications and 392 confirmations were made against.
+
+### 1.3 The gate
+
+`--baseline` against this lane's own list (`artifacts/lanes/html5/B-pass.txt`, 16 paths banked from
+the provisioned run):
+
+```
+html5: 16/468 reviewed tests passed; this is not a profile-readiness claim.
+html5: baseline 16/16 in-scope passing paths held (0 regressed, 0 missing).
+exit 0
+```
+
+Evidence identity: revision `711d3841`, source `3a2261f2`, engine `af6306b8`, harness `8ef3b0ac`,
+suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
 
 ## 2. Classification rulings (applied by script, never by hand)
 
@@ -92,11 +106,12 @@ paths the manifest does not already hold ("Existing entries always win") and it 
 gap, recorded as a patch request in §7.1; the precedent the batch plan cites for this exact work
 (`scripts/review-phase1b-post-target-cleanup.py`) is the pattern followed instead.
 
-Totals: **32 entries reclassified `post-target`**, **193 letter-keyed `post-target` reasons
-re-cited**, **405 applicable entries confirmed in place**. Manifest effects: `included` 5,500 →
-5,468; `post-target` 5,629 → 5,661.
+Totals: **45 entries reclassified `post-target`** (32 read against their 2014 snapshot, 13 by the
+`.tentative` rule of §2.3), **193 letter-keyed `post-target` reasons re-cited**, **392 applicable
+entries confirmed in place**. Manifest effects: `included` 5,500 → 5,455; `post-target` 5,629 →
+5,674.
 
-### 2.1 The 32 reclassifications, by feature (each a ledger reduction)
+### 2.1 The 32 snapshot reclassifications, by feature (each a ledger reduction)
 
 | # | N | Path(s) | Why it is not a 2014 obligation (REC clause → pinned dependency snapshot) |
 | --- | --- | --- | --- |
@@ -161,6 +176,26 @@ verdict is right; the citation was empty. Each directory now carries its depende
 2015+), `cookies/partitioned-cookies` 6 (CHIPS, 2020+), `cookies/schemeful-same-site` 4 (2020+).
 Entries that already carried a specific dated citation were left alone (30 of them).
 
+### 2.3 The 13 `.tentative` entries (13 reclassifications, no engine work implied)
+
+WPT suffixes a file `.tentative` when its assertions do **not** match any agreed specification —
+the behaviour is a proposal under discussion, so there is nothing to conform to, and implementing
+it would mean implementing a proposal. That makes a tentative case the one entry class the WPT
+corpus itself certifies as not a 2014 obligation, whatever the feature area. 13 of this cluster's
+applicable entries are tentative and are now `post-target` with that citation:
+
+`fetch/api/redirect/redirect-location-escape`, `fetch/content-encoding/zstd/big-window-zstd-body`,
+`fetch/h1-parsing/h1-parsing`, `fetch/http-cache/{credentials,no-vary-search}`,
+`fetch/security/dangling-markup/dangling-markup-mitigation` (and its `-data-url` variant),
+`mimesniff/sniffing/{html-comment,mislabeled-binary-resource}`,
+`uievents/mouse/{mouse_boundary_events_after_reappending_last_over_target,
+offset_and_page_after_dispatch, synthetic-mouse-enter-leave-over-out-button-state-after-target-removed}`,
+`cors/simple-requests-ch`.
+
+One of those, `uievents/mouse/offset_and_page_after_dispatch.tentative.html`, was **passing** before
+this rule; it is reclassified anyway, on the same reasoning as the two passing snapshot
+reclassifications in §2.1 — a green that binds an unspecified proposal is not 2014 evidence.
+
 ## 3. HB1 review (`vibe/html5-hb1-encoding`) — sound, with one open question
 
 Read, not merged. Verdict and reservation in `docs/html5-phase/rulings-batch-8.md §3`.
@@ -185,6 +220,34 @@ because three of its four subtests need `new File(...)`, which is `JsFile`, not 
 Custody was held to `JsBlob` deliberately: every other file this cluster needs (`JsUrl`,
 `JsUrlSearchParams`, `JsLocation`, `JsNavigator`, `JsXmlHttpRequest`, `JsWindowProxy`) is exactly
 the set `vibe/html5-hb1-encoding` rewrites unmerged.
+
+### 4.2 The encoding block handed over mid-batch (investigated, not taken)
+
+Lane C's encoding batch handed this lane two mechanisms worth more than any single `fetch` entry.
+Both were investigated here; neither is taken in this batch, and one of them is **not in this
+lane's custody**:
+
+1. **URLUtils on `a` and `area` — not this lane's file.** Lane C measured `a.search` as
+   `undefined`. It is worse than that: in this cluster's provisioned run every
+   `url/a-element*.html` subtest fails the same way, including `href`
+   (`assert_equals: href expected (string) "http://example.org/" but got (undefined) undefined`).
+   There is no URLUtils mixin on elements at all — `grep -rn URLUtils Lite/` returns nothing, and
+   `Lite/Scripting/Dom/JsElement.cs` exposes no `protocol`/`host`/`hostname`/`port`/`pathname`/
+   `search`/`hash`/`origin` member. `JsUrl` already parses and serialises correctly, so the fix is a
+   thin delegation from the element wrapper to `new JsUrl(hrefAttribute, documentBaseUrl)`, but the
+   file that must grow those members is **`Lite/Scripting/Dom/JsElement.cs`, which is not in this
+   lane's custody**. Custody request: hand `JsElement.cs`'s URLUtils members to this lane (they are
+   browsing-context/URL surface, not element reflection), or have the element lane make the change
+   against a `JsUrl` helper. Sized: 8 `url/a-element*` cases × ~200 subtests each.
+2. **`accept-charset` form-data encoding — this lane's file, parked on a dependency.**
+   `Lite/Interaction/FormSubmitter.cs` builds `application/x-www-form-urlencoded` with
+   `Uri.EscapeDataString` (`Encode`, line 203): that is UTF-8 always, escapes `*` as `%2A` where
+   REC §4.10.22.6 leaves `*` literal, leaves `~` raw where the serializer escapes it as `%7E`, and
+   ignores the form's `accept-charset` and the document's encoding entirely (HTML §4.10.22.6 step
+   4: convert names and values to the selected encoding, *then* percent-encode the bytes). The
+   serializer half is a ten-line fix in this lane. The *encoding selection* half needs an encoder,
+   and `Lite/Encoding/` currently has decoders only (`WhatwgLegacyDecoders`), so it waits on Lane C's
+   WHATWG encoder. Sized: 584 expanded entries, all of them blocked on the same two steps.
 
 ## 5. Parked, with reasons
 

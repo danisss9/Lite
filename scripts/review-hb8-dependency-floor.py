@@ -218,6 +218,20 @@ RECLASSIFY: list[tuple[str, list[str]]] = [
     ),
 ]
 
+# A `.tentative` name is WPT's marker that the assertions do not match any agreed
+# specification: the behaviour is a proposal under discussion (it may contradict the current
+# standard outright, or test an area no standard covers). No clause of the pinned 2014 REC — or
+# of its 2014 dependency snapshots — can require an unspecified proposal, so a tentative case is
+# not a 2014 HTML 5.0 obligation even when the feature it touches is otherwise in scope. It is
+# also not engine work: implementing it would mean implementing a proposal.
+TENTATIVE_REASON = (
+    "WPT marks the file `.tentative`, which means its assertions do not match any agreed "
+    "specification — the behaviour it checks is a proposal under discussion, not a defined "
+    "obligation. The pinned snapshots REC §2.5.2 / §2.6.2 / §2.6.4 / §2.6.6 / §2.6.7 / §3.1.2 / "
+    "§6.1.5 cannot require an unspecified proposal, so no clause of the 2014 REC or of its 2014 "
+    "dependency snapshots covers this case."
+)
+
 # ---------------------------------------------------------------------------
 # 2. RECITE: the 2026-11-05 letter-keyed post-target reasons, replaced with the citation
 #    that justifies the same verdict. Keyed by path prefix.
@@ -344,6 +358,21 @@ def main() -> int:
                 f"{CLAUSE[root]}, so this is not a 2014 HTML 5.0 obligation."
             )
             reclassified += 1
+    tentative = 0
+    for entry in data["tests"]:
+        root = root_of(entry["path"])
+        if root is None or entry.get("classification") not in ("included", "mixed"):
+            continue
+        if ".tentative" not in entry["path"]:
+            continue
+        entry["classification"] = "post-target"
+        entry["reason"] = (
+            f"Post-target ({DATE} HB8 dependency-floor review): {TENTATIVE_REASON} "
+            "Reclassified rather than implemented: a tentative assertion is the one case where "
+            "the WPT corpus tells you outright that there is nothing to conform to."
+        )
+        tentative += 1
+
     if missing:
         print("ERROR: RECLASSIFY names paths the manifest does not hold:")
         for path in missing:
@@ -408,7 +437,8 @@ def main() -> int:
 
     write_manifest(data)
     print(f"HB8 review {DATE}: {reclassified} reclassified post-target, "
-          f"{recited} post-target reasons re-cited, {confirmed} applicable entries confirmed.")
+          f"{tentative} tentative reclassified, {recited} post-target reasons re-cited, "
+          f"{confirmed} applicable entries confirmed.")
     print(f"Manifest now holds {len(data['tests'])} entries: {counts}")
     return 0
 
