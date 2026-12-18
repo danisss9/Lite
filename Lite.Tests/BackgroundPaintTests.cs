@@ -272,4 +272,51 @@ public static class BackgroundPaintTests
         for (var i = 0; i < expected.Length; i++)
             True(Math.Abs(positions[i] - expected[i]) < 1e-4f, $"stop {i} should sit at {expected[i]}, got {positions[i]}");
     }
+
+    [Test]
+    public static void FirstLineBackground_PaintsOnlyTheFirstLineBandOnAnOwnTextParagraph()
+    {
+        // CSS 2.1 §5.12.1: p:first-line { background: green } paints the FIRST line's band —
+        // the line's inline content extent — and no later line. A <p> whose content is folded
+        // own text (no element children) lays out through BoxEngine's own-text path and paints
+        // through PaintTextBlock; neither used to record or paint the band, so the paragraph
+        // rendered its first-line colour on no background at all (c25-pseudo-elmnt-000's
+        // white-on-white paragraphs).
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head><style>body{margin:0}" +
+            "#t{width:150px;font:16px/20px serif}" +
+            "p:first-line{background:green}</style></head>" +
+            "<body><p id=t>Hello first line and a second line that wraps onto more lines</p></body></html>",
+            isSrcdoc: true, "http://test/", 400, 200);
+        var node = FindById(page.Root, "t")!;
+
+        using var bitmap = Drawer.DrawToBitmap(400, 200, page.Root, new Viewport { ViewportHeight = 200 });
+
+        // Layout half (layout runs during the draw): the own-text path must record the band edges.
+        True(node.FirstLineEdges.HasValue,
+            $"the own-text layout path should record the ::first-line band edges (flstyles={(node.FirstLineStyles?.Count ?? -1)} children={node.Children.Count} textlen={node.DisplayText.Length})");
+        var edges = node.FirstLineEdges!.Value;
+        True(edges.Height > 0 && edges.ContentRight > edges.ContentLeft,
+            $"the recorded band should have extent, got {edges}");
+
+        var content = node.Box.ContentBox;
+        var lineHeight = edges.Height;
+        int GreenIn(float top, float bottom)
+        {
+            var green = 0;
+            for (var y = (int)top + 1; y < (int)bottom - 1; y++)
+                for (var x = (int)content.Left + 1; x < (int)content.Right - 1; x++)
+                {
+                    var c = bitmap.GetPixel(x, y);
+                    if (c.Red == 0 && c.Green == 128 && c.Blue == 0) green++;
+                }
+            return green;
+        }
+        // Paint half: the band paints on the first line...
+        var firstLine = GreenIn(content.Top, content.Top + lineHeight);
+        True(firstLine > 100, $"the first line should show the green band, got {firstLine} green px");
+        // ...and on no later line (the paragraph wraps to several lines at 150px).
+        var laterLines = GreenIn(content.Top + lineHeight, content.Bottom);
+        Equal(0, laterLines);
+    }
 }

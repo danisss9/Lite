@@ -41,6 +41,16 @@ internal static partial class Drawer
             else canvas.DrawRect(box.PaddingBox, bgPaint);
         }
 
+        // §5.12.1: a ::first-line background paints the first line's band. P/H1-H6/LABEL paint
+        // through this painter, not PaintBlock/PaintBlockDecorations, so their own-text bands
+        // never painted (c25-pseudo-elmnt-000's white-on-white <p>s); layout records the band's
+        // edges for own-text blocks in BoxEngine's own-text path. Scoped to own-text nodes: a
+        // mixed-content P's edges come from LayoutInlineRun with line-box geometry, whose fringes
+        // outside the text content areas read as failure red (first-line-pseudo-014/015) —
+        // painting those bands is a separate, pre-existing gap.
+        if (!string.IsNullOrEmpty(node.DisplayText))
+            PaintFirstLineBackground(canvas, node);
+
         // §14.2: a P/H/LABEL box paints its background layers like any block — without the
         // image pass here, `p { background: url(...) }` painted only the colour half of the
         // shorthand (case-sensitive-001).
