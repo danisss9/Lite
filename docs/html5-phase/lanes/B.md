@@ -265,6 +265,17 @@ On the coordinator's instruction the `accept-charset` work did not wait for the 
 - Still open, and not this lane's alone: legacy-encoded **multipart** bytes need a byte body on
   `NavigationRequest` consumed by `Parser.cs:900` (which UTF-8-encodes the body today).
 
+**The selection rule in that commit was wrong and is corrected here** (`88c7d20b`). §4.10.22.5 is
+read against the REC text, not inferred: it splits `accept-charset` on **spaces only**, drops
+non-ASCII-compatible encodings unless the (never-set) allow flag is on, falls back to UTF-8 when
+nothing survives, and otherwise picks by **best fit over this submission's own names and values** —
+not "first token this build can encode". The clause is silent about nothing, so the refusal of
+`utf-16` lives in `FormEncoding.PickEncoding` (this lane's code), with Lane C's resolver returning
+null as defence in depth. Also added from §4.10.22.6/§4.10.22.7: a file control submits the file's
+**name**, and a hidden `_charset_` control submits the selected encoding's name. Tests 17/17 in
+`Lite.Tests/FormEncodingTests.cs`; the full rationale is `rulings-batch-8.md` §5b. No delta claimed
+on the 584 `accept-charset` entries — the seam still resolves UTF-8 only until Lane C lands.
+
 ### 4.4 Handoff to Lane A: `new File(...)` (`JsFile`)
 
 Routed out of this lane as the coordinator asked. The file is
@@ -276,7 +287,8 @@ Live applicable cases that need it (from this cluster's applicable set):
 
 - `FileAPI/file/File-constructor-endings.any.js` and `FileAPI/file/File-constructor-endings.html`
   — the `
-`/``/`
+`/`
+`/`
 ` name-ending rules of File API §5.3;
 - `FileAPI/unicode.any.js` — 2 of its 4 subtests (the File halves of the NFC and unpaired-surrogate
   cases; the Blob halves are green since this batch's `JsBlob` fix);
@@ -287,6 +299,32 @@ Live applicable cases that need it (from this cluster's applicable set):
 The File constructor is `new File(fileBits, fileName, options)` with the same USVString conversion
 `Lite/Scripting/Dom/JsBlob.ToUsvString` already implements and this batch pinned with tests, so the
 implementation is mostly delegating to `JsBlob` plus a `name`/`lastModified` pair.
+
+### 4.5 `new FormData(form)` reads the entry list, not a serialised query
+
+`Lite/Scripting/Dom/JsFormData.cs` built the entry list by running the submission serialiser and
+decoding the query it produced. That is the wrong algorithm (entry-list construction, REC
+§4.10.22.4, is a different step from submission, §4.10.22.6): every value took a
+percent-encode/decode round trip, an `accept-charset` form had its strings re-interpreted as UTF-8
+after being written in the legacy encoding, and a hidden `_charset_` control was overwritten with
+the encoding name, although that substitution belongs to submission. It now reads
+`FormSubmitter.CollectEntries` directly — the same single source of the form data set the
+serialiser uses.
+
+Tests: `Lite.Tests/FormDataEntryListTests.cs`, 4 tests — CR/LF/CRLF survive verbatim in names and
+values (the WPT case), `%`/`+`/`&` are untouched, a windows-1252 `accept-charset` changes nothing,
+and `_charset_` keeps its declared value. Verified to bite: with the old constructor restored,
+`FromForm_DoesNotSubstituteTheCharsetControl` fails (`"declared"` → `"UTF-8"`). The other two
+contract tests happen to hold under the old path as well — `Uri.UnescapeDataString` gives these
+particular bytes back — so they pin the algorithm rather than witness the regression, and the doc
+says so instead of overclaiming.
+
+**Still blocked, and not by this lane's code:** the WPT page's remaining assertions need
+`[...formData]` to be iterable, i.e. `Symbol.iterator` on the `FormData` prototype. Host objects get
+that from the indexed-object paths in `Lite/Scripting/QuickJsInterop.cs`, and `FormData` is not an
+indexed object, so there is no way to express it from `JsFormData` — patch request 4 in §7. The
+four filename assertions additionally need a `File`-valued entry (XHR2 §5.1) plus `DataTransfer`,
+which is Lane A's `JsFile` and a separate surface; not claimed here.
 
 ## 5. Parked, with reasons
 
@@ -318,6 +356,17 @@ blockers, and the non-fail triage of this lane's 496 cases with the K4 tool that
 3. **`docs/html5-three-lane-plan.md` / `docs/html5-phase/README.md`** — missing from every branch
    (§0). The custody table and the Wave 0 triage numbers this batch was briefed with are not in the
    repository in any reviewable form.
+4. **`Lite/Scripting/QuickJsInterop.cs` (shared scripting runtime)** — an iterable host object that
+   is *not* an indexed collection. `Symbol.iterator` exists today only on the indexed paths
+   (`_makeProxy`/`_makeLegacyProxy`, i.e. objects with `length` + an `item(i)` indexer), so an
+   interface whose instances are iterable but not indexed cannot express it from its own class.
+   `FormData` is the first that needs it: XHR2 §5.1 makes `FormData` iterable, and
+   `html/semantics/forms/form-submission-0/newline-normalization.html` asserts `[...formData][0][0]`.
+   Requested shape: a member convention the interop recognises (e.g. a `[SymbolIterator]`-named
+   method or a small `IJsIterable` with `IEnumerable<object?>` entries) projected onto
+   `Symbol.iterator` of the class prototype, so `JsFormData` stays in this lane and nothing else has
+   to be special-cased. Adding an indexer to `FormData` instead would be a spec violation
+   (`formData[0]` must be `undefined`) and is not proposed.
 
 ## 8. Batch handoff
 
