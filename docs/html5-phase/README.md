@@ -63,6 +63,51 @@ Spot checks that correct the stale bank, and the reason the re-bank is not optio
 238 engine, 149 timeout, 101 harness, 12 print-excluded and 4 crashes — a first pass from the
 runner's own detail text, to be replaced by the re-bank.
 
+## Provisioning a lane worktree
+
+A fresh worktree has none of the conformance inputs: `Lite.Conformance/vendor/**`,
+`Lite.Conformance/artifacts/**` and `Lite.QuickJs/runtimes/**/*.dll` are all gitignored. Measuring
+before provisioning does not fail, it lies -- without `artifacts/wpt-manifest.json` the runner
+cannot read a case's kind, so every reftest executes as a testharness page and burns its whole
+budget (Lane C measured four `encoding/eof-*.html` "timeouts" that are ~60 ms passes). `--suite
+html5` now refuses to start in that state (`29488ecc`).
+
+Cheapest route, from the parent checkout that is already provisioned:
+
+```bash
+# corpus and manifest, without re-fetching 621 MB per worktree
+cmd //c "mklink /J <worktree>/Lite.Conformance/vendor/wpt C:/Repos/Lite/Lite.Conformance/vendor/wpt"
+cp Lite.Conformance/artifacts/wpt-manifest.json{,.meta.json} <worktree>/Lite.Conformance/artifacts/
+# native bridge: either gcc (msys64 mingw 16.2.0 is installed) or the local build
+cp Lite.QuickJs/runtimes/win-x64/native/litequickjs.dll{,.build.json} <worktree>/Lite.QuickJs/runtimes/win-x64/native/
+```
+
+Or the honest full route: `scripts/fetch-tests.ps1` (`-IncludeCss21Official` for the CSS gates)
+then `scripts/build-wpt-manifest.ps1 -Python /c/Python315/python.exe`.
+
+The `.meta.json` matters: the manifest's provenance check fails without its companion, and the
+failure reads as "could not find file ...meta.json" rather than as a missing input.
+
+## Merged so far
+
+| Merge | What landed | What it does **not** close |
+| --- | --- | --- |
+| `1bd3de97` lane C batch 1 | the Encoding Standard's 228-row label table, the `replacement` and `x-user-defined` encodings, the sniffer's dead UTF-16 branch, 11 tests | HB1: 814 entries stay red on one out-of-custody mechanism (WHATWG legacy encoder, `URLUtils.search` query encoding, `accept-charset` form-data encoding) per patch request P1 |
+
+Verified before merging, on a separate provisioning of the lane commit: 29/29 `--filter Encoding`
+and `eucjp-decode-cseucpkdfmtjapanese` chunk 1 at 1,000/1,000 subtests.
+
+## Two identity pins to settle
+
+1. **The native stamp is machine-specific.** `litequickjs.dll` is gitignored and only its
+   `*.build.json` stamp is tracked, and a local gcc build is not byte-reproducible: this checkout
+   has produced `922A24E6` (committed), `8AF6F1A8` and `7BB1D2BF` across three builds. Since
+   `nativeBuildSha256` is part of `ExecutionIdentity`, *"one identity" across machines is not
+   currently achievable*. Choose: commit the win-x64 DLL, make the build reproducible, or hash the
+   source+compiler instead of the artifact.
+2. **`--suite profile` does not finish** (see the table above), so `html5Blockers` cannot be
+   recounted and no family can be flipped. This blocks HB9 before any engine work does.
+
 ## The queue
 
 `scripts/split-html5-lanes.py` routes the reviewed queue into the three lanes from the newest
