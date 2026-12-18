@@ -212,3 +212,70 @@ routed them here.
   by these commits), so the 1,891/1,891 and 7,052/7,053 gates are not implicated.
 - **Units**: the full suite stalls after `Es2020Tests` (known P1, not this lane's). Verification
   was a `--filter` run over this batch's own fixtures: 12/12.
+
+## 8. Post-merge measurement: did the mixin make the dependent work observable?
+
+Asked by the integrator after the merge, because four mechanisms were queued behind the missing
+mixin and nobody had confirmed the mixin actually unblocked them. Measured immediately after
+`36629263`, on the merged head (`306ffc21`), same corpus.
+
+**Yes — and it moved ~822 subtests.** Before/after is the same filter on two commits that differ by
+this batch's mixin: pre-mixin `8bd7d4e4` vs merged head. (`A-encoders-before.json`,
+`A-encoders-after.json`.)
+
+### `url/a-element*` — the mechanism is now reached
+
+| path | before (pass/total) | after (pass/total) | delta |
+| --- | ---: | ---: | ---: |
+| `url/a-element-origin.html` | 1/409 | 198/409 | **+197** |
+| `url/a-element-origin-xhtml.xhtml` | 1/409 | 198/409 | **+197** |
+| `url/a-element.html?exclude=(file\|javascript\|mailto)` | 1/889 | 189/889 | **+188** |
+| `url/a-element-xhtml.xhtml?exclude=(file\|javascript\|mailto)` | 1/888 | 189/888 | **+188** |
+| `url/a-element.html?include=file` | 1/138 | 24/138 | +23 |
+| `url/a-element-xhtml.xhtml?include=file` | 1/137 | 24/137 | +23 |
+| `url/a-element.html?include=javascript` | 1/14 | 4/14 | +3 |
+| `url/a-element-xhtml.xhtml?include=javascript` | 1/13 | 4/13 | +3 |
+| `url/a-element.html?include=mailto` | 1/15 | 1/15 | 0 |
+| `url/a-element-xhtml.xhtml?include=mailto` | 1/14 | 1/14 | 0 |
+| **family** | **10/2,926** | **832/2,926** | **+822** |
+
+The shape of the failure changed, which is the actual proof: before, every subtest reported
+`href` as undefined (`expected (string) "file:…" but got …`/absent); now they are real value
+comparisons (`expected "file:///example.com/" but got ""`). The remaining ~2,100 are genuine
+URL-parser gaps — scheme-relative resolution, `data:`/`mailto:`/`javascript:` serialisation
+(`data://text/plain` for `data:text/plain`), and `file:` handling. **Verdict: `engine`** (the URL
+parser behind `JsUrl`), not the mixin.
+
+`mailto:` gains nothing — it is a non-special scheme whose serialisation the parser gets wrong
+before and after, so the mixin is not what limits it.
+
+### `encoding/*-encoder*` — the mixin was never the limiter
+
+| path | after (pass/total) |
+| --- | ---: |
+| `encoding/big5-encoder.html` | 1/13 |
+| `encoding/iso-2022-jp-encoder.html` | 1/12 |
+| `encoding/legacy-mb-schinese/gb18030/gb18030-encoder.html` | 1/254 |
+| `encoding/legacy-mb-schinese/gbk/gbk-encoder.html` | 1/49 |
+| **total** | **4/328** |
+
+**They fail on bytes, not on reachability, and the pattern is one defect.** Every encoder returns
+UTF-8 percent-encoded bytes where the REC's table says otherwise:
+
+- `gbk` `Euro`: expected `%80`, got `%E2%82%AC` (percent-encoded UTF-8 for U+20AC).
+- `gb18030` `Euro`: expected `%A2%E3`, got `%E2%82%AC`.
+- `iso-2022-jp` `basics`: expected `%1B(J\~s%1B(B\%1B$B%_PP%1B(B`, got UTF-8.
+- `big5` highest-pointer BMP: expected `X%26%2340614%3BX` (a numeric character reference), got
+  `X%E9%BA%A6X` (UTF-8 for 麦).
+
+So the encoders are being bypassed: the string reaches the wire as UTF-8. That is the same class as
+the queued **`Parser.cs` navigation byte body** item — `Parser.cs` writes the body as UTF-8
+regardless of the request's encoding. **Handing this to lane C as: your 328 subtest deficit is
+probably not in your encoder tables at all, it is downstream of them, and it becomes testable in my
+`Parser.cs` change.** I did not touch the encoders or `EncodingLabels` (lane C's).
+
+### What this changes in my queue
+
+The navigation byte body moves from "small, do it when convenient" to **the item that makes 324
+lane C subtests observable**, so it goes ahead of `JsFile`/`DataTransfer` in my chain unless the
+integrator says otherwise.
