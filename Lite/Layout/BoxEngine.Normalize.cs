@@ -323,6 +323,16 @@ internal static partial class BoxEngine
         if (node.TagName == "DIALOG")
             SetHiddenByUa(node, hide: !node.Attributes.ContainsKey("open"));
 
+        // HTML §14.4: video and audio are replaced elements. What is written inside one is
+        // fallback content, and a replaced element never renders its children — a browser that
+        // presents the element at all (which ours does, as a box sized from the intrinsic size
+        // rather than from any child) shows nothing of them. Hiding the children in the box tree
+        // keeps geometry and paint in step: the <p>FAIL</p> inside a <video> stops contributing
+        // a line box *and* stops painting, and an <embed> inside a <video> stops rendering at
+        // all (embed-represent-nothing-03).
+        if (node.TagName is "VIDEO" or "AUDIO")
+            foreach (var child in node.Children) SetHiddenByUa(child, hide: true);
+
         if (node.TagName == "DETAILS")
         {
             var open = node.Attributes.ContainsKey("open");
