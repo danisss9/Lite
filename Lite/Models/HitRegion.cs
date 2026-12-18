@@ -31,12 +31,17 @@ public record HitRegion(SKRect Bounds, CursorType Cursor, string? Href = null, G
     /// <summary>The cursor shown at a point: the topmost region containing it decides, an
     /// 'auto' box resolves to the text cursor where a text fragment lies on top and to the
     /// default arrow elsewhere (CSS 2.1 §18.1 'auto').</summary>
-    public static (CursorType Type, string? Image) CursorAt(IReadOnlyList<HitRegion> regions, float x, float y)
+    /// <param name="claims">An optional filter the window applies before a region may answer:
+    /// it refuses regions that only cover a margin (CSS 2.1 §8.1), so the cursor over a gap
+    /// between two boxes is the cursor of what is painted behind them.</param>
+    public static (CursorType Type, string? Image) CursorAt(IReadOnlyList<HitRegion> regions, float x, float y,
+        Func<HitRegion, bool>? claims = null)
     {
         for (var i = regions.Count - 1; i >= 0; i--)
         {
             var region = regions[i];
             if (!region.Bounds.Contains(x, y)) continue;
+            if (claims is not null && !claims(region)) continue;
             return region.Cursor switch
             {
                 CursorType.Auto => (CursorType.Default, null),

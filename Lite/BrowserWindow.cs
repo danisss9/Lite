@@ -413,6 +413,7 @@ public class BrowserWindow
                 {
                     var region = _hitRegions[ri];
                     if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
+                    if (!RegionClaimsPoint(region, x, contentY)) continue;
                     if (jsEngine != null)
                     {
                         var mdNode = FindNodeByKey(_rootNode, region.NodeKey);
@@ -430,6 +431,7 @@ public class BrowserWindow
                 {
                     var region = _hitRegions[ri];
                     if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
+                    if (!RegionClaimsPoint(region, x, contentY)) continue;
                     if (region.InputAction == InputAction.Range)
                     {
                         var node = FindNodeByKey(_rootNode, region.NodeKey);
@@ -569,6 +571,7 @@ public class BrowserWindow
             {
                 var region = _hitRegions[ri];
                 if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
+                if (!RegionClaimsPoint(region, x, contentY)) continue;
                 if (jsEngine != null)
                 {
                     var node = FindNodeByKey(_rootNode, region.NodeKey);
@@ -583,6 +586,7 @@ public class BrowserWindow
         {
             var region = _hitRegions[ri];
             if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
+            if (!RegionClaimsPoint(region, x, contentY)) continue;
 
             // Interaction focus (HTML §3.2.2): activating a form control focuses it, mirroring
             // HTMLElement.focus() — the document's activeElement moves and focus/focusin fire
@@ -935,7 +939,7 @@ public class BrowserWindow
         evt.altKey = modifiers.Alt;
         evt.metaKey = modifiers.Meta;
         evt.isTrusted = true; // user-agent-generated: native hosts and injected input alike
-        evt.target = new Scripting.Dom.JsElement(jsEngine.RawEngine, targetNode);
+        evt.target = Scripting.Dom.JsElement.For(jsEngine.RawEngine, targetNode);
         EventDispatcher.DispatchEvent(targetNode, evt, jsEngine);
         return !evt.defaultPrevented;
     }
@@ -977,9 +981,14 @@ public class BrowserWindow
     }
 
     /// <summary>The cursor to show over client point (x, y) (CSS 2.1 §18.1): the topmost hit
-    /// region's cursor, 'auto' resolved by context, with the url() image of a custom cursor.</summary>
-    internal (CursorType Type, string? Image) CursorSpecAt(int x, int y) =>
-        HitRegion.CursorAt(_hitRegions, x, y + _viewport.ScrollY);
+    /// region's cursor, 'auto' resolved by context, with the url() image of a custom cursor.
+    /// A region that only covers a margin does not answer — the same refusal the pointer paths
+    /// make (<see cref="RegionClaimsPoint"/>).</summary>
+    internal (CursorType Type, string? Image) CursorSpecAt(int x, int y)
+    {
+        var contentY = y + _viewport.ScrollY;
+        return HitRegion.CursorAt(_hitRegions, x, contentY, r => RegionClaimsPoint(r, x, contentY));
+    }
 
     internal CursorType CursorAt(int x, int y) => CursorSpecAt(x, y).Type;
 
@@ -1332,6 +1341,26 @@ public class BrowserWindow
     /// (UI Events §3.5: <c>mouseout</c> on the old target, <c>mouseover</c> on the new one).</summary>
     private LayoutNode? _pointerTarget;
 
+    /// <summary>Whether a hit region answers for a client point. A region bounds a *layout* box,
+    /// and a block's layout box carries its margins — but a margin lies outside the element's
+    /// border edge and is painted by whatever is behind it, so pointer input over a margin belongs
+    /// to the ancestor, never to the element (CSS 2.1 §8.1: margins are always transparent). This
+    /// refuses exactly that one claim shape — a point inside the node's margin box but outside its
+    /// border box — and leaves every other region answering as before, including widget sub-rects
+    /// and inline fragments that legitimately sit outside the node's own box.
+    /// <c>uievents/order-of-events/mouse-events/click-on-body.html</c> is the case: #guineapig's
+    /// 100px bottom margin registered as a hit region, so the click that belongs to the blue
+    /// &lt;body&gt; behind it reported #guineapig. The same defect sat under every click, hover and
+    /// focus case, because the margin region swallowed the gap for mousedown, mouseup, the hit
+    /// target and the InputAction dispatch alike.</summary>
+    private bool RegionClaimsPoint(HitRegion region, int x, float contentY)
+    {
+        if (_rootNode is null) return true;
+        if (FindNodeByKey(_rootNode, region.NodeKey) is not { } node) return true;
+        var box = node.Box;
+        return !box.MarginBox.Contains(x, contentY) || box.BorderBox.Contains(x, contentY);
+    }
+
     /// <summary>The topmost hit region's node at a client point, or the root when nothing is under
     /// the cursor — the target a trusted pointer event is dispatched to.</summary>
     private LayoutNode? HitTargetNode(int x, float contentY)
@@ -1347,6 +1376,7 @@ public class BrowserWindow
             // frame element, which carries a region of its own, so skip the child's regions here.
             if (region.CursorOnly || region.OwnerPage is not null) continue;
             if (!region.Bounds.Contains(x, contentY)) continue;
+            if (!RegionClaimsPoint(region, x, contentY)) continue;
             if (FindNodeByKey(_rootNode, region.NodeKey) is { } node) return node;
         }
         return _rootNode;
@@ -1542,7 +1572,7 @@ public class BrowserWindow
         evt.pageY = (int)contentY;
         evt.button = 0;
         evt.isTrusted = true; // user-agent-generated: the activation step of a real (or injected) click
-        evt.target = new Scripting.Dom.JsElement(engine.RawEngine, node);
+        evt.target = Scripting.Dom.JsElement.For(engine.RawEngine, node);
         return EventDispatcher.DispatchEvent(node, evt, engine);
     }
 
