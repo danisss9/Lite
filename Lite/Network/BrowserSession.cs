@@ -60,12 +60,19 @@ internal sealed class BrowserSession : IDisposable
 
     private HttpClient CreateClient(bool allowAutoRedirect, bool useCookies)
     {
-        var client = new HttpClient(new HttpClientHandler
+        // SocketsHttpHandler rather than HttpClientHandler for one property: ConnectTimeout,
+        // which bounds connection establishment *including* name resolution. The conformance
+        // suites hammer hosts that do not resolve (www1./www2. of a loopback origin); without a
+        // bound, one such request can outlive a page's whole budget, and a page that would report
+        // twenty honest failures reports nothing. Cookie and redirect behaviour is unchanged.
+        var handler = new SocketsHttpHandler
         {
             CookieContainer = _cookies,
             UseCookies = useCookies,
             AllowAutoRedirect = allowAutoRedirect,
-        });
+            ConnectTimeout = TimeSpan.FromSeconds(2),
+        };
+        var client = new HttpClient(handler);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(Language);
         return client;

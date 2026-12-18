@@ -63,6 +63,10 @@ internal static class JsFetch
             var target = new Uri(resolved);
             var source = new Uri(documentUrl);
             var crossOrigin = target.GetLeftPart(UriPartial.Authority) != source.GetLeftPart(UriPartial.Authority);
+            // Same fail-fast rule as XHR: the promise rejects on an unresolvable name instead of
+            // waiting out the connect budget (Fetch §4.1's network error).
+            if (!Lite.Network.HostResolution.CanResolve(target.Host))
+                return new FetchResult { ok = false, status = 0, error = Lite.Network.HostResolution.FailureMessage(target.Host) };
             using var request = new HttpRequestMessage(new HttpMethod(method), resolved);
             if (crossOrigin) request.Headers.TryAddWithoutValidation("Origin", source.GetLeftPart(UriPartial.Authority));
             if (body is not null)

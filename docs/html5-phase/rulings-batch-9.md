@@ -145,6 +145,47 @@ assertions**, and 3 are still `empty` for three different, named reasons:
 
 None of those 23 is a regression: they were never passing, they were unreachable.
 
+## 4c. A host that does not resolve is a network error, reported promptly
+
+The `.headers` fix (`f441e520`) turned `www1.127.0.0.1` from an unparseable URL into a name that
+simply does not resolve here — and that exposed a real defect in this lane's request paths: the
+failure was left to the socket handler, whose connect budget outlives a page's whole test budget. A
+page with twenty cross-origin subtests therefore reported **nothing** instead of twenty verdicts.
+
+Fixed in three places, all in this lane's custody:
+
+- `Lite/Network/HostResolution.cs` (new): a resolution check in front of both request paths, with an
+  in-process cache (positive 5 min, negative 2 s) and a fast path for IP literals — the conformance
+  server's own origin never touches the resolver. The cached negative is short on purpose, so a name
+  that starts working mid-run is not poisoned.
+- `JsXmlHttpRequest.DoHttp`: an unresolvable host returns the request-error result, so XHR reaches
+  `readyState 4`, `status 0` and fires `error` (XHR §4.6.6) microseconds after `send()`.
+- `JsFetch.Execute`: the same check rejects the promise (Fetch §4.1's network error), named
+  `Name resolution failed: <host>` so a reader can tell it from a CORS rejection.
+- `BrowserSession.CreateClient`: `SocketsHttpHandler` with `ConnectTimeout = 2 s` instead of the
+  default `HttpClientHandler`, which bounds the *other* failure mode (a host that resolves but does
+  not accept) for every request the engine makes, not just the two paths above. Cookie and redirect
+  behaviour is unchanged — `ConnectTimeout` is the only reason for the switch and the comment says so.
+
+**Measured**, `^cors/|^fetch/api/redirect/|^uievents/textInput/` (39 cases):
+
+| Case | Before this fix | After |
+|---|---|---|
+| `cors/status-async.htm` | timeout, **no subtests reported** | **fail, 17/24 subtests reporting** (`expected 200 but got 0` — the honest verdict for a request that never got a response) |
+| `cors/credentials-flag.htm` | fail, 11 subtests in `status 2` (silence) | fail, **11 subtests green, 3 still `status 2`** |
+
+**The 11 green ones are not credited.** They assert that a credentialed cross-origin request *should
+be disallowed*, and they are now green because the name does not resolve — not because a CORS
+decision was made. That is the same class of false pass this lane has been refusing to bank: nothing
+about `Access-Control-Allow-Credentials: TRUE` was verified. They become meaningful when the `cors/`
+python handlers and the `www1.`/`www2.` host mapping exist (patch request 6), and until then they
+stay uncredited. The 3 remaining `status 2` subtests ("Don't send cookie by default", "part 2",
+"Don't obey Set-Cookie when withCredentials=false") wait on a `load` that cannot happen; they need
+cookie semantics on a *resolvable* cross-origin host, so they are the same patch request.
+
+Banked list unchanged at 26 (`26/26 held, 0 regressed, 0 missing`), which is the point: the fix
+changed reporting, not verdicts.
+
 ## 5. The testdriver input bridge: what exists, what is missing, what it would take
 
 The coordinator asked for this scoped, since `Lite/Network` and `BrowserWindow.cs` are mine. The
@@ -245,8 +286,9 @@ Reports under `Lite.Conformance/artifacts/lanes/html5/` (gitignored, regenerable
 | `wheel-after.json`, `mouse-after3.json` | the wheel pair and the whole mouse set after the wheel op: 6 pass, 1 hit-target failure |
 | `gate-22.json`, `gate-24.json`, `gate-26.json` | the banked list after each promotion: **22/22**, **24/24**, **26/26 held, 0 regressed, 0 missing** |
 | `fetchsurface-before-request.json`, `fetchsurface-after-request.json` | the four Fetch-surface cases before and after `Request`: 2 pass → 4 pass |
+| `cors-slice-after.json` | the 39-case cors slice after the fail-fast fix: 1 pass, 36 fail, 1 empty, 1 unsupported |
 | `template-after.json` | the 26 template-blocked paths re-run after the pass: 23 `empty` → honest `fail`, 3 still empty, each named |
 | `encform-sample.json` | the encoder-family sample (incomplete by design — see §7) |
 
 Units: `--filter FormEncodingTests` 17/17, `FormDataEntryListTests` 4/4, `TestDriverSequenceTests`
-4/4, `FetchSurfaceTests` 11/11, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.
+4/4, `FetchSurfaceTests` 11/11, `NetworkFailureTests` 3/3, `TestDriver` 7/7, `Hover` 4/4, `Click` 5/5, `Focus` 5/5, `Event` 38/38, `Scroll` 18/18, `Form` 120/120.

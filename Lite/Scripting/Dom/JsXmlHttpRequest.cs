@@ -114,6 +114,12 @@ public class JsXmlHttpRequest
                     request.Content?.Headers.TryAddWithoutValidation(h.Key, h.Value);
             }
 
+            // A host that cannot be resolved is a network error now, not after the socket
+            // handler's connect budget: XHR fires "error" (XHR §4.6.6) and the request never
+            // leaves the engine.
+            if (!Lite.Network.HostResolution.CanResolve(target.Host))
+                return new HttpResult(false, 0, "", "", [], Lite.Network.HostResolution.FailureMessage(target.Host));
+
             var session = _owner.DocumentState.Session ?? new BrowserSession();
             using var response = (crossOrigin && !withCredentials ? session.NoCookieClient : session.Client).Send(request);
             if (crossOrigin && (!response.Headers.TryGetValues("Access-Control-Allow-Origin", out var origins) ||

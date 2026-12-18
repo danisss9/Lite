@@ -128,6 +128,15 @@ suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
   `request-init-003.sub.html` (4 subtests) — banked list 24 → 26, gate `26/26 held, 0 regressed, 0
   missing`. Registration used the extended custody definition: `SetValue` + `WebIdlInterfaces` row +
   non-element `protos` entry, one commit.
+- **An unresolvable host is now a prompt network error.** `.headers`-served tokens made
+  `www1.127.0.0.1` a real name that does not resolve, and the failure had been left to the socket
+  handler's connect budget — long enough that `cors/status-async.htm` reported *nothing* instead of
+  17 verdicts. `Lite/Network/HostResolution.cs` (new) fronts both request paths (cached, IP-literal
+  fast path), XHR fires `error` at `readyState 4`/`status 0`, fetch rejects, and the session's
+  handler is `SocketsHttpHandler` with a 2 s `ConnectTimeout` for every other request. Measured:
+  `status-async.htm` back to 17/24 reporting; `credentials-flag.htm` 11 subtests green and 3 still
+  timing out. **The 11 are deliberately not credited** — they are green because the name does not
+  resolve, not because a CORS decision was made. Banked list stays 26/26.
 - **What the template pass did to the triage.** This lane's 26 template-blocked paths were re-run:
   23 went from `empty` to honest `fail` with real assertions (`cors/*` now fails on the missing
   python handlers, `uievents/textInput/*` on the never-dispatched `textInput` event), and 3 stayed
