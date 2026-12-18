@@ -1938,6 +1938,26 @@ internal static partial class Drawer
     // Media (audio / video)
     // -------------------------------------------------------------------------
 
+    /// <summary>The poster image of a media element: the parse-time fetch when the attribute was
+    /// present in the markup, or a lazily resolved one when the poster was assigned through the
+    /// DOM after load (the same lazily-fetched pattern the background painter uses; the session
+    /// image cache means one request per URL, and a reload reruns this).
+    /// </summary>
+    private static SKBitmap? Poster(LayoutNode node)
+    {
+        if (node.Image is not null) return node.Image;
+        if (node.Attributes.GetValueOrDefault("poster") is not { Length: > 0 } poster) return null;
+        return Lite.Network.ResourceLoader.FetchImage(poster, node.DocumentState?.BaseUrl, node.DocumentState?.Session);
+    }
+
+    /// <summary>Whether a media element has a resource to present at all: an <c>src</c>, a picked
+    /// <c>&lt;source&gt;</c> child (the parser records the resolved URL), or a poster.</summary>
+    private static bool PresentsMediaResource(LayoutNode node) =>
+        node.Attributes.GetValueOrDefault("_currentSrc") is { Length: > 0 } ||
+        node.Attributes.GetValueOrDefault("src") is { Length: > 0 } ||
+        node.Attributes.GetValueOrDefault("poster") is { Length: > 0 } ||
+        node.Children.Any(static c => c.TagName is "SOURCE" or "TRACK");
+
     /// <summary>Paints an &lt;audio&gt;/&lt;video&gt; element: a video frame/poster (or a black box),
     /// then a controls overlay (play/pause glyph + progress bar + time) when <c>controls</c> is set.
     /// The progress reflects the backend's live currentTime/duration.</summary>
@@ -1948,11 +1968,16 @@ internal static partial class Drawer
 
         if (isVideo)
         {
-            // Decoded frame (real backend) → poster image → black letterbox.
-            var frame = node.Media?.CurrentFrame ?? node.Image;
+            // Decoded frame (real backend) → poster image → black letterbox. The letterbox is
+            // only for an element that actually has something to present: HTML §4.8.6 makes a
+            // media element with neither an src, a picked <source> child nor a poster
+            // "represent nothing", and a replaced element that represents nothing paints
+            // nothing — a bare <video> is transparent, not black (video_content_text/image,
+            // video_dynamic_poster_*).
+            var frame = node.Media?.CurrentFrame ?? Poster(node);
             if (frame is not null)
                 canvas.DrawBitmap(frame, box);
-            else
+            else if (PresentsMediaResource(node))
             {
                 using var bg = new SKPaint { Color = new SKColor(20, 20, 20) };
                 canvas.DrawRect(box, bg);

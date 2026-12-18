@@ -553,6 +553,17 @@ internal static partial class BoxEngine
         float iw = node.IntrinsicWidth > 0 ? node.IntrinsicWidth : node.Image?.Width ?? 0f;
         float ih = node.IntrinsicHeight > 0 ? node.IntrinsicHeight : node.Image?.Height ?? 0f;
 
+        // HTML §4.8.9: a video shows its poster before (or instead of) a frame, and with no
+        // width/height content attributes its intrinsic size is the poster's — the 300x150
+        // default object size only applies when there is no poster either. The parser seeds
+        // VIDEO's intrinsic size with that default, so the poster has to be preferred here.
+        if (node.TagName == "VIDEO" && node.Image is not null &&
+            !node.Attributes.ContainsKey("width") && !node.Attributes.ContainsKey("height"))
+        {
+            iw = node.Image.Width;
+            ih = node.Image.Height;
+        }
+
         // A SPECIFIED length is used as-is, 0 included: reading width:0/height:0 back as 0 conflated
         // it with 'auto' and fell through to the intrinsic size, so a 1x1 image sized to nothing
         // still painted its pixel (empty-cells-007/008). A percentage with no containing-block
