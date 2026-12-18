@@ -14,6 +14,24 @@ and in `Lite/Scripting/Dom/`: `JsElement`, `JsDocument`, `JsRange`, `JsTreeWalke
 `JsConsole`, `JsErrors`, `JsBase64`, `StructuredClone`, `ObserverRegistry`, `JsResizeObserver`,
 `JsIntersectionObserver`.
 
+**Granted exception (18 Dec, one batch only):** lane B may add *registration lines only* to
+`Lite/Scripting/JsEngine.cs` (an `_engine.SetValue` registration and an entry in the
+`InterfaceBootstrap` `parents` table) and one row to `WebIdlInterfaces`'s `TypeMap`, to expose the
+`Headers`/`Response` globals. It must land in the same commit as the class so `instanceof` and
+brand-checking work, and anything beyond a registration row comes back to this lane.
+
+Two constraints on that edit, both silent-or-confusing failures rather than compile errors:
+
+- The `parents` table in `InterfaceBootstrap` is consumed in **insertion order**
+  (`for (const name of Object.keys(parents))` → `Object.create(parent ? protos[parent] : hostProto)`),
+  so a declared parent must appear **before** its child. A forward reference makes `protos[parent]`
+  `undefined` and `Object.create` throws inside the `[protos]` phase — which breaks the bootstrap for
+  *every* page, not just the new interface. `Headers`/`Response` with `null` parents are unaffected.
+- A `TypeMap` row also joins `KnownInterfaces` (it is built from `TypeMap.Values`), which is what
+  gives the cross-realm window proxy its brand-checking constructor. That is the desired behaviour
+  here, but it means the row is not purely local.
+
+
 ## Queue
 
 `artifacts/lanes/html5/A.terms` / `A.txt` / `A-pass.txt`. Order:
