@@ -123,6 +123,30 @@ AREA_LANES = {
 }
 
 
+def source_of(path: str, known: set[str]) -> str | None:
+    """The reviewed source path behind a run path, or None when it cannot be resolved.
+
+    A report lists expanded cases: `.any.js` variants (`foo.any.js.window.html`) and chunked
+    subtests (`foo.html?1-1000`). The applicability entry is the source, so the queue has to map
+    back to it before it can ask whether that entry is still `included`.
+    """
+    stem = path.split("?")[0].split("#")[0]
+    if stem in known:
+        return stem
+    for suffix, source in ((".window.html", ".html"), (".worker.html", ".html"),
+                           (".window.js", ".any.js"), (".worker.js", ".any.js"),
+                           (".dedicatedworker.js", ".any.js"), (".sharedworker.js", ".any.js"),
+                           (".serviceworker.js", ".any.js")):
+        if stem.endswith(suffix) and stem[: -len(suffix)] + source in known:
+            return stem[: -len(suffix)] + source
+    return None
+
+
+def included_sources(path: Path) -> dict[str, str]:
+    manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+    return {t["path"]: t.get("classification", "unreviewed") for t in manifest["tests"]}
+
+
 def route(path: str) -> str | None:
     best: tuple[int, str] | None = None
     for lane, prefixes in ROUTES.items():
@@ -292,9 +316,22 @@ def main() -> int:
     identity = report.get("identity", {})
     completed = report.get("completed")
 
+    reviews = included_sources(args.applicability)
+    known = set(reviews)
     routed: dict[str, list[dict]] = {lane: [] for lane in LANES}
     unrouted: list[dict] = []
+    retired: list[dict] = []
+    unresolved: list[str] = []
     for case in tests:
+        source = source_of(case["path"], known)
+        if source is None:
+            unresolved.append(case["path"])
+        elif reviews[source] not in ("included", "mixed"):
+            # The reviewed manifest has moved since the report was produced: a reclassified entry
+            # is not work. Keeping it in the queue is how a lane spends a batch on cases nobody
+            # requires any more.
+            retired.append({**case, "source": source, "classification": reviews[source]})
+            continue
         lane = route(case["path"])
         if lane is None:
             unrouted.append(case)
@@ -312,7 +349,17 @@ def main() -> int:
     summary.append(f"Report: `{report_path.relative_to(ROOT).as_posix()}` (completed: {completed}; "
                    f"identity: `{identity.get('sourceRevision', 'unknown')[:12]}` "
                    f"nativeBuild `{identity.get('nativeBuildSha256', 'unknown')[:12]}`)\n")
-    summary.append(f"Cases: {len(tests)}; routed {len(tests) - len(unrouted)}; unrouted {len(unrouted)}\n")
+    summary.append(f"Cases: {len(tests)}; routed {len(tests) - len(unrouted) - len(retired)}; "
+                   f"retired by the reviewed manifest {len(retired)}; unrouted {len(unrouted)}\n")
+    if retired:
+        counts = collections.Counter(c["classification"] for c in retired)
+        summary.append("Retired since the report was produced (not work): "
+                       + ", ".join(f"{k} {v}" for k, v in counts.most_common()) + " -> `retired.txt`\n")
+        (args.output / "retired.txt").write_text(
+            "".join(f"{c['classification']}\t{c['path']}\t{c['source']}\n" for c in retired), encoding="utf-8")
+    if unresolved:
+        summary.append(f"Unresolved to a reviewed source ({len(unresolved)}): they stay in the queue; "
+                       "check the expansion rule if a lane disputes one.\n")
     summary.append("| Lane | Mission | Cases | Non-pass | Harness-blocked | Pass (banked regression list) |")
     summary.append("| --- | --- | ---: | ---: | ---: | ---: |")
 
