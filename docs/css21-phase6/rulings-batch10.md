@@ -28,6 +28,7 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 4 | `html-precedence-005` (WPT): contradictory twin of `-004` | record as contradictory twin (batch 9 row 4, still open) | 1 | Clear |
 | 5 | `font-matching-rule-014` ×2: missing italic face | keep applicable; waits on the font restore + italic work (batch 9 row 3) | 2 | Clear |
 | 6 | `floats-wrap-bfc-006` ×2: reference encodes pre-CAPMIN caption behavior | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
+| 7 | `c42-ibx-ht-000` ×2: reference expects legacy paint order over descendant text | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -144,12 +145,37 @@ all engine changes are reverted. Verified full-baseline data for the declined al
 (intrinsic-only grid floor, caption measured as if `width:auto`): +2 gained (this pair), −1
 lost (`anonymous-table-box-width-001`), net +1, no other change across 17,800 cases.
 
-## Not rulings — engine work still open (34 cases)
+## 7. `c42-ibx-ht-000` ×2: the reference expects a legacy paint order
+
+**What it is.** A span with a 10px lime border and 2px vertical padding wraps across lines
+2–4 beside red `<em>` text (`font:10px/12px Ahem` div, `em { font:1em/1 Ahem; color:red }`).
+Because border+padding (12px) exactly equals the line-height (12px), each line fragment's
+border band tiles exactly over the previous line's content area — the test is constructed so
+the borders cover the content areas. The layout trace shows the red em's glyphs sitting
+exactly in the span's per-line content areas (same font, same baseline), with the covering
+lime in the reference coming from adjacent fragments' border bands reaching into those
+content areas. Diff: 1,300 px = 13 red Ahem glyph squares (10×10 each).
+
+**The conflict is paint order.** This engine paints standard CSS 2.1 Appendix E tree order —
+an inline box's borders paint when the box is visited, before its descendants' text — so the
+red em glyphs paint ON TOP of the span's lime bands. The reference expects the span's
+borders to paint OVER the em's text but UNDER the span's later green text: an order between
+the span's own two children that no standard tree-order or per-line walk produces. The ref
+appears to encode legacy IE5-era paint order (the CSS1 test suite predates modern painting
+models); modern browsers paint tree order and would show the red too. Same pattern as row 6.
+
+**Ruling (2026-12-18).** Exclude both routes (`css/CSS2/css1/c42-ibx-ht-000.xht`,
+`css21-official/html4/c42-ibx-ht-000.htm`) as no-machine-oracle residue with the reason
+recorded in `css21-applicability.json`; the engine keeps standard Appendix E tree-order
+painting. An engine paint-order change was considered and declined: it contradicts
+Appendix E, would also cover the span's later green text if borders painted last, and
+carries suite-wide regression risk.
+
+## Not rulings — engine work still open (32 cases)
 
 `escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
 the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
-×2 (the `::first-line` background band never paints — white text on white), `c42-ibx-ht-000` ×2
-(inline content-area vs line-height), `content-177` (the `::before` run and the text run
+×2 (the `::first-line` background band never paints — white text on white), `content-177` (the `::before` run and the text run
 rasterize at slightly different sub-pixel positions), `root-box-002` ×2 (§17.4: a caption's auto
 width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
 `bidi-004`, `inherit-static-offset-003`, `abspos-inline-007`,

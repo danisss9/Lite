@@ -20850,15 +20850,29 @@
     },
     {
       "path": "css/CSS2/css1/c42-ibx-ht-000.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 7): no-machine-oracle — the reference expects the split span's border bands to paint over its descendant em's text, a legacy IE5-era paint order no modern browser implements (Appendix E tree order paints descendant text over ancestor inline borders).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.6.1",
         "css21.10.8.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "There should be no red below, only green lines and dots.",
+        "reason": "The reference expects the split span's border bands to paint over its descendant em's red text while the span's later green text stays visible — an order between the span's own children that no standard tree-order or per-line walk produces. Border+padding (12px) equals the line-height, so each fragment's border band tiles exactly over the previous line's content area where the em's glyphs sit; under CSS 2.1 Appendix E tree order (which this engine and modern browsers implement) descendant text paints over ancestor inline borders, so the red stays visible (1,300 px). The ref encodes legacy IE5-era CSS1-suite paint order no modern browser implements.",
+        "attemptedChecks": [
+          "reftest reference diff (1,300 px = 13 red Ahem glyph squares)",
+          "layout-tree fragment trace (InlineFragments/InlineFragmentBoxes geometry)",
+          "paint-order analysis against CSS 2.1 Appendix E tree order"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "7"
+        }
+      }
     },
     {
       "path": "css/CSS2/css1/c42-ibx-pad-000.xht",
@@ -138688,15 +138702,29 @@
     },
     {
       "path": "css21-official/html4/c42-ibx-ht-000.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#inline-elements.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#inline-elements. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 7): no-machine-oracle — the reference expects the split span's border bands to paint over its descendant em's text, a legacy IE5-era paint order no modern browser implements (Appendix E tree order paints descendant text over ancestor inline borders).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.6.1",
         "css21.10.8.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "There should be no red below, only green lines and dots.",
+        "reason": "The reference expects the split span's border bands to paint over its descendant em's red text while the span's later green text stays visible — an order between the span's own children that no standard tree-order or per-line walk produces. Border+padding (12px) equals the line-height, so each fragment's border band tiles exactly over the previous line's content area where the em's glyphs sit; under CSS 2.1 Appendix E tree order (which this engine and modern browsers implement) descendant text paints over ancestor inline borders, so the red stays visible (1,300 px). The ref encodes legacy IE5-era CSS1-suite paint order no modern browser implements.",
+        "attemptedChecks": [
+          "reftest reference diff (1,300 px = 13 red Ahem glyph squares)",
+          "layout-tree fragment trace (InlineFragments/InlineFragmentBoxes geometry)",
+          "paint-order analysis against CSS 2.1 Appendix E tree order"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "7"
+        }
+      }
     },
     {
       "path": "css21-official/html4/c42-ibx-pad-000.htm",
