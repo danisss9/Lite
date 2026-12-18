@@ -239,7 +239,11 @@ public static class Css21CoverageTests
         var requirements = Css21Inventory.Read(Css21Inventory.RequirementsFile);
         const string residue = "css/CSS2/abspos/abspos-containing-block-initial-001.xht";
         const string sheet = "docs/css21-phase6/rulings-batch7.md";
-        string? Sheet(string path) => path == sheet ? "| # | Ruling |\n|---|---|\n| 29 | the residue row |\n" : null;
+        // The fake sheet serves the residue row; any other sheet a real record names
+        // (e.g. later batches' rulings) is read from the repository like the default reader.
+        string? Sheet(string path) => path == sheet
+            ? "| # | Ruling |\n|---|---|\n| 29 | the residue row |\n"
+            : Css21Inventory.ReadRepositoryFile(path);
         JsonObject Row(JsonObject file, string path) =>
             file["tests"]!.AsArray().OfType<JsonObject>().Single(t => t["path"]!.GetValue<string>() == path);
         JsonObject Ruled(string row = "29")
@@ -291,14 +295,21 @@ public static class Css21CoverageTests
         Reject(() => Css21Inventory.ValidateReviews(requirements, Ruled()));
 
         // Readiness: the case leaves the matrix (no missing-case blocker) and is listed and
-        // counted apart from the defective exclusions.
-        var readiness = Css21Inventory.Evaluate("screen", [], Ruled("2"));
-        True(readiness.NoMachineOracle!.SequenceEqual(
-            [$"{residue} (no-machine-oracle) ruled 2026-12-09 {sheet} row 2"]));
+        // counted apart from the defective exclusions. Residue rows other records carry
+        // (later batches' rulings) are listed alongside, so the residue entry must be among
+        // them and the report must count every no-machine-oracle screen row of the file.
+        var ruled = Ruled("2");
+        var readiness = Css21Inventory.Evaluate("screen", [], ruled);
+        var residueEntry = $"{residue} (no-machine-oracle) ruled 2026-12-09 {sheet} row 2";
+        True(readiness.NoMachineOracle!.Contains(residueEntry));
         True(!readiness.Exclusions!.Any(e => e.StartsWith(residue, StringComparison.Ordinal)));
         True(!readiness.Blockers.Contains($"css21-missing-case:screen:{residue}"));
         var report = Css21Inventory.ExclusionsReport(readiness);
-        Equal(1, report["counts"]!["noMachineOracle"]!.GetValue<int>());
+        var expectedResidue = ruled["tests"]!.AsArray().OfType<JsonObject>()
+            .Count(t => t["classification"]!.GetValue<string>() == "no-machine-oracle"
+                && t["media"]!.AsArray().Any(m => m!.GetValue<string>() == "screen"));
+        Equal(expectedResidue, report["counts"]!["noMachineOracle"]!.GetValue<int>());
+        True(report["noMachineOracle"]!.AsArray().Any(e => e!.GetValue<string>() == residueEntry));
         Equal(readiness.Exclusions!.Count, report["counts"]!["defective"]!.GetValue<int>());
         Equal(readiness.Exclusions!.Count, report["defective"]!.AsArray().Count);
         True(readiness.Exclusions!.Count > 0);

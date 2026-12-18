@@ -350,7 +350,7 @@ internal static class Css21Inventory
     private static readonly System.Text.RegularExpressions.Regex RulingSheet =
         new(@"^docs/[A-Za-z0-9._/-]+\.md$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    private static string? ReadRepositoryFile(string relative)
+    internal static string? ReadRepositoryFile(string relative)
     {
         var file = Path.GetFullPath(Path.Combine(ConformancePaths.ProjectRoot, "..", relative));
         return File.Exists(file) ? File.ReadAllText(file) : null;
