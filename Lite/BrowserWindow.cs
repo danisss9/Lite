@@ -397,7 +397,11 @@ public class BrowserWindow
                 _host.Invalidate();
             }
 
-            // Dispatch mousedown event with coordinates
+            // Dispatch mousedown event with coordinates. A press enters the element first, so the
+            // boundary events fire before mousedown exactly as they do in a real browser (no
+            // mousemove: the pointer is already where it is).
+            if (_rootNode != null && JsEngine.Instance is { } enterEngine)
+                DispatchPointerBoundary(x, y, contentY, enterEngine);
             if (_rootNode != null)
             {
                 var jsEngine = JsEngine.Instance;
@@ -516,6 +520,11 @@ public class BrowserWindow
                 (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
                 _host.Invalidate();
             }
+
+            // The movement event sequence, after the hover state is current: mouseout/mouseover
+            // when the hit target changed, then mousemove.
+            if (_rootNode != null && JsEngine.Instance is { } moveEngine)
+                DispatchPointerMove(x, y, contentY, moveEngine);
         }
     }
 
@@ -1315,6 +1324,105 @@ public class BrowserWindow
         };
     }
 
+    /// <summary>The node the pointer is currently over, for the boundary events of a move
+    /// (UI Events §3.5: <c>mouseout</c> on the old target, <c>mouseover</c> on the new one).</summary>
+    private LayoutNode? _pointerTarget;
+
+    /// <summary>The topmost hit region's node at a client point, or the root when nothing is under
+    /// the cursor — the target a trusted pointer event is dispatched to.</summary>
+    private LayoutNode? HitTargetNode(int x, float contentY)
+    {
+        if (_rootNode is null) return null;
+        for (var ri = _hitRegions.Count - 1; ri >= 0; ri--)
+        {
+            var region = _hitRegions[ri];
+            // A frame's own content is routed by HandleFramePointer; the parent page sees the
+            // frame element, which carries a region of its own, so skip the child's regions here.
+            if (region.CursorOnly || region.OwnerPage is not null) continue;
+            if (!region.Bounds.Contains(x, contentY)) continue;
+            if (FindNodeByKey(_rootNode, region.NodeKey) is { } node) return node;
+        }
+        return _rootNode;
+    }
+
+    /// <summary>
+    /// The boundary events of a pointer move (UI Events §3.5 <c>mouseout</c>/<c>mouseover</c>,
+    /// dispatched to the page, trusted): only when the hit target actually changed, which is why
+    /// this is separate from <see cref="DispatchPointerMove"/>. <c>relatedTarget</c> is not set —
+    /// JsEvent has no such member yet (patch request, lanes/B.md §7).
+    /// </summary>
+    private void DispatchPointerBoundary(int x, int y, float contentY, JsEngine engine)
+    {
+        var target = HitTargetNode(x, contentY);
+        if (_rootNode is null || ReferenceEquals(target, _pointerTarget)) return;
+        var previous = _pointerTarget;
+        // The order is the spec's: the bubbling event on the old target, the non-bubbling
+        // leave events up its chain (deepest first), then the same pair for the new target —
+        // over (bubbling) and enter along its chain, outermost first (UI Events §3.5).
+        var common = CommonAncestor(previous, target);
+        if (previous is not null)
+        {
+            DispatchMouseEvent("mouseout", previous, x, y, contentY, engine);
+            foreach (var node in Chain(previous, common))
+                DispatchNonBubbling("mouseleave", node, x, y, contentY, engine);
+        }
+        _pointerTarget = target;
+        if (target is not null)
+        {
+            DispatchMouseEvent("mouseover", target, x, y, contentY, engine);
+            var entering = Chain(target, common);
+            entering.Reverse();   // outermost first
+            foreach (var node in entering)
+                DispatchNonBubbling("mouseenter", node, x, y, contentY, engine);
+        }
+    }
+
+    /// <summary>An element and its ancestors up to (excluding) <paramref name="stop"/> — the chain
+    /// <c>mouseenter</c>/<c>mouseleave</c> ride on.</summary>
+    private static List<LayoutNode> Chain(LayoutNode? node, LayoutNode? stop)
+    {
+        var chain = new List<LayoutNode>();
+        for (var current = node; current is not null && !ReferenceEquals(current, stop); current = current.Parent)
+            chain.Add(current);
+        return chain;
+    }
+
+    private static LayoutNode? CommonAncestor(LayoutNode? a, LayoutNode? b)
+    {
+        var ancestors = new HashSet<LayoutNode>();
+        for (var current = a; current is not null; current = current.Parent) ancestors.Add(current);
+        for (var current = b; current is not null; current = current.Parent)
+            if (ancestors.Contains(current)) return current;
+        return null;
+    }
+
+    /// <summary>An enter/leave event: dispatched to one node, never capturing or bubbling (UI
+    /// Events §3.5 gives mouseenter/mouseleave <c>bubbles: false</c>).</summary>
+    private void DispatchNonBubbling(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine)
+    {
+        // The pointer counterpart fires first, exactly like the mouseover/over pair.
+        if (PointerTypeFor(eventType) is { } pointerType)
+            DispatchSingleEvent(pointerType, node, x, y, contentY, engine, bubbles: false);
+        DispatchSingleEvent(eventType, node, x, y, contentY, engine, bubbles: false);
+    }
+
+    /// <summary>
+    /// A pointer move over the page (HTML §"user interaction", UI Events §3.5): the boundary events
+    /// if the target changed, then <c>mousemove</c> on the target, both through the same
+    /// <see cref="DispatchMouseEvent"/> path a mouse-down uses (so the compatibility pointer event
+    /// precedes each of them and <c>isTrusted</c> is set).
+    /// </summary>
+    /// <remarks>
+    /// Hover styling is a separate, earlier step in <see cref="OnMouseMove"/>: the <c>:hover</c>
+    /// pseudo-class must already be current when the event fires, because a listener can read it.
+    /// </remarks>
+    private void DispatchPointerMove(int x, int y, float contentY, JsEngine engine)
+    {
+        DispatchPointerBoundary(x, y, contentY, engine);
+        if (_pointerTarget is { } target)
+            DispatchMouseEvent("mousemove", target, x, y, contentY, engine);
+    }
+
     private void DispatchMouseEvent(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine)
     {
         // Pointer event fires before its compatibility mouse event (mousedown→pointerdown, etc.).
@@ -1376,13 +1484,21 @@ public class BrowserWindow
         "mousedown" => "pointerdown",
         "mouseup" => "pointerup",
         "mousemove" => "pointermove",
+        "mouseover" => "pointerover",
+        "mouseout" => "pointerout",
+        "mouseenter" => "pointerenter",
+        "mouseleave" => "pointerleave",
         _ => null,
     };
 
-    private void DispatchPointerOrMouse(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine, bool isPointer)
+    private void DispatchPointerOrMouse(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine, bool isPointer) =>
+        DispatchSingleEvent(eventType, node, x, y, contentY, engine, isPointer, bubbles: true, cancelable: true);
+
+    private void DispatchSingleEvent(string eventType, LayoutNode node, int x, int y, float contentY, JsEngine engine,
+        bool isPointer = false, bool bubbles = true, bool cancelable = true)
     {
         var evt = new Scripting.Dom.JsEvent();
-        evt.Init(eventType, true, true);
+        evt.Init(eventType, bubbles, cancelable);
         evt.clientX = x;
         evt.clientY = y;
         evt.pageX = x;
