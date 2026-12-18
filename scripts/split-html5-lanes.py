@@ -123,6 +123,14 @@ AREA_LANES = {
 }
 
 
+# Paths every canary run must include, whatever the sample draws: each one is a family whose
+# entire surface a single file, so a miss is silent. Add to this only with a regression that
+# proves why.
+PINNED_CANARY: tuple[str, ...] = (
+    "dom/nodes/Document-characterSet-normalization-1.html",
+    "dom/nodes/Document-characterSet-normalization-2.html",
+)
+
 def source_of(path: str, known: set[str]) -> str | None:
     """The reviewed source path behind a run path, or None when it cannot be resolved.
 
@@ -381,6 +389,9 @@ def main() -> int:
                 writer.writerow([case["path"], case["outcome"], (case.get("detail") or "")[:400]])
 
     # Canary: a stratified sample of passing cases -- every lane contributes, deterministic order.
+    # PINNED_CANARY is always added. A sampled gate cannot cover a family whose whole surface is
+    # one file: the encoding label table changed `x-user-defined` and the only case that notices
+    # is Document-characterSet-normalization-2.html, which a 1-in-5 sample missed entirely.
     canary: list[str] = []
     per_lane = max(1, args.canary // len(LANES))
     for lane, cases in routed.items():
@@ -389,7 +400,8 @@ def main() -> int:
             continue
         step = max(1, len(passes) // per_lane)
         canary.extend(passes[::step][:per_lane])
-    (args.output / "canary.txt").write_text("".join(p + "\n" for p in sorted(canary)), encoding="utf-8")
+    canary.extend(PINNED_CANARY)
+    (args.output / "canary.txt").write_text("".join(p + "\n" for p in sorted(set(canary))), encoding="utf-8")
     summary.append(f"\nCanary: {len(canary)} banked passing paths across {len(LANES)} lanes -> `canary.txt`\n")
 
     triage_file = write_triage(args.output, routed)
