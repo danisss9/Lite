@@ -128,6 +128,19 @@ and `eucjp-decode-cseucpkdfmtjapanese` chunk 1 at 1,000/1,000 subtests.
 2. **`--suite profile` does not finish** (see the table above), so `html5Blockers` cannot be
    recounted and no family can be flipped. This blocks HB9 before any engine work does.
 
+## Working in this repo
+
+- **`git stash` is repository-wide, not worktree-wide.** Every lane shares one stash stack, so a
+  bare `git stash pop` in any worktree takes the most recent entry regardless of who made it. Lane
+  A popped another lane's parked WIP this way (recovered intact). Rule: read `git stash list`
+  first, pop by explicit index, and prefer parking work as a commit on a `wip/` branch — that is
+  what `wip/xhr-mime` is.
+- **A sampled canary cannot gate a family whose whole surface is one file.** Changing
+  `x-user-defined` in the encoding label table is noticed by exactly one case,
+  `dom/nodes/Document-characterSet-normalization-2.html`, and a 153-path sample missed it while
+  drawing its sibling. `PINNED_CANARY` in `scripts/split-html5-lanes.py` exists for those
+  families; add to it with a regression that proves why.
+
 ## The queue
 
 `scripts/split-html5-lanes.py` routes the reviewed queue into the three lanes from the newest
