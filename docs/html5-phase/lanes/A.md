@@ -40,4 +40,46 @@ Append one entry per batch: family, clause, judgement per case (`target` / `post
 
 | Date | Batch | Family | Judgement | Result |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| 18 Dec 2026 | HB2 | `dom/**` + `html/dom/**`, 666 entries / 672 cases re-banked on `cafd5011` (the 19 November bank is stale) | `target` for the element interface table and the hyperlink URL mixin (both fixed); `harness` for 41 `non-cancelable-when-passive` + 2 absent `.window.html`; `engine` for the Range adjustment matrix, `textContent`/`normalize`, `.svg` load stalls, `.xhtml` case folding, reflection | 307 → see [rulings-batch-2.md](../rulings-batch-2.md); **no `html5.*` family flipped**; batch reduced, not closed (no canary, `--suite profile` blocked) |
+
+### HB2 detail (18 December)
+
+Measured before, then fixed, then re-measured with `--baseline` against this lane's own pass list
+(`artifacts/lanes/html5/A-pass.txt`). Landed on `fix(html5)` `15fe7e70`:
+
+- §4.2 element interface table + §10 obsolete names: `span` → `HTMLSpanElement`; a name the REC
+  does not define → `HTMLUnknownElement` while §4.2/§10 names stay `HTMLElement`; the leaf
+  constructors (`HTMLUnknownElement`, `CDATASection`, `ProcessingInstruction`,
+  `HTMLMediaElement`) exist as globals. `WebIdlInterfaces.cs`, `JsEngine.cs`.
+- §2.5.2 `HTMLHyperlinkElementUtils` on `a`/`area` as a delegation layer over `JsUrl` — this is the
+  package the integrator raised as blocking lane B's query-encoding work. `JsElement.cs`.
+- Pinned by `Lite.Tests/Html5Batch2DomAuthorityTests.cs` (12 tests, all passing under
+  `--filter Html5Batch2`).
+
+### Hazards found while working this lane
+
+- **`git stash` is repository-wide, not worktree-wide.** A bare `git stash pop` in this worktree
+  popped *another lane's* `wip: xhr mime …` entry (it sits at `stash@{0}` and was restored intact
+  — its entry was never dropped because the pop conflicted). Always stash and pop **by explicit
+  index** (`git stash pop stash@{1}`) and check `git stash list` first: the stack carries entries
+  from `main`, `html5-hb1-encoding` and the css21 lanes side by side, and one earlier entry is
+  literally labelled "restored after a concurrent html5 lane popped it from the shared stack".
+- **A fresh worktree has no corpus.** `Lite.Conformance/vendor/**` and `artifacts/**` are
+  gitignored, and `WptRunner.RunHtml` now refuses to run without them (good). Junction the parent
+  checkout's revision-pinned `vendor/wpt` + copy `artifacts/wpt-manifest.json{,.meta.json}` instead
+  of re-downloading 621 MB; verify `git rev-parse HEAD` == the suite lock. Without the manifest the
+  85 reftests in this cluster alone would run as testharness pages and manufacture timeouts.
+- **`Lite.QuickJs` needs a DLL matching this commit's build record**, not the parent checkout's
+  working copy (which has an uncommitted newer record). Take it from a worktree at the same base.
+
+### Queued, not taken in HB2 (the integrator's standing order for this lane)
+
+1. `JsFile` / `new File(...)` — delegate to `JsBlob.ToUsvString`, do not write a second USVString
+   routine. *(Custody note: `JsFile` is not in §3.1's lane A list; `JsFileList` is lane B's. Treated
+   as A because the integrator routed it here — needs a custody ruling if it recurs.)*
+2. **Navigation byte body** — `Lite/Parser.cs` must send `NavigationRequest`'s bytes when the
+   request carries them and only fall back to UTF-8 for the string case. Pairs with lane B's
+   multipart writer.
+3. **P2** — `EncodingSniffer`'s parent-encoding call sites in `Lite/Parser.cs` (lane C owns the
+   signature). Small; take with (2) if they touch the same method.
+
