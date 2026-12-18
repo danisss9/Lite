@@ -96,9 +96,17 @@ failure reads as "could not find file ...meta.json" rather than as a missing inp
 | `c666c921` lane B batch 1 | 45 entries reclassified off the applicable queue on clause citations (32 against the 2014 URL/Fetch/CORS/FileAPI snapshots, 13 by the `.tentative` rule, 193 reasons re-cited), `JsBlob` USVString conversion, 6 tests | HB8 engine work: the `url/` element cluster and 584 `accept-charset` entries wait on lane A (no URLUtils mixin on elements) and lane C (no WHATWG encoder) |
 | `9dd18aa5` lane B forms | the §4.10.22.6 urlencoded serialiser over the selected encoding, §4.10.22.5 selection, §4.10.22.7 multipart name escaping and newline normalisation, and the `FormEncoding.LabelResolver` seam the legacy encoders plug into, 13 tests | the 584 `accept-charset` entries still need Lane C's encoder behind the seam, and legacy multipart bodies still travel as UTF-8 (`Parser.cs` writes the navigation body) |
 | `c987284b` lane B forms (2nd) | §4.10.22.5's real selection algorithm — split on spaces only, drop non-ASCII-compatible candidates, best-fit over the submission, UTF-8 fallback — plus `_charset_`, file-name entries, and `new FormData(form)` reading the entry list instead of a serialised query, 21 tests | the 584 `accept-charset` entries still need the encoder behind `LabelResolver`; `[...formData]` needs iterable host objects in `QuickJsInterop` |
+| `b1a1c0ea` lane C batch 2 | the Encoding Standard's legacy encoders on lane B's `LabelResolver` seam (Big5, EUC-KR, Shift_JIS, EUC-JP, ISO-2022-JP, `html` error mode), 13 tests; a media element renders none of its content and a poster sizes the box, embedded-content core 35/121 → 41/121, 7 tests | the `*-encoder*` pages still throw on `HTMLAnchorElement.search` (lane A), so the encoders flip zero WPT entries until URLUtils lands |
 | `8bd7d4e4` integrator | the router now retires cases the reviewed manifest no longer calls `included`/`mixed`: 313 on the 19 November report, A 2,214→2,053, B 3,089→2,973, C 2,440→2,404, each retired path in `retired.txt` | — |
 
 ## Known tool gaps
+
+- **The WPT sparse checkout omits `media/` and `images/`** (`test-suites.lock.json`
+  `suites[0].sparseCheckout`), so any reference graph reaching those directories 404s and the case
+  fails falsely (lane C hit it on `object_border_*.xhtml`). Adding `images/` is nearly free;
+  `media/` carries the bulk of WPT's media assets and would multiply every CI fetch. Either edit
+  moves `suiteLockSha256` and therefore every evidence identity, so it belongs with the re-bank,
+  not in a mid-batch commit.
 
 - `scripts/propose-html5-applicability.py --apply` adds an entry but cannot rewrite an existing
   one, so a reclassification has no route through it. The sanctioned path is the review script
