@@ -161,6 +161,47 @@ suite inputs `f77e9ff1`, native build `fcccda0f`, `completed: true`.
   encoder is never reached. **No delta claimed.** Needs budget headroom (`Wpt/test-timeouts.txt`,
   shared) before any attribution. Details: `rulings-batch-9.md` §7.
 
+### 1.5 Batch HB10: hit-region geometry and event-target identity
+
+Two defects, both in this lane's custody, both found by reading `click-on-body.html` instead of the
+outcome. The case had been `fail` for three batches with the right *node* and the wrong *answer*.
+
+- **A block's margins took the pointer.** `Lite/Drawer.Text.cs:54` registered the hit region of every
+  P/H1–H6/LABEL from `box.MarginBox`. A margin is not part of the element for hit testing (CSS 2.1
+  §8.1 makes it transparent and outside the border edge; the pointer over a margin belongs to
+  whatever is painted behind), so `#guineapig`'s 100px bottom margin swallowed the click that the
+  page deliberately exposes as `<body>`'s blue strip, and the region answered for *every* path that
+  reads a topmost region: mousedown, mouseup, click, the hover target and the `InputAction`
+  dispatch. The refusal now lives where the region is consumed, in this lane's own file:
+  `BrowserWindow.RegionClaimsPoint` refuses exactly one claim shape — inside the node's margin box
+  and outside its border box — so widget sub-rects, inline fragments and the frame overlay answer as
+  before. `HitRegion.CursorAt` took an optional `claims` filter so the cursor is honest over the same
+  gaps (CSS 2.1 §18.1). The registration itself is still `MarginBox` and stays open as **patch
+  request 9**.
+- **A trusted event carried a target that was not the element's wrapper.** The click and keydown
+  paths built `new Scripting.Dom.JsElement(engine, node)`, bypassing `JsElement.For` and its
+  per-realm identity cache, so `event.target === document.body` was **false** for every
+  user-agent-generated click even when the node was right, and expandos set from script were
+  invisible on the event target. Measured directly: a DOM `document.body.click()` gave `same=true`
+  and a visible marker; the testdriver click on the same page gave `same=false` and no marker. Both
+  sites (`DispatchClickWithCoords`, `DispatchKeyEvent`) now go through `JsElement.For`.
+- **Measured**, `--filter "@…/B-hit.terms"` (`^uievents/`, 73 cases), fixes stashed and restored:
+  **pass 13 → 16, fail 53 → 50, unsupported 6 → 6, timeout 1 → 1** — three flips, all
+  `fail → pass`, no path regressed, no path left the queue: `click-on-body.html`, `click-on-div.html`,
+  `click-on-html.html`. Banked list **26 → 29**, gate `29/29 held, 0 regressed, 0 missing`.
+- **Pinned by** `Lite.Tests/HitRegionTargetTests.cs` (5 tests). With both fixes stashed, 4 of the 5
+  fail (`guineapig@84` instead of `BODY@84`, `same=false` on click and on keydown, `Pointer` cursor in
+  the margin); the fifth — a click *inside* the paragraph still targeting the paragraph — passes
+  either way by design, which is the point of keeping it.
+- **Next in the queue, diagnosed not taken:** the click target of a *crossed* press is wrong. UI
+  Events §3.5 makes `click` target the nearest common inclusive ancestor of the mousedown and
+  mouseup targets; this engine dispatches it to the mouseup target, and for sibling pairs it does not
+  dispatch at all (the region loop `break`s after the first claimed region). Evidence from the same
+  run: `uievents/click/click_event_target_siblings.html` expects `click@div_container`, got
+  `click@blue_div` then nothing for the button and link pairs;
+  `click_event_target_child_parent.html` expects `click@link_container2`, got no click. That is
+  `OnMouseUp` in this lane's file and the next batch's first item.
+
 ## 2. Classification rulings (applied by script, never by hand)
 
 Only writer: **`scripts/review-hb8-dependency-floor.py`** — dated, idempotent by an `HB8` marker,
@@ -464,6 +505,14 @@ blockers, and the non-fail triage of this lane's 496 cases with the K4 tool that
 8. **`Lite/Scripting/Dom/JsEvent.cs`** (not in this lane's custody list) — `relatedTarget` on
    `MouseEvent`. The boundary events this batch added set every other field; a page asserting
    `mouseover.relatedTarget` still cannot pass.
+9. **`Lite/Drawer.Text.cs:54`** (Lane C — `Lite/Drawer*.cs`) — the block hit region of P/H1–H6/LABEL
+   is registered from `box.MarginBox`; it should be `box.BorderBox`, like every other registration in
+   that file (`Drawer.cs:408`, `Drawer.Text.cs:111`, `Drawer.cs:1163`, `…:1852`). This lane made the
+   *consumer* refuse a margin-only claim (`BrowserWindow.RegionClaimsPoint`), which fixes what the
+   pointer does; the registration is still wrong for any future consumer, and the one path that
+   deliberately skips the guard (`HandleFramePointer`, which routes a point into a child page) can
+   still be reached through a frame element's margin. One-line change, no behaviour change once the
+   consumer refusal is in place — which is why it is a patch request and not a blocker.
 
 ## 8. Batch handoff
 
