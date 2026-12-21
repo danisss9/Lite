@@ -32,6 +32,8 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 8 | `content-177` (WPT): text-over-text AA fringe, phase-aligned (row-2 shape) | extend the row-2 coverage allowance to its reference | 1 | Comparison |
 | 9 | `numbers-units-011` ×2: one-device-row ink shift at a fractional line top (designed-metrics fix) | governed one-row shift allowance on its reference | 2 | Comparison |
 | 10 | `c542-letter-sp-001` ×2: maintained ref encodes css-text-3 percentage letter-spacing | reclassify later-feature (CSS 2.1 §16.4 invalid) | 2 | Comparison |
+| 11 | `containing-block-018` (official): modern Edge fails the official wrap-split test too; WPT <br> twin carries the obligation | reclassify defective (contradicts-target, browser-divergent) | 1 | Comparison |
+| 12 | `font-family-015` (WPT): 11 red px from a spec-correct §10.8.1 mixed-font spread; Edge fails it worse (215 red) | disable the red-scan oracle for the entry (records manual-pending) | 1 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -265,15 +267,72 @@ beyond the pinned CSS 2.1 target, its percentage basis is ambiguous (font-size v
 — the Ahem reference cannot disambiguate, both give 60px), and it risks the 124 passing
 siblings.
 
-## Not rulings — engine work still open (28 cases)
+## 11. `containing-block-018` (official): modern browsers fail the official wrap-split test too
+
+**What it is.** The official 2011 case wraps a `position:relative` inline span (#test, 5px silver
+border, 50px padding) inside a `direction:rtl` div around several lines of filler text plus two
+abspos 30×30 green squares (.top-right / .bottom-left) that must exactly cover two red control
+borders (#tr-control border-top 30px red, #bl-control border-bottom 30px red); it passes when no
+red is visible. The engine fails it with 1800 red pixels: edge-carrying RTL lines keep logical
+order (the pinned legacy path) and the §8.6 slice mirror only triggers on forced <br> items, so
+wrap-splits keep LTR-style fragment padding and the controls land at the wrong line ends. The
+§10.1 containing-block formula itself (ContainingBlockOf) is correct — verified against Edge's
+implied CB.
+
+**Why it is browser-divergent.** Headless Edge 159 fails the official test too — 900 red,
+font-independent, screenshot-confirmed over CDP — while passing its WPT twin
+(`css/CSS2/box-display/containing-block-018.xht`, which replaces the wrap with <br>) at 0 red and
+both cb017s. Lite shows the same pattern (official 1800 red, twin 0 red). Passing the official
+expectation requires RTL visual ordering of edge-carrying lines plus wrap-split slice mirroring
+that no modern browser implements; a prior attempt (commit 28f57f98) regressed rtl-basic ×2,
+floats-placement-007 and the WPT twin and was reverted. The WPT maintainers themselves replaced
+the wrap with <br> in the twin.
+
+**Coverage.** The WPT twin carries the same css21.10.1 obligation (authored equivalent, <br>
+instead of wrap); the surrounding containing-block family (010/011/013/015/017/019,
+abspos-containing-block-010) covers §10.1 on both routes.
+
+**Ruling (2026-12-21).** Reclassify the official route
+(`css21-official/html4/containing-block-018.htm`) as defective (contradicts-target) — the
+inventory's browser-divergent recording, mirroring the batch-7 row-11 bidi-003 precedent (Edge
+fails the case; the authored-equivalent twin carries the obligation) — with the reason recorded
+in `css21-applicability.json` (media and requirementIds kept, defect + replacement recorded).
+The WPT twin route is untouched (manual-pending on its dom-interact flags). Implementing the
+divergent 2011-design behavior was declined: it diverges from every modern browser and conflicts
+with pinned legacy behavior.
+## 12. `font-family-015` (WPT): the 11 red pixels are a spec-correct mixed-font spread
+
+**What it is.** span.a is red with `font-family: Terminal, Courier New`, span.b green with
+`Courier New`; both hold Hebrew U+05E2 plus an inner silver X, under `p { font: 900 5em/0 serif }`
+(line-height 0), so the two lines must overlap and the green glyph must exactly cover the red one.
+The engine fails it with 11 exact red pixels.
+
+**Why no engine fix exists.** With line-height 0 each inline box collapses to a point
+(ascent−descent)/2 above the shared baseline (§10.8.1 half-leading); consecutive baselines sit
+the spread of those points apart. At 80px the Times New Roman strut collapses at 26.9922px and
+Consolas (Lite's Courier New substitute) at 26.7578px — a 0.234375px spread that straddles the
+SnapToDevicePixelY .5 boundary, so the baselines snap to 133 vs 134 and the green glyph paints 1px
+off the red one. Headless Edge 159 fails the same test worse: 215 exact red pixels with a 6px
+baseline split (real Courier New metrics), and the Terminal raster font is unusable in DirectWrite
+so every glyph falls back. Forcing mixed-font line-height:0 lines to zero height would contradict
+§10.8.1 and Edge; removing the baseline snap regresses the Ahem reference tests.
+
+**Ruling (2026-12-21).** Disable the red-scan oracle for this entry only (`"redScan": false` in
+`css21-pass-condition-reviews.json`, merged into `css21-pass-conditions.json` by
+`scripts/gen_css21_pass_conditions.py`) so the outcome records manual-pending like its siblings
+font-family-012/016 — off the fail list but still visible, with the Edge evidence (215 red px, 6px
+split, Terminal unusable headlessly) recorded in the entry note as the manual evidence.
+Reclassifying the case out of the matrix was declined in favor of keeping it visible.
+## Not rulings — engine work still open (20 cases)
 
 `escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
 the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
 ×2 (the `::first-line` background band never paints — white text on white), `root-box-002` ×2 (§17.4: a caption's auto
 width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
-`bidi-004`, `inherit-static-offset-003`, `abspos-inline-007`,
-`floats-line-wrap-shifted-001`, `containing-block-018` (official),
-`font-family-015` (11 red px), `absolute-non-replaced-width-028`
-(scrollbar thumb read), and the default-font-dependent group (`escapes-001` ×2,
-`margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4) whose fix measured net −25
-and was reverted pending a judge-geometry retune.
+`bidi-004` (diagnosis + implementation plan saved; dedicated rework session scheduled after the
+current agent wave), and the default-font-dependent group (`escapes-001` ×2,
+`margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4) whose naive fix measured net −25
+and was reverted; the spec-correct serif default plus VisualChecks retune was approved 2026-12-21
+and is in progress. `inherit-static-offset-003`, `floats-line-wrap-shifted-001`,
+`absolute-non-replaced-width-028`, `font-matching-rule-014` ×2 and `font-family-015` are resolved
+(agent commits ff1dd3ed, 651ff4c8, e8977c25, 9538c5cd; ruling row 12).

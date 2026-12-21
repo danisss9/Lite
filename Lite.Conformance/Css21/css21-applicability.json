@@ -146071,13 +146071,25 @@
     },
     {
       "path": "css21-official/html4/containing-block-018.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.1. flags: dom interact. requires interaction; manual execution evidence pending.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.1. flags: dom interact. requires interaction; manual execution evidence pending. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 11): defective (contradicts-target) - browser-divergent: modern Edge 159 fails the official test too (900 red, font-independent, screenshot-confirmed via headless CDP) while passing its WPT <br> twin (0 red) and both cb017s; Lite shows the same pattern (1800 red official, 0 red twin). Passing the official wrap-split expectation requires RTL visual ordering of edge-carrying lines plus wrap-split slice mirroring that no modern browser implements; a prior attempt (commit 28f57f98) regressed rtl-basic x2, floats-placement-007 and the WPT twin and was reverted. The WPT twin carries css21.10.1.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.1"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC (2011-06-07) 8.6 (inline boxes margins, borders and padding render in visual order per line box; split sides have no visual effect) and 10.1 (the abspos containing block is the padding edge of the nearest positioned ancestor).",
+        "detail": "The official test wrap-split RTL expectation holds only under an edge-ordering behavior no modern browser implements: headless Edge 159 fails the official test too (900 red, font-independent, screenshot-confirmed via CDP) while passing its WPT <br> twin (0 red) and both cb017s; Lite matches that pattern (1800 red official, 0 red twin). The 10.1 containing-block formula itself is correct (verified against Edge implied CB); the divergence is in 8.6 edge ordering on wrap-split RTL lines. A prior fix attempt (commit 28f57f98) regressed rtl-basic x2, floats-placement-007 and the WPT twin and was reverted; the WPT maintainers replaced the wrap with <br> in the twin. The twin (authored equivalent) carries css21.10.1; its own route is manual-pending on dom-interact flags with 0 red pixels observed."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/box-display/containing-block-018.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
