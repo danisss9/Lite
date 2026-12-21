@@ -1278,7 +1278,8 @@ internal static partial class BoxEngine
         // 1px-floor metrics (TextMeasure.HasNoEm).
         if (TextMeasure.HasNoEm(font)) return (0f, 0f);
         var half = TextMeasure.LineGap(font) / 2f;
-        return (-font.Metrics.Ascent + half, font.Metrics.Descent + half);
+        var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
+        return (ascent + half, descent + half);
     }
 
     /// <summary>§10.6.1: a non-replaced inline box's content area is its font's ascent plus
@@ -1308,8 +1309,9 @@ internal static partial class BoxEngine
             if (MathF.Abs(lineRect.Height - nh) <= 0.5f)
             {
                 var baseline = lineRect.Top + na;
-                return new SKRect(lineRect.Left, baseline + font.Metrics.Ascent,
-                                  lineRect.Right, baseline + font.Metrics.Descent);
+                var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
+                return new SKRect(lineRect.Left, baseline - ascent,
+                                  lineRect.Right, baseline + descent);
             }
         }
         return lineRect;

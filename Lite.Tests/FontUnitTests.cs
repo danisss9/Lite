@@ -466,6 +466,42 @@ public static class FontUnitTests
     private static LayoutNode Parse(string body) => Parser.ParseChildPage(
         $"<!DOCTYPE html><html><head></head><body>{body}</body></html>", isSrcdoc: true, "http://test/", 800, 600).Root;
 
+    [Test]
+    public static void AliasedFace_LayoutMetricsUseTheDesignedRatiosNotTheFittedStrike()
+    {
+        // font-size-116: GridFitBoxFace aliases Ahem so its box edges grid-fit to whole device
+        // pixels, and Skia then fits the strike's metrics too — at 1000px the strike reads
+        // 797/203 against Ahem's designed 800/200 (hhea ascender 800, descender -200 on a 1000
+        // upem), which left the 1000px em box three device rows short of the line box it had to
+        // fill; at 13px the strike reads 9.997/3.003 against 10.4/2.6. Layout reads the designed
+        // hhea ratios for an alias-edged face; every other face keeps its strike metrics.
+        var fonts = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Lite.Conformance", "vendor", "wpt", "fonts");
+        var ahemPath = Path.Combine(fonts, "Ahem.ttf");
+        if (!File.Exists(ahemPath)) return; // vendored fonts absent on this runner
+        using var ahem = SKTypeface.FromFile(ahemPath);
+        True(ahem is not null, "the vendored Ahem must load");
+
+        using var aliased = new SKFont(ahem, 1000f) { Edging = SKFontEdging.Alias };
+        var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(aliased);
+        True(MathF.Abs(ascent - 800f) < 0.01f, $"an alias-edged face lays out on its designed ascent, got {ascent}");
+        True(MathF.Abs(descent - 200f) < 0.01f, $"an alias-edged face lays out on its designed descent, got {descent}");
+        True(MathF.Abs(TextMeasure.ComputeAscent(aliased, 1000f) - 800f) < 0.01f,
+            $"line-height 1em puts the baseline one designed ascent down, got {TextMeasure.ComputeAscent(aliased, 1000f)}");
+        True(MathF.Abs(TextMeasure.NormalLineHeight(aliased) - 1000f) < 0.01f,
+            $"Ahem's normal line-height is its em (hhea line gap 0), got {TextMeasure.NormalLineHeight(aliased)}");
+
+        using var small = new SKFont(ahem, 13f) { Edging = SKFontEdging.Alias };
+        var (sa, sd) = TextMeasure.LayoutVerticalMetrics(small);
+        True(MathF.Abs(sa - 10.4f) < 0.01f, $"at 13px the designed ascent is 10.4, got {sa}");
+        True(MathF.Abs(sd - 2.6f) < 0.01f, $"at 13px the designed descent is 2.6, got {sd}");
+
+        // A non-aliased face keeps its strike metrics — they are already the linear ratios.
+        using var plain = new SKFont(ahem, 1000f);
+        var (pa, pd) = TextMeasure.LayoutVerticalMetrics(plain);
+        True(MathF.Abs(pa - -plain.Metrics.Ascent) < 0.0001f, "a non-aliased face keeps its strike ascent");
+        True(MathF.Abs(pd - plain.Metrics.Descent) < 0.0001f, "a non-aliased face keeps its strike descent");
+    }
+
     private static LayoutNode? Find(LayoutNode node, string id)
     {
         if (node.Attributes.GetValueOrDefault("id") == id) return node;

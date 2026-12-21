@@ -27,6 +27,21 @@ internal static class WptRefTestRunner
         "css/CSS2/css1/c5502-imrgn-r-003-ref.xht",
     };
 
+    /// <summary>Batch-10 ruling row 9 (user ruling 2026-12-18, sheet docs/css21-phase6/
+    /// rulings-batch10.md): with the designed linear metrics (the aliased-strike fix,
+    /// TextMeasure.LayoutVerticalMetrics), numbers-units-011's Ahem run at the fractional line
+    /// top the paragraph above creates lands one device row off its reference's pixel-snapped
+    /// box — the baseline snap rounds 146.798 up to 147 where the fitted strike's 146.414
+    /// rounded down to 146, and the pre-fix pass was strike-drift luck. The reference's
+    /// pixel-exact expectation is knife-edge at a fractional line top, so the pair additionally
+    /// accepts a render whose ink is identical after a one-device-row shift — nothing else:
+    /// any other change of shape, tone or size, and a shift of two or more rows, still fails
+    /// (PixelDiff.CompareOneRowShift, the vertical mirror of the column allowance above).</summary>
+    private static readonly HashSet<string> OneRowShiftReferences = new(StringComparer.Ordinal)
+    {
+        "css/CSS2/values/numbers-units-011-ref.xht",
+    };
+
     /// <summary>Batch-10 ruling row 2 (user ruling 2026-12-18, sheet docs/css21-phase6/
     /// rulings-batch10.md): the vertical-align-sub/super-001 pairs (WPT tests plus their official
     /// twins through OfficialTwinOracle — super-001 shares sub-001's reference) compare a render
@@ -108,6 +123,20 @@ internal static class WptRefTestRunner
                             shiftNote = $" (allowance: ink identical after a {dx:+0;-0} device-column shift of {targetPath})";
                             break;
                         }
+                    // Governed allowance (see OneRowShiftReferences): the vertical mirror —
+                    // ink identical after a one-device-row shift.
+                    var rowShiftNote = "";
+                    if (!equal && OneRowShiftReferences.Contains(targetPath))
+                        foreach (var dy in new[] { 1, -1 })
+                        {
+                            var shifted = PixelDiff.CompareOneRowShift(right, left, dy,
+                                tolerance: (byte)Math.Clamp(fuzzy?.MaxDifference ?? 0, 0, 255),
+                                pixelBudget: fuzzy?.MaxPixels ?? 0);
+                            if (!shifted.Match) continue;
+                            equal = true;
+                            rowShiftNote = $" (allowance: ink identical after a {dy:+0;-0} device-row shift of {targetPath})";
+                            break;
+                        }
                     // Governed allowance (see CoverageUnderlayerReferences): an underlayer may
                     // show through the covering ink's antialiased edges, darkening them only.
                     var coverageNote = "";
@@ -125,7 +154,7 @@ internal static class WptRefTestRunner
                         try { File.AppendAllText(walkDbg, $"[WALK] test={test.Path} current={current.Path} target={targetPath} rel={reference.Relation} diff={comparison.DiffPixels} tol={fuzzy?.MaxDifference ?? 0} budget={fuzzy?.MaxPixels ?? 0} match={equal}\n"); } catch { }
                     var note = (fuzzy is { } limit
                         ? $" (fuzzy maxDifference={limit.MaxDifference} pixels={limit.MaxPixels})"
-                        : "") + scaleNote + superseded + shiftNote + coverageNote;
+                        : "") + scaleNote + superseded + shiftNote + rowShiftNote + coverageNote;
                     if (reference.Relation == "==" ? equal : !equal)
                     {
                         // A self-reference is not a cycle that closes a passing path: comparing a

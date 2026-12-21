@@ -169,7 +169,7 @@ internal static partial class Drawer
             using var markerPaint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
 
             var markerText = GetMarkerText(listStyleType, node);
-            var ascent = -markerFont.Metrics.Ascent;
+            var ascent = TextMeasure.LayoutVerticalMetrics(markerFont).Ascent;
 
             // §12.5.1: a generated '#pseudo-marker' is a real inline child of the item now, so
             // it lays out and paints through the ordinary inline path. Painting it here as well
@@ -808,7 +808,7 @@ internal static partial class Drawer
                 Line("underline", ownerBaseline + (metrics.UnderlinePosition ?? font.Size * 0.1f));
             // 'overline': a line above the text, at the top of the font's ascent.
             if (owner.HasOwnDecoration("overline"))
-                Line("overline", ownerBaseline + metrics.Ascent);
+                Line("overline", ownerBaseline - TextMeasure.LayoutVerticalMetrics(font).Ascent);
             if (owner.HasOwnDecoration("line-through"))
                 Line("line-through", ownerBaseline - font.Size * 0.3f);
         }

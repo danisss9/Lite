@@ -457,6 +457,45 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void OneRowShiftAllowance_AcceptsExactlyOneDeviceRowAndNothingElse()
+    {
+        // Batch-10 ruling row 9 (numbers-units-011): the vertical mirror of the column
+        // allowance — a band that sits one device row away is the same layout, anything more
+        // is a different one.
+        var navy = new SkiaSharp.SKColor(0, 0, 128);
+        var white = new SkiaSharp.SKColor(255, 255, 255);
+        SkiaSharp.SKColor[] Bar(int offset, SkiaSharp.SKColor? tone = null)
+        {
+            var pixels = new SkiaSharp.SKColor[20 * 10];
+            for (int y = 0; y < 10; y++)
+                for (int x = 0; x < 20; x++)
+                    pixels[y * 20 + x] = y >= 3 + offset && y < 5 + offset ? tone ?? navy : white;
+            return pixels;
+        }
+        using var expected = new SkiaSharp.SKBitmap(20, 10);
+        expected.Pixels = Bar(0);
+        using var oneRow = new SkiaSharp.SKBitmap(20, 10);
+        oneRow.Pixels = Bar(1);
+        using var twoRows = new SkiaSharp.SKBitmap(20, 10);
+        twoRows.Pixels = Bar(2);
+        using var otherTone = new SkiaSharp.SKBitmap(20, 10);
+        otherTone.Pixels = Bar(1, new SkiaSharp.SKColor(0, 128, 0));
+
+        True(!PixelDiff.Compare(expected, oneRow, tolerance: 0, pixelBudget: 0).Match,
+            "a one-row move is not equal without the allowance");
+        True(PixelDiff.CompareOneRowShift(expected, oneRow, -1, tolerance: 0, pixelBudget: 0).Match,
+            "the allowance matches a one-row move");
+        True(!PixelDiff.CompareOneRowShift(expected, oneRow, 1, tolerance: 0, pixelBudget: 0).Match,
+            "the allowance only matches the direction that lines the ink up");
+        True(!PixelDiff.CompareOneRowShift(expected, twoRows, -1, tolerance: 0, pixelBudget: 0).Match,
+            "a two-row move is a different layout");
+        True(!PixelDiff.CompareOneRowShift(expected, otherTone, -1, tolerance: 0, pixelBudget: 0).Match,
+            "a different tone is not a move");
+        True(PixelDiff.CompareOneRowShift(expected, expected, 1, tolerance: 0, pixelBudget: 0).Match,
+            "identical renders differ by no ink to move");
+    }
+
+    [Test]
     public static void OneColumnShiftAllowance_AcceptsExactlyOneDeviceColumnAndNothingElse()
     {
         // The governed allowance behind the CSS1 c55xx "HI" references: a bar that sits one

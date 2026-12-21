@@ -133,6 +133,71 @@ internal static class PixelDiff
             match ? null : $"{diff} pixels differ after a {dx:+0;-0} device-column shift of ink at x {minX}..{maxX}, y {minY}..{maxY}, beyond the allowed {pixelBudget}");
     }
 
+    /// <summary>Compares two renders where one band of ink may sit <paramref name="dy"/> device
+    /// rows below the expected (negative: above) — the vertical mirror of
+    /// <see cref="CompareOneColumnShift"/>, governed for batch-10 ruling row 9 (scoped by
+    /// WptRefTestRunner.OneRowShiftReferences): with the designed linear metrics, an Ahem run
+    /// at a fractional line top lands one device row off its reference's pixel-snapped box.
+    /// Inside the differing region, widened by the shift, every expected pixel is read at the
+    /// actual's shifted position (the page background outside the frame); outside it the two
+    /// renders must be identical, so a moved band is allowed while any other change of shape,
+    /// tone or size — and a shift of two or more rows — still fails.</summary>
+    public static PixelDiffResult CompareOneRowShift(SKBitmap expected, SKBitmap actual, int dy,
+        byte tolerance = 0, int pixelBudget = 0)
+    {
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            return new PixelDiffResult(false, 0, 0,
+                $"size mismatch: expected {expected.Width}x{expected.Height}, actual {actual.Width}x{actual.Height}");
+        if (dy == 0) return Compare(expected, actual, tolerance, pixelBudget);
+
+        var expectedPixels = expected.Pixels;
+        var actualPixels = actual.Pixels;
+        int width = expected.Width;
+        int height = expected.Height;
+        bool Differs(int i) =>
+            Math.Abs(expectedPixels[i].Red - actualPixels[i].Red) > tolerance ||
+            Math.Abs(expectedPixels[i].Green - actualPixels[i].Green) > tolerance ||
+            Math.Abs(expectedPixels[i].Blue - actualPixels[i].Blue) > tolerance ||
+            Math.Abs(expectedPixels[i].Alpha - actualPixels[i].Alpha) > tolerance;
+
+        int minX = int.MaxValue, maxX = -1, minY = int.MaxValue, maxY = -1;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                if (!Differs(row + x)) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        if (maxX < 0) return new PixelDiffResult(true, 0, expectedPixels.Length, null);
+
+        int from = Math.Max(0, minY - Math.Abs(dy));
+        int to = Math.Min(height - 1, maxY + Math.Abs(dy));
+        int diff = 0;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                int source = y >= from && y <= to && x >= minX && x <= maxX ? y - dy : y;
+                var a = source >= 0 && source < height ? actualPixels[source * width + x] : Background;
+                if (Math.Abs(expectedPixels[row + x].Red - a.Red) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Green - a.Green) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Blue - a.Blue) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Alpha - a.Alpha) > tolerance)
+                    diff++;
+            }
+        }
+
+        bool match = diff <= pixelBudget;
+        return new PixelDiffResult(match, diff, expectedPixels.Length,
+            match ? null : $"{diff} pixels differ after a {dy:+0;-0} device-row shift of ink at x {minX}..{maxX}, y {minY}..{maxY}, beyond the allowed {pixelBudget}");
+    }
+
     /// <summary>Governed allowance for text painted over text (batch-10 ruling row 2, scoped by
     /// WptRefTestRunner.CoverageUnderlayerReferences): the actual render may show an underlayer
     /// through the covering ink's antialiased edges, which no ink-over-background reference can

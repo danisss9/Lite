@@ -30,6 +30,7 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 6 | `floats-wrap-bfc-006` ×2: reference encodes pre-CAPMIN caption behavior | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
 | 7 | `c42-ibx-ht-000` ×2: reference expects legacy paint order over descendant text | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
 | 8 | `content-177` (WPT): text-over-text AA fringe, phase-aligned (row-2 shape) | extend the row-2 coverage allowance to its reference | 1 | Comparison |
+| 9 | `numbers-units-011` ×2: one-device-row ink shift at a fractional line top (designed-metrics fix) | governed one-row shift allowance on its reference | 2 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -203,7 +204,39 @@ engine change: text painted over text cannot reproduce the reference's ink-over-
 edges (row 2's principle). Bite proof: without the entry the case fails (0/1, "No reference
 path passed"); with it, it passes.
 
-## Not rulings — engine work still open (31 cases)
+## 9. `numbers-units-011` ×2: one-device-row ink shift at a fractional line top
+
+**What it is.** The designed-metrics fix (engine work, same commit): layout read Skia's
+fitted strike metrics for alias-edged faces — `GridFitBoxFace` aliases Ahem for ink
+grid-fitting and Skia then fits the strike's metrics too, drifting from Ahem's designed
+hhea ratios (all its tables agree: 0.8em ascent / 0.2em descent; at 1000px the strike reads
+797/203, at 48px 38.016/38.4). Browsers scale font units linearly, so layout now reads the
+designed ratios for alias-edged faces (`TextMeasure.LayoutVerticalMetrics`, scoped to
+alias-edged faces only — every other face's strike metrics already equal its hhea ratios).
+That fix gains `font-size-116` (the 1000px em box had been three device rows short of its
+line box → 27 red px; now 0).
+
+**The regression, verified from the suite's own failure artifacts.** `numbers-units-011`'s
+Ahem X (48px, line-height:1) sits at fractional line top 108.398 (the paragraph above is
+18.398px tall). Pre-fix fitted ascent 38.016 → baseline 146.414 → pixel-snapped to 146 →
+ink rows 108–155, exactly matching the reference's pixel-snapped background box — an
+accidental match. Post-fix designed ascent 38.4 → baseline 146.798 → snapped to 147 → ink
+rows 109–156. The diff is 96 px at exactly two edge rows (108 and 156); the 48×48 block is
+otherwise pixel-identical, shifted one device row down. With correct linear metrics the ink
+cannot land on the reference's snapped rows at this fractional line top — a browser with
+linear metrics lands where the fixed engine does — so the pre-fix pass was strike-drift
+luck and this reference's pixel-exact expectation is knife-edge w.r.t. fractional line tops.
+
+**Ruling (2026-12-18).** Keep the fix and add a governed one-device-row shift allowance
+scoped to `css/CSS2/values/numbers-units-011-ref.xht`
+(`WptRefTestRunner.OneRowShiftReferences` + `PixelDiff.CompareOneRowShift`, the vertical
+mirror of the ruled one-column-shift allowance for `c5502-imrgn-r-003-ref.xht`). The pair
+additionally accepts a render whose ink is identical after a one-device-row shift — any
+other change of shape, tone or size, and a shift of two or more rows, still fails. Covers
+both routes (the official twin retargets to the same reference path). Full baseline vs
+b10-baseline-row8: +3 gained (font-size-116, numbers-units-011 ×2), 0 lost.
+
+## Not rulings — engine work still open (30 cases)
 
 `escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
 the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
@@ -211,7 +244,7 @@ the tokenizer's backslash-newline patch exists, the failure is downstream), `c25
 width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
 `bidi-004`, `inherit-static-offset-003`, `abspos-inline-007`,
 `c542-letter-sp-001` ×2, `floats-line-wrap-shifted-001`, `containing-block-018` (official),
-`font-family-015` (11 red px), `font-size-116` (27 red px), `absolute-non-replaced-width-028`
+`font-family-015` (11 red px), `absolute-non-replaced-width-028`
 (scrollbar thumb read), and the default-font-dependent group (`escapes-001` ×2,
 `margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4) whose fix measured net −25
 and was reverted pending a judge-geometry retune.
