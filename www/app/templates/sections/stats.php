@@ -8,7 +8,9 @@
       <div class="card stat">
         <dt><?= e($label) ?></dt>
         <dd class="stat-value"><?= e($value) ?></dd>
+        <?php if ($source !== ''): ?>
         <dd class="stat-source"><?= e($source) ?></dd>
+        <?php endif; ?>
       </div>
       <?php endforeach; ?>
     </dl>

@@ -91,7 +91,7 @@ Pass a URL to open a remote page in the example window instead of starting the g
 dotnet run --project Lite.Example -- https://lite.duckduckgo.com/lite/
 ```
 
-Real audio and video playback use LibVLC when its native libraries are available: the bundled `VideoLAN.LibVLC.Windows` package on Windows, or the system `libvlc` on Linux (for example `sudo apt install libvlc-dev vlc-plugin-base`). If initialization fails, the example falls back to Lite's simulated media timeline.
+Real audio and video playback use LibVLC when its native libraries are available, on Windows, macOS and Linux: the bundled `VideoLAN.LibVLC.Windows` package on Windows, or the system `libvlc` on Linux and macOS (for example `sudo apt install libvlc-dev vlc-plugin-base` on Linux). If initialization fails, the example falls back to Lite's simulated media timeline.
 
 ## How it works
 

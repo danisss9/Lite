@@ -11,7 +11,7 @@ declare(strict_types=1);
 return [
     'meta' => [
         'title' => 'Lite · An HTML, CSS & JavaScript engine written in C#',
-        'description' => 'Lite renders HTML, CSS and JavaScript in a native Win32 or X11 window, with its own layout '
+        'description' => 'Lite renders HTML, CSS and JavaScript in a native Win32, Cocoa or X11 window, with its own layout '
             . 'engine, SkiaSharp painting and QuickJS scripting. No WebView2, no Chromium: one NuGet package for .NET.',
     ],
 
@@ -26,7 +26,7 @@ return [
 
     'hero' => [
         'title' => ['The web platform,', 'rendered natively in C#.'],
-        'lede' => 'Lite turns a URL into a native Win32 or X11 window. It has its own layout engine, paints with SkiaSharp '
+        'lede' => 'Lite turns a webpage into a native window. It has its own layout engine, paints with SkiaSharp '
             . 'and runs JavaScript in QuickJS, so there is no WebView2, Chromium or Electron inside: just a NuGet package.',
         'command' => 'dotnet add package ' . Site::PACKAGE,
         'note' => 'Experimental: Lite implements a practical subset of the web platform and is not a replacement for a production browser.',
@@ -38,7 +38,7 @@ return [
                 'code' => <<<'CS'
                     using Lite;
 
-                    // Opens a native window (Win32 on Windows, X11 on Linux)
+                    // Opens a native window (Win32 on Windows, Cocoa on macOS, X11 on Linux)
                     // and renders the page with Lite's own engine.
                     var window = new BrowserWindow(
                         url: "https://example.com",
@@ -79,9 +79,9 @@ return [
     ],
 
     'stats' => [
-        ['94%', 'of the official CSS 2.1 suite', '8,497 of 9,039 tests pass'],
-        ['100%', 'of required ES2020 Test262 runs', '67,235 executions pass'],
-        ['3 / 3', 'Acid render checks', 'Acid1 and Acid2, gated in CI'],
+        ['≈ 15 MB', 'added to your app', 'Lite.dll itself is around 1.6 MB'],
+        ['3', 'desktop platforms', 'Windows, macOS and Linux, same engine'],
+        ['94%', 'web conformance', 'CSS 2.1 94%, ES2020 100%, HTML 5.0 21%'],
         ['0', 'embedded browsers', 'no WebView2, CEF or Chromium'],
     ],
 
@@ -91,7 +91,7 @@ return [
     'why' => [
         'advantages' => [
             ['unlock', 'Open source, all the way down', 'Every stage, from the HTML parser to the pixels, is on GitHub under the MIT license. There is no proprietary runtime, no license fee and no closed binary between your markup and the screen.'],
-            ['layers', 'Consistent across operating systems', 'Windows and Linux run the same layout and painting code, so a page lays out the same way on both. No juggling WebView2, WebKitGTK and WKWebView quirks per platform.'],
+            ['layers', 'Consistent across operating systems', 'Windows, macOS and Linux run the same layout and painting code, so a page lays out the same way on all three. No juggling WebView2, WebKitGTK and WKWebView quirks per platform.'],
             ['feather', 'Light in size and memory', 'About 15 MB per platform, most of it SkiaSharp’s native renderer; <code>Lite.dll</code> itself is around 1.6 MB. Pages render inside your own process, with no browser, GPU or renderer helper processes.'],
             ['box', 'No browser engine inside', 'Lite does not embed or require Chromium, WebKit, Gecko or the WebView2 runtime. Nothing extra to install on the user’s machine, and no engine that updates underneath your app: the version you test is the version you ship.'],
             ['globe', 'Follows web standards', 'Plain HTML, CSS and JavaScript, with no proprietary markup dialect. Conformance is measured against CSS 2.1, Test262 and the Web Platform Tests, so the same UI also runs in any browser.'],
@@ -116,7 +116,7 @@ return [
                 ['bad', 'Yes, shipped with every app'],
             ]],
             ['Same engine on every OS', [
-                ['good', 'Yes, on Windows and Linux'],
+                ['good', 'Yes'],
                 ['mixed', 'Windows only'],
                 ['bad', 'No, a different engine per OS'],
                 ['good', 'Yes'],
@@ -174,11 +174,11 @@ return [
     ],
 
     'features' => [
-        ['window', 'Native windows', 'Win32 on Windows and X11 on Linux, with mouse, keyboard, scrolling, navigation and page transitions. The window is Lite’s own, not a hosted browser control.'],
+        ['window', 'Native windows', 'Win32 on Windows, Cocoa on macOS and X11 on Linux, with mouse, keyboard, scrolling, navigation and page transitions. The window is Lite’s own, not a hosted browser control.'],
         ['layout', 'Its own layout engine', 'Block, inline, flex, table, float, absolute and fixed-position layout, calculated by Lite’s <code>BoxEngine</code> and painted with SkiaSharp.'],
         ['brush', 'Real CSS', 'The cascade, selectors, media queries, custom properties, generated content, transforms, transitions and keyframe animations.'],
         ['braces', 'JavaScript and the DOM', 'QuickJS through a native bridge, with DOM APIs, events, timers, promises, <code>fetch</code>, XMLHttpRequest, Web Storage, history and ES modules.'],
-        ['image', 'Rich content', 'Forms with validation, inline SVG, Canvas 2D, images and iframes, plus audio and video through the optional LibVLC backend in <code>Lite.Media</code>.'],
+        ['image', 'Rich content', 'Forms with validation, inline SVG, Canvas 2D, images and iframes, plus audio and video on Windows, macOS and Linux through the optional LibVLC backend in <code>Lite.Media</code>.'],
         ['shield', 'Measured against the standards', 'Unit, Web Platform Test, CSS 2.1, Test262 and Acid harnesses live in the repository, and compatibility gates run in CI.'],
     ],
 
@@ -186,17 +186,25 @@ return [
         ['Parser', 'Load & parse', 'Documents, stylesheets, scripts and modules are fetched and parsed with Lite’s patched AngleSharp forks.'],
         ['StyleResolver', 'Resolve styles', 'The cascade is resolved into Lite’s layout tree and reapplied whenever the DOM changes.'],
         ['BoxEngine', 'Lay out', 'Block, inline, flex, table, float and positioned boxes are measured and placed.'],
-        ['Drawer', 'Paint', 'The tree becomes a SkiaSharp bitmap plus hit regions, shown in a Win32 or X11 window.'],
+        ['Drawer', 'Paint', 'The tree becomes a SkiaSharp bitmap plus hit regions, shown in a Win32, Cocoa or X11 window.'],
     ],
-    'stack' => ['C#', '.NET 6–10', 'AngleSharp', 'SkiaSharp', 'QuickJS', 'LibVLC', 'Win32', 'X11'],
+    'stack' => ['C#', '.NET 6–10', 'AngleSharp', 'SkiaSharp', 'QuickJS', 'LibVLC', 'Win32', 'Cocoa', 'X11'],
     'pipeline' => <<<'TXT'
         URL -> resource loading -> HTML/CSS parsing -> style resolution
-            -> layout tree -> box layout -> SkiaSharp painting -> Win32 / X11 window
+            -> layout tree -> box layout -> SkiaSharp painting -> Win32 / Cocoa / X11 window
 
         JavaScript -> DOM mutation/event -> style and layout invalidation -> repaint
         TXT,
 
     'standards' => [
+        [
+            'name' => 'HTML 5.0',
+            'status' => 'In progress',
+            'done' => false,
+            'main' => new Conformance('Reviewed WPT cases accepted', 'executed cases', 1648, 7743, 'docs/html5-conformance.md'),
+            'more' => [],
+            'text' => 'Targets the 2014 W3C Recommendation. The parser is checked against the html5lib tokenizer and tree-construction corpora.',
+        ],
         [
             'name' => 'CSS 2.1',
             'status' => 'In progress',
@@ -217,17 +225,9 @@ return [
             ],
             'text' => 'All 2,115 ECMA-262 11th edition clauses are reviewed, and the verdict is enforced in CI and on every NuGet release.',
         ],
-        [
-            'name' => 'HTML 5.0',
-            'status' => 'In progress',
-            'done' => false,
-            'main' => new Conformance('Reviewed WPT cases accepted', 'executed cases', 1648, 7743, 'docs/html5-conformance.md'),
-            'more' => [],
-            'text' => 'Targets the 2014 W3C Recommendation. The parser is checked against the html5lib tokenizer and tree-construction corpora.',
-        ],
     ],
 
-    'requirements' => 'Lite runs on Windows x64, or Linux x64 with an X11 display (Wayland desktops work through XWayland), '
+    'requirements' => 'Lite runs on Windows x64, macOS (arm64 or x64), or Linux x64 with an X11 display (Wayland desktops work through XWayland), '
         . 'and supports .NET 6, 7, 8, 9 and 10.',
     'startSteps' => [
         ['Create a project', 'Any console app on .NET 6 or newer works.', 'dotnet new console -o HelloLite'],
@@ -252,11 +252,11 @@ return [
         ],
         [
             'Does it embed WebView2, CEF or Chromium?',
-            'No. HTML and CSS are parsed with patched forks of AngleSharp, layout is Lite’s own <code>BoxEngine</code>, painting is SkiaSharp and JavaScript runs in QuickJS. The window is a plain Win32 or X11 window.',
+            'No. HTML and CSS are parsed with patched forks of AngleSharp, layout is Lite’s own <code>BoxEngine</code>, painting is SkiaSharp and JavaScript runs in QuickJS. The window is a plain Win32, Cocoa or X11 window.',
         ],
         [
             'Which platforms are supported?',
-            'Windows x64, and Linux x64 with an X11 display; Wayland desktops work through XWayland. On Linux, Lite talks to <code>libX11.so.6</code> directly, and uses <code>zenity</code> or <code>kdialog</code> when installed for the file picker and <code>alert()</code>. macOS is not supported.',
+            'Windows x64, macOS (arm64 or x64), and Linux x64 with an X11 display; Wayland desktops work through XWayland. On macOS, Lite talks to AppKit and CoreGraphics directly, with native <code>NSWindow</code>, <code>NSAlert</code> and <code>NSOpenPanel</code>. On Linux, Lite talks to <code>libX11.so.6</code> directly, and uses <code>zenity</code> or <code>kdialog</code> when installed for the file picker and <code>alert()</code>.',
         ],
         [
             'Can it open local HTML files?',
@@ -264,7 +264,7 @@ return [
         ],
         [
             'Does it play audio and video?',
-            'Yes, through the optional <code>Lite.Media</code> LibVLC backend: the bundled LibVLC package on Windows, or the system <code>libvlc</code> on Linux. Without it, media elements run on a simulated timeline.',
+            'Yes, through the optional <code>Lite.Media</code> LibVLC backend on Windows, macOS and Linux: the bundled LibVLC package on Windows, or the system <code>libvlc</code> on Linux and macOS. Without it, media elements run on a simulated timeline.',
         ],
         [
             'How complete is it?',
