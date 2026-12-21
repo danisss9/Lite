@@ -323,16 +323,15 @@ so every glyph falls back. Forcing mixed-font line-height:0 lines to zero height
 font-family-012/016 — off the fail list but still visible, with the Edge evidence (215 red px, 6px
 split, Terminal unusable headlessly) recorded in the entry note as the manual evidence.
 Reclassifying the case out of the matrix was declined in favor of keeping it visible.
-## Not rulings — engine work still open (20 cases)
+## Not rulings — engine work still open (13 cases, verified against the row-12 screen matrix)
 
-`escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
-the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
-×2 (the `::first-line` background band never paints — white text on white), `root-box-002` ×2 (§17.4: a caption's auto
-width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
-`bidi-004` (diagnosis + implementation plan saved; dedicated rework session scheduled after the
-current agent wave), and the default-font-dependent group (`escapes-001` ×2,
-`margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4) whose naive fix measured net −25
-and was reverted; the spec-correct serif default plus VisualChecks retune was approved 2026-12-21
-and is in progress. `inherit-static-offset-003`, `floats-line-wrap-shifted-001`,
-`absolute-non-replaced-width-028`, `font-matching-rule-014` ×2 and `font-family-015` are resolved
-(agent commits ff1dd3ed, 651ff4c8, e8977c25, 9538c5cd; ruling row 12).
+Verified against the b10-baseline-row12 screen matrix (2026-12-21): the remaining failures are
+exactly 13 — the default-font-dependent group ×10 (`escapes-001` ×2, `margin-collapse-020/021` ×4,
+`margin`/`padding-em-inherit-001` ×4; the spec-correct serif default plus VisualChecks retune was
+approved 2026-12-21 and is in progress) and `bidi-002` ×2 + `bidi-004` (diagnosis + implementation
+plan saved; dedicated rework session scheduled after the current agent wave). Earlier entries for
+`escaped-newline-001` ×2, `c25-pseudo-elmnt-000` ×2 and `root-box-002` ×2 were stale — all six pass
+in both the row-11 and row-12 baselines; `html-precedence-005` is not in the screen matrix.
+`inherit-static-offset-003`, `floats-line-wrap-shifted-001`, `absolute-non-replaced-width-028`,
+`font-matching-rule-014` ×2 and `font-family-015` are resolved (agent commits ff1dd3ed, 651ff4c8,
+e8977c25, 9538c5cd; ruling row 12).
