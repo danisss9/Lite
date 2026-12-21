@@ -158,7 +158,16 @@ internal static partial class BoxEngine
             if (a.TagName.StartsWith('#') || a.GetDisplay() is DisplayType.Inline) continue;
             if (a.TagName == "HTML" && a.IsAutoHeight()) return viewportHeight;
             if (a.IsAutoHeight() || RawStyle(a, "height")?.Trim().EndsWith('%') == true) return 0f;
-            return Math.Max(0f, a.GetHeight(0f, 0, viewportHeight));
+            var height = Math.Max(0f, a.GetHeight(0f, 0, viewportHeight));
+            // §11.1.1: "Any space taken up by the scrollbars should be taken out of (subtracted
+            // from the dimensions of) the containing block formed by the element with the
+            // scrollbars." An 'overflow: scroll' containing block always generates a horizontal
+            // bar, so a child's percentage height resolves against the height left above that
+            // bar — absolute-non-replaced-width-028: the image is 100px minus the bar's gutter,
+            // and its auto width follows the intrinsic ratio from THAT height.
+            if (a.GetOverflow() == OverflowType.Scroll && a.TagName is not ("HTML" or "BODY"))
+                height = Math.Max(0f, height - ScrollGutter);
+            return height;
         }
         return viewportHeight;
     }

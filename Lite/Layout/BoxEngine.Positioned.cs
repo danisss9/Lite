@@ -388,6 +388,10 @@ internal static partial class BoxEngine
 
         var contentY0 = cbRect.Top; // temp origin for children layout
         var contentH = LayoutAbsChildren(contentY0, selfContentH);
+        // The children's own laid-out extent, kept before the specified height overwrites
+        // contentH below: the scrollable overflow area is measured from IT, not from the box's
+        // own specified size (§11.1.1 — see the scroll-state computation at the end).
+        var laidOutContentH = contentH;
 
         if (contentH == 0 && !string.IsNullOrEmpty(node.DisplayText))
         {
@@ -395,6 +399,7 @@ internal static partial class BoxEngine
             var lh = node.GetLineHeight(node.GetFontSize());
             var lines = TextMeasure.WrapText(node.RenderedText(), Math.Max(contentW, 1f), font, node.GetWhiteSpace(), lh, node: node);
             contentH = lines.Sum(l => l.Height);
+            laidOutContentH = contentH;
         }
 
         var explicitH = autoHeight ? 0f : node.GetHeight(cbRect.Height, 0, viewportHeight);
@@ -452,7 +457,7 @@ internal static partial class BoxEngine
 
         // Re-layout children at the correct absolute Y
         if (contentY != contentY0)
-            LayoutAbsChildren(contentY, selfContentH);
+            laidOutContentH = LayoutAbsChildren(contentY, selfContentH);
 
         node.Box = new BoxDimensions
         {
@@ -469,8 +474,15 @@ internal static partial class BoxEngine
         if (absOverflow is OverflowType.Scroll or OverflowType.Auto or OverflowType.Hidden
             && ScrollableExtent(node) is var (absExtentR, absExtentB))
         {
-            var absNaturalW = MathF.Max(contentW, absExtentR - contentX);
-            var absScrollH = MathF.Max(contentH, absExtentB - contentY);
+            // The scrollable overflow area is the content's own painted extent (§11.1.1; CSSOM
+            // scrollHeight/scrollWidth), NOT floored with the box's specified content size:
+            // that size spans the always-shown bars' gutters too, so flooring with it invented
+            // an overflow on both axes of every 'overflow: scroll' abspos box even when its
+            // content fitted the scrollport exactly (absolute-non-replaced-width-028: content
+            // 460x92 in a 460x92 scrollport must show INACTIVE bars, not active thumbs). The
+            // laid-out content height is the floor, as in the in-flow block path.
+            var absNaturalW = MathF.Max(0f, absExtentR - contentX);
+            var absScrollH = MathF.Max(laidOutContentH, absExtentB - contentY);
             var absAlwaysBars = absOverflow == OverflowType.Scroll;
             var absFlowW = absAlwaysBars ? MathF.Max(0f, contentW - ScrollGutter) : contentW;
             var (absPortW, absPortH) = Scrollport(absOverflow, absAlwaysBars, contentW, contentH, absNaturalW, absScrollH, absFlowW);

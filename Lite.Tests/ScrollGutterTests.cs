@@ -10,6 +10,30 @@ namespace Lite.Tests;
 /// containing block, and scrolling to the end brings the content's far edge into view.</summary>
 public static class ScrollGutterTests
 {
+    // A throwaway non-null ICssStyleDeclaration for hand-built nodes; every value comes from
+    // StyleOverrides, so the engine's own length/cascade code is exercised deterministically.
+    private sealed class StyleCache
+    {
+        public AngleSharp.Css.Dom.ICssStyleDeclaration Style { get; } =
+            Parser.ParseFragment("<div></div>")[0].Style;
+    }
+    private static readonly StyleCache _cache = new();
+
+    private static LayoutNode HandBuilt(string tag, Dictionary<string, string> styles, params LayoutNode[] children)
+    {
+        var node = new LayoutNode(null, tag, "", _cache.Style);
+        node.StyleOverrides["display"] = tag == "IMG" ? "inline" : "block";
+        foreach (var side in new[] { "top", "right", "bottom", "left" })
+        {
+            node.StyleOverrides[$"margin-{side}"] = "0";
+            node.StyleOverrides[$"padding-{side}"] = "0";
+            node.StyleOverrides[$"border-{side}-width"] = "0";
+        }
+        foreach (var (k, v) in styles) node.StyleOverrides[k] = v;
+        foreach (var c in children) node.AddChild(c);
+        return node;
+    }
+
     private static LayoutNode? FindId(LayoutNode node, string id)
     {
         if (node.Id == id) return node;
@@ -143,6 +167,61 @@ public static class ScrollGutterTests
             True(ss is not null, $"pass {pass}: the scroll box must track its state");
             True(ss!.ContentWidth == 200f,
                 $"pass {pass}: the escaped abspos child must not widen the content past the box (the 200px full-width thumb the references render), got {ss.ContentWidth}");
+        }
+    }
+
+    [Test]
+    public static void ShrinkToFitScrollBox_PercentageHeightChildResolvesBesideTheBars()
+    {
+        // absolute-non-replaced-width-028 and its in-flow twins inline-block-non-replaced-width-005 /
+        // float-non-replaced-width-013 (§11.1.1 with §10.3.2/§10.6.2 and §10.3.7 shrink-to-fit): a
+        // 100px-tall 'overflow: scroll' box, width auto, holding an inline image (intrinsic 50x10,
+        // ratio 5:1) with 'height: 100%'. Both bars are always generated, so (a) the image's
+        // percentage height resolves against the containing block MINUS the horizontal bar's
+        // gutter, (b) its auto width follows the intrinsic ratio from THAT height, and (c) the
+        // box's shrink-to-fit width adds the vertical bar's gutter — the image then fills the
+        // scrollport exactly and no axis may report overflow (no active thumb). Edge ground truth
+        // with 15px classic bars: image 425x85, box 440x100, scrollSize == clientSize; with this
+        // engine's 8px gutter: image 460x92, box 468x100.
+        foreach (var variant in new[] { "absolute", "inline-block", "float" })
+        {
+            var img = HandBuilt("IMG", new() { ["height"] = "100%", ["vertical-align"] = "bottom" });
+            img.IntrinsicWidth = 50;
+            img.IntrinsicHeight = 10;
+            var styles = new Dictionary<string, string>
+            {
+                ["height"] = "100px",
+                ["overflow"] = "scroll",
+                ["width"] = "auto",
+            };
+            if (variant == "absolute") styles["position"] = "absolute";
+            else if (variant == "inline-block") styles["display"] = "inline-block";
+            else styles["float"] = "left";
+            var div = HandBuilt("DIV", styles, img);
+
+            var root = new LayoutNode(null, "HTML", "", _cache.Style);
+            var body = new LayoutNode(null, "BODY", "", _cache.Style);
+            root.StyleOverrides["display"] = "block";
+            body.StyleOverrides["display"] = "block";
+            root.AddChild(body);
+            body.AddChild(div);
+            BoxEngine.Layout(root, 800, 600);
+
+            var gutter = BoxEngine.ScrollGutter;
+            var wantImgH = 100f - gutter;
+            True(Math.Abs(img.Box.ContentBox.Height - wantImgH) < 0.5f,
+                $"{variant}: the image's 100% height must resolve against 100px minus the horizontal " +
+                $"bar's gutter ({wantImgH}), got {img.Box.ContentBox.Height}");
+            True(Math.Abs(img.Box.ContentBox.Width - wantImgH * 5f) < 0.5f,
+                $"{variant}: the image's auto width must follow the 5:1 ratio from that height " +
+                $"({wantImgH * 5f}), got {img.Box.ContentBox.Width}");
+            True(Math.Abs(div.Box.ContentBox.Width - (wantImgH * 5f + gutter)) < 0.5f,
+                $"{variant}: the shrink-to-fit width must add the vertical bar's gutter " +
+                $"({wantImgH * 5f + gutter}), got {div.Box.ContentBox.Width}");
+            var ss = div.ScrollState;
+            True(ss is null || !ss.NeedsScrollbar && !ss.NeedsHorizontalScrollbar,
+                $"{variant}: the image fills the scrollport exactly, so no axis may overflow, got " +
+                $"{(ss is null ? "no scroll state" : $"content {ss.ContentWidth}x{ss.ContentHeight} in {ss.ContainerWidth}x{ss.ContainerHeight}")}");
         }
     }
 
