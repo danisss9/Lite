@@ -21483,14 +21483,10 @@
     },
     {
       "path": "css/CSS2/css1/c542-letter-sp-001.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.16.4. flags: ahem. cites later specifications: https://drafts.csswg.org/css-text-3/#letter-spacing-property.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.16.4"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.16.4. flags: ahem. cites later specifications: https://drafts.csswg.org/css-text-3/#letter-spacing-property. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 10): reclassified later-feature - its maintained reference encodes css-text-3 percentage letter-spacing (the .ten div's letter-spacing: 200% resolving to 60px), which CSS 2.1 §16.4 declares invalid (normal | <length> | inherit); the engine correctly drops the declaration, and 124 sibling letter-spacing cases cover the CSS 2.1 surface.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/css1/c543-txt-decor-000.xht",
@@ -139336,14 +139332,10 @@
     },
     {
       "path": "css21-official/html4/c542-letter-sp-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.4. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#letter-spacing.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.16.4"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.4. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#letter-spacing. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 10): reclassified later-feature - its maintained twin's reference encodes css-text-3 percentage letter-spacing (the .ten div's letter-spacing: 200% resolving to 60px), which CSS 2.1 §16.4 declares invalid (normal | <length> | inherit); the engine correctly drops the declaration, and 124 sibling letter-spacing cases cover the CSS 2.1 surface.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css21-official/html4/c543-txt-decor-000.htm",

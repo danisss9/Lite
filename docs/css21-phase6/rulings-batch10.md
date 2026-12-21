@@ -31,6 +31,7 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 7 | `c42-ibx-ht-000` ×2: reference expects legacy paint order over descendant text | exclude with recorded reason (no-machine-oracle) | 2 | Comparison |
 | 8 | `content-177` (WPT): text-over-text AA fringe, phase-aligned (row-2 shape) | extend the row-2 coverage allowance to its reference | 1 | Comparison |
 | 9 | `numbers-units-011` ×2: one-device-row ink shift at a fractional line top (designed-metrics fix) | governed one-row shift allowance on its reference | 2 | Comparison |
+| 10 | `c542-letter-sp-001` ×2: maintained ref encodes css-text-3 percentage letter-spacing | reclassify later-feature (CSS 2.1 §16.4 invalid) | 2 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -236,14 +237,42 @@ other change of shape, tone or size, and a shift of two or more rows, still fail
 both routes (the official twin retargets to the same reference path). Full baseline vs
 b10-baseline-row8: +3 gained (font-size-116, numbers-units-011 ×2), 0 lost.
 
-## Not rulings — engine work still open (30 cases)
+## 10. `c542-letter-sp-001` ×2: the maintained reference encodes css-text-3 percentage letter-spacing
+
+**What it is.** The case's six divs test letter-spacing patterns against a striped reference;
+five match pixel-perfectly. The sixth, `.ten { letter-spacing: 200%; }` (content " xx xx "),
+fails: the maintained reference (Talbot) encodes the percentage resolving to 60px — 200% of
+the 30px font size (Ahem's space is also 1em, so a space-width basis gives the same 60px) —
+while the engine renders the div with normal spacing (verified from the failure artifacts:
+aqua runs at 30px advances). The test's own comment says "percentages are now valid per
+CSS-Text"; the applicability rationale already flags the css-text-3 citation.
+
+**Why the engine is right.** CSS 2.1 §16.4 defines letter-spacing as
+`normal | <length> | inherit` — a percentage is not a valid value, so the declaration is
+invalid and dropped (CSS 2.1 error handling), leaving the initial `normal`. The engine does
+exactly that. The reference encodes a later-specification behavior, not a CSS 2.1 one.
+
+**Coverage.** 124 sibling letter-spacing cases pass (62 WPT + 62 official:
+letter-spacing-004..102, applies-to-001..015, c542-letter-sp-000 with all eight CSS 2.1
+length units) — the CSS 2.1 surface (normal keyword, negative lengths, span overrides,
+inherit) is covered without this case.
+
+**Ruling (2026-12-21).** Reclassify both routes (`css/CSS2/css1/c542-letter-sp-001.xht`,
+`css21-official/html4/c542-letter-sp-001.htm`) as later-feature with the reason recorded in
+`css21-applicability.json`, mirroring the batch-7 row-14 multicol precedent (media and
+requirementIds emptied). Implementing percentage letter-spacing was declined: it is a feature
+beyond the pinned CSS 2.1 target, its percentage basis is ambiguous (font-size vs space-width
+— the Ahem reference cannot disambiguate, both give 60px), and it risks the 124 passing
+siblings.
+
+## Not rulings — engine work still open (28 cases)
 
 `escaped-newline-001` ×2 (CSS string escape parsing: the `::before` content is missing entirely —
 the tokenizer's backslash-newline patch exists, the failure is downstream), `c25-pseudo-elmnt-000`
 ×2 (the `::first-line` background band never paints — white text on white), `root-box-002` ×2 (§17.4: a caption's auto
 width must fill the table wrapper — the diff is exactly the 200×16 red bar), `bidi-002` ×2 and
 `bidi-004`, `inherit-static-offset-003`, `abspos-inline-007`,
-`c542-letter-sp-001` ×2, `floats-line-wrap-shifted-001`, `containing-block-018` (official),
+`floats-line-wrap-shifted-001`, `containing-block-018` (official),
 `font-family-015` (11 red px), `absolute-non-replaced-width-028`
 (scrollbar thumb read), and the default-font-dependent group (`escapes-001` ×2,
 `margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4) whose fix measured net −25
