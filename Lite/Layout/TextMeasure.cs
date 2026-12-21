@@ -537,15 +537,15 @@ internal static class TextMeasure
         var runs = MixedRuns(visible, font, node);
         if (runs.Count == 0 || (runs.Count == 1 && runs[0].Face == font.Typeface))
             return (lineHeight, ComputeAscent(font, lineHeight));
-        var maxAscent = -font.Metrics.Ascent;
-        var maxDescent = font.Metrics.Descent;
+        var (maxAscent, maxDescent) = LayoutVerticalMetrics(font);
         var weight = ComputedFontWeight(node);
         foreach (var (_, face) in runs)
         {
             if (face == font.Typeface) continue;
             using var segFont = SegmentFont(face, font.Size, weight);
-            maxAscent = Math.Max(maxAscent, -segFont.Metrics.Ascent);
-            maxDescent = Math.Max(maxDescent, segFont.Metrics.Descent);
+            var (segAscent, segDescent) = LayoutVerticalMetrics(segFont);
+            maxAscent = Math.Max(maxAscent, segAscent);
+            maxDescent = Math.Max(maxDescent, segDescent);
         }
         return (Math.Max(lineHeight, maxAscent + maxDescent + LineGap(font)), maxAscent + LineGap(font) / 2f);
     }
@@ -554,8 +554,12 @@ internal static class TextMeasure
     /// browser takes the font's own line spacing — ascent + descent + the font's line gap — and
     /// the half-leading rule below then keeps half of that gap below the baseline, which is where
     /// the references put the row under a 15px image (c5502-imrgn-r-005).</summary>
-    internal static float NormalLineHeight(SKFont font) =>
-        HasNoEm(font) ? 0f : -font.Metrics.Ascent + font.Metrics.Descent + LineGap(font);
+    internal static float NormalLineHeight(SKFont font)
+    {
+        if (HasNoEm(font)) return 0f;
+        var (ascent, descent) = LayoutVerticalMetrics(font);
+        return ascent + descent + LineGap(font);
+    }
 
     /// <summary>§15.7: a zero font size paints and measures nothing, so the em box has no ascent,
     /// no descent and no line gap. Skia does not honour a zero <see cref="SKFont.Size"/> — it
@@ -604,6 +608,59 @@ internal static class TextMeasure
         return gap <= 0 ? 0f : gap / (float)unitsPerEm;
     }
 
+    /// <summary>The vertical metrics layout reads off a font — the distances above and below
+    /// the baseline. An alias-edged face (<see cref="GridFitBoxFace"/> aliases Ahem so its box
+    /// edges grid-fit to whole device pixels) makes Skia fit the strike's metrics as well, and
+    /// the fitted values drift from the face's designed ratios at most sizes: at 1000px Ahem's
+    /// strike reads 797/203 against the designed 800/200 (hhea 800/-200 on a 1000 upem), which
+    /// left font-size-116's 1000px em box three device rows short of the line box it had to
+    /// fill; at 13px the strike reads 9.997/3.003 against 10.4/2.6. Browsers scale the font's
+    /// own units linearly at every size, so an alias-edged face with readable tables lays out
+    /// on its designed hhea ascent/descent here. Every other face keeps the strike metrics,
+    /// which are already those linear values (Arial and Segoe UI read exactly their hhea
+    /// ratios at every size probed), so nothing outside the alias-edged faces moves.</summary>
+    internal static (float Ascent, float Descent) LayoutVerticalMetrics(SKFont font)
+    {
+        if (font.Edging == SKFontEdging.Alias && DesignedVerticalRatios(font.Typeface) is { } r)
+            return (r.Ascent * font.Size, r.Descent * font.Size);
+        return (-font.Metrics.Ascent, font.Metrics.Descent);
+    }
+
+    private sealed record VerticalRatios(float Ascent, float Descent);
+
+    private static readonly Dictionary<(string, int, int, int), VerticalRatios?> DesignedRatios = [];
+
+    /// <summary>The face's designed hhea ascent/descent as fractions of the em, cached per
+    /// family and style; null when its tables are unreadable. 'hhea' is version(4)
+    /// ascender(2) descender(2) lineGap(2) …, and 'head' holds unitsPerEm at offset 18.</summary>
+    private static VerticalRatios? DesignedVerticalRatios(SKTypeface? typeface)
+    {
+        if (typeface is null) return null;
+        var key = (typeface.FamilyName, (int)typeface.FontWeight, (int)typeface.FontWidth, (int)typeface.FontSlant);
+        lock (DesignedRatios)
+        {
+            if (!DesignedRatios.TryGetValue(key, out var ratios))
+                DesignedRatios[key] = ratios = ReadDesignedVerticalRatios(typeface);
+            return ratios;
+        }
+    }
+
+    private static VerticalRatios? ReadDesignedVerticalRatios(SKTypeface typeface)
+    {
+        const uint hhea = (uint)('h' << 24 | 'h' << 16 | 'e' << 8 | 'a');
+        const uint head = (uint)('h' << 24 | 'e' << 16 | 'a' << 8 | 'd');
+        if (typeface.GetTableSize(hhea) < 10 || typeface.GetTableSize(head) < 20) return null;
+        var hheaTable = typeface.GetTableData(hhea);
+        var headTable = typeface.GetTableData(head);
+        if (hheaTable is null || headTable is null || hheaTable.Length < 10 || headTable.Length < 20)
+            return null;
+        var unitsPerEm = headTable[18] << 8 | headTable[19];
+        if (unitsPerEm <= 0) return null;
+        var ascender = (short)(hheaTable[4] << 8 | hheaTable[5]);
+        var descender = (short)(hheaTable[6] << 8 | hheaTable[7]);
+        return new VerticalRatios(ascender / (float)unitsPerEm, -descender / (float)unitsPerEm);
+    }
+
     /// <summary>
     /// CSS 2.1 §10.8.1 half-leading: within a text box of the given line-height, the font's own
     /// ascent+descent is centred, splitting the extra "leading" evenly above and below. Returns
@@ -615,8 +672,7 @@ internal static class TextMeasure
         // No em box (§15.7): the half-leading rule splits a stated line-height evenly, with no
         // font box to bias it (see HasNoEm — Skia's zero-size metrics are its 1px floor).
         if (HasNoEm(font)) return lineHeight / 2f;
-        var ascent = -font.Metrics.Ascent;
-        var descent = font.Metrics.Descent;
+        var (ascent, descent) = LayoutVerticalMetrics(font);
         var halfLeading = (lineHeight - (ascent + descent)) / 2f;
         return ascent + halfLeading;
     }

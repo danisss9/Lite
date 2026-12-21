@@ -227,6 +227,56 @@ namespace AngleSharp.Css.Parser
                     }
 
                     sb.Append(current);
+
+                    if (current.IsHex())
+                    {
+                        // Lite patch 010: CSS 2.1 4.1.3 — a hex escape is up to six hex digits
+                        // plus one optional whitespace terminator, and the terminator belongs
+                        // to the escape. Consume the whole escape here so a line-feed
+                        // terminator is not mistaken for a raw newline (BAD_STRING) on the
+                        // next loop pass: escaped-newline-001's
+                        // 'content: "Text\00000a<LF>More"' lost its entire declaration to
+                        // exactly that (the token-stream scanner already consumed it
+                        // correctly; only this raw-value scanner did not).
+                        for (var digits = 1; digits < 6; digits++)
+                        {
+                            var next = GetNext();
+
+                            if (next == Symbols.EndOfFile)
+                            {
+                                current = next;
+                                break;
+                            }
+
+                            if (!next.IsHex())
+                            {
+                                Back();
+                                break;
+                            }
+
+                            sb.Append(next);
+                            current = next;
+                        }
+
+                        if (current != Symbols.EndOfFile)
+                        {
+                            var terminator = GetNext();
+
+                            if (terminator == Symbols.EndOfFile)
+                            {
+                                current = terminator;
+                            }
+                            else if (terminator.IsSpaceCharacter())
+                            {
+                                sb.Append(terminator);
+                                current = terminator;
+                            }
+                            else
+                            {
+                                Back();
+                            }
+                        }
+                    }
                 }
 
                 current = GetNext();

@@ -41,6 +41,16 @@ internal static partial class Drawer
             else canvas.DrawRect(box.PaddingBox, bgPaint);
         }
 
+        // §5.12.1: a ::first-line background paints the first line's band. P/H1-H6/LABEL paint
+        // through this painter, not PaintBlock/PaintBlockDecorations, so their own-text bands
+        // never painted (c25-pseudo-elmnt-000's white-on-white <p>s); layout records the band's
+        // edges for own-text blocks in BoxEngine's own-text path. Scoped to own-text nodes: a
+        // mixed-content P's edges come from LayoutInlineRun with line-box geometry, whose fringes
+        // outside the text content areas read as failure red (first-line-pseudo-014/015) —
+        // painting those bands is a separate, pre-existing gap.
+        if (!string.IsNullOrEmpty(node.DisplayText))
+            PaintFirstLineBackground(canvas, node);
+
         // §14.2: a P/H/LABEL box paints its background layers like any block — without the
         // image pass here, `p { background: url(...) }` painted only the colour half of the
         // shorthand (case-sensitive-001).
@@ -159,7 +169,7 @@ internal static partial class Drawer
             using var markerPaint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
 
             var markerText = GetMarkerText(listStyleType, node);
-            var ascent = -markerFont.Metrics.Ascent;
+            var ascent = TextMeasure.LayoutVerticalMetrics(markerFont).Ascent;
 
             // §12.5.1: a generated '#pseudo-marker' is a real inline child of the item now, so
             // it lays out and paints through the ordinary inline path. Painting it here as well
@@ -659,11 +669,17 @@ internal static partial class Drawer
             // §15.5 italic synthesis: the face resolved upright while the node requested
             // italic — skew the glyph runs (the oblique every browser falls back to).
             var synthItalic = SynthesizesItalic(lineNode, lineFont);
+            IDisposable? synthLog = null;
             if (synthItalic)
             {
                 canvas.Save();
                 canvas.Translate(drawX, baseline);
                 canvas.Skew(-0.25f, 0f);
+                // The runs now draw at the transform's local origin in an upright face; the
+                // paint log must still read their true page position and the slant actually
+                // drawn, or every judge that filters runs by position or style misreads a
+                // synthesized-oblique line (font-matching-rule-014's slanted box).
+                synthLog = Rendering.PaintLog.TransformedDraw(drawX, baseline, slanted: true);
             }
             var runX = synthItalic ? 0f : drawX;
             var runY = synthItalic ? 0f : baseline;
@@ -710,7 +726,11 @@ internal static partial class Drawer
                 DrawTextSmallCaps(canvas, line.Text, runX, runY, lineFont, linePaint, lineLetterSpacing, lineWordSpacing);
             else
                 DrawTextWithSpacing(canvas, line.Text, runX, runY, lineFont, linePaint, lineLetterSpacing, lineWordSpacing, runTabOriginX, lineNode);
-            if (synthItalic) canvas.Restore();
+            if (synthItalic)
+            {
+                canvas.Restore();
+                synthLog?.Dispose();
+            }
             // §18.1 'auto': the UA picks the cursor by context — a text cursor over text. The
             // fragment's region only informs the cursor lookup (clicks and hover skip it).
             if (autoCursor && !string.IsNullOrWhiteSpace(line.Text))
@@ -798,7 +818,7 @@ internal static partial class Drawer
                 Line("underline", ownerBaseline + (metrics.UnderlinePosition ?? font.Size * 0.1f));
             // 'overline': a line above the text, at the top of the font's ascent.
             if (owner.HasOwnDecoration("overline"))
-                Line("overline", ownerBaseline + metrics.Ascent);
+                Line("overline", ownerBaseline - TextMeasure.LayoutVerticalMetrics(font).Ascent);
             if (owner.HasOwnDecoration("line-through"))
                 Line("line-through", ownerBaseline - font.Size * 0.3f);
         }

@@ -1130,9 +1130,18 @@ internal static partial class VisualChecks
         var thresholdNum = check.Scope == "all" ? 17 : 3;
         var thresholdDen = check.Scope == "all" ? 20 : 5;
         bool RowNearlyInk(int y) => spanPx > 0 && RowInked(y) * thresholdDen >= spanPx * thresholdNum;
+        // Band geometry (retuned for the UA-default serif face, Times New Roman): the over
+        // band ends AT textTop (exclusive) and the under band starts AT textBottom — the old
+        // bands reached 2 rows into the glyph tops and 1 row into the glyph bottoms, where
+        // TNR's serifs ink 77-82% of a narrow filler span (measured: row textTop = 17/22 =
+        // 0.773, row textBottom-1 = 18/22 = 0.818 on text-decoration-065) and false-triggered
+        // the 3/5 threshold. Real decoration lines are continuous (measured ratio 1.000) and
+        // sit clear of the glyphs: overline at textTop-3..-4, underline at textBottom+1
+        // (text-decoration-001/002, both fonts). The needle-case bands already used these
+        // glyph-exclusive bounds; the plain case now matches.
         var overFrom = check.Needle is not null ? Math.Max(top, textTop - pad) : textTop - 6;
-        var overEnd = check.Needle is not null ? textTop - 1 : textTop + 2;
-        var underFrom = check.Needle is not null ? textBottom + 1 : textBottom - 1;
+        var overEnd = check.Needle is not null ? textTop - 1 : textTop;
+        var underFrom = check.Needle is not null ? textBottom + 1 : textBottom;
         var underEnd = check.Needle is not null ? Math.Min(bitmap.Height, textBottom + pad + 1) : textBottom + 6;
         var over = overEnd > overFrom && Enumerable.Range(overFrom, overEnd - overFrom).Any(RowNearlyInk);
         var under = underEnd > underFrom && Enumerable.Range(underFrom, underEnd - underFrom).Any(RowNearlyInk);
@@ -1328,7 +1337,9 @@ internal static partial class VisualChecks
         int tLeft = leftGlyphs.Min(c => c.Left), tRight = leftGlyphs.Max(c => c.Right), tBottom = leftGlyphs.Max(c => c.Bottom);
         var bg = CropBackground(bitmap, box);
         var pixels = bitmap.Pixels;
-        for (var y = tBottom - 1; y < Math.Min(bitmap.Height, tBottom + 6); y++)
+        // Same serif retune as the plain bands: start AT tBottom, not one row inside the
+        // glyph bottoms where TNR's baseline serifs ink ≥3/5 of a narrow parent span.
+        for (var y = tBottom; y < Math.Min(bitmap.Height, tBottom + 6); y++)
         {
             var inked = 0;
             for (var x = tLeft; x < tRight; x++)
@@ -1439,6 +1450,25 @@ internal static partial class VisualChecks
                 if (check.Side == "justify")
                 {
                     var liBands = InkBandsOf(Components(bitmap, cBox, out _));
+                    // Serif retune: merge bands that touch or overlap vertically before the
+                    // justify read. Measured on bidi-list-004: InkBandsOf's merge test
+                    // (c.Top < band.Bottom - EdgeTolerance) splits the last visual line into
+                    // three thin strips under Times New Roman (y=145..147, 147..149, 148..157 —
+                    // TNR's antialiased glyph bottoms land on adjacent device rows) where Arial
+                    // reads one band (y=144..156). The justify check skips only the LAST band,
+                    // so the split strips were judged as non-last lines and failed. Lines
+                    // separated by any positive gap still read as separate bands (measured:
+                    // inter-line gaps are 6-8px in both fonts).
+                    var mergedBands = new List<(int Top, int Bottom, List<Component> Members)>();
+                    foreach (var b in liBands)
+                    {
+                        if (mergedBands.Count > 0 && b.Top <= mergedBands[^1].Bottom)
+                            mergedBands[^1] = (mergedBands[^1].Top, Math.Max(mergedBands[^1].Bottom, b.Bottom),
+                                mergedBands[^1].Members.Concat(b.Members).ToList());
+                        else
+                            mergedBands.Add(b);
+                    }
+                    liBands = mergedBands;
                     if (liBands.Count >= 2)
                     {
                         for (var k = 0; k < liBands.Count - 1; k++)
@@ -2287,7 +2317,12 @@ internal static partial class VisualChecks
                     : Fail2(assertion, $"left word ({lw}px) is not longer than right word ({rw}px)");
             }
             // words-2-4: group space-separated words (gap > 5px) and check each word's dominant colour.
-            var w4 = GroupWordClusters(line, gap: 5);
+            // Serif retune: the gap threshold rises 5→6. Measured on bidi-color-001: Arial's
+            // intra-word component gaps are ≤5px (word 2's first-to-second component gap is 2px)
+            // while Times New Roman's are ≤6px (the same pair gaps 6px — TNR's wider side
+            // bearings on the Arabic fallback). Inter-word gaps are ≥7px in both fonts
+            // (measured: Arial 17/11/7, TNR 11/11/7), so 6 separates words cleanly in both.
+            var w4 = GroupWordClusters(line, gap: 6);
             if (w4.Count != 4)
                 return Fail2(assertion, $"expected 4 words, found {w4.Count}");
             bool WordIsCol(int idx)

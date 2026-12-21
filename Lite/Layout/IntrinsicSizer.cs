@@ -30,6 +30,18 @@ internal static class IntrinsicSizer
     public static float ShrinkToFit(LayoutNode node, float availableWidth, float viewportHeight)
     {
         var (min, max) = ContentMinMax(node, viewportHeight);
+        // §11.1.1: an 'overflow: scroll' box always generates both scrollbars, and the vertical
+        // bar's gutter is part of the width the box shrink-wraps to — the bar stands beside the
+        // content, inside the box's own width (absolute-non-replaced-width-028 and its in-flow
+        // twins inline-block-non-replaced-width-005 / float-non-replaced-width-013: a 460px image
+        // in an 'overflow: scroll' shrink-to-fit box gives a 468px box with this engine's 8px
+        // gutter; Edge gives 440px for a 425px image with its 15px classic bars). The root and
+        // body hand their scrolling to the viewport, so they own no gutter here.
+        if (node.GetOverflow() == OverflowType.Scroll && node.TagName is not ("HTML" or "BODY"))
+        {
+            min += BoxEngine.ScrollGutter;
+            max += BoxEngine.ScrollGutter;
+        }
         return Math.Min(Math.Max(min, availableWidth), max);
     }
 
@@ -141,6 +153,14 @@ internal static class IntrinsicSizer
                     var c = children[i];
                     var d = c.GetDisplay();
                     if (d == DisplayType.None) { i++; continue; }
+                    // Out-of-flow children take no part in the inline formatting context (§9.2.1,
+                    // §10.1): an abs-pos/fixed box blockifies to display:block, and letting the
+                    // block check below break the run on it split abspos-inline-007-ref's
+                    // inline-block into two "lines" — the restart re-armed the line-start rule
+                    // mid-line (dropping the boundary space before the next atom) and max-content
+                    // became the widest run instead of the single unwrapped line (100px against
+                    // the 160px the line actually lays out, wrapping the filler spuriously).
+                    if (c.GetPosition() is PositionType.Absolute or PositionType.Fixed) { i++; continue; }
                     if (c.TagName != "#text" && c.GetFloat() != FloatType.None &&
                         c.GetPosition() is not (PositionType.Absolute or PositionType.Fixed))
                     {

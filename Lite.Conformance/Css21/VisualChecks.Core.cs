@@ -269,6 +269,13 @@ internal static partial class VisualChecks
             _ when FlowKinds.Contains(check.Kind) => FlowCheck(check, renders, bitmap, root, top, sentence, path),
             // Batch 7 route lane R5: the generated-content/list/selector kinds dispatch inside VisualChecks.Generated.cs.
             _ when GeneratedKinds.Contains(check.Kind) => GeneratedCheck(check, renders, bitmap, root, top, sentence, path),
+            // solid-line keeps the layout tree for the ruling-recorded allowances (batch 10 row 3:
+            // font-weight-016's faux-bold fringe reads the covered run's ink size from it).
+            "solid-line" => ComponentCheck(check, bitmap, top, path, root),
+            // look-same keeps the layout tree too (batch 10 row 14: bidi-border-collapse-003's
+            // ruling allowance reads the text runs' line boxes from it to separate text-phase
+            // pixels from border/background pixels).
+            "look-same" => ComponentCheck(check, bitmap, top, path, root),
             _ => ComponentCheck(check, bitmap, top, path),
         };
         // Same switch as the reftest survey's failure dumps: read the render, not the numbers.
@@ -755,7 +762,8 @@ internal static partial class VisualChecks
     private static WptRunner.RunResult Fail(string detail) =>
         new(WptRunner.Cat.Fail, $"Stated scroll condition fails: {detail}", 1, 1, [new("Stated scroll condition holds", 1, detail)], 0);
 
-    private static WptRunner.RunResult ComponentCheck(VisualCheck check, SKBitmap bitmap, int top, string path)
+    private static WptRunner.RunResult ComponentCheck(VisualCheck check, SKBitmap bitmap, int top, string path,
+        LayoutNode? root = null)
     {
         // A stated thin line (border-*-width-092's 1px line) is ink, not antialiasing fringe;
         // the check that reads it keeps 1px components. (look-same re-reads with thin pieces
@@ -763,7 +771,17 @@ internal static partial class VisualChecks
         var components = Components(bitmap, top, out var clipped, keepThin: check.Kind is "solid-line");
         if (clipped)
             return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
-        return Judge(check, TopLevel(components), bitmap, top, components);
+        var result = Judge(check, TopLevel(components), bitmap, top, components);
+        // A ruling-recorded allowance may accept a render the stated check rejects; each is
+        // scoped to its case path and fails closed (VisualChecks.Allowances.cs).
+        if (result.Cat == WptRunner.Cat.Fail && root is not null &&
+            TryRulingAllowance(check, bitmap, top, root, path, components, out var note))
+        {
+            var assertion = $"Stated pass condition holds ({Describe(check)})";
+            return new(WptRunner.Cat.Pass, $"{assertion} — accepted under ruling: {note}", 1, 0,
+                [new(assertion, 0, null)], 0);
+        }
+        return result;
     }
 
     internal static WptRunner.RunResult Judge(VisualCheck check, IReadOnlyList<Component> shapes,
@@ -2104,7 +2122,7 @@ internal static partial class VisualChecks
             if (right == width - 1 || maxY == height - 1) clipped = true;
             var member = new HashSet<int>(members);
             components.Add(new(left, minY, right + 1, maxY + 1,
-                PerimeterInked(member, width, left, minY, right, maxY), Dominant(pixels, members)));
+                PerimeterInked(member, width, left, minY, right, maxY, pixels, background), Dominant(pixels, members)));
         }
         return components;
     }
@@ -2131,10 +2149,22 @@ internal static partial class VisualChecks
     /// edges' partial coverage and can fall below the ink threshold). A whole edge may be missing
     /// from the bounding line when the line one pixel inside it is solid: where a box lands on a
     /// fractional device row the outer line loses the edge to the threshold and the box is still a
-    /// box (vertical-align-baseline-004's 288x20 band). An edge open on both lines is a gap.</summary>
-    private static bool PerimeterInked(HashSet<int> member, int width, int left, int top, int right, int bottom)
+    /// box (vertical-align-baseline-004's 288x20 band). An edge open on both lines is a gap.
+    /// Serif retune: an edge pixel painted in a DIFFERENT ink than the component's own tone —
+    /// glyph ink sitting on a coloured box's edge — still closes the edge. The UA-default serif
+    /// (Times New Roman) puts its first glyph's stem on the box's own left column (measured:
+    /// background-cover-001's orange 784x19 div loses left-edge rows 54-64 to the black 'F'
+    /// stem; Arial's 1px side bearing left the column pure orange), and JoinThreshold=48 splits
+    /// the glyph into its own component, so a member-only read reported the box as not
+    /// rectangular. The box's boundary is still fully painted — the glyph is content inside it —
+    /// so any ink on the edge line closes it; a genuine gap (page background on the edge) still
+    /// fails.</summary>
+    private static bool PerimeterInked(HashSet<int> member, int width, int left, int top, int right, int bottom,
+        SKColor[]? pixels = null, SKColor background = default)
     {
         if (right - left < 1 || bottom - top < 1) return false;
+        bool EdgeInk(int index) => member.Contains(index) ||
+            (pixels is not null && Distance(pixels[index], background) > InkThreshold);
         bool SideClosed(bool horizontal, bool atEnd)
         {
             foreach (var inset in new[] { 0, 1 })
@@ -2143,15 +2173,16 @@ internal static partial class VisualChecks
                 var atX = atEnd ? right - inset : left + inset;
                 var closed = true;
                 if (horizontal)
-                    for (var x = left + 1; x < right && closed; x++) closed = member.Contains(atY * width + x);
+                    for (var x = left + 1; x < right && closed; x++) closed = EdgeInk(atY * width + x);
                 else
-                    for (var y = top + 1; y < bottom && closed; y++) closed = member.Contains(y * width + atX);
+                    for (var y = top + 1; y < bottom && closed; y++) closed = EdgeInk(y * width + atX);
                 if (closed) return true;
             }
             return false;
         }
-        return SideClosed(true, false) && SideClosed(true, true) &&
+        var result = SideClosed(true, false) && SideClosed(true, true) &&
                SideClosed(false, false) && SideClosed(false, true);
+        return result;
     }
 
     private static SKColor Dominant(SKColor[] pixels, List<int> members)

@@ -1,4 +1,5 @@
 using Lite;
+using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
 using Lite.Network;
@@ -201,6 +202,44 @@ public static class RelativePositioningTests
                         True(bitmap.GetPixel(x, y) != SKColors.Red,
                             $"no red may be visible after onload's 'top' change, found red at {x},{y}");
             }
+        }
+        finally
+        {
+            app.StopAsync().Wait();
+        }
+    }
+
+    [Test]
+    public static void InheritedOffset_ResolvesEmAgainstTheDeclaringAncestorsFont()
+    {
+        // inherit-static-offset-003, §6.2.1: 'inherit' takes the parent's COMPUTED value. The
+        // static parent's 'top/left: 3.125em' computes against ITS OWN 16px font to 50px; the
+        // relative child (font-size: 6.25em = 100px) must inherit 50px, not re-parse the
+        // substituted '3.125em' against its own 100px font (312.5px). Goes through the real
+        // served-page pipeline (TestWebServer + TraversePage) exactly like the conformance
+        // harness, where AngleSharp's cascade copies the parent's specified value into the
+        // child's declaration and the layout-time detection must tell the substitution apart
+        // from an authored value.
+        var page = "<!DOCTYPE html><html><head><style>" +
+            "#parent { position: static; top: 3.125em; left: 3.125em; width: 100px; height: 100px; }" +
+            "#child { position: relative; top: inherit; left: inherit; font-size: 6.25em; width: 50px; height: 50px; }" +
+            "</style></head><body><div id=\"parent\"><div id=\"child\"></div></div></body></html>";
+        var builder = TestWebServer.CreateBuilder();
+        var app = builder.Build();
+        app.Run(ctx => { ctx.Response.ContentType = "text/html"; return ctx.Response.WriteAsync(page); });
+        app.Start();
+        try
+        {
+            var root = Parser.TraversePage(new NavigationRequest(app.Urls.Single() + "/"), 800, 600).Root;
+            BoxEngine.Layout(root, 800, 600);
+            var child = FindId(root, "child");
+            True(child is not null, "child missing");
+            True(Math.Abs(child!.GetFontSize() - 100f) < 0.5f,
+                $"the child's own font must be 100px for the basis difference to bite, got {child.GetFontSize()}");
+            var (dx, dy) = BoxEngine.RelativeOffset(child);
+            True(Math.Abs(dx - 50f) < 0.5f && Math.Abs(dy - 50f) < 0.5f,
+                $"the inherited '3.125em' must compute against the declaring parent's 16px font " +
+                $"(50px), not the inheritor's 100px font (312.5px); got ({dx},{dy})");
         }
         finally
         {

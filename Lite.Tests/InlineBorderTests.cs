@@ -231,4 +231,33 @@ public static class InlineBorderTests
         True(MathF.Abs(box.Left - 30f) < 0.5f && MathF.Abs(box.Top - 15f) < 0.5f,
             $"Y follows 'xx' on line 2 at (30,15), got ({box.Left},{box.Top})");
     }
+
+    [Test]
+    public static void PositionedWrapper_InlineBorders_PaintFromTheFragments()
+    {
+        // abspos-inline-007: a position:relative boxless inline wrapper paints through the
+        // positioned path (Appendix E step 8 reaches PaintNode), which never passed through
+        // PaintInlineBoxOwnContent — so its per-line fragment borders, the only decoration
+        // geometry a boxless inline has (§8.4/§8.6), painted nothing at all while the layout
+        // recorded them correctly. The fragments must paint here exactly as the in-flow path
+        // paints them.
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body>" +
+            "<div><span id='s' style='position:relative;border:2px solid red'><b>ab</b></span></div>" +
+            "</body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var span = FindNode(page.Root, n => n.Id == "s")!;
+        True(span.InlineFragmentBoxes is { Count: 1 }, "the wrapper records one line fragment");
+        var bb = span.InlineFragmentBoxes![0].BorderBox;
+        using var bitmap = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+        // Sample the vertical centre of the top border and the horizontal centre of the left
+        // border — inside the 2px sides whatever fractional offset the line landed on.
+        var top = bitmap.GetPixel((int)bb.Left + 10, (int)(bb.Top + 1f));
+        var left = bitmap.GetPixel((int)(bb.Left + 1f), (int)bb.Top + 10);
+        True(top.Red == 255 && top.Green == 0 && top.Blue == 0,
+            $"the fragment's top border must paint red, got {top} at ({(int)bb.Left + 10},{(int)(bb.Top + 1f)})");
+        True(left.Red == 255 && left.Green == 0 && left.Blue == 0,
+            $"the fragment's left border must paint red, got {left} at ({(int)(bb.Left + 1f)},{(int)bb.Top + 10})");
+    }
 }

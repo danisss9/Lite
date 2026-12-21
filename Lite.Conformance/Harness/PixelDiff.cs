@@ -133,6 +133,211 @@ internal static class PixelDiff
             match ? null : $"{diff} pixels differ after a {dx:+0;-0} device-column shift of ink at x {minX}..{maxX}, y {minY}..{maxY}, beyond the allowed {pixelBudget}");
     }
 
+    /// <summary>Compares two renders where one band of ink may sit <paramref name="dy"/> device
+    /// rows below the expected (negative: above) — the vertical mirror of
+    /// <see cref="CompareOneColumnShift"/>, governed for batch-10 ruling row 9 (scoped by
+    /// WptRefTestRunner.OneRowShiftReferences): with the designed linear metrics, an Ahem run
+    /// at a fractional line top lands one device row off its reference's pixel-snapped box.
+    /// Inside the differing region, widened by the shift, every expected pixel is read at the
+    /// actual's shifted position (the page background outside the frame); outside it the two
+    /// renders must be identical, so a moved band is allowed while any other change of shape,
+    /// tone or size — and a shift of two or more rows — still fails.</summary>
+    public static PixelDiffResult CompareOneRowShift(SKBitmap expected, SKBitmap actual, int dy,
+        byte tolerance = 0, int pixelBudget = 0)
+    {
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            return new PixelDiffResult(false, 0, 0,
+                $"size mismatch: expected {expected.Width}x{expected.Height}, actual {actual.Width}x{actual.Height}");
+        if (dy == 0) return Compare(expected, actual, tolerance, pixelBudget);
+
+        var expectedPixels = expected.Pixels;
+        var actualPixels = actual.Pixels;
+        int width = expected.Width;
+        int height = expected.Height;
+        bool Differs(int i) =>
+            Math.Abs(expectedPixels[i].Red - actualPixels[i].Red) > tolerance ||
+            Math.Abs(expectedPixels[i].Green - actualPixels[i].Green) > tolerance ||
+            Math.Abs(expectedPixels[i].Blue - actualPixels[i].Blue) > tolerance ||
+            Math.Abs(expectedPixels[i].Alpha - actualPixels[i].Alpha) > tolerance;
+
+        int minX = int.MaxValue, maxX = -1, minY = int.MaxValue, maxY = -1;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                if (!Differs(row + x)) continue;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        if (maxX < 0) return new PixelDiffResult(true, 0, expectedPixels.Length, null);
+
+        int from = Math.Max(0, minY - Math.Abs(dy));
+        int to = Math.Min(height - 1, maxY + Math.Abs(dy));
+        int diff = 0;
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+            for (int x = 0; x < width; x++)
+            {
+                int source = y >= from && y <= to && x >= minX && x <= maxX ? y - dy : y;
+                var a = source >= 0 && source < height ? actualPixels[source * width + x] : Background;
+                if (Math.Abs(expectedPixels[row + x].Red - a.Red) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Green - a.Green) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Blue - a.Blue) > tolerance ||
+                    Math.Abs(expectedPixels[row + x].Alpha - a.Alpha) > tolerance)
+                    diff++;
+            }
+        }
+
+        bool match = diff <= pixelBudget;
+        return new PixelDiffResult(match, diff, expectedPixels.Length,
+            match ? null : $"{diff} pixels differ after a {dy:+0;-0} device-row shift of ink at x {minX}..{maxX}, y {minY}..{maxY}, beyond the allowed {pixelBudget}");
+    }
+
+    /// <summary>Governed allowance for text painted over text (batch-10 ruling row 2, scoped by
+    /// WptRefTestRunner.CoverageUnderlayerReferences): the actual render may show an underlayer
+    /// through the covering ink's antialiased edges, which no ink-over-background reference can
+    /// reproduce. Every pixel differing beyond <paramref name="tolerance"/> must be the expected
+    /// darkened channel-wise (actual ≤ expected in every channel — a pixel brighter than the
+    /// expected in any channel still fails), must not sit on the page background (an underlayer
+    /// fully visible where the covering ink is absent is not a glyph edge), and must not sit
+    /// inside a full-coverage interior (the expected pixel's 3x3 neighbourhood must not be
+    /// uniform — an interior hides the underlayer completely, so a difference there is a real
+    /// mismatch such as the wrong ink).</summary>
+    public static PixelDiffResult CompareCoverageUnderlayer(SKBitmap expected, SKBitmap actual, byte tolerance = 0)
+    {
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            return new PixelDiffResult(false, 0, 0,
+                $"size mismatch: expected {expected.Width}x{expected.Height}, actual {actual.Width}x{actual.Height}");
+
+        var expectedPixels = expected.Pixels;
+        var actualPixels = actual.Pixels;
+        int width = expected.Width, height = expected.Height;
+
+        // The page background: the dominant expected colour.
+        var counts = new Dictionary<SKColor, int>();
+        foreach (var p in expectedPixels)
+            counts[p] = counts.TryGetValue(p, out var n) ? n + 1 : 1;
+        var background = counts.OrderByDescending(kv => kv.Value).First().Key;
+
+        bool Differs(int i) =>
+            Math.Abs(expectedPixels[i].Red - actualPixels[i].Red) > tolerance ||
+            Math.Abs(expectedPixels[i].Green - actualPixels[i].Green) > tolerance ||
+            Math.Abs(expectedPixels[i].Blue - actualPixels[i].Blue) > tolerance ||
+            Math.Abs(expectedPixels[i].Alpha - actualPixels[i].Alpha) > tolerance;
+
+        bool UniformNeighbourhood(int x, int y)
+        {
+            var c = expectedPixels[y * width + x];
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+                    if (expectedPixels[yy * width + xx] != c) return false;
+                }
+            return true;
+        }
+
+        int diff = 0;
+        string? failure = null;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (!Differs(i)) continue;
+                diff++;
+                if (failure is not null) continue;
+                var e = expectedPixels[i];
+                var a = actualPixels[i];
+                if (a.Red > e.Red || a.Green > e.Green || a.Blue > e.Blue || a.Alpha > e.Alpha)
+                    failure = $"pixel ({x},{y}) is brighter than the expected {e} (actual {a})";
+                else if (e == background)
+                    failure = $"pixel ({x},{y}) sits on the page background {e} (actual {a}) — an underlayer fully visible, not a glyph edge";
+                else if (UniformNeighbourhood(x, y))
+                    failure = $"pixel ({x},{y}) sits inside a full-coverage interior (expected {e}, actual {a})";
+            }
+
+        bool match = failure is null;
+        return new PixelDiffResult(match, diff, expectedPixels.Length,
+            match ? null : $"{diff} pixels differ; first disallowed: {failure}");
+    }
+
+    /// <summary>Governed allowance for a hinted-glyph rasterization fringe (user ruling
+    /// 2026-12-21, row-13 follow-up, scoped by WptRefTestRunner.FaintFringeEdgeTests): with
+    /// the UA default serif, a hinted glyph's antialiased edge can bleed a fraction of a
+    /// device pixel past an integer box edge that the reference's ink keeps inside, so the
+    /// test render shows a faint fringe pixel where the reference shows the page background.
+    /// Every pixel differing beyond <paramref name="tolerance"/> must be such a fringe
+    /// pixel — its largest channel deviation from the expected at most
+    /// <paramref name="maxCoverage"/> of the full channel range — and must sit 4-adjacent to
+    /// a pixel that is identical in both renders (within the tolerance) and whose expected
+    /// colour steps from this pixel's expected colour by more than the tolerance (the
+    /// otherwise identical edge the fringe hugs). At most <paramref name="maxPixels"/>
+    /// differing pixels in total: a strong-colour diff pixel, a fringe above the coverage
+    /// bound, a faint pixel hugging no identical edge, or more pixels than the budget still
+    /// fails.</summary>
+    public static PixelDiffResult CompareFaintFringeAtEdge(SKBitmap expected, SKBitmap actual,
+        int maxCoverage, int maxPixels, byte tolerance = 0)
+    {
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            return new PixelDiffResult(false, 0, 0,
+                $"size mismatch: expected {expected.Width}x{expected.Height}, actual {actual.Width}x{actual.Height}");
+
+        var expectedPixels = expected.Pixels;
+        var actualPixels = actual.Pixels;
+        int width = expected.Width, height = expected.Height;
+
+        bool Differs(int i) =>
+            Math.Abs(expectedPixels[i].Red - actualPixels[i].Red) > tolerance ||
+            Math.Abs(expectedPixels[i].Green - actualPixels[i].Green) > tolerance ||
+            Math.Abs(expectedPixels[i].Blue - actualPixels[i].Blue) > tolerance ||
+            Math.Abs(expectedPixels[i].Alpha - actualPixels[i].Alpha) > tolerance;
+
+        int ChannelStep(SKColor a, SKColor b) =>
+            Math.Max(Math.Max(Math.Abs(a.Red - b.Red), Math.Abs(a.Green - b.Green)),
+                Math.Max(Math.Abs(a.Blue - b.Blue), Math.Abs(a.Alpha - b.Alpha)));
+
+        int diff = 0;
+        string? failure = null;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (!Differs(i)) continue;
+                diff++;
+                if (failure is not null) continue;
+                var e = expectedPixels[i];
+                var a = actualPixels[i];
+                var delta = ChannelStep(e, a);
+                if (delta > maxCoverage)
+                {
+                    failure = $"pixel ({x},{y}) deviates by {delta}/255, above the {maxCoverage}/255 faint-fringe bound (expected {e}, actual {a})";
+                    continue;
+                }
+                var hugsEdge = false;
+                foreach (var (nx, ny) in new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) })
+                {
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    int j = ny * width + nx;
+                    if (Differs(j)) continue;
+                    if (ChannelStep(expectedPixels[j], e) > tolerance) { hugsEdge = true; break; }
+                }
+                if (!hugsEdge)
+                    failure = $"pixel ({x},{y}) is faint ({delta}/255) but hugs no otherwise identical edge (expected {e}, actual {a})";
+            }
+
+        bool match = failure is null && diff <= maxPixels;
+        return new PixelDiffResult(match, diff, expectedPixels.Length,
+            match ? null : failure is not null
+                ? $"{diff} pixels differ; first disallowed: {failure}"
+                : $"{diff} pixels differ, above the {maxPixels}-pixel fringe budget");
+    }
+
     /// <summary>Writes expected/actual/diff PNGs into the artifacts folder for triage.</summary>
     public static void WriteFailureArtifacts(string name, SKBitmap expected, SKBitmap actual, byte tolerance = ChannelTolerance)
     {

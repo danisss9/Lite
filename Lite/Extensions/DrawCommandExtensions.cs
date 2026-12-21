@@ -1797,7 +1797,7 @@ public static class StyleExtensions
         {
             ov = ov.Trim();
             if (ov == "auto") return float.NaN;
-            if (ov == "inherit") return InheritedOffset(node, prop, total, size);
+            if (ov == "inherit") return InheritedOffset(node, prop, total);
             if (TryEvalCalc(ov, total, size, total, out var calcPx)) return calcPx;
             if (CssUnits.TryParse(ov, size, total, total, total, out var lp)) return lp;
         }
@@ -1806,18 +1806,80 @@ public static class StyleExtensions
         // inherited no shift and an abs-pos box fell back to its static position
         // (dynamic-top-change-001..005b's inherited 'top' chain).
         if (node.Style.GetPropertyValueSafe(prop)?.Trim() == "inherit")
-            return InheritedOffset(node, prop, total, size);
+            return InheritedOffset(node, prop, total);
         if (node.Style.GetProperty(prop)?.RawValue is CssConstantValue<CssLengthValue>) return float.NaN; // auto
         if (node.Style.GetProperty(prop)?.RawValue is CssLengthValue l)
+        {
+            // §6.2.1: AngleSharp's cascade substitutes an 'inherit' keyword by copying the
+            // parent's SPECIFIED value into this element's declaration, so a font-relative
+            // length (em/ex/ch) reads here as an authored value and would resolve against
+            // THIS element's font — but 'inherit' carries the parent's COMPUTED value, which
+            // for a font-relative length is the absolute length against the DECLARING
+            // ancestor's font (inherit-static-offset-003: the static parent's '3.125em' at
+            // 16px inherits as 50px, not 312.5px against the child's 6.25em font;
+            // inherit-computed-002's border-width twin). The detection runs HERE at layout
+            // time against the current cascade, so a script-set ancestor offset still
+            // re-resolves live (dynamic-top-change-002/003) — nothing is stamped at parse
+            // time, which is what reopened those tests when tried before. Percentages and
+            // absolute lengths are substitution-safe (a computed percentage stays a
+            // percentage and keeps the inheritor's basis — inherit-static-offset-002), so
+            // only font-relative units take the detecting path.
+            if ((l.Type is CssLengthValue.Unit.Em or CssLengthValue.Unit.Ex or CssLengthValue.Unit.Ch) &&
+                OwnExplicitDeclaresInherit(node, prop) &&
+                DeclaringAncestor(node, prop) is { } declarer)
+            {
+                using var declarerScope = CssUnits.ForFont(declarer);
+                return CssUnits.ToPx(l, declarer.GetFontSize(), total, total, total);
+            }
             return CssUnits.ToPx(l, size, total, total, total);
+        }
         return float.NaN;
     }
 
+    /// <summary>Whether the element's OWN cascade — style attribute, stylesheet and engine
+    /// rules, without inheritance — declares 'inherit' for <paramref name="prop"/> (§6.2.1).
+    /// The same detection StyleResolver uses for script propagation, so an AngleSharp
+    /// inherit-substitution sitting in the declared channel can be told apart from an
+    /// authored value. Script-set inline values and synthesized boxes never declare.</summary>
+    private static bool OwnExplicitDeclaresInherit(LayoutNode node, string prop)
+    {
+        if (node.TagName.Length > 0 && node.TagName[0] == '#') return false;
+        if (node.JsInlineStyleProps.Contains(prop)) return false;
+        if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } inline &&
+            Parser.ParseDeclarations(inline).Item1.TryGetValue(prop, out var inlineValue))
+            return string.Equals(inlineValue?.Trim(), "inherit", StringComparison.OrdinalIgnoreCase);
+        if (node.DomNode is AngleSharp.Dom.IElement element &&
+            Parser.ComputeExplicitStyleFor(element) is { } explicitStyle)
+            return string.Equals(explicitStyle.GetPropertyValueSafe(prop)?.Trim(), "inherit",
+                StringComparison.OrdinalIgnoreCase);
+        return false;
+    }
+
+    /// <summary>The ancestor whose specified value an 'inherit' substitution copied down the
+    /// chain into <paramref name="node"/>'s declared channel: the first ancestor up whose own
+    /// cascade does not declare 'inherit' for <paramref name="prop"/> (ancestors that do merely
+    /// pass their own substitution through). A font-relative length computes against THIS
+    /// element's font (§4.3.2) — the computed value every 'inherit' down the chain carries.</summary>
+    private static LayoutNode? DeclaringAncestor(LayoutNode node, string prop)
+    {
+        for (var p = node.Parent; p is not null; p = p.Parent)
+        {
+            if (p.TagName.Length > 0 && p.TagName[0] == '#') continue; // synthesized: no own cascade
+            if (!OwnExplicitDeclaresInherit(p, prop)) return p;
+        }
+        return null;
+    }
+
     /// <summary>Walks the ancestors for the value 'inherit' stands for: each ancestor's own
-    /// 'inherit' keeps walking (CSS 2.1 §6.2), and the first concrete value is parsed HERE —
-    /// against the inheritor's own percentage basis (a computed percentage stays a percentage
-    /// through inheritance) and the inheritor's own font for em units.</summary>
-    private static float InheritedOffset(LayoutNode node, string prop, float total, float size)
+    /// 'inherit' keeps walking (CSS 2.1 §6.2), and the first concrete value is parsed as that
+    /// ancestor's COMPUTED value (§6.2.1) — a length resolves against the DECLARING ancestor's
+    /// own font, not the inheritor's (inherit-static-offset-003: the static parent's '3.125em'
+    /// at 16px inherits as 50px, not re-parsed as 312.5px against the child's 6.25em font),
+    /// while a percentage computes to itself and keeps the inheritor's basis
+    /// (inherit-static-offset-002). The walk itself stays at layout time, so a script-set
+    /// ancestor offset still re-resolves live (dynamic-top-change-002/003) — only the parse
+    /// basis changes; nothing is stamped at cascade time.</summary>
+    private static float InheritedOffset(LayoutNode node, string prop, float total)
     {
         for (var p = node.Parent; p is not null; p = p.Parent)
         {
@@ -1827,8 +1889,10 @@ public static class StyleExtensions
             if (string.IsNullOrEmpty(raw)) continue;
             if (raw == "inherit") continue;
             if (raw == "auto") return float.NaN;
-            if (TryEvalCalc(raw, total, size, total, out var calcPx)) return calcPx;
-            if (CssUnits.TryParse(raw, size, total, total, total, out var lp)) return lp;
+            using var ancestorFontScope = CssUnits.ForFont(p);
+            var ancestorFont = p.GetFontSize();
+            if (TryEvalCalc(raw, total, ancestorFont, total, out var calcPx)) return calcPx;
+            if (CssUnits.TryParse(raw, ancestorFont, total, total, total, out var lp)) return lp;
             return float.NaN;
         }
         return float.NaN;
@@ -2258,7 +2322,12 @@ public static class StyleExtensions
 
     // Resolved font-family lists: the first part that names an AVAILABLE font (a provisioned
     // test font or an installed family, matched exactly apart from case) and its resolved name.
-    private static readonly string[] s_defaultFontFamilies = ["Arial"];
+    // CSS 2.1 §15.3 leaves the initial 'font-family' to the UA; every major browser ships a
+    // serif face here (Times New Roman on Windows), and the CSS 2.1 suite's references were
+    // authored against those metrics. Arial (a sans face) made every reference that assumes
+    // the browser default mis-render (escapes-001, margin-collapse-020/021, the em-inherit
+    // pair): the test asks for 'serif' while its reference takes the UA default.
+    private static readonly string[] s_defaultFontFamilies = [Lite.Layout.PlatformFonts.Serif];
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string[]> s_fontFamilyCache = new();
 
     public static string GetFontFamily(this LayoutNode node) => GetFontFamilies(node)[0];

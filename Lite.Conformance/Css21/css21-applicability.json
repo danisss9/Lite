@@ -18393,15 +18393,28 @@
     },
     {
       "path": "css/CSS2/box-display/root-canvas-001.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.1.1, css21.10.1.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.1.1, css21.10.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.1",
         "css21.9.1.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The root element background propagates to the canvas over the embedded document.",
+        "reason": "Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
+        "attemptedChecks": [
+          "reftest reference walk",
+          "self-describing red-pixel diagnostic"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/box-display/three-block-in-inlines-cascading-margins.html",
@@ -18859,14 +18872,27 @@
     },
     {
       "path": "css/CSS2/cascade-import/cascade-import-dynamic-control.xht",
-      "classification": "applicable",
+      "classification": "no-machine-oracle",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.3"
       ],
-      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"cascade-import\" (the @import rule and cascade interaction)."
+      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"cascade-import\" (the @import rule and cascade interaction). Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
+      "noMachineOracle": {
+        "sentence": "The dynamically controlled @import takes effect in the embedded document.",
+        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
+        "attemptedChecks": [
+          "reftest reference walk",
+          "self-describing oracle"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/cascade/at-import-001.xht",
@@ -19389,25 +19415,51 @@
     },
     {
       "path": "css/CSS2/cascade/html-attribute-021.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
+        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+        "attemptedChecks": [
+          "self-describing text-in-corner oracle",
+          "maintained-twin reftest walk"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/cascade/html-attribute-022.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
+        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+        "attemptedChecks": [
+          "self-describing text-in-corner oracle",
+          "maintained-twin reftest walk"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/cascade/html-attribute-023.xht",
@@ -19518,14 +19570,26 @@
     },
     {
       "path": "css/CSS2/cascade/html-precedence-005.xht",
-      "classification": "applicable",
+      "classification": "defective",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
       ],
-      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"html-precedence\" (precedence of presentational hints over author CSS)."
+      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"html-precedence\" (precedence of presentational hints over author CSS). Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 4): defective self-contradiction — contradictory twin of html-precedence-004; §6.4.4 kept and -004 carries the obligation.",
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 §6.4.4 (presentational hints lose to author style sheets); html-precedence-004 asserts the opposite precedence for the same construct.",
+        "detail": "html-precedence-004 and html-precedence-005 assert opposite precedence for the same presentational-hint construct, so both cannot pass. The user ruling keeps §6.4.4 and records -005 as the contradictory twin; -004 (passing) carries the obligation."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/cascade/html-precedence-004.xht",
+          "relation": "maintained-twin"
+        }
+      ]
     },
     {
       "path": "css/CSS2/cascade/inherit-001.xht",
@@ -20786,15 +20850,29 @@
     },
     {
       "path": "css/CSS2/css1/c42-ibx-ht-000.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 7): no-machine-oracle — the reference expects the split span's border bands to paint over its descendant em's text, a legacy IE5-era paint order no modern browser implements (Appendix E tree order paints descendant text over ancestor inline borders).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.6.1",
         "css21.10.8.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "There should be no red below, only green lines and dots.",
+        "reason": "The reference expects the split span's border bands to paint over its descendant em's red text while the span's later green text stays visible — an order between the span's own children that no standard tree-order or per-line walk produces. Border+padding (12px) equals the line-height, so each fragment's border band tiles exactly over the previous line's content area where the em's glyphs sit; under CSS 2.1 Appendix E tree order (which this engine and modern browsers implement) descendant text paints over ancestor inline borders, so the red stays visible (1,300 px). The ref encodes legacy IE5-era CSS1-suite paint order no modern browser implements.",
+        "attemptedChecks": [
+          "reftest reference diff (1,300 px = 13 red Ahem glyph squares)",
+          "layout-tree fragment trace (InlineFragments/InlineFragmentBoxes geometry)",
+          "paint-order analysis against CSS 2.1 Appendix E tree order"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "7"
+        }
+      }
     },
     {
       "path": "css/CSS2/css1/c42-ibx-pad-000.xht",
@@ -21405,14 +21483,10 @@
     },
     {
       "path": "css/CSS2/css1/c542-letter-sp-001.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.16.4. flags: ahem. cites later specifications: https://drafts.csswg.org/css-text-3/#letter-spacing-property.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.16.4"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.16.4. flags: ahem. cites later specifications: https://drafts.csswg.org/css-text-3/#letter-spacing-property. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 10): reclassified later-feature - its maintained reference encodes css-text-3 percentage letter-spacing (the .ten div's letter-spacing: 200% resolving to 60px), which CSS 2.1 §16.4 declares invalid (normal | <length> | inherit); the engine correctly drops the declaration, and 124 sibling letter-spacing cases cover the CSS 2.1 surface.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css/CSS2/css1/c543-txt-decor-000.xht",
@@ -27072,14 +27146,28 @@
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-006.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.5. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 6): no-machine-oracle — the reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]); it conflicts with anonymous-table-box-width-001, which Chrome passes and which requires the caption's specified width to floor the grid box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.5"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The border box of a table, a block-level replaced element, or an element in the normal flow that establishes a new block formatting context (such as an element with 'overflow' other than 'visible') must not overlap any floats in the same block formatting context as the element itself.",
+        "reason": "The reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]): the nested table's grid box stays at its grid width while the caption overflows it. That conflicts with anonymous-table-box-width-001 (Chrome-passing), which requires the caption's specified width to floor the grid box; the two cannot both pass under one uniform caption-floor rule.",
+        "attemptedChecks": [
+          "reftest reference diff (34,258 px wholesale mismatch)",
+          "section 9.5 float-band placement fix (diff reduced to 5,460 px, still failing)",
+          "caption-floor experiment with full 8-shard baselines (+2 gained, -1 lost, net +1)"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "6"
+        }
+      }
     },
     {
       "path": "css/CSS2/floats/floats-wrap-bfc-007.xht",
@@ -52011,14 +52099,26 @@
     },
     {
       "path": "css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html",
-      "classification": "applicable",
+      "classification": "no-machine-oracle",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.E.2"
       ],
-      "rationale": "Reviewed 2026-10-07: Appendix E.2 painting order with replaced/atomic inline-level content; the element kinds are later HTML features but the stacking obligation is E.2."
+      "rationale": "Reviewed 2026-10-07: Appendix E.2 painting order with replaced/atomic inline-level content; the element kinds are later HTML features but the stacking obligation is E.2. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
+      "noMachineOracle": {
+        "sentence": "The cross-domain iframe paints in Appendix E order.",
+        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
+        "attemptedChecks": [
+          "reftest reference walk"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/normal-flow/dynamic-percentage-height.html",
@@ -100583,25 +100683,51 @@
     },
     {
       "path": "css/CSS2/visufx/overflow-propagation-001b.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The viewport overflow propagates from the embedded document in the script-driven scenario.",
+        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
+        "attemptedChecks": [
+          "reftest reference walk",
+          "self-describing oracle"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/visufx/overflow-propagation-001c.html",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The viewport overflow propagates from the embedded document in the script-driven scenario.",
+        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
+        "attemptedChecks": [
+          "reftest reference walk",
+          "self-describing oracle"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css/CSS2/visufx/shape-spaces-001.xht",
@@ -138572,15 +138698,29 @@
     },
     {
       "path": "css21-official/html4/c42-ibx-ht-000.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#inline-elements.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.6.1, css21.10.8.1. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#inline-elements. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 7): no-machine-oracle — the reference expects the split span's border bands to paint over its descendant em's text, a legacy IE5-era paint order no modern browser implements (Appendix E tree order paints descendant text over ancestor inline borders).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.6.1",
         "css21.10.8.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "There should be no red below, only green lines and dots.",
+        "reason": "The reference expects the split span's border bands to paint over its descendant em's red text while the span's later green text stays visible — an order between the span's own children that no standard tree-order or per-line walk produces. Border+padding (12px) equals the line-height, so each fragment's border band tiles exactly over the previous line's content area where the em's glyphs sit; under CSS 2.1 Appendix E tree order (which this engine and modern browsers implement) descendant text paints over ancestor inline borders, so the red stays visible (1,300 px). The ref encodes legacy IE5-era CSS1-suite paint order no modern browser implements.",
+        "attemptedChecks": [
+          "reftest reference diff (1,300 px = 13 red Ahem glyph squares)",
+          "layout-tree fragment trace (InlineFragments/InlineFragmentBoxes geometry)",
+          "paint-order analysis against CSS 2.1 Appendix E tree order"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "7"
+        }
+      }
     },
     {
       "path": "css21-official/html4/c42-ibx-pad-000.htm",
@@ -139192,14 +139332,10 @@
     },
     {
       "path": "css21-official/html4/c542-letter-sp-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.4. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#letter-spacing.",
-      "media": [
-        "screen"
-      ],
-      "requirementIds": [
-        "css21.16.4"
-      ]
+      "classification": "later-feature",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.16.4. flags: ahem. cites outside the pinned target: http://www.w3.org/TR/REC-CSS1#letter-spacing. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 10): reclassified later-feature - its maintained twin's reference encodes css-text-3 percentage letter-spacing (the .ten div's letter-spacing: 200% resolving to 60px), which CSS 2.1 §16.4 declares invalid (normal | <length> | inherit); the engine correctly drops the declaration, and 124 sibling letter-spacing cases cover the CSS 2.1 surface.",
+      "media": [],
+      "requirementIds": []
     },
     {
       "path": "css21-official/html4/c543-txt-decor-000.htm",
@@ -145935,13 +146071,25 @@
     },
     {
       "path": "css21-official/html4/containing-block-018.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.1. flags: dom interact. requires interaction; manual execution evidence pending.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.10.1. flags: dom interact. requires interaction; manual execution evidence pending. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 11): defective (contradicts-target) - browser-divergent: modern Edge 159 fails the official test too (900 red, font-independent, screenshot-confirmed via headless CDP) while passing its WPT <br> twin (0 red) and both cb017s; Lite shows the same pattern (1800 red official, 0 red twin). Passing the official wrap-split expectation requires RTL visual ordering of edge-carrying lines plus wrap-split slice mirroring that no modern browser implements; a prior attempt (commit 28f57f98) regressed rtl-basic x2, floats-placement-007 and the WPT twin and was reverted. The WPT twin carries css21.10.1.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.1"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC (2011-06-07) 8.6 (inline boxes margins, borders and padding render in visual order per line box; split sides have no visual effect) and 10.1 (the abspos containing block is the padding edge of the nearest positioned ancestor).",
+        "detail": "The official test wrap-split RTL expectation holds only under an edge-ordering behavior no modern browser implements: headless Edge 159 fails the official test too (900 red, font-independent, screenshot-confirmed via CDP) while passing its WPT <br> twin (0 red) and both cb017s; Lite matches that pattern (1800 red official, 0 red twin). The 10.1 containing-block formula itself is correct (verified against Edge implied CB); the divergence is in 8.6 edge ordering on wrap-split RTL lines. A prior fix attempt (commit 28f57f98) regressed rtl-basic x2, floats-placement-007 and the WPT twin and was reverted; the WPT maintainers replaced the wrap with <br> in the twin. The twin (authored equivalent) carries css21.10.1; its own route is manual-pending on dom-interact flags with 0 red pixels observed."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/box-display/containing-block-018.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -160046,14 +160194,28 @@
     },
     {
       "path": "css21-official/html4/floats-wrap-bfc-006.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.5.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.5. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 6): no-machine-oracle — the reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]); it conflicts with anonymous-table-box-width-001, which Chrome passes and which requires the caption's specified width to floor the grid box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.9.5"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The border box of a table, a block-level replaced element, or an element in the normal flow that establishes a new block formatting context (such as an element with 'overflow' other than 'visible') must not overlap any floats in the same block formatting context as the element itself.",
+        "reason": "The reference encodes pre-CAPMIN caption behavior no browser implements (known Chromium [Failure]): the nested table's grid box stays at its grid width while the caption overflows it. That conflicts with anonymous-table-box-width-001 (Chrome-passing), which requires the caption's specified width to floor the grid box; the two cannot both pass under one uniform caption-floor rule.",
+        "attemptedChecks": [
+          "reftest reference diff (34,258 px wholesale mismatch)",
+          "section 9.5 float-band placement fix (diff reduced to 5,460 px, still failing)",
+          "caption-floor experiment with full 8-shard baselines (+2 gained, -1 lost, net +1)"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "6"
+        }
+      }
     },
     {
       "path": "css21-official/html4/floats-wrap-bfc-007.htm",
@@ -165010,25 +165172,51 @@
     },
     {
       "path": "css21-official/html4/html-attribute-021.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
+        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+        "attemptedChecks": [
+          "self-describing text-in-corner oracle",
+          "maintained-twin reftest walk"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css21-official/html4/html-attribute-022.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
+        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+        "attemptedChecks": [
+          "self-describing text-in-corner oracle",
+          "maintained-twin reftest walk"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css21-official/html4/html-attribute-023.htm",
@@ -191087,15 +191275,28 @@
     },
     {
       "path": "css21-official/html4/root-canvas-001.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.1.1, css21.10.1.",
+      "classification": "no-machine-oracle",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.1.1, css21.10.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.1",
         "css21.9.1.1"
-      ]
+      ],
+      "noMachineOracle": {
+        "sentence": "The root element background propagates to the canvas over the embedded document.",
+        "reason": "Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
+        "attemptedChecks": [
+          "reftest reference walk",
+          "self-describing red-pixel diagnostic"
+        ],
+        "ruling": {
+          "date": "2026-12-18",
+          "sheet": "docs/css21-phase6/rulings-batch10.md",
+          "row": "1"
+        }
+      }
     },
     {
       "path": "css21-official/html4/row-visibility-001.htm",

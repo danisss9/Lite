@@ -158,7 +158,16 @@ internal static partial class BoxEngine
             if (a.TagName.StartsWith('#') || a.GetDisplay() is DisplayType.Inline) continue;
             if (a.TagName == "HTML" && a.IsAutoHeight()) return viewportHeight;
             if (a.IsAutoHeight() || RawStyle(a, "height")?.Trim().EndsWith('%') == true) return 0f;
-            return Math.Max(0f, a.GetHeight(0f, 0, viewportHeight));
+            var height = Math.Max(0f, a.GetHeight(0f, 0, viewportHeight));
+            // §11.1.1: "Any space taken up by the scrollbars should be taken out of (subtracted
+            // from the dimensions of) the containing block formed by the element with the
+            // scrollbars." An 'overflow: scroll' containing block always generates a horizontal
+            // bar, so a child's percentage height resolves against the height left above that
+            // bar — absolute-non-replaced-width-028: the image is 100px minus the bar's gutter,
+            // and its auto width follows the intrinsic ratio from THAT height.
+            if (a.GetOverflow() == OverflowType.Scroll && a.TagName is not ("HTML" or "BODY"))
+                height = Math.Max(0f, height - ScrollGutter);
+            return height;
         }
         return viewportHeight;
     }
@@ -233,7 +242,13 @@ internal static partial class BoxEngine
         // the composed run fits one band, because line breaking must stay on the logical order
         // (a wrapped RTL line re-evaluates the algorithm per line box). Paragraphs under an
         // active bidi-override scope keep the legacy whole-stream reversal above.
-        items = ReorderForBidi(items, nodes.Count > 0 ? nodes[0].Parent : null, firstW) ?? items;
+        // A WRAPPING run that carries explicit formatting characters or embed/override scopes
+        // takes the per-line mode instead: levels resolve once over the whole logical stream,
+        // the line loop below keeps breaking on the logical order, and each committed line box
+        // reorders independently (UAX #9 §3.4 L1/L2) at emission.
+        var runContainer = nodes.Count > 0 ? nodes[0].Parent : null;
+        var wrappingBidi = TryBeginWrappingBidi(items, runContainer, firstW, floats.Count > 0);
+        items = wrappingBidi ?? ReorderForBidi(items, runContainer, firstW) ?? items;
 
         if (items.Count == 0) return 0f;
 
@@ -242,7 +257,7 @@ internal static partial class BoxEngine
         // block containers and is inherited, so the value that governs this run is the containing
         // block's (an inline child may declare its own, which has no effect on the line box).
         // 'justify' is handled at paint time by Drawer.DrawWrappedText and left alone here.
-        var container = nodes.Count > 0 ? nodes[0].Parent : null;
+        var container = runContainer;
         var lineAlign = (container ?? nodes[0]).GetTextAlign();
         // CSS Text 3 §7.2: the last line of the run and a line ended by a forced break take
         // 'text-align-last'. A §9.2.1.1 block-in-inline piece is a run of its own, so the line
@@ -369,7 +384,8 @@ internal static partial class BoxEngine
                 var trimmedW = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, it.Node).Width;
                 var delta = it.Width - trimmedW;
                 if (delta <= 0f) return;
-                placed[k] = (it with { Text = trimmedText, Width = trimmedW, ContentW = trimmedW },
+                placed[k] = (it with { Text = trimmedText, Width = trimmedW, ContentW = trimmedW,
+                                       BidiRuns = SliceRuns(it, 0, trimmedText.Length) },
                              placed[k].relX, placed[k].relY);
                 for (var j = k + 1; j < placed.Count; j++)
                     placed[j] = (placed[j].item, placed[j].relX - delta, placed[j].relY);
@@ -970,7 +986,8 @@ internal static partial class BoxEngine
                     // measure — plain MeasureText dropped it, so a spaced 'T' ran into the next
                     // inline's first letter (text-transform-cap-002).
                     var stripW = StrippedWidth(item.Node, stripped);
-                    item = item with { Text = stripped, Width = stripW, ContentW = stripW };
+                    item = item with { Text = stripped, Width = stripW, ContentW = stripW,
+                                       BidiRuns = SliceRuns(item, leading.Length - stripped.Length, stripped.Length) };
                     fitWidth = stripW;
                 }
             }
@@ -1004,7 +1021,8 @@ internal static partial class BoxEngine
                             break;
                         }
                         var stripW = StrippedWidth(item.Node, stripped);
-                        item = item with { Text = stripped, Width = stripW, ContentW = stripW };
+                        item = item with { Text = stripped, Width = stripW, ContentW = stripW,
+                                           BidiRuns = SliceRuns(item, lt.Length - stripped.Length, stripped.Length) };
                         fitWidth = stripW;
                     }
                     break;
@@ -1157,27 +1175,64 @@ internal static partial class BoxEngine
         // §8.4/§8.6: a boxless inline wrapper's borders paint PER LINE, so line layout assembles
         // each wrapper's per-line border-box fragments from its edge items (which side landed on
         // the line — mirrored for a rtl box split by reordering) and its content's rects.
-        var wrapperFragments = new Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>>();
-        for (var pi = 0; pi < placed.Count; pi++)
+        var wrapperFragments = new Dictionary<LayoutNode, Dictionary<int, WrapperLineSegments>>();
+        long emitSeq = 0;
+        void EmitItem(InlineItem item, float relX, float relY, int lineIndex, bool trimLineEnd,
+            bool splitOnGap = false)
         {
-            var (item, relX, relY) = placed[pi];
             // §16.6.1: collapsible spaces at the END of a line are removed, so the inline boxes
             // around them do not reach over them: a span broken after 'xx ' painted its
             // background under the hanging space (c5502-imrgn-r-002's red notch). The text
             // still paints its spaces; they are invisible ink at the line's end.
             var folded = item;
-            if (IsSingleLineText(item) && item.Text is { Length: > 0 } t && IsBreakSpace(t[^1]) &&
-                item.Node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap) &&
-                (pi + 1 >= placed.Count || placedLine[pi + 1] != placedLine[pi]))
+            if (trimLineEnd && IsSingleLineText(item) && item.Text is { Length: > 0 } t && IsBreakSpace(t[^1]) &&
+                item.Node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
             {
                 var trimmedText = t.TrimEndCss();
                 using var trimFont = TextMeasure.CreateFont(item.Node);
                 var (trimLs, trimWsp) = TextMeasure.SpacingOf(item.Node);
                 var trimmed = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, item.Node).Width;
-                folded = item with { Text = trimmedText, Width = trimmed, ContentW = trimmed };
+                folded = item with { Text = trimmedText, Width = trimmed, ContentW = trimmed, BidiRuns = SliceRuns(item, 0, trimmedText.Length) };
             }
             ApplyInlineItem(folded, originX + relX, originY + relY, viewportWidth, viewportHeight);
-            AccumulateWrapperFragment(wrapperFragments, folded, originX + relX, originY + relY, placedLine[pi]);
+            AccumulateWrapperFragment(wrapperFragments, folded, originX + relX, originY + relY, lineIndex, emitSeq++, splitOnGap);
+        }
+        if (wrappingBidi is not null)
+        {
+            // UAX #9 §3.4: line breaks were found on the logical stream; each committed line box
+            // now reorders independently (L1/L2) and emits in VISUAL order, so a wrapper split
+            // WITHIN a line by the reordering assembles one fragment segment per visual run of
+            // its content (§8.6). A line holding a self-wrapped item (WrappedLines) keeps the
+            // logical emission — that shape is outside the per-line model.
+            var a = 0;
+            while (a < placed.Count)
+            {
+                var b = a;
+                while (b < placed.Count && placedLine[b] == placedLine[a]) b++;
+                var lineNo = placedLine[a];
+                var slice = placed.GetRange(a, b - a);
+                if (slice.Any(static s => s.item.WrappedLines is { Count: > 1 }))
+                {
+                    for (var k = a; k < b; k++)
+                        EmitItem(placed[k].item, placed[k].relX, placed[k].relY, lineNo,
+                            trimLineEnd: k + 1 >= placed.Count || placedLine[k + 1] != lineNo);
+                }
+                else
+                {
+                    foreach (var (vItem, vRelX, vRelY) in ReorderLineForBidi(slice, slice[0].relX, container!))
+                        EmitItem(vItem, vRelX, vRelY, lineNo, trimLineEnd: false, splitOnGap: true);
+                }
+                a = b;
+            }
+        }
+        else
+        {
+            for (var pi = 0; pi < placed.Count; pi++)
+            {
+                var (item, relX, relY) = placed[pi];
+                EmitItem(item, relX, relY, placedLine[pi],
+                    trimLineEnd: pi + 1 >= placed.Count || placedLine[pi + 1] != placedLine[pi]);
+            }
         }
         FlushWrapperFragments(wrapperFragments);
 
@@ -1193,8 +1248,8 @@ internal static partial class BoxEngine
     /// saying WHICH of the box's edges landed on this line (mirrored for a rtl box split by
     /// reordering, §8.6).</summary>
     private static void AccumulateWrapperFragment(
-        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>> acc,
-        InlineItem item, float absX, float absY, int lineIndex)
+        Dictionary<LayoutNode, Dictionary<int, WrapperLineSegments>> acc,
+        InlineItem item, float absX, float absY, int lineIndex, long seq, bool splitOnGap)
     {
         if (item.Kind is InlineItemKind.OutOfFlow or InlineItemKind.LineBreak) return;
         // §16.6.1: a collapsed (zero-width) whitespace item holds no line slot and must not grow
@@ -1207,7 +1262,7 @@ internal static partial class BoxEngine
             var node = item.Node;
             while (true)
             {
-                Fold(acc, node, lineIndex, span, !item.TrailingEdge, item.TrailingEdge, false);
+                Fold(acc, node, lineIndex, span, !item.TrailingEdge, item.TrailingEdge, false, seq, splitOnGap);
                 node = node.Parent;
                 if (node is null || node.GetDisplay() != DisplayType.Inline) break;
             }
@@ -1250,7 +1305,7 @@ internal static partial class BoxEngine
                 var baseline = absY + item.Ascent;
                 folded = new SKRect(rect.Left, baseline - ascent, rect.Right, baseline + descent);
             }
-            Fold(acc, node, lineIndex, folded, null, null, shifted);
+            Fold(acc, node, lineIndex, folded, null, null, shifted, seq, splitOnGap);
             // §10.8.1: an inline box with a non-'baseline' 'vertical-align' moves its content off
             // its parent's baseline, so above it the item's baseline is no longer the
             // ancestor's: the ancestor's content area sits on its OWN baseline and only widens
@@ -1278,7 +1333,8 @@ internal static partial class BoxEngine
         // 1px-floor metrics (TextMeasure.HasNoEm).
         if (TextMeasure.HasNoEm(font)) return (0f, 0f);
         var half = TextMeasure.LineGap(font) / 2f;
-        return (-font.Metrics.Ascent + half, font.Metrics.Descent + half);
+        var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
+        return (ascent + half, descent + half);
     }
 
     /// <summary>§10.6.1: a non-replaced inline box's content area is its font's ascent plus
@@ -1308,8 +1364,9 @@ internal static partial class BoxEngine
             if (MathF.Abs(lineRect.Height - nh) <= 0.5f)
             {
                 var baseline = lineRect.Top + na;
-                return new SKRect(lineRect.Left, baseline + font.Metrics.Ascent,
-                                  lineRect.Right, baseline + font.Metrics.Descent);
+                var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
+                return new SKRect(lineRect.Left, baseline - ascent,
+                                  lineRect.Right, baseline + descent);
             }
         }
         return lineRect;
@@ -1339,27 +1396,67 @@ internal static partial class BoxEngine
     }
 
     private static void Fold(
-        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>> acc,
-        LayoutNode node, int lineIndex, SKRect rect, bool? leading, bool? trailing, bool shifted)
+        Dictionary<LayoutNode, Dictionary<int, WrapperLineSegments>> acc,
+        LayoutNode node, int lineIndex, SKRect rect, bool? leading, bool? trailing, bool shifted, long seq,
+        bool splitOnGap)
     {
         if (!acc.TryGetValue(node, out var lines))
             acc[node] = lines = [];
-        lines.TryGetValue(lineIndex, out var entry);
+        if (!lines.TryGetValue(lineIndex, out var line))
+            lines[lineIndex] = line = new WrapperLineSegments();
+        // Contiguous emission — the previous fold into this box on this line came from the
+        // immediately preceding emitted item — extends the open segment; any other fold opens a
+        // NEW segment. The gap test engages ONLY on the per-line bidi mode's visual emission,
+        // which emits a box's content in separated visual runs, each becoming its own segment so
+        // §8.6 masks the join sides per segment. Every other emission (the legacy logical order,
+        // and the bidi mode's logical fallback lines) never splits: out-of-flow and forced-break
+        // items consume sequence numbers while folding into no box, so a global gap test would
+        // cut a legacy box's single per-line fragment in two (containing-block-018's relative
+        // inline lost its first fragment's extent and moved its abspos containing block).
+        if (line.Segments.Count == 0 || (splitOnGap && line.LastSeq != seq - 1))
+            line.Segments.Add(new WrapperSegment());
+        var seg = line.Segments[^1];
         // A content rect folded off this box's own baseline (below a shifted inline) is kept
         // apart: it only widens the box once the box has content on its own baseline.
-        SKRect? own = shifted ? entry.Rect : Unite(entry.Rect, rect);
-        SKRect? off = shifted ? Unite(entry.Shifted, rect) : entry.Shifted;
-        lines[lineIndex] = (own, entry.HasLeading || (leading ?? false), entry.HasTrailing || (trailing ?? false), off);
+        SKRect? own = shifted ? seg.Rect : Unite(seg.Rect, rect);
+        SKRect? off = shifted ? Unite(seg.Shifted, rect) : seg.Shifted;
+        line.Segments[^1] = new WrapperSegment
+        {
+            Rect = own,
+            HasLeading = seg.HasLeading || (leading ?? false),
+            HasTrailing = seg.HasTrailing || (trailing ?? false),
+            Shifted = off,
+        };
+        line.LastSeq = seq;
 
-        static SKRect Unite(SKRect? a, SKRect b) => a is { } r ? SKRect.Union(r, b) : b;
+        static SKRect? Unite(SKRect? a, SKRect b) => a is { } r ? SKRect.Union(r, b) : b;
+    }
+
+    /// <summary>One visual segment of a wrapper box's content on one line: the union of the
+    /// rects folded while the box's emitted items were contiguous, plus which of the box's own
+    /// edge items landed inside the segment.</summary>
+    private struct WrapperSegment
+    {
+        public SKRect? Rect;
+        public bool HasLeading;
+        public bool HasTrailing;
+        public SKRect? Shifted;
+    }
+
+    /// <summary>The segments a wrapper accumulated on one line, in emission order, and the
+    /// emission sequence of the last fold (the contiguity test that opens new segments).</summary>
+    private sealed class WrapperLineSegments
+    {
+        public List<WrapperSegment> Segments = [];
+        public long LastSeq = -1;
     }
 
     /// <summary>§8.4/§8.6: turns a wrapper's per-line unions into border-box fragments for the
-    /// painter. A side's margin/padding/border zones exist only on lines where that side's edge
-    /// item landed — the join sides hug the content; the top/bottom borders paint outside the
-    /// content area on every line (nothing vertical is reserved in the line box).</summary>
+    /// painter. A side's margin/padding/border zones exist only on segments where that side's
+    /// edge item landed — the join sides hug the content; the top/bottom borders paint outside
+    /// the content area on every segment (nothing vertical is reserved in the line box).</summary>
     private static void FlushWrapperFragments(
-        Dictionary<LayoutNode, Dictionary<int, (SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted)>> acc)
+        Dictionary<LayoutNode, Dictionary<int, WrapperLineSegments>> acc)
     {
         foreach (var (node, lines) in acc)
         {
@@ -1367,18 +1464,20 @@ internal static partial class BoxEngine
             var margin = node.GetMargin(0, 0, node.GetFontSize());
             var padding = node.GetPadding(0, 0, node.GetFontSize());
             var border = node.GetBorderWidth();
-            // §8.6 split-vs-unsplit: content on ONE painted line means an unsplit box — all
+            // §8.6 split-vs-unsplit: content in ONE painted segment means an unsplit box — all
             // four sides paint, and a side whose edge item landed elsewhere (e.g. a whitespace
             // line that §9.4.2 turns into no line box at all) hangs OUTWARD past the content,
-            // exactly like the element-text Box path. Content on SEVERAL lines is a split box:
-            // a side masks to the join unless its own edge landed on that line.
-            var painted = lines.Where(static l => LineRect(l.Value) is { } r && r.Height > 0f)
-                               .OrderBy(static l => l.Key).ToList();
-            var unsplit = painted.Count == 1;
+            // exactly like the element-text Box path. Content in SEVERAL segments — several
+            // lines, or ONE line the bidi reordering split within — is a split box: a side masks
+            // to the join unless its own edge landed in that segment.
+            var painted = lines.SelectMany(static l => l.Value.Segments)
+                               .Count(static s => LineRect(s) is { } r && r.Height > 0f);
+            var unsplit = painted == 1;
             foreach (var kv in lines.OrderBy(static l => l.Key))
+            foreach (var seg in kv.Value.Segments)
             {
-                if (LineRect(kv.Value) is not { } rect || rect.Height <= 0f) continue;
-                var (hasLeading, hasTrailing) = (kv.Value.HasLeading, kv.Value.HasTrailing);
+                if (LineRect(seg) is not { } rect || rect.Height <= 0f) continue;
+                var (hasLeading, hasTrailing) = (seg.HasLeading, seg.HasTrailing);
                 var keepLeft = hasLeading || unsplit;
                 var keepRight = hasTrailing || unsplit;
                 boxes.Add(new BoxDimensions
@@ -1414,10 +1513,10 @@ internal static partial class BoxEngine
             node.InlineFragmentBoxes = boxes.Count > 0 ? boxes : null;
         }
 
-        // The line's content area: the box's own-baseline content, widened (never heightened)
+        // The segment's content area: the box's own-baseline content, widened (never heightened)
         // by content shifted off it. A box with no content on its own baseline (only edge
         // spans, which are 0 tall) keeps the shifted content's extent, as before.
-        static SKRect? LineRect((SKRect? Rect, bool HasLeading, bool HasTrailing, SKRect? Shifted) line) =>
+        static SKRect? LineRect(WrapperSegment line) =>
             (line.Rect, line.Shifted) switch
             {
                 ({ } own, { } off) when own.Height > 0f =>
@@ -1694,8 +1793,10 @@ internal static partial class BoxEngine
         var tail = text[end..];
         var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
         var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
-        items[index] = item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha };
-        items.Insert(index + 1, item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta });
+        items[index] = item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha,
+                                   BidiRuns = SliceRuns(item, 0, end) };
+        items.Insert(index + 1, item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta,
+                                            BidiRuns = SliceRuns(item, end, text.Length - end) });
         return true;
     }
 
@@ -1835,8 +1936,10 @@ internal static partial class BoxEngine
         var tail = text[cut..];
         var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
         var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
-        return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha, WrappedLines = null },
-                item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta, WrappedLines = null });
+        return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha, WrappedLines = null,
+                            BidiRuns = SliceRuns(item, 0, cut) },
+                item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta, WrappedLines = null,
+                            BidiRuns = SliceRuns(item, cut, text.Length - cut) });
     }
 
     /// <summary>True when everything after item <paramref name="index"/> is a closing
@@ -1895,8 +1998,10 @@ internal static partial class BoxEngine
         var tail = text[start..];
         var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
         var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
-        return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha },
-                item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta });
+        return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha,
+                            BidiRuns = SliceRuns(item, 0, start) },
+                item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta,
+                            BidiRuns = SliceRuns(item, start, text.Length - start) });
     }
 
     /// <summary>Recomputes the line's baseline accumulators from what is placed on it — needed
@@ -2102,6 +2207,415 @@ internal static partial class BoxEngine
     // while each inline box's own edge items stay at its physical boundaries (§8.6 — side
     // margins are unaffected by directionality).
 
+    /// <summary>The embedding scope chain of an item's node: the embed/override declarations
+    /// between the node and the paragraph container (exclusive — UAX #9 X8: an ancestor block's
+    /// embedding does not cross the paragraph boundary, so the UA sheet's block-level
+    /// unicode-bidi: embed must not leak into this paragraph's levels), outermost first. A leaf
+    /// ELEMENT's own declaration opens the scope over its content (the item's node is that
+    /// element); a synthesized #text node carries no declaration of its own — its shared parent
+    /// style object must not double-count the container's scope, which the paragraph base
+    /// already accounts for.</summary>
+    private static List<LayoutNode> ScopeChain(LayoutNode? node, LayoutNode container)
+    {
+        var chain = new List<LayoutNode>();
+        var start = node is not null && node.TagName.StartsWith('#') ? node.Parent : node;
+        for (var n = start; n is not null && !ReferenceEquals(n, container); n = n.Parent)
+        {
+            if (n.GetUnicodeBidi() is not ("embed" or "bidi-override")) continue;
+            chain.Insert(0, n);
+        }
+        return chain;
+    }
+
+    /// <summary>X2/X3 down the chain: each scope takes the least (odd|even) level above the
+    /// level its parent scope established.</summary>
+    private static int ChainLevel(List<LayoutNode> chain, bool baseLtr)
+    {
+        var level = baseLtr ? 0 : 1;
+        foreach (var scope in chain)
+        {
+            var rtl = scope.GetDirection() == "rtl";
+            if (rtl) level = level % 2 == 0 ? level + 1 : level + 2;
+            else level = level % 2 == 0 ? level + 2 : level + 1;
+        }
+        return level;
+    }
+
+    /// <summary>Whether the run offers any line-break opportunity: a forced break, an atomic
+    /// inline, or a collapsible space in wrappable text. Explicit formatting characters are
+    /// measured as zero-width (X9) and offer nothing.</summary>
+    private static bool CanWrap(List<InlineItem> run)
+    {
+        foreach (var it in run)
+        {
+            if (it.Kind is InlineItemKind.LineBreak or InlineItemKind.InlineBlock
+                or InlineItemKind.InlineTable or InlineItemKind.InlineFlex or InlineItemKind.Image)
+                return true;
+            if (it.Kind == InlineItemKind.Text && it.Text is { Length: > 0 } t)
+            {
+                var ws = it.Node?.GetWhiteSpace() ?? WhiteSpace.Normal;
+                if (ws is WhiteSpace.Pre or WhiteSpace.NoWrap) continue;
+                foreach (var c in t)
+                    if (IsCssSpace(c)) return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>§16.2 / UAX #9 §3.4: engages the PER-LINE bidi reordering for a WRAPPING run.
+    /// Line breaks are found on the logical stream (the line loop is untouched — widths are
+    /// order-invariant and opportunities logical), the paragraph levels resolve ONCE over the
+    /// whole logical stream, and each committed line box reorders independently (L1/L2) at
+    /// emission. Returns the transformed item list with per-item level runs stamped
+    /// (<see cref="InlineItem.BidiRuns"/>) when the run qualifies, null when it stays on the
+    /// existing paths.
+    ///
+    /// Risk scoping: engages only when the run carries explicit formatting characters or
+    /// embed/override scopes AND overflows a band it can wrap in, the paragraph base is LTR
+    /// (an RTL base anchors its visual line at the right edge, which this pass does not model),
+    /// no item routes to the legacy whole-stream reversal, no edge belongs to an rtl-direction
+    /// box (collection already mirrors those around forced breaks), no float is active, and
+    /// every item is text, an inline edge, a strut or a break. Pure base-RTL wrapped text and
+    /// strong-RTL wrapped runs without scopes stay on the existing paint-time per-line path
+    /// until separately validated.</summary>
+    private static List<InlineItem>? TryBeginWrappingBidi(List<InlineItem> items, LayoutNode? container, float firstW, bool floatsActive)
+    {
+        if (items.Count == 0 || container is null || floatsActive) return null;
+        if (container.BidiReversesContentForLayout()) return null;
+        foreach (var it in items)
+        {
+            if (it.Node?.BidiReversesContentForLayout() == true) return null;
+            if (it.Kind is not (InlineItemKind.Text or InlineItemKind.InlineEdge or InlineItemKind.Strut or InlineItemKind.LineBreak))
+                return null;
+            if (it.Kind == InlineItemKind.InlineEdge && it.Node.GetDirection() == "rtl") return null;
+        }
+        if (container.GetDirection() == "rtl") return null;
+
+        // The paragraph-level pass's engagement gates: strong RTL content, an embed/override
+        // scope, or a declared container override — AND (the per-line mode's own gate) explicit
+        // formatting characters or a scope, without which a wrapping run keeps the existing
+        // paint-time per-line reordering.
+        var hasBidi = false;
+        var hasExplicitOrScope = container.GetUnicodeBidi() == "bidi-override";
+        var streamLength = 0;
+        foreach (var it in items)
+        {
+            if (it.Kind != InlineItemKind.Text || it.Text is not { Length: > 0 } gate) continue;
+            streamLength += gate.Length;
+            if (!hasBidi && Bidi.HasBidiContent(gate)) hasBidi = true;
+            if (!hasExplicitOrScope && Bidi.HasExplicitFormatting(gate)) hasExplicitOrScope = true;
+            if (ScopeChain(it.Node, container).Count > 0) { hasBidi = true; hasExplicitOrScope = true; }
+        }
+        if (!hasBidi || !hasExplicitOrScope) return null;
+
+        // The same logical-order preparations the paragraph-level pass applies before its gate —
+        // in the same order, so the width gate below sees the same composed run ReorderForBidi
+        // would: a run that collapses down to one band stays on the single-line path.
+        items = TrimRunEndSpace(items);
+        items = CollapseSpacesAcrossBoundaries(items);
+
+        // The single-line gate inverted, measured on the prepared run exactly like
+        // ReorderForBidi's: only a run that overflows a band it can wrap in needs the per-line
+        // mode (a run that fits one line takes the paragraph-level pass).
+        var totalWidth = 0f;
+        foreach (var it in items)
+        {
+            if (it.Kind == InlineItemKind.Text && it.Text is { Length: > 0 } t && Bidi.HasExplicitFormatting(t))
+            {
+                var clean = Bidi.WithoutExplicitFormatting(t);
+                totalWidth += clean.Length == 0 ? 0f : MeasureSlice(it, clean);
+            }
+            else totalWidth += it.Width;
+        }
+        if (totalWidth <= firstW + 0.5f || !CanWrap(items)) return null;
+
+        // Resolve the paragraph levels ONCE on the full logical stream (X1-X8, explicit controls
+        // included); each line box later slices these levels (UAX #9 §3.4: L1/L2 per line box).
+        var stream = new System.Text.StringBuilder(streamLength);
+        var ranges = new List<(int ItemIndex, int Start, int Length)>();
+        for (var i = 0; i < items.Count; i++)
+        {
+            var it = items[i];
+            if (it.Kind != InlineItemKind.Text || string.IsNullOrEmpty(it.Text)) continue;
+            ranges.Add((i, stream.Length, it.Text.Length));
+            stream.Append(it.Text);
+        }
+        if (ranges.Count == 0) return null;
+        var spans = new List<Bidi.Span>();
+        var scopeSpans = new List<(LayoutNode Scope, int Start, int End)>();
+        var scopeIndex = new Dictionary<LayoutNode, int>(ReferenceEqualityComparer.Instance);
+        foreach (var (itemIndex, start, length) in ranges)
+        {
+            foreach (var scope in ScopeChain(items[itemIndex].Node, container))
+            {
+                if (scopeIndex.TryGetValue(scope, out var si))
+                    scopeSpans[si] = (scope, scopeSpans[si].Start, start + length);
+                else
+                {
+                    scopeIndex[scope] = scopeSpans.Count;
+                    scopeSpans.Add((scope, start, start + length));
+                }
+            }
+        }
+        foreach (var (scope, start, end) in scopeSpans)
+            spans.Add(new Bidi.Span(start, end - start, scope.GetDirection() == "rtl",
+                scope.GetUnicodeBidi() == "bidi-override"));
+        if (container.GetUnicodeBidi() == "bidi-override")
+            spans.Insert(0, new Bidi.Span(0, stream.Length, container.GetDirection() == "rtl", Override: true));
+        var (levels, _) = Bidi.Reorder(stream.ToString(), baseLtr: true, spans);
+
+        // X9 + run stamping: strip the explicit controls exactly like StripExplicitFormatting
+        // (a controls-only item drops out) and record each kept char's level as runs over the
+        // STRIPPED text, so the line loop's own splits and trims re-slice them (SliceRuns) and
+        // the per-line pass reads them back at emission.
+        var result = new List<InlineItem>(items.Count);
+        var rangeIndex = 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            if (item.Kind != InlineItemKind.Text || item.Text is not { Length: > 0 } text)
+            {
+                result.Add(item);
+                continue;
+            }
+            while (rangeIndex < ranges.Count && ranges[rangeIndex].ItemIndex < i) rangeIndex++;
+            if (rangeIndex >= ranges.Count || ranges[rangeIndex].ItemIndex != i)
+            {
+                result.Add(item);
+                continue;
+            }
+            var start = ranges[rangeIndex].Start;
+            rangeIndex++;
+            var clean = Bidi.WithoutExplicitFormatting(text);
+            if (clean.Length == 0) continue; // X9: a controls-only item renders nothing
+            // L1 (UAX #9 §3.4, applied per line box at emission): a white space character that
+            // immediately precedes an X9-removed formatting control resets to the paragraph
+            // level. Inside an override scope the control would otherwise hold the space at the
+            // scope's level and L2 would carry it to the visual start of the reversed run —
+            // bidi-004's line 3 renders its pre-PDF space between the runs at the paragraph
+            // level, exactly like the reference's plain-LTR twin. (Single-line runs never see
+            // these runs — they keep the paragraph-level pass's own resolution.)
+            var resetToBase = new bool[clean.Length];
+            var lastKeptClean = -1;
+            var lastKeptChar = '\0';
+            var kept = 0;
+            for (var k = 0; k < text.Length; k++)
+            {
+                if (Bidi.IsEmbeddingControl(text[k]))
+                {
+                    if (lastKeptClean >= 0 && IsCssSpace(lastKeptChar))
+                        resetToBase[lastKeptClean] = true;
+                    continue;
+                }
+                lastKeptClean = kept;
+                lastKeptChar = text[k];
+                kept++;
+            }
+            var runs = new List<BidiRun>();
+            var ci = 0;
+            for (var k = 0; k < text.Length; k++)
+            {
+                if (Bidi.IsEmbeddingControl(text[k])) continue;
+                var level = resetToBase[ci] ? 0 : levels[start + k];
+                if (runs.Count > 0 && runs[^1].Level == level && runs[^1].Start + runs[^1].Length == ci)
+                    runs[^1] = runs[^1] with { Length = runs[^1].Length + 1 };
+                else
+                    runs.Add(new BidiRun(ci, 1, level));
+                ci++;
+            }
+            var width = MeasureSlice(item, clean);
+            result.Add(item with { Text = clean, Width = width, ContentW = width, BidiRuns = runs });
+        }
+        return result;
+    }
+
+    /// <summary>UAX #9 §3.4 per line box: one committed line's logical slice reorders
+    /// independently. L1 trims the collapsible space at the LOGICAL line end before the
+    /// reorder (a reversed run must not carry it to the visual start); the fragment split, the
+    /// L2 order passes and the §8.6 edge re-anchoring then run on the slice with the levels
+    /// resolved once over the whole paragraph (<see cref="InlineItem.BidiRuns"/>). Returns the
+    /// visual sequence with relX assigned cumulatively from the line's start anchor; every
+    /// placed item emits at least one entry.</summary>
+    private static List<(InlineItem Item, float RelX, float RelY)> ReorderLineForBidi(
+        List<(InlineItem item, float relX, float relY)> slice, float x0, LayoutNode container)
+    {
+        // L1 (§16.6.1 + UAX #9 L1): the collapsible space at the logical line end is removed
+        // before the reorder — the same trim the logical emission applies at fold time.
+        var items = new List<InlineItem>(slice.Count);
+        for (var k = 0; k < slice.Count; k++) items.Add(slice[k].item);
+        for (var k = items.Count - 1; k >= 0; k--)
+        {
+            var it = items[k];
+            if (it.Kind is InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)
+                continue;
+            // A re-measured item whose wrap produced ONE slice still paints its whole text on
+            // this line, so the line-end trim applies to it too (IsSingleLineText rejects any
+            // WrappedLines, which would leave the space for the reversal to carry visual-start).
+            if ((IsSingleLineText(it) || it.WrappedLines is { Count: 1 }) && it.Text is { Length: > 0 } text && IsBreakSpace(text[^1]) &&
+                it.Node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
+            {
+                var trimmedText = text.TrimEndCss();
+                var trimmedW = MeasureSlice(it, trimmedText);
+                items[k] = it with
+                {
+                    Text = trimmedText,
+                    Width = trimmedW,
+                    ContentW = trimmedW,
+                    BidiRuns = SliceRuns(it, 0, trimmedText.Length),
+                };
+            }
+            break;
+        }
+
+        // Fragment split at level-run boundaries — the paragraph-level pass's second half,
+        // applied to this line's slice. Zero-width markers (edges, struts, emptied text) ride at
+        // their innermost scope's level.
+        const bool baseLtr = true; // the engagement gate keeps the paragraph base LTR
+        var fragments = new List<BidiFragment>();
+        var fragRelY = new List<float>();
+        var edges = new List<(InlineItem Item, int Logical, float RelY)>();
+        for (var k = 0; k < items.Count; k++)
+        {
+            var item = items[k];
+            var relY = slice[k].relY;
+            if (item.Kind == InlineItemKind.InlineEdge)
+            {
+                edges.Add((item, fragments.Count, relY));
+                continue;
+            }
+            if (item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } text)
+            {
+                if (item.BidiRuns is { Count: > 0 } runs)
+                {
+                    foreach (var r in runs)
+                    {
+                        if (r.Start >= text.Length) continue;
+                        var part = text.Substring(r.Start, Math.Min(r.Length, text.Length - r.Start));
+                        if (part.Length == 0) continue;
+                        fragments.Add(new BidiFragment(item, part, r.Level, MeasureSlice(item, part)));
+                        fragRelY.Add(relY);
+                    }
+                }
+                else
+                {
+                    fragments.Add(new BidiFragment(item, text, 0, item.Width));
+                    fragRelY.Add(relY);
+                }
+                continue;
+            }
+            // A strut, or a text item the L1 trim emptied: a zero-width marker riding at its
+            // innermost scope's level.
+            fragments.Add(new BidiFragment(item, null, ChainLevel(ScopeChain(item.Node, container), baseLtr), item.Width));
+            fragRelY.Add(relY);
+        }
+
+        // A zero-width marker between two characters does not break the L2 run they belong to:
+        // it takes the level of the text beside it, the previous character winning.
+        int? next = null;
+        for (var fi = fragments.Count - 1; fi >= 0; fi--)
+        {
+            if (fragments[fi].Text is not null) { next = fragments[fi].Level; continue; }
+            if (fragments[fi].Source.Kind == InlineItemKind.LineBreak) { next = null; continue; }
+            if (next is { } nv) fragments[fi] = fragments[fi] with { Level = nv };
+        }
+        int? previous = null;
+        for (var fi = 0; fi < fragments.Count; fi++)
+        {
+            if (fragments[fi].Text is not null) { previous = fragments[fi].Level; continue; }
+            if (fragments[fi].Source.Kind == InlineItemKind.LineBreak)
+            {
+                fragments[fi] = fragments[fi] with { Level = 0 };
+                previous = null;
+                continue;
+            }
+            if (previous is { } pv) fragments[fi] = fragments[fi] with { Level = pv };
+        }
+
+        // Fragment-granularity L2: reverse maximal runs at each level, highest first. Only the
+        // ORDER moves here — each fragment's own chars reverse at emission (odd level).
+        var order = Enumerable.Range(0, fragments.Count).ToList();
+        var highest = 0;
+        foreach (var f in fragments) highest = Math.Max(highest, f.Level);
+        for (var level = highest; level >= 1; level--)
+        {
+            var k = 0;
+            while (k < order.Count)
+            {
+                if (fragments[order[k]].Level >= level)
+                {
+                    var m = k;
+                    while (m < order.Count && fragments[order[m]].Level >= level) m++;
+                    order.Reverse(k, m - k);
+                    k = m;
+                }
+                else k++;
+            }
+        }
+
+        // §8.6: "render the margins, borders and padding in visual order (not logical order)".
+        // Each edge lands on the box's left-most/right-most generated fragment WITHIN this line:
+        // the leading edge precedes the box's first visual fragment and the trailing edge follows
+        // the last, so a box the reordering split within the line keeps its outer sides on the
+        // outer fragments and masks the join sides (FlushWrapperFragments' per-segment masking).
+        var position = new int[fragments.Count];
+        for (var p = 0; p < order.Count; p++) position[order[p]] = p;
+        var insertBefore = new List<(int Logical, InlineItem Item, float RelY)>?[fragments.Count + 1];
+        foreach (var (edge, logical, relY) in edges)
+        {
+            var first = int.MaxValue;
+            var last = -1;
+            if (edge.Node is { } box)
+                for (var fi = 0; fi < fragments.Count; fi++)
+                    if (IsAncestorOrSelf(box, fragments[fi].Source.Node))
+                    {
+                        first = Math.Min(first, position[fi]);
+                        last = Math.Max(last, position[fi]);
+                    }
+            int anchor;
+            if (first == int.MaxValue)
+            {
+                // A box with no content of its own on this line (an empty inline): keep its
+                // edges where the logical sequence put them, next to the neighbouring fragment.
+                anchor = logical < order.Count ? position[logical] : order.Count;
+                if (edge.TrailingEdge && anchor > 0) anchor--;
+                else if (edge.TrailingEdge) anchor = 0;
+            }
+            else anchor = edge.TrailingEdge ? last + 1 : first;
+            (insertBefore[anchor] ??= []).Add((logical, edge, relY));
+        }
+
+        var result = new List<(InlineItem Item, float RelX, float RelY)>(items.Count);
+        var relX = x0;
+        void EmitEdges(int at)
+        {
+            if (insertBefore[at] is not { } list) return;
+            list.Sort((a, b) => a.Logical.CompareTo(b.Logical));
+            foreach (var (_, edge, relY) in list)
+            {
+                result.Add((edge, relX, relY));
+                relX += edge.Width;
+            }
+        }
+        for (var p = 0; p < order.Count; p++)
+        {
+            EmitEdges(p);
+            var f = fragments[order[p]];
+            var relY = fragRelY[order[p]];
+            if (f.Text is null || f.Source.Kind != InlineItemKind.Text)
+            {
+                result.Add((f.Source, relX, relY));
+                relX += f.Source.Width;
+                continue;
+            }
+            var visual = f.Level % 2 == 1 ? Bidi.MirrorGlyphs(StyleExtensions.ReverseText(f.Text)) : f.Text;
+            var width = f.Level % 2 == 1 ? MeasureSlice(f.Source, visual) : f.Width;
+            result.Add((f.Source with { Text = visual, Width = width, ContentW = width, BidiRuns = null }, relX, relY));
+            relX += width;
+        }
+        EmitEdges(order.Count);
+        return result;
+    }
+
     /// <summary>The paragraph-level bidirectional reordering (§16.2 / UAX #9), applied to the
     /// collected inline items when the composed run carries RTL-class content or an embedding
     /// scope and fits one line. Returns null when the run needs no reordering — the caller keeps
@@ -2141,7 +2655,7 @@ internal static partial class BoxEngine
             // A declared embed/override on an inline element above the item opens a scope even
             // for pure-Latin content: an rtl override reverses 'dnoceS' with no RTL-class char
             // present (bidi-box-model-006).
-            if (!hasBidi && ScopeChain(it.Node).Count > 0) hasBidi = true;
+            if (!hasBidi && ScopeChain(it.Node, container).Count > 0) hasBidi = true;
         }
         if (!hasBidi)
         {
@@ -2152,6 +2666,24 @@ internal static partial class BoxEngine
             // never needed to touch (the rtl-span padding reservation, the Latin embed spans
             // the box-model families pin).
             hasBidi = container.GetUnicodeBidi() == "bidi-override";
+            // UAX #9 resolves levels from the paragraph's BASE direction whatever the
+            // characters are, so an RTL paragraph reorders pure-Latin content too: '1. text'
+            // paints '.text .1' — the EN and the neutrals beside it take the paragraph level
+            // and L2 moves the digit to the visual right end. That is exactly what
+            // list-style-position-024's reference shows for its RTL inside marker ('.1' at
+            // the line's start edge); without this the single-line path painted logical
+            // order and the marker sat at the line's left end. The wrapped-line paint path
+            // already gates on base rtl the same way (BidiReordersByLine).
+            // The engagement is limited to runs the pass places exactly — text and the
+            // zero-width markers that ride with it (out-of-flow records, struts). A run
+            // carrying inline EDGES, a line break, an atomic inline or a float keeps the
+            // legacy path: the pass re-anchors a split box's edges to its visual fragments
+            // (§8.6), which diverges from the mirrored join sides the legacy path paints
+            // and the corpus validates (rtl-basic, containing-block-018), and it re-levels
+            // atomic inlines and floats (floats-placement-007).
+            if (!hasBidi && container.GetDirection() == "rtl" && items.All(i =>
+                i.Kind is InlineItemKind.Text or InlineItemKind.OutOfFlow or InlineItemKind.Strut))
+                hasBidi = true;
         }
         if (!hasBidi) return StripExplicitFormatting(items);
 
@@ -2174,23 +2706,6 @@ internal static partial class BoxEngine
         // inlines) always stays on one line box even when it overflows a shrink-to-fit container
         // (bidi-007b..010b), so it still reorders. Explicit formatting characters are measured
         // as zero-width (X9).
-        static bool CanWrap(List<InlineItem> run)
-        {
-            foreach (var it in run)
-            {
-                if (it.Kind is InlineItemKind.LineBreak or InlineItemKind.InlineBlock
-                    or InlineItemKind.InlineTable or InlineItemKind.InlineFlex or InlineItemKind.Image)
-                    return true;
-                if (it.Kind == InlineItemKind.Text && it.Text is { Length: > 0 } t)
-                {
-                    var ws = it.Node?.GetWhiteSpace() ?? WhiteSpace.Normal;
-                    if (ws is WhiteSpace.Pre or WhiteSpace.NoWrap) continue;
-                    foreach (var c in t)
-                        if (IsCssSpace(c)) return true;
-                }
-            }
-            return false;
-        }
         var totalWidth = 0f;
         foreach (var it in items)
         {
@@ -2205,39 +2720,6 @@ internal static partial class BoxEngine
         if (totalWidth > firstW + 0.5f && CanWrap(items)) return StripExplicitFormatting(items);
 
         var baseLtr = container.GetDirection() != "rtl";
-
-        // The embedding scope chain per item: the embed/override declarations between the
-        // item's own node and the paragraph container (exclusive — UAX #9 X8: an ancestor
-        // block's embedding does not cross the paragraph boundary, so the UA sheet's
-        // block-level unicode-bidi: embed must not leak into this paragraph's levels),
-        // outermost first. A leaf ELEMENT's own declaration opens the scope over its content
-        // (the item's node is that element); a synthesized #text node carries no declaration
-        // of its own — its shared parent style object must not double-count the container's
-        // scope, which the paragraph base already accounts for.
-        List<LayoutNode> ScopeChain(LayoutNode? node)
-        {
-            var chain = new List<LayoutNode>();
-            var start = node is not null && node.TagName.StartsWith('#') ? node.Parent : node;
-            for (var n = start; n is not null && !ReferenceEquals(n, container); n = n.Parent)
-            {
-                if (n.GetUnicodeBidi() is not ("embed" or "bidi-override")) continue;
-                chain.Insert(0, n);
-            }
-            return chain;
-        }
-        static int ChainLevel(List<LayoutNode> chain, bool baseLtr)
-        {
-            // X2/X3 down the chain: each scope takes the least (odd|even) level above the level
-            // its parent scope established.
-            var level = baseLtr ? 0 : 1;
-            foreach (var scope in chain)
-            {
-                var rtl = scope.GetDirection() == "rtl";
-                if (rtl) level = level % 2 == 0 ? level + 1 : level + 2;
-                else level = level % 2 == 0 ? level + 2 : level + 1;
-            }
-            return level;
-        }
 
         // Compose the stream and record each text item's range; adjacent text items with the
         // same scope chain merge into one span (a scope's items are contiguous — collection
@@ -2276,7 +2758,7 @@ internal static partial class BoxEngine
         var scopeIndex = new Dictionary<LayoutNode, int>(ReferenceEqualityComparer.Instance);
         foreach (var (itemIndex, start, length) in ranges)
         {
-            foreach (var scope in ScopeChain(items[itemIndex].Node))
+            foreach (var scope in ScopeChain(items[itemIndex].Node, container))
             {
                 if (scopeIndex.TryGetValue(scope, out var si))
                     scopeSpans[si] = (scope, scopeSpans[si].Start, start + length);
@@ -2344,7 +2826,7 @@ internal static partial class BoxEngine
             }
             // A zero-width marker (break, out-of-flow record, strut) or an atomic inline rides
             // at its innermost scope's level (base level when none).
-            fragments.Add(new BidiFragment(item, null, ChainLevel(ScopeChain(item.Node), baseLtr), item.Width));
+            fragments.Add(new BidiFragment(item, null, ChainLevel(ScopeChain(item.Node, container), baseLtr), item.Width));
         }
 
         // A zero-width inline box between two characters does not break the L2 run they belong
@@ -3373,6 +3855,31 @@ internal static partial class BoxEngine
         float Ascent,
         bool TrailingEdge = false,
         IReadOnlyList<(string Text, float X, float Width, float Height)>? WrappedLines = null,
-        bool SpacesCollapsed = false
+        bool SpacesCollapsed = false,
+        IReadOnlyList<BidiRun>? BidiRuns = null
     );
+
+    /// <summary>One homogeneous level run of a text item in the per-line bidi mode:
+    /// <see cref="Start"/>/<see cref="Length"/> are char offsets into the item's CURRENT
+    /// <see cref="InlineItem.Text"/> (the line loop's splits and trims re-slice them through
+    /// <see cref="SliceRuns"/>), <see cref="Level"/> the resolved embedding level (UAX #9).</summary>
+    private sealed record BidiRun(int Start, int Length, int Level);
+
+    /// <summary>Slices an item's bidi level runs to a sub-range of its current text, keeping
+    /// them aligned with the text they describe through the line loop's splits and trims.
+    /// Returns the runs unchanged when the item carries none (not in the per-line bidi mode).</summary>
+    private static IReadOnlyList<BidiRun>? SliceRuns(InlineItem item, int start, int length)
+    {
+        if (item.BidiRuns is not { Count: > 0 } runs) return item.BidiRuns;
+        var end = start + length;
+        List<BidiRun>? result = null;
+        foreach (var r in runs)
+        {
+            var s = Math.Max(r.Start, start);
+            var e = Math.Min(r.Start + r.Length, end);
+            if (s >= e) continue;
+            (result ??= []).Add(new BidiRun(s - start, e - s, r.Level));
+        }
+        return result;
+    }
 }

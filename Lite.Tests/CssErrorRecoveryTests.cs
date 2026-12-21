@@ -479,4 +479,23 @@ public static class CssErrorRecoveryTests
         Equal("normal", Declared(sheet, "p", "font-variant"));
         Equal("normal", Declared(sheet, "p", "font-weight"));
     }
+
+    [Test]
+    public static void HexEscape_LineFeedTerminator_KeepsTheDeclaration()
+    {
+        // Patch 010: CSS 2.1 4.1.3 — a hex escape is up to six hex digits plus ONE optional
+        // whitespace terminator, and the terminator belongs to the escape. The raw-value
+        // scanner (ContentFrom/AppendQuoted) used to read only one character past the
+        // backslash, so the line feed terminating '\00000a' was mistaken for a raw newline
+        // (BAD_STRING) and the whole declaration was dropped — escaped-newline-001's
+        // 'content: "Filler\<LF>…Text\00000a<LF>…Filler Text"' rendered no ::before at all.
+        var sheet = Parse("div:before { content: \"Text\\00000a\nMore\"; }");
+        Equal("\"Text\\a More\"", Declared(sheet, "div:before", "content"));
+
+        // A raw (unescaped) newline inside a string is still a BAD_STRING and drops only
+        // its own declaration — the recovery the class exists to pin.
+        sheet = Parse("p { color: red; content: \"broken\n; background-color: green }");
+        Equal(null, Declared(sheet, "p", "content"));
+        Equal("rgba(0, 128, 0, 1)", Declared(sheet, "p", "background-color"));
+    }
 }

@@ -626,9 +626,8 @@ internal static class FlexEngine
         if (!string.IsNullOrEmpty(d.Node.DisplayText) && !d.Node.Children.Any())
         {
             using var font = TextMeasure.CreateFont(d.Node);
-            // The baseline is the ascent (distance from top to alphabetic baseline)
-            var metrics = font.Metrics;
-            return -metrics.Ascent; // Ascent is negative in Skia
+            // The baseline is the ascent (distance from top to alphabetic baseline).
+            return TextMeasure.LayoutVerticalMetrics(font).Ascent;
         }
 
         // Otherwise, use the content cross size as a fallback (bottom of content)

@@ -1062,6 +1062,13 @@
    "note": "the stated condition (\"The two straight lines below should be the same length.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/fonts/font-family-015.xht",
+   "condition": "manual",
+   "manualPending": true,
+   "redScan": false,
+   "note": "the stated condition is page prose only (no \"passes if\" sentence and no assert meta) — the suite authored it for a person to read the rendered page against that prose; awaiting recorded manual evidence. Reviewed 2026-12-21 (user ruling, batch 10 sheet, row 12): the red scan is off for this case — its 11 failure-red pixels are a spec-correct §10.8.1 mixed-font spread (0.234375px between the Times New Roman strut and the Consolas collapse points at 80px) straddling the baseline-snap .5 boundary, and headless Edge 159 fails the same test worse (215 exact red pixels, 6px baseline split; the Terminal raster font is unusable in DirectWrite so every glyph falls back). No spec-compliant engine fix exists (forcing line-height:0 mixed-font lines to zero height contradicts §10.8.1 and Edge; removing the baseline snap regresses the Ahem reference tests); the case stays manual-pending with the Edge evidence recorded."
+  },
+  {
    "path": "css/CSS2/fonts/font-family-016.xht",
    "condition": "manual",
    "manualPending": true,

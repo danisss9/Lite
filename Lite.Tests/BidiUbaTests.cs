@@ -243,6 +243,46 @@ div { direction: rtl; font-size: 28px; }
     }
 
     [Test]
+    public static void InlineRun_BaseRtlTextRunReordersLeadingNumberToTheVisualRight()
+    {
+        // list-style-position-024's shape (CSS 2.1 §16.2 / UAX #9 on the paragraph's BASE
+        // direction): an RTL block whose inline run is pure text — a leading EN with its
+        // neutrals ('1. ') before Latin text — reorders even with no RTL-class character
+        // present, so the digit paints at the visual right end ('.1' at the line's start
+        // edge, which is what that test's reference shows for its inside marker) instead of
+        // the logical left end.
+        Lite.Layout.FontRegistry.RegisterFile(
+            Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id='d' style='direction:rtl;font:20px/1 Ahem;width:400px'><span>1. </span><span>abc</span></div></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var div = Find(page.Root, "DIV")!;
+        Equal("abc .1", VisualLine(div));
+    }
+
+    [Test]
+    public static void InlineRun_BaseRtlEdgeBearingRunKeepsTheLegacyOrder()
+    {
+        // The base-rtl engagement is limited to runs the paragraph pass places exactly —
+        // text and the zero-width markers that ride with it. A run carrying inline EDGES
+        // keeps the legacy path, whose mirrored join sides the §8.6 corpus validates
+        // (rtl-basic, containing-block-018): the pass re-anchors a split box's edges to its
+        // visual fragments and diverges from them. The bordered span here must NOT reorder:
+        // '1. ' stays left of 'abc' in the right-aligned line.
+        Lite.Layout.FontRegistry.RegisterFile(
+            Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><body style='margin:0'>" +
+            "<div id='d' style='direction:rtl;font:20px/1 Ahem;width:400px'><span style='border:2px solid'>1. </span><span>abc</span></div></body></html>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var div = Find(page.Root, "DIV")!;
+        Equal("1. abc", VisualLine(div));
+    }
+
+    [Test]
     public static void InlineRun_EdgeLessRtlOverrideSpanOwnsMixedContent()
     {
         // direction-unicode-bidi-019's shape: a bidi-override span inside an RTL paragraph whose

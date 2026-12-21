@@ -146,6 +146,43 @@ public static class InlineBlockTests
         True(!HasFirstLetter(page.Root), "no ::first-letter box may be created inside the inline-block");
     }
 
+    [Test]
+    public static void ShrinkToFit_OutOfFlowChild_DoesNotBreakTheInlineRun()
+    {
+        // abspos-inline-007-ref (§9.2.1/§10.1): an out-of-flow child takes no part in the inline
+        // formatting context, so intrinsic sizing must not let the blockified abs-pos div break
+        // the inline run. The run used to split there, the restart re-armed the line-start rule
+        // mid-line (dropping the boundary space before the next atom) and max-content became the
+        // widest run (100px) instead of the single unwrapped line (160px), spuriously wrapping
+        // the last atomic inline. Ahem makes every glyph and space exactly 1em (20px here).
+        FontRegistry.RegisterFile(Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><style>body{margin:0}" +
+            "#c{display:inline-block;border:1px solid black;font:20px Ahem}" +
+            ".p{display:inline-block;width:30px;height:10px}</style>" +
+            "<div id=\"c\">tl <div style=\"position:absolute;width:10px;height:10px\"></div> " +
+            "<div class=\"p\" id=\"p1\"></div> <div class=\"p\" id=\"p2\"></div>&nbsp;</div>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        BoxEngine.Layout(page.Root, 800, 600);
+        var c = FindId(page.Root, "c");
+        var p1 = FindId(page.Root, "p1");
+        var p2 = FindId(page.Root, "p2");
+        True(c is not null && p1 is not null && p2 is not null, "nodes missing");
+        // 40 (tl) + 20 (space) + 30 + 20 (space) + 30 + 20 (nbsp) = 160 content, +2 border.
+        True(Math.Abs(c!.Box.BorderBox.Width - 162f) < 0.5f,
+            $"max-content must span the out-of-flow child (160px content + 2px border), got {c.Box.BorderBox.Width}");
+        True(Math.Abs(p1!.Box.BorderBox.Top - p2!.Box.BorderBox.Top) < 0.5f,
+            $"both atomic inlines stay on one line, got tops {p1.Box.BorderBox.Top} vs {p2.Box.BorderBox.Top}");
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = Directory.GetCurrentDirectory();
+        while (dir is not null && !File.Exists(Path.Combine(dir, "Lite.sln")))
+            dir = Path.GetDirectoryName(dir);
+        return dir ?? throw new InvalidOperationException("repo root not found");
+    }
+
     private static void True(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

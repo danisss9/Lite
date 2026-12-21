@@ -1,5 +1,6 @@
 using Lite;
 using Lite.Extensions;
+using Lite.Layout;
 using Lite.Models;
 using Lite.Network;
 using Microsoft.AspNetCore.Builder;
@@ -152,6 +153,54 @@ public static class XhtmlTests
         return null;
     }
 
+    [Test]
+    public static void XhtmlUaOriginSheet_NeverPaintsUnderAuthorUniversalDisplayRule()
+    {
+        // abspos-001's shape: the author sheet's universal '* { display: block }' outranks the
+        // UA sheet's own 'style { display: none }' at the cascade's origin tier (§6.4.1). The
+        // injected UA <style> element is an engine artifact — a real browser's UA sheet has no
+        // DOM node, so no author rule can ever match it — and must never generate boxes. XML
+        // documents are the exposed case: their document.Head is null (AngleSharp.Xml projects
+        // XmlElement, not IHtmlElement), so the sheet is injected under the root, outside the
+        // author's 'head { display: none }', and used to paint its entire text over the page.
+        using var server = new XmlTestServer();
+        using var session = new BrowserSession();
+        var page = Parser.TraversePage(new NavigationRequest(server.BaseUrl + "/ua-sheet.xht"), 800, 600, session);
+        True(Parser.IsXmlDocument, "the document mode must be XML");
+
+        // The tracked UA origin element still projects, but forced invisible via the override
+        // channel — real head/script/style elements stay cascade-hidden on purpose (an author
+        // 'display: block' shows them, content-067/072); only the injected owners are forced.
+        var ua = Parser.UaStyleSheetOwner;
+        True(ua is not null, "the UA origin sheet must be injected and tracked");
+        LayoutNode? uaNode = null;
+        var stack = new Stack<LayoutNode>();
+        stack.Push(page.Root);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            if (ReferenceEquals(n.DomNode, ua)) uaNode = n;
+            foreach (var c in n.Children) stack.Push(c);
+        }
+        True(uaNode is not null, "the injected UA sheet element must project into the layout tree");
+        True(uaNode!.TryResolveStyle("display", out var display) && display == "none",
+            $"the injected UA sheet must compute display:none, got '{display}'");
+
+        // End to end: the render shows the body's green box and no UA-sheet text ink anywhere.
+        using var bitmap = Drawer.DrawToBitmap(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+        var green = 0;
+        var dark = 0;
+        for (var y = 0; y < bitmap.Height; y++)
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (c.Green > 100 && c.Red < 100 && c.Blue < 100) green++;
+                if (c.Red < 100 && c.Green < 100 && c.Blue < 100) dark++;
+            }
+        True(green > 0, "the body content must still render");
+        True(dark == 0, $"no UA-sheet text may paint, found {dark} dark pixels");
+    }
+
     private sealed class XmlTestServer : IDisposable
     {
         private readonly WebApplication _app;
@@ -206,6 +255,15 @@ public static class XhtmlTests
                 {
                     await ctx.Response.WriteAsync(
                         "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div><![CDATA[E]]></div></body></html>");
+                    return;
+                }
+                if (ctx.Request.Path == "/ua-sheet.xht")
+                {
+                    // abspos-001's shape: an author universal display rule plus a head hider.
+                    await ctx.Response.WriteAsync(
+                        "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title>" +
+                        "<style>* { display: block; } head { display: none; }</style></head>" +
+                        "<body><div style=\"width: 50px; height: 20px; background: green;\"></div></body></html>");
                     return;
                 }
                 await ctx.Response.WriteAsync(

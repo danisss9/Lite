@@ -288,6 +288,35 @@ internal static partial class BoxEngine
                 Math.Max(flowW - markerIndent, 1f), font, ws, lh, textBands?.Select(b => b.Width).ToList(), node);
             contentH = lines.Sum(l => l.Height);
             node.OwnTextWidth = lines.Count == 0 ? 0f : lines.Max(l => l.Width) + markerIndent;
+            // §5.12.1: a ::first-line background paints the first line's band. This own-text path
+            // never runs LayoutInlineRun, which is where that band's edges are normally recorded,
+            // so a block whose content is folded own text (no element children — c25-pseudo-elmnt-
+            // 000's <p>s) painted its first-line colour but no background (white on white). Record
+            // the edges here with the same semantics: the band the first line wrapped against and
+            // the line's inline content extent. Scoped to nodes a ::first-line rule actually
+            // targets, so list-marker placement (FirstLineBand reads FirstLineEdges before
+            // LineBands) is untouched for every other own-text block.
+            if (lines.Count > 0 && node.FirstLineStyles is { Count: > 0 })
+            {
+                var bandLeft = textBands is { Count: > 0 } firstBand ? firstBand[0].X - contentX : 0f;
+                var bandRight = textBands is { Count: > 0 } secondBand ? secondBand[0].X - contentX + secondBand[0].Width : flowW;
+                var contentLeft = bandLeft + markerIndent + ownIndent;
+                // The band is the first line's inline CONTENT AREA — §5.12.1 treats ::first-line
+                // like an inline box around the line's text (c25's reference paints a span
+                // background) — not the line box: with a line-height above the font's content
+                // area, a line-box band paints fringes outside the text, which the red-counting
+                // diagnostics read as failure red (first-line-pseudo-014/015). The vertical
+                // geometry mirrors InlineContentArea exactly (content area centred in the line
+                // box by half the leading), so the band rasterizes like the reference span's
+                // fragment. BoxTop carries the band top because PaintFirstLineBackground reads
+                // the rect top from BoxTop; Top stays the line top for marker placement.
+                var lineNode = FirstLineTextNode(node) ?? node;
+                var (ascent, descent) = ContentAreaMetrics(lineNode);
+                var bandHeight = ascent + descent;
+                var bandTop = (lines[0].Height - bandHeight) / 2f;
+                node.FirstLineEdges = new LineEdges(bandLeft, bandRight, contentLeft,
+                    contentLeft + lines[0].Width, 0f, bandHeight, lines[0].Ascent, bandTop);
+            }
         }
 
         // Parent–last-child margin collapse-through (CSS 2.1 §8.3.1): when this block has no

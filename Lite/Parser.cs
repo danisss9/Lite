@@ -61,6 +61,8 @@ internal static partial class Parser
         blockquote { display: block; margin-top: 1em; margin-bottom: 1em; margin-left: 40px; margin-right: 40px; }
         hr { display: block; border-top-width: 1px; border-top-color: gray; margin-top: 0.5em; margin-bottom: 0.5em; }
         br { display: inline; }
+        nobr { white-space: nowrap; }
+        nobr wbr { white-space: normal; }
         dl { display: block; margin-top: 1em; margin-bottom: 1em; }
         dt { display: block; font-weight: bold; }
         dd { display: block; margin-left: 40px; }
@@ -1701,6 +1703,15 @@ internal static partial class Parser
         }
         if (Current.IsXmlDocument)
             node.SourceTagName = element.TagName;
+        // The injected origin sheets (UA/user) are engine artifacts, not document content: a
+        // real browser's UA sheet has no DOM node, so no author rule can ever match it or make
+        // it paint. Left matchable, an author universal rule — abspos-001's '* { display: block
+        // }' — outranks the UA sheet's own 'style { display: none }' at the cascade's origin
+        // tier (§6.4.1) and paints the entire sheet text as a page of text over the render.
+        // Real head/script/style elements stay cascade-hidden on purpose (content-067/072 show
+        // them under an author 'display: block'); only the injected owners are forced invisible.
+        if (ReferenceEquals(element, Current.UaStyleElement) || Current.UserStyleElements.Contains(element))
+            node.StyleOverrides["display"] = "none";
         // NOTE: node.DomNode is deliberately bound at the END of Traverse, not here. Attribute
         // capture below mirrors DOM values into the rendering cache; binding early would route
         // those writes back through element.SetAttribute — mutating the very NamedNodeMap the
