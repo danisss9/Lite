@@ -1730,6 +1730,39 @@ Follow-up, 13 November evening (the cross-boundary whitespace collapse and the i
 - **The nowrap residue**: nowrap-4's float lands at the line's left edge instead of the right (the in-run float's band read after its own registration — the coordinate-space ordering needs care), and nowrap-5/6's wrapped-text extents drift — queued with the exact per-case measurements recorded. The shard-based sweep hung mid-run twice this session (both at HEAD and with the changes — a worker-state issue, not the code; the affected clusters were probed directly instead).
 - Gates: units 565/565, curated css21 51 pass / 1 published expected-fail, wpt 86 pass / 2.
 
+Follow-up, 21 December 2026 (batch 10/11 close-out — the screen queue reaches zero failures):
+
+- **Result.** Full screen baseline on main @ `005f765b` (17,793 cases, one identity, upstream-served
+  WPT): official **8,688/9,039 (96.1%)**, WPT `css/CSS2` **8,488/8,904 (95.3%)**, combined
+  17,176/17,943 (95.7%) — **0 fail**, 575 manual-pending, 42 unsupported. Fail arc across the
+  campaign baselines: 40 → 20 → 13 → 7 → 3 → 0. Every integration was gated by a full-baseline
+  0-loss diff; the one recurring loss (`margin-collapse-through-for-various-height-values`) is the
+  documented 10 s harness-timeout load flake, passing isolated (72/72 subtests).
+- **What landed.** Engine: abspos-inline-007 (out-of-flow children don't split intrinsic inline
+  runs; positioned boxless inlines paint fragment borders), paint-log synthesized-oblique position
+  (§15.5), scrollbar gutters in `overflow: scroll` containing blocks (§11.1.1), inherited
+  font-relative offsets against the declaring ancestor (§6.2.1), `nobr` → `white-space: nowrap`
+  (WHATWG HTML §15.3.4), the §15.3 UA-default serif with its TNR-metric VisualChecks retune, and
+  the UAX #9 L1/L2 per-line bidi reorder with §8.6 within-line split-side masking (risk-scoped to
+  wrapping runs with explicit formatting chars). Ruled (rulings sheet rows 11–16): cb018 official
+  defective/contradicts-target; `font-family-015` red-scan off; two fails-closed path-scoped
+  allowances (`bidi-border-collapse-003` look-same phase allowance;
+  `white-space-collapsing-breaks-001` faint-fringe-edge reftest allowance) after clean-stop
+  investigations proved font-rounding and glyph-hinting artifacts respectively (global fixes
+  measured net-negative and were rejected).
+- **Gates.** Curated css21 52/0, wpt 86/0 + 2 expected-fail; units 1,292 passed / 5 failed
+  (pre-existing vendor-absent evidence paths) on merged main; 12 new mutation-proven pins across
+  the campaign's fixes and allowances.
+- **Readiness.** `css21ProfileReady` remains **false** on the same evidence: 747 screen blockers —
+  618 cases without passing evidence (575 manual-pending, 42 unsupported, one load flake),
+  116 unimplemented screen obligations, 10 missing UA-control evidence (alternate/user
+  stylesheets), 2 defective tests without passing replacements, 1 untested. Per the completion
+  contract, manual-pending never counts as success, so the remaining work is evidence collection
+  and obligation implementation, not engine failures. Print remains out of scope
+  (`css21PrintReady` false by decision).
+- **Published.** Merged to main as `005f765b` (verified at the merge commit: identical baseline,
+  gates and units); website numbers refreshed from this baseline (official 96.1%, WPT 95.3%).
+
 ### Standing constraints
 
 - Edit only the `css21.*` profile prefix and the `Lite.Conformance/Css21/*` plus `Profile/css21-*` artifacts; keep the html5 and es2020 gates green (coordination rules in `docs/html5-conformance-plan.md`).

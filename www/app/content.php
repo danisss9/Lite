@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Every piece of copy on the site. Numbers come from the repository:
-//   CSS 2.1    full upstream baseline of 9 December 2026 (commit 3270d8a0)
+//   CSS 2.1    full screen baseline of 21 December 2026 (main @ 005f765b; zero failures)
 //   ES2020     docs/es2020-conformance.md
 //   HTML 5.0   docs/conformance-status.md and docs/html5-conformance.md
 // Update them together when a release or a new baseline changes the results.
@@ -81,7 +81,7 @@ return [
     'stats' => [
         ['≈ 15 MB', 'added to your app', 'Lite.dll itself is around 1.6 MB'],
         ['3', 'desktop platforms', 'Windows, macOS and Linux, same engine'],
-        ['94%', 'web conformance', 'CSS 2.1 94%, ES2020 100%, HTML 5.0 21%'],
+        ['96.1%', 'web conformance', 'CSS 2.1 96.1% with zero failures, ES2020 100%, HTML 5.0 21%'],
         ['0', 'embedded browsers', 'no WebView2, CEF or Chromium'],
     ],
 
@@ -209,11 +209,11 @@ return [
             'name' => 'CSS 2.1',
             'status' => 'In progress',
             'done' => false,
-            'main' => new Conformance('Official CSS 2.1 suite', 'screen media', 8497, 9039, 'docs/css21-conformance-plan.md'),
+            'main' => new Conformance('Official CSS 2.1 suite', 'screen media', 8688, 9039, 'docs/css21-conformance-plan.md'),
             'more' => [
-                new Conformance('WPT css/CSS2', 'Web Platform Tests', 8244, 8904, 'docs/css21-conformance-plan.md'),
+                new Conformance('WPT css/CSS2', 'Web Platform Tests', 8488, 8904, 'docs/css21-conformance-plan.md'),
             ],
-            'text' => 'Every case is routed to a verdict: reftest twin, a machine check of its stated pass condition, or a reviewed exclusion.',
+            'text' => 'Every case is routed to a verdict: reftest twin, a machine check of its stated pass condition, or a reviewed exclusion. The 21 December 2026 full screen baseline records zero failing cases; 575 cases remain manual-pending.',
         ],
         [
             'name' => 'ECMAScript 2020',
@@ -268,7 +268,7 @@ return [
         ],
         [
             'How complete is it?',
-            'Lite is experimental (v' . Site::VERSION . '). ES2020 support is complete, CSS 2.1 passes 94% of the official suite, and HTML 5.0 work is ongoing. The <a href="' . e(Site::repo('docs/conformance-status.md')) . '">conformance status</a> has the details, including what is excluded.',
+            'Lite is experimental (v' . Site::VERSION . '). ES2020 support is complete, CSS 2.1 passes 96.1% of the official suite with zero failing cases on the full screen matrix, and HTML 5.0 work is ongoing. The <a href="' . e(Site::repo('docs/conformance-status.md')) . '">conformance status</a> has the details, including what is excluded.',
         ],
         [
             'How can I contribute?',
