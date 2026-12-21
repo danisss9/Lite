@@ -40,6 +40,12 @@ public class BrowserWindow
 
     // Range slider drag state
     private Guid? _draggingRange;
+
+    /// <summary>The node the current press started on, held until the matching release. A press
+    /// that crosses elements clicks their nearest common inclusive ancestor rather than the
+    /// element under the pointer at release (UI Events §3.5), so the mousedown target has to
+    /// survive the interval between the two events.</summary>
+    private LayoutNode? _pressTarget;
     private SKRect _draggingRangeRect;
     private float _rangeMin, _rangeMax, _rangeStep;
 
@@ -369,6 +375,9 @@ public class BrowserWindow
     internal void OnMouseDown(int x, int y)
     {
         if (_loading != null) return;
+        // A new press starts: anything the previous one held is stale (its release never came, or
+        // it went to a frame), and a stale target would become the ancestor of some later click.
+        _pressTarget = null;
         if (HandleFramePointer("mousedown", x, y)) return;
 
         if (_viewport.HitThumb(x, y, _width))
@@ -414,12 +423,10 @@ public class BrowserWindow
                     var region = _hitRegions[ri];
                     if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
                     if (!RegionClaimsPoint(region, x, contentY)) continue;
-                    if (jsEngine != null)
-                    {
-                        var mdNode = FindNodeByKey(_rootNode, region.NodeKey);
-                        if (mdNode != null)
-                            DispatchMouseEvent("mousedown", mdNode, x, y, contentY, jsEngine);
-                    }
+                    var mdNode = FindNodeByKey(_rootNode, region.NodeKey);
+                    _pressTarget = mdNode;
+                    if (jsEngine != null && mdNode != null)
+                        DispatchMouseEvent("mousedown", mdNode, x, y, contentY, jsEngine);
                     break;
                 }
             }
@@ -515,6 +522,9 @@ public class BrowserWindow
         {
             // Update :hover state
             var contentY = y + _viewport.ScrollY;
+            // A pointer outside the frame cannot produce a release inside it, so the press is over
+            // as far as this document is concerned (UI Events §3.5: no mouseup target, no click).
+            if (x < 0 || y < 0 || x >= _width || y >= _height) _pressTarget = null;
 
             if (_rootNode != null)
                 AnimationEngine.SnapshotForTransition(_rootNode);
@@ -564,6 +574,7 @@ public class BrowserWindow
         var clickedOnDropdown = false;
 
         // Dispatch mouseup event with coordinates
+        var upIndex = -1;
         if (_rootNode != null)
         {
             var jsEngine = JsEngine.Instance;
@@ -572,6 +583,7 @@ public class BrowserWindow
                 var region = _hitRegions[ri];
                 if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
                 if (!RegionClaimsPoint(region, x, contentY)) continue;
+                upIndex = ri;
                 if (jsEngine != null)
                 {
                     var node = FindNodeByKey(_rootNode, region.NodeKey);
@@ -582,11 +594,24 @@ public class BrowserWindow
             }
         }
 
-        for (int ri = _hitRegions.Count - 1; ri >= 0; ri--)
+        // The click is targeted at the nearest common inclusive ancestor of the mousedown and
+        // mouseup targets, and the activation behaviour that follows belongs to that same
+        // element (UI Events §3.5) — a press that started on one sibling and ended on another
+        // clicks their container, and pressing a button and releasing outside it submits
+        // nothing.
+        var (clickTarget, clickIndex) = ResolveClickTarget(upIndex, x, contentY);
+        _pressTarget = null;
+        if (clickTarget is not null && clickIndex < 0)
+        {
+            // The click target's own box does not answer at the release point — a container the
+            // pointer reached only through a descendant, say. It is still the click's target.
+            DispatchClickWithCoords(clickTarget.NodeKey, x, y, contentY);
+            handled = true;
+        }
+
+        foreach (var ri in clickTarget is not null && clickIndex >= 0 ? new[] { clickIndex } : Array.Empty<int>())
         {
             var region = _hitRegions[ri];
-            if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
-            if (!RegionClaimsPoint(region, x, contentY)) continue;
 
             // Interaction focus (HTML §3.2.2): activating a form control focuses it, mirroring
             // HTMLElement.focus() — the document's activeElement moves and focus/focusin fire
@@ -1010,6 +1035,8 @@ public class BrowserWindow
 
     private void Navigate(NavigationRequest request)
     {
+        // A press does not survive the document it started in.
+        _pressTarget = null;
         if (string.IsNullOrWhiteSpace(request.Url)) return;
 
         if (!Uri.TryCreate(new Uri(_url), request.Url, out var target)) return;
@@ -1426,6 +1453,57 @@ public class BrowserWindow
         for (var current = node; current is not null && !ReferenceEquals(current, stop); current = current.Parent)
             chain.Add(current);
         return chain;
+    }
+
+    /// <summary>The nearest common inclusive ancestor of two hit targets among the boxes that have
+    /// a DOM identity — the click's own target (UI Events §3.5). Anonymous layout boxes (the block
+    /// wrapper a block-level element gets inside a block-level link, the line boxes, the generated
+    /// ::before/::after boxes) stand in for their element, so they are walked through: a press on
+    /// one child of a link and a release on its sibling clicks the link, not the anonymous box
+    /// between them. Null when the two share no element at all, which is the "no click" answer.</summary>
+    private static LayoutNode? NearestCommonElement(LayoutNode press, LayoutNode release)
+    {
+        for (LayoutNode? candidate = press; candidate is not null; candidate = candidate.Parent)
+        {
+            if (candidate.TagName.StartsWith('#')) continue;
+            for (LayoutNode? node = release; node is not null; node = node.Parent)
+                if (ReferenceEquals(node, candidate)) return candidate;
+        }
+        return null;
+    }
+
+    /// <summary>The click target of a completed press, and the index of that target's own hit
+    /// region when the release point lies inside it. UI Events §3.5 targets <c>click</c> at the
+    /// nearest common inclusive ancestor of the <c>mousedown</c> and <c>mouseup</c> targets, so a
+    /// press that started on one sibling and ended on another clicks their container — and the
+    /// press/release pair, not the release alone, decides which element's activation behaviour
+    /// runs. <paramref name="upIndex"/> is the region under the pointer at release (-1 when the
+    /// pointer left the page, in which case there is no click at all).</summary>
+    private (LayoutNode? Target, int Index) ResolveClickTarget(int upIndex, int x, float contentY)
+    {
+        if (_rootNode is null || upIndex < 0) return (null, -1);
+        var upNode = FindNodeByKey(_rootNode, _hitRegions[upIndex].NodeKey);
+        if (upNode is null) return (null, -1);
+        // A release with no prior press behaves as it always did. A held target removed between
+        // press and release keeps whatever ancestor chain it has left, so the click still goes to
+        // the ancestor the two share — and to nothing at all (not to the root) when they share
+        // none, which is what a detached target leaves behind when its chain is broken.
+        if (_pressTarget is null) return (upNode, upIndex);
+        var target = NearestCommonElement(_pressTarget, upNode);
+        if (target is null) return (null, -1);
+        if (ReferenceEquals(target, upNode)) return (target, upIndex);
+        // A crossed press: the target answers only through its own box, and only where the
+        // release point is actually inside it.
+        for (var ri = _hitRegions.Count - 1; ri >= 0; ri--)
+        {
+            var region = _hitRegions[ri];
+            if (region.CursorOnly || region.OwnerPage is not null) continue;
+            if (region.NodeKey != target.NodeKey) continue;
+            if (!region.Bounds.Contains(x, contentY)) continue;
+            if (!RegionClaimsPoint(region, x, contentY)) continue;
+            return (target, ri);
+        }
+        return (target, -1);
     }
 
     private static LayoutNode? CommonAncestor(LayoutNode? a, LayoutNode? b)
