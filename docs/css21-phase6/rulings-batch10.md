@@ -35,6 +35,9 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 11 | `containing-block-018` (official): modern Edge fails the official wrap-split test too; WPT <br> twin carries the obligation | reclassify defective (contradicts-target, browser-divergent) | 1 | Comparison |
 | 12 | `font-family-015` (WPT): 11 red px from a spec-correct §10.8.1 mixed-font spread; Edge fails it worse (215 red) | disable the red-scan oracle for the entry (records manual-pending) | 1 | Comparison |
 | 13 | default-font group ×10: UA default was Arial; every major browser defaults to serif (§15.3) | approve serif default + VisualChecks retune; commit accepted with 4 documented losses (net −6) | 10 | Comparison |
+| 14 | `bidi-border-collapse-003` ×2: TNR fractional line height → baseline snap 1 row apart; direction exonerated by controls | governed path-scoped look-same allowance (fails closed) | 2 | Comparison |
+| 15 | `white-space-collapsing-breaks-001` ×2: hinted-glyph rasterization fringe (1 faint pixel); layout provably identical | new governed faint-fringe-edge allowance shape (fails closed) | 2 | Comparison |
+| 16 | `bidi-002` ×2 + `bidi-004`: wrapping bidi runs kept logical order (single-line gate); no per-line L2 reorder at layout | per-line reorder implemented (UAX#9 L1/L2 + §8.6), risk-scoped to explicit-format runs | 3 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -353,16 +356,103 @@ GAINED 10, LOST 4 (exactly the accepted losses), OTHER 0 — no interaction with
    the green box's left edge lands on a fractional X in the test, an integer X in the reference.
    Engine sub-pixel fix, or a governed `OneColumnShiftReferences` allowance in WptRefTestRunner.cs
    (allowance lists are ruling-gated — pending user ruling if no engine fix exists).
-## Not rulings — engine work still open (7 cases, verified against the row-13 screen matrix)
+   (Root cause corrected by ruling row 15: the fractional-X theory was disproven by layout dumps —
+   the boxes are pixel-identical; the diff is a hinted-glyph rasterization fringe. Resolved there.)
+## 14. `bidi-border-collapse-003` ×2: governed path-scoped look-same allowance
 
-Verified against the b10-baseline-row13 screen matrix (2026-12-21): the remaining failures are
-exactly 7 — `bidi-002` ×2 + `bidi-004` (diagnosis + 8-step implementation plan saved; dedicated
-rework session launched after the agent wave drained) and the 4 accepted losses of ruling row 13
-(`bidi-border-collapse-003` ×2 engine RTL-table-height, `white-space-collapsing-breaks-001` ×2
-reftest 1px AA; engine-investigation agents launched, allowance/reclassification rulings pending if
-no legitimate engine fix exists). The default-font group ×10 is resolved (ruling row 13, commit
-224dffa0). Earlier entries for `escaped-newline-001` ×2, `c25-pseudo-elmnt-000` ×2 and
-`root-box-002` ×2 were stale — all six pass in the row-11/12/13 baselines; `html-precedence-005` is
-not in the screen matrix. `inherit-static-offset-003`, `floats-line-wrap-shifted-001`,
-`absolute-non-replaced-width-028`, `font-matching-rule-014` ×2 and `font-family-015` are resolved
-(agent commits ff1dd3ed, 651ff4c8, e8977c25, 9538c5cd; ruling rows 11-12).
+**Investigation (clean stop, then ruling).** The engine-investigation agent proved this is NOT a
+direction/bidi bug: all four cells measure identically (contentH 18.398438); Times New Roman's
+fractional normal line height at 16px (18.398438px) puts the two identical tables at different
+fractional Y offsets (grid tops 52.898438 vs 94.296875), and browser-standard baseline snapping
+(MathF.Round) lands the text baselines at y=71 vs y=112 — one row apart relative to each table's
+ink-bbox top. Controls: two identical RTL tables FAIL identically (632 diffs), two identical LTR
+tables FAIL identically, the original page with Arial forced is pixel-exact PASS (0 diffs) —
+direction conclusively exonerated; all 632 differing pixels are text-glyph antialiasing, zero
+background/border pixels differ, and the engine's bidi border rendering is pixel-identical.
+Engine avenues (baseline-snap change, whole-pixel layout, line-height change, paint-rect snapping)
+were measured and rejected as global behavior changes with certain massive baseline losses; the
+global budget retune (632 vs 228, 2.8×) was judged unreasonable.
+
+**Ruling (2026-12-21).** Approve a governed, path-scoped allowance in `VisualChecks.Allowances.cs`
+for exactly these two paths — fails closed unless ALL hold: (a) exactly two ink bands with boxes
+within EdgeTolerance; (b) every pixel outside the text line boxes bit-exact between the tables;
+(c) all text-box pixels align under one global vertical shift dy∈{0,−1,1} within PixelTolerance;
+(d) unshifted text-phase count within the text-line-area bound (measured 632 vs 4316px).
+
+**Delivered (agent commit 1ec56615, cherry-picked as 8ed73727).** `TryBidiBorderCollapsePhaseAllowance`
+routed from `TryRulingAllowance`; look-same dispatches with the layout tree; 6 fail-closed pins
+(`BidiBorderCollapseAllowanceTests`: sibling path, border-color mutation, background mutation,
+geometry +2 rows, text-content blob all still FAIL). Mutation proven in the integration tree
+(path match disabled → both routes FAIL 229>228; restored → PASS). Gates css21 52/0, wpt 86/0+2.
+
+## 15. `white-space-collapsing-breaks-001` ×2: new governed faint-fringe-edge allowance shape
+
+**Investigation (clean stop, then ruling).** The hand-off's fractional-X theory was DISPROVEN:
+layout dumps show the green box pixel-identical in test and reference (both (8, 50.3984)–(792,
+82.3984), backgrounds snapping to (8,50)–(792,82)). The single differing pixel at (7,63) is a
+glyph-rasterization artifact: Lite renders text with SkiaSharp's default hinting
+(SKFontHinting.Normal, never overridden), and the hinted TNR "A" bottom-left serif foot rasterizes
+~0.08px left of the integer origin (ink at column 7, coverage 21/255), while browsers use
+natural/unhinted outlines with subpixel positioning; hinted Arial does not bleed — which is why
+the test passed before the row-13 serif default. Layout, line breaking and background snapping
+are all correct. A global Hinting=None experiment passed the target but measured GAINED 2 /
+LOST 58 / OTHER 4 (net −56) on the full baseline — rejected per the 0-loss contract. The existing
+`OneColumnShiftReferences` allowance does not fit (a whole-render column shift would move the
+green box too), so a new allowance shape was required.
+
+**Ruling (2026-12-21).** Approve a new governed allowance shape for exactly these two paths —
+fails closed unless: painted element geometry identical (painted-decoration rect sets, exact
+float equality) AND every differing pixel is faint (max channel deviation ≤ 38/255 ≈ 14.9%,
+derived from the measured 12.2% fringe with headroom) AND 4-adjoins a pixel identical in both
+renders whose expected color steps from the fringe pixel's expected color (the otherwise
+identical edge) AND ≤ 4 diff pixels total. Keyed on the ROOT test path so no other test sharing
+the reference can inherit it.
+
+**Delivered (agent commit 2d8c0bd3, cherry-picked as 3a801803).** `PixelDiff.CompareFaintFringeAtEdge`
++ `WptRefTestRunner.FaintFringeEdgeTests` scoped to the two ruled root paths; 2 synthetic pins
+(`ConformanceTests`). Mutation proven in the integration tree (scope emptied → both routes FAIL;
+restored → PASS with the allowance note). Gates css21 52/0, wpt 86/0+2.
+
+## 16. bidi-002 ×2 + bidi-004: per-line bidi reorder for wrapping runs (UAX#9 L1/L2 + §8.6)
+
+**Root cause (prior diagnosis, Edge-159 ground truth).** LayoutInlineRun collected inline items in
+logical order and called ReorderForBidi once before the line loop; the single-line gate
+(totalWidth > firstW + 0.5 && CanWrap → StripExplicitFormatting) made any wrappable overflowing run
+keep LOGICAL order, so no per-line L2 reorder ever happened at layout for multi-element runs. The
+paint-time per-line reorder (Drawer.Text BidiReordersByLine) only covers a block leaf's own text —
+it cannot reorder across inline element boundaries or re-anchor §8.6 edges. Edge ground truth
+confirmed the required semantics: breaks on the logical stream → each line box reordered
+independently → §8.6 visual-order edges with split sides masked.
+
+**Fix (agent commit 970e8822, cherry-picked as 4c02e72d).** Wrapping bidi runs carrying explicit
+formatting chars or embed/override scopes now resolve paragraph levels once over the logical stream
+(TryBeginWrappingBidi), keep line-breaking logical, and reorder each committed line box
+independently at emission (ReorderLineForBidi — L1 trim + L2 reversal, relX assigned in visual
+order). FlushWrapperFragments tracks per-line visual segments so §8.6 join-side masking works
+within a line. Risk-scoped per the plan: pure base-RTL wrapped text stays on the existing
+paint-time path. Mid-course blocker found and fixed: Fold's segment-contiguity test used the
+global emit seq, so out-of-flow/forced-break items falsely split legacy boxes' per-line fragments
+(regressing containing-block-018.xht manualpending→fail); the gap test is now scoped to bidi visual
+emission (splitOnGap) and cb018 renders pixel-identical to clean HEAD.
+
+**Verification.** 4 pins in BidiPerLineTests with mutation evidence re-proven in the integration
+tree (engagement disabled → bidi-002 FAILS "No reference path passed"; restored → PASS; controls
+unchanged). Watch controls all PASS: direction-unicode-bidi-*, line-breaking-bidi-*,
+text-align-bidi-*, unicode-bidi-*, rtl-basic, unicode-bidi-applies-to (26), cb018 twin still
+manualpending, both row-14/15 allowances still PASS. Gates css21 52/0, wpt 86/0+2; units 1173/5
+(1161 + 2 + 6 + 4 pins). Combined baseline b10-baseline-row15 vs row-14: GAINED 3 targets (plus
+the row-14 load flake recovering), LOST 0, OTHER 0 — fail count 0.
+## Not rulings — engine work still open (0 cases, verified against the row-15 screen matrix)
+
+Verified against the b10-baseline-row15 screen matrix (2026-12-21): ZERO remaining failures —
+17,176 pass / 0 fail / 575 manualpending / 42 unsupported of 17,793 cases. The last 3 (`bidi-002`
+×2 + `bidi-004`) are resolved by ruling row 16's per-line reorder; the 4 row-13 accepted losses by
+the governed allowances of rows 14 (`bidi-border-collapse-003` ×2) and 15
+(`white-space-collapsing-breaks-001` ×2), each fails-closed and path-scoped with mutation-proven
+pins and 0-loss combined baselines; the default-font group ×10 by row 13 (commit 224dffa0).
+Manual-pending (575) and unsupported (42) cases remain visible in the matrix by design. Earlier
+stale entries (`escaped-newline-001`, `c25-pseudo-elmnt-000`, `root-box-002` ×2 each) pass in all
+baselines; `html-precedence-005` is not in the screen matrix. `inherit-static-offset-003`,
+`floats-line-wrap-shifted-001`, `absolute-non-replaced-width-028`, `font-matching-rule-014` ×2 and
+`font-family-015` are resolved (agent commits ff1dd3ed, 651ff4c8, e8977c25, 9538c5cd; ruling rows
+11-12).
