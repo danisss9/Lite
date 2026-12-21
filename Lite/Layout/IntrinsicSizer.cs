@@ -141,6 +141,14 @@ internal static class IntrinsicSizer
                     var c = children[i];
                     var d = c.GetDisplay();
                     if (d == DisplayType.None) { i++; continue; }
+                    // Out-of-flow children take no part in the inline formatting context (§9.2.1,
+                    // §10.1): an abs-pos/fixed box blockifies to display:block, and letting the
+                    // block check below break the run on it split abspos-inline-007-ref's
+                    // inline-block into two "lines" — the restart re-armed the line-start rule
+                    // mid-line (dropping the boundary space before the next atom) and max-content
+                    // became the widest run instead of the single unwrapped line (100px against
+                    // the 160px the line actually lays out, wrapping the filler spuriously).
+                    if (c.GetPosition() is PositionType.Absolute or PositionType.Fixed) { i++; continue; }
                     if (c.TagName != "#text" && c.GetFloat() != FloatType.None &&
                         c.GetPosition() is not (PositionType.Absolute or PositionType.Fixed))
                     {

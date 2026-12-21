@@ -946,6 +946,32 @@ internal static partial class Drawer
             return;
         }
 
+// A boxless inline wrapper reached through this generic node path — a positioned inline
+        // (Appendix E step 8 paints it via PaintNode) or an in-flow inline inside a full-paint
+        // context (a float, an atomic inline) — never passed through PaintInlineBoxOwnContent,
+        // so its per-line fragment background/borders, the only decoration geometry a boxless
+        // inline has (§8.4/§8.6), were dropped: abspos-inline-007's position:relative span laid
+        // out its border fragments correctly but painted no border at all. Paint the fragment
+        // decorations here exactly as the in-flow path does, then recurse as before.
+        if (node.GetDisplay() == DisplayType.Inline && node.InlineFragmentBoxes is { Count: > 0 } fragmentBoxes
+            && (!node.TagName.StartsWith('#') || Layout.BoxEngine.IsBeforeAfterBox(node)))
+        {
+            var fragmentBg = node.GetBackgroundColor();
+            if (fragmentBg != SKColors.Transparent)
+            {
+                using var wrapperBg = new SKPaint { Color = fragmentBg };
+                foreach (var wrapperBox in fragmentBoxes)
+                {
+                    canvas.DrawRect(wrapperBox.PaddingBox, wrapperBg);
+                    DrawBackgroundImageIn(canvas, node, wrapperBox.PaddingBox);
+                }
+            }
+            foreach (var wrapperBox in fragmentBoxes)
+                DrawBorders(canvas, wrapperBox, node);
+            foreach (var wrapperBox in fragmentBoxes)
+                PaintOutline(canvas, wrapperBox, node);
+        }
+
         // Inline container with children (e.g. <span>, <a> wrappers) — recurse
         PaintChildrenSorted(canvas, node, viewportWidth);
     }
