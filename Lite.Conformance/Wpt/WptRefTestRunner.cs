@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using Lite.Conformance.Harness;
+using Lite.Extensions;
+using Lite.Models;
 using SkiaSharp;
 
 namespace Lite.Conformance.Wpt;
@@ -63,9 +65,109 @@ internal static class WptRefTestRunner
         "css/CSS2/generated-content/content-177-ref.xht",
     };
 
+    /// <summary>User ruling 2026-12-21 (row-13 follow-up on the white-space-collapsing-breaks-001
+    /// accepted losses; the integrating session records the sheet row in
+    /// docs/css21-phase6/rulings-batch10.md). Investigation measured the pair's layouts IDENTICAL
+    /// — both green boxes sit at (8, 50.3984)-(792, 82.3984) and both backgrounds snap to the
+    /// same device rect — so no engine positioning fix exists. The one differing pixel is a
+    /// glyph-rasterization artifact: the test paints green "AA"/"BB" text (green-on-green,
+    /// invisible inside the box) at the integer origin x=8, and SkiaSharp's default hinted
+    /// rasterization (SKFontHinting.Normal; Lite sets no hinting) grid-fits the Times New Roman
+    /// "A" bottom-left serif foot ~0.08px LEFT of the origin, while the unhinted outline keeps
+    /// it +0.125px right (fontTools: xMin=16/2048em) and Arial's hinted foot never bleeds — which
+    /// is why the pair passed before the ruled serif UA default. The fringe lands one device
+    /// column outside the background box: exactly 1 pixel at (7,63), actual (224,240,224) vs
+    /// expected white, a 31/255 = 12.2% coverage (isolated glyph probe: 21/255 = 8.2%). A global
+    /// Hinting=None was measured and REJECTED (fixes this pair but loses 58 other cases,
+    /// net −56). The ruling therefore scopes a new allowance shape to exactly these two test
+    /// paths, fails closed otherwise: (a) the painted element geometry must be identical between
+    /// the two renders (see PaintedRects), and (b) every differing pixel must be a faint fringe
+    /// pixel hugging an otherwise identical edge (PixelDiff.CompareFaintFringeAtEdge) within the
+    /// bounds below. Keyed on the ROOT test path (the two paths the ruling names), not the
+    /// shared reference, so no other test that references the same -ref.xht can inherit it.</summary>
+    private static readonly HashSet<string> FaintFringeEdgeTests = new(StringComparer.Ordinal)
+    {
+        "css21-official/html4/white-space-collapsing-breaks-001.htm",
+        "css/CSS2/text/white-space-collapsing-breaks-001.xht",
+    };
+
+    /// <summary>Faint-fringe coverage bound: 38/255 ≈ 14.9% of the full channel range. Derived
+    /// from the measurements — the real pair's fringe pixel deviates 31/255 = 12.2% (both
+    /// routes) and the isolated hinted-glyph probe 21/255 = 8.2% — so the bound covers the
+    /// observed maximum with ~23% headroom for rasterizer rounding while any pixel at or above
+    /// ~15% coverage (a visibly strong fringe; a half-covered edge pixel is ~50%) still fails.</summary>
+    private const int FaintFringeMaxCoverage = 38;
+
+    /// <summary>Faint-fringe pixel budget: 4. The real pair differs by exactly 1 pixel per
+    /// route; a real geometry change moves an edge and produces dozens of strong diff pixels,
+    /// far over both this budget and the coverage bound.</summary>
+    private const int FaintFringeMaxPixels = 4;
+
+    /// <summary>The ruling-gated faint-fringe allowance, fail-closed: scoped to the exact root
+    /// test paths in <see cref="FaintFringeEdgeTests"/>, requiring (a) identical painted element
+    /// geometry between the expected and actual renders and (b) every differing pixel a bounded
+    /// faint fringe pixel hugging an otherwise identical edge. Anything else — another path, a
+    /// geometry mismatch, a strong-colour diff pixel, a fringe above the coverage bound, a faint
+    /// pixel hugging no identical edge, or more pixels than the budget — returns false and the
+    /// strict comparison's verdict stands.</summary>
+    internal static bool TryFaintFringeEdgeAllowance(string testPath, SKBitmap expected, SKBitmap actual,
+        LayoutNode expectedRoot, LayoutNode actualRoot, byte tolerance, out string note)
+    {
+        note = "";
+        if (!FaintFringeEdgeTests.Contains(testPath)) return false;
+        // (a) Element geometry exact: the border-box rects of every element painting a
+        // decoration (non-transparent background or non-zero border) must form the same set in
+        // both renders. The trees differ structurally by design (the test nests
+        // control/cover/constraint around the green rect the reference's single div paints), so
+        // the comparison is over the ink-producing decoration rects, not whole trees; an empty
+        // set on either side is ambiguous and fails closed.
+        var expectedRects = PaintedRects(expectedRoot);
+        var actualRects = PaintedRects(actualRoot);
+        if (expectedRects.Count == 0 || !expectedRects.SetEquals(actualRects)) return false;
+        // (b) Pixels exact except the bounded faint fringe at an otherwise identical edge.
+        var fringe = PixelDiff.CompareFaintFringeAtEdge(expected, actual,
+            FaintFringeMaxCoverage, FaintFringeMaxPixels, tolerance);
+        if (!fringe.Match) return false;
+        note = $"ruling 2026-12-21: painted element geometry identical ({expectedRects.Count} rect(s)); " +
+            $"{fringe.DiffPixels} faint fringe pixel(s) at ≤{FaintFringeMaxCoverage}/255 coverage " +
+            $"hugging an otherwise identical edge (budget {FaintFringeMaxPixels})";
+        return true;
+    }
+
+    /// <summary>The set of border-box rects of every element in the layout tree that paints a
+    /// decoration — a non-transparent background or a non-zero border — i.e. the ink-producing
+    /// element geometry a reftest pair compares. Anonymous boxes (#text and friends) are
+    /// skipped: they share their parent's style object, so reading the style alone would credit
+    /// the parent's decoration to every text fragment — the painter applies the same §9.2.1.1
+    /// rule (Drawer's paintsOwnBackground). Zero-area boxes paint no ink and are skipped too.
+    /// Rects compare as exact floats: both renders lay the same boxes out through the same code,
+    /// so any real geometry change (≥ a fraction of a device pixel) breaks set equality.</summary>
+    internal static HashSet<(float Left, float Top, float Right, float Bottom)> PaintedRects(LayoutNode root)
+    {
+        var rects = new HashSet<(float, float, float, float)>();
+        void Walk(LayoutNode node)
+        {
+            var box = node.Box;
+            var paintsOwnDecoration = !node.TagName.StartsWith('#') ||
+                node.TagName is "#pseudo-marker" or "#pseudo-first-letter" || node.Parent?.SplitFrom is not null;
+            if (paintsOwnDecoration &&
+                (node.GetBackgroundColor().Alpha > 0 ||
+                 box.Border.Left > 0f || box.Border.Top > 0f || box.Border.Right > 0f || box.Border.Bottom > 0f))
+            {
+                var b = box.BorderBox;
+                if (b.Width > 0f && b.Height > 0f)
+                    rects.Add((b.Left, b.Top, b.Right, b.Bottom));
+            }
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(root);
+        return rects;
+    }
+
     internal static WptRunner.RunResult Run(WptCase test, Func<string, WptCase?> lookup)
     {
         var images = new Dictionary<string, SKBitmap>(StringComparer.Ordinal);
+        var roots = new Dictionary<string, LayoutNode>(StringComparer.Ordinal);
         var artifacts = new List<EvidenceArtifact>();
         var pending = new Stack<WptCase>();
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -150,11 +252,23 @@ internal static class WptRefTestRunner
                             coverageNote = $" (allowance: underlayer shows only through covering-ink edges, darkening them, of {targetPath})";
                         }
                     }
+                    // Governed allowance (see FaintFringeEdgeTests): a hinted-glyph rasterization fringe
+                    // at an otherwise identical edge, with the painted element geometry provably
+                    // identical between the two renders.
+                    var fringeNote = "";
+                    if (!equal && roots.TryGetValue(targetPath, out var fringeExpectedRoot) &&
+                        roots.TryGetValue(current.Path, out var fringeActualRoot) &&
+                        TryFaintFringeEdgeAllowance(test.Path, right, left, fringeExpectedRoot, fringeActualRoot,
+                            (byte)Math.Clamp(fuzzy?.MaxDifference ?? 0, 0, 255), out var fringeDetail))
+                    {
+                        equal = true;
+                        fringeNote = $" (allowance: {fringeDetail})";
+                    }
                     if (Environment.GetEnvironmentVariable("LITE_WALK_DEBUG") is { } walkDbg)
                         try { File.AppendAllText(walkDbg, $"[WALK] test={test.Path} current={current.Path} target={targetPath} rel={reference.Relation} diff={comparison.DiffPixels} tol={fuzzy?.MaxDifference ?? 0} budget={fuzzy?.MaxPixels ?? 0} match={equal}\n"); } catch { }
                     var note = (fuzzy is { } limit
                         ? $" (fuzzy maxDifference={limit.MaxDifference} pixels={limit.MaxPixels})"
-                        : "") + scaleNote + superseded + shiftNote + rowShiftNote + coverageNote;
+                        : "") + scaleNote + superseded + shiftNote + rowShiftNote + coverageNote + fringeNote;
                     if (reference.Relation == "==" ? equal : !equal)
                     {
                         // A self-reference is not a cycle that closes a passing path: comparing a
@@ -194,9 +308,11 @@ internal static class WptRefTestRunner
         SKBitmap Render(string path, bool testDriver = false)
         {
             if (images.TryGetValue(path, out var bitmap)) return bitmap;
-            (bitmap, _, _, _, _, _) = WptVisualPage.Render(path, test.Options?["viewport_size"]?.GetValue<string>(),
+            var rendered = WptVisualPage.Render(path, test.Options?["viewport_size"]?.GetValue<string>(),
                 testDriver: testDriver, scale: scale, hideScrollbars: true);
+            bitmap = rendered.Bitmap;
             images.Add(path, bitmap);
+            roots.Add(path, rendered.Root);
             return bitmap;
         }
     }

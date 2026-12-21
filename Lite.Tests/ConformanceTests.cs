@@ -588,6 +588,153 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void FaintFringeComparison_AcceptsOnlyBoundedFaintPixelsHuggingAnIdenticalEdge()
+    {
+        // User ruling 2026-12-21 (row-13 follow-up, white-space-collapsing-breaks-001): a hinted
+        // glyph's antialiased edge may bleed a fraction of a device pixel past an integer box
+        // edge the reference's ink keeps inside. Every differing pixel must be faint (largest
+        // channel deviation ≤ 38/255 — derived from the measured 31/255 fringe at (7,63) with
+        // headroom for rasterizer rounding) and must 4-adjoin a pixel identical in both renders
+        // whose expected colour steps from the fringe pixel's expected colour (the otherwise
+        // identical edge it hugs); at most 4 differing pixels. Anything else still fails.
+        var white = new SkiaSharp.SKColor(255, 255, 255);
+        var green = new SkiaSharp.SKColor(0, 128, 0);
+        var fringe = new SkiaSharp.SKColor(224, 240, 224); // the measured (7,63): delta 31/255
+        // expected: white page with a green box at columns 8..15, rows 2..7 (left edge col 8).
+        SkiaSharp.SKColor[] Box(params (int X, int Y, SkiaSharp.SKColor C)[] extra)
+        {
+            var pixels = new SkiaSharp.SKColor[20 * 10];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = white;
+            for (var y = 2; y <= 7; y++)
+                for (var x = 8; x <= 15; x++) pixels[y * 20 + x] = green;
+            foreach (var (x, y, c) in extra) pixels[y * 20 + x] = c;
+            return pixels;
+        }
+        SkiaSharp.SKBitmap Render(SkiaSharp.SKColor[] pixels)
+        {
+            var bmp = new SkiaSharp.SKBitmap(20, 10);
+            bmp.Pixels = pixels;
+            return bmp;
+        }
+        using var expected = Render(Box());
+        using var valid = Render(Box((7, 4, fringe)));
+        using var strong = Render(Box((7, 4, green)));
+        using var aboveBound = Render(Box((7, 4, new SkiaSharp.SKColor(210, 230, 210)))); // delta 45
+        using var isolated = Render(Box((2, 2, fringe))); // faint, uniform white all around
+        using var insideInk = Render(Box((9, 4, new SkiaSharp.SKColor(30, 150, 30)))); // faint, inside the green
+        using var overBudget = Render(Box((7, 2, fringe), (7, 3, fringe), (7, 4, fringe), (7, 5, fringe), (7, 6, fringe)));
+
+        True(!PixelDiff.Compare(expected, valid, tolerance: 0, pixelBudget: 0).Match,
+            "the fringe pair is not equal without the allowance (the allowance is load-bearing)");
+        True(PixelDiff.CompareFaintFringeAtEdge(expected, valid, 38, 4, tolerance: 0).Match,
+            "the measured faint fringe hugging the identical edge column is accepted");
+        True(!PixelDiff.CompareFaintFringeAtEdge(expected, strong, 38, 4, tolerance: 0).Match,
+            "a strong-colour diff pixel (full ink) still fails");
+        True(!PixelDiff.CompareFaintFringeAtEdge(expected, aboveBound, 38, 4, tolerance: 0).Match,
+            "a fringe above the 38/255 coverage bound still fails");
+        True(!PixelDiff.CompareFaintFringeAtEdge(expected, isolated, 38, 4, tolerance: 0).Match,
+            "a faint pixel hugging no otherwise identical edge still fails");
+        True(!PixelDiff.CompareFaintFringeAtEdge(expected, insideInk, 38, 4, tolerance: 0).Match,
+            "a faint pixel inside uniform ink (no colour step at any neighbour) still fails");
+        True(!PixelDiff.CompareFaintFringeAtEdge(expected, overBudget, 38, 4, tolerance: 0).Match,
+            "more faint fringe pixels than the 4-pixel budget still fails");
+        True(PixelDiff.CompareFaintFringeAtEdge(expected, expected, 38, 4, tolerance: 0).Match,
+            "identical renders have no differing pixel to disallow");
+    }
+
+    [Test]
+    public static void FaintFringeEdgeAllowance_ScopedToTheTwoRuledPathsWithExactGeometry()
+    {
+        // User ruling 2026-12-21 (row-13 follow-up): the runner-level allowance fires only for
+        // the two ruled white-space-collapsing-breaks-001 root paths, only when the painted
+        // element geometry — the border-box rects of every element painting a background or
+        // border — is identical between the two renders, and only within the faint-fringe bounds.
+        var white = new SkiaSharp.SKColor(255, 255, 255);
+        var green = new SkiaSharp.SKColor(0, 128, 0);
+        var fringe = new SkiaSharp.SKColor(224, 240, 224);
+        const string ruledWpt = "css/CSS2/text/white-space-collapsing-breaks-001.xht";
+        const string ruledOfficial = "css21-official/html4/white-space-collapsing-breaks-001.htm";
+
+        SkiaSharp.SKBitmap Render(params (int X, int Y, SkiaSharp.SKColor C)[] extra)
+        {
+            var pixels = new SkiaSharp.SKColor[20 * 10];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = white;
+            for (var y = 2; y <= 7; y++)
+                for (var x = 8; x <= 15; x++) pixels[y * 20 + x] = green;
+            foreach (var (x, y, c) in extra) pixels[y * 20 + x] = c;
+            var bmp = new SkiaSharp.SKBitmap(20, 10);
+            bmp.Pixels = pixels;
+            return bmp;
+        }
+        Lite.Models.LayoutNode Tree(params (string Tag, string Style, SkiaSharp.SKRect Rect)[] boxes)
+        {
+            var root = new Lite.Models.LayoutNode(null, "HTML", "",
+                Lite.Parser.ParseFragment("<div></div>")[0].Style);
+            foreach (var (tag, style, rect) in boxes)
+            {
+                var node = new Lite.Models.LayoutNode(null, tag, "",
+                    Lite.Parser.ParseFragment($"<div style=\"{style}\"></div>")[0].Style);
+                node.Parent = root;
+                node.Box = new Lite.Layout.BoxDimensions { ContentBox = rect };
+                root.Children.Add(node);
+            }
+            return root;
+        }
+        using var expected = Render();
+        using var valid = Render((7, 4, fringe));
+        using var strong = Render((7, 4, green));
+        using var aboveBound = Render((7, 4, new SkiaSharp.SKColor(210, 230, 210)));
+
+        var greenRect = new SkiaSharp.SKRect(8, 50.3984f, 792, 82.3984f);
+        bool Allow(string path, SkiaSharp.SKBitmap actual, Lite.Models.LayoutNode expectedRoot,
+            Lite.Models.LayoutNode actualRoot, out string note) =>
+            WptRefTestRunner.TryFaintFringeEdgeAllowance(path, expected, actual,
+                expectedRoot, actualRoot, 0, out note);
+
+        // expected: the reference's single green div. actual: the test's control(red) + cover(green)
+        // nesting around the SAME rect (the rect set dedups), plus an anonymous #text fragment
+        // sharing the cover's style object — §9.2.1.1: it paints no decoration of its own.
+        var expectedTree = Tree(("DIV", "background-color: green", greenRect));
+        var actualTree = Tree(("DIV", "background-color: red", greenRect),
+            ("DIV", "background-color: green", greenRect));
+        var anonymous = new Lite.Models.LayoutNode(null, "#text", " ", actualTree.Children[1].Style);
+        anonymous.Parent = actualTree.Children[1];
+        actualTree.Children[1].Children.Add(anonymous);
+
+        True(Allow(ruledWpt, valid, expectedTree, actualTree, out var note) && note.Contains("faint fringe"),
+            "the ruled WPT path with identical geometry and the measured fringe is accepted");
+        True(Allow(ruledOfficial, valid, expectedTree, actualTree, out _),
+            "the ruled official path is accepted too");
+        True(!Allow("css/CSS2/text/white-space-collapsing-breaks-001-ref.xht", valid, expectedTree, actualTree, out _),
+            "the shared reference path is not in scope");
+        True(!Allow("css/CSS2/text/white-space-collapsing-breaks-002.xht", valid, expectedTree, actualTree, out _),
+            "a sibling path is out of scope — with the allowance not applicable the strict verdict stands");
+        True(!PixelDiff.Compare(expected, valid, tolerance: 0, pixelBudget: 0).Match,
+            "the strict comparison fails on the fringe pair — the allowance is load-bearing");
+
+        // Geometry mutations fail closed.
+        var movedCover = Tree(("DIV", "background-color: red", greenRect),
+            ("DIV", "background-color: green", new SkiaSharp.SKRect(9, 50.3984f, 793, 82.3984f)));
+        True(!Allow(ruledWpt, valid, expectedTree, movedCover, out _),
+            "a painted rect moved by one device pixel fails the geometry gate");
+        var extraPainted = Tree(("DIV", "background-color: red", greenRect),
+            ("DIV", "background-color: green", greenRect),
+            ("DIV", "background-color: blue", new SkiaSharp.SKRect(100, 100, 120, 120)));
+        True(!Allow(ruledWpt, valid, expectedTree, extraPainted, out _),
+            "an extra painted element fails the geometry gate");
+        True(!Allow(ruledWpt, valid, expectedTree, Tree(), out _),
+            "no painted element on the actual side (ambiguous geometry) fails closed");
+        True(!Allow(ruledWpt, valid, Tree(), Tree(), out _),
+            "no painted element on either side fails closed");
+
+        // Pixel mutations through the runner-level helper fail closed too.
+        True(!Allow(ruledWpt, strong, expectedTree, actualTree, out _),
+            "a strong-colour diff pixel still fails at the runner level");
+        True(!Allow(ruledWpt, aboveBound, expectedTree, actualTree, out _),
+            "a fringe above the coverage bound still fails at the runner level");
+    }
+
+    [Test]
     public static void FauxBoldFringeAllowance_AcceptsOnlyTheRuledSizeMatchedSymmetricFrame()
     {
         // Batch-10 ruling row 3 (font-weight-016): Skia's faux-bold widens the green run's ink

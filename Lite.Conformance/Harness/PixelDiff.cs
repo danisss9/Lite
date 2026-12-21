@@ -267,6 +267,77 @@ internal static class PixelDiff
             match ? null : $"{diff} pixels differ; first disallowed: {failure}");
     }
 
+    /// <summary>Governed allowance for a hinted-glyph rasterization fringe (user ruling
+    /// 2026-12-21, row-13 follow-up, scoped by WptRefTestRunner.FaintFringeEdgeTests): with
+    /// the UA default serif, a hinted glyph's antialiased edge can bleed a fraction of a
+    /// device pixel past an integer box edge that the reference's ink keeps inside, so the
+    /// test render shows a faint fringe pixel where the reference shows the page background.
+    /// Every pixel differing beyond <paramref name="tolerance"/> must be such a fringe
+    /// pixel — its largest channel deviation from the expected at most
+    /// <paramref name="maxCoverage"/> of the full channel range — and must sit 4-adjacent to
+    /// a pixel that is identical in both renders (within the tolerance) and whose expected
+    /// colour steps from this pixel's expected colour by more than the tolerance (the
+    /// otherwise identical edge the fringe hugs). At most <paramref name="maxPixels"/>
+    /// differing pixels in total: a strong-colour diff pixel, a fringe above the coverage
+    /// bound, a faint pixel hugging no identical edge, or more pixels than the budget still
+    /// fails.</summary>
+    public static PixelDiffResult CompareFaintFringeAtEdge(SKBitmap expected, SKBitmap actual,
+        int maxCoverage, int maxPixels, byte tolerance = 0)
+    {
+        if (expected.Width != actual.Width || expected.Height != actual.Height)
+            return new PixelDiffResult(false, 0, 0,
+                $"size mismatch: expected {expected.Width}x{expected.Height}, actual {actual.Width}x{actual.Height}");
+
+        var expectedPixels = expected.Pixels;
+        var actualPixels = actual.Pixels;
+        int width = expected.Width, height = expected.Height;
+
+        bool Differs(int i) =>
+            Math.Abs(expectedPixels[i].Red - actualPixels[i].Red) > tolerance ||
+            Math.Abs(expectedPixels[i].Green - actualPixels[i].Green) > tolerance ||
+            Math.Abs(expectedPixels[i].Blue - actualPixels[i].Blue) > tolerance ||
+            Math.Abs(expectedPixels[i].Alpha - actualPixels[i].Alpha) > tolerance;
+
+        int ChannelStep(SKColor a, SKColor b) =>
+            Math.Max(Math.Max(Math.Abs(a.Red - b.Red), Math.Abs(a.Green - b.Green)),
+                Math.Max(Math.Abs(a.Blue - b.Blue), Math.Abs(a.Alpha - b.Alpha)));
+
+        int diff = 0;
+        string? failure = null;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (!Differs(i)) continue;
+                diff++;
+                if (failure is not null) continue;
+                var e = expectedPixels[i];
+                var a = actualPixels[i];
+                var delta = ChannelStep(e, a);
+                if (delta > maxCoverage)
+                {
+                    failure = $"pixel ({x},{y}) deviates by {delta}/255, above the {maxCoverage}/255 faint-fringe bound (expected {e}, actual {a})";
+                    continue;
+                }
+                var hugsEdge = false;
+                foreach (var (nx, ny) in new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) })
+                {
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    int j = ny * width + nx;
+                    if (Differs(j)) continue;
+                    if (ChannelStep(expectedPixels[j], e) > tolerance) { hugsEdge = true; break; }
+                }
+                if (!hugsEdge)
+                    failure = $"pixel ({x},{y}) is faint ({delta}/255) but hugs no otherwise identical edge (expected {e}, actual {a})";
+            }
+
+        bool match = failure is null && diff <= maxPixels;
+        return new PixelDiffResult(match, diff, expectedPixels.Length,
+            match ? null : failure is not null
+                ? $"{diff} pixels differ; first disallowed: {failure}"
+                : $"{diff} pixels differ, above the {maxPixels}-pixel fringe budget");
+    }
+
     /// <summary>Writes expected/actual/diff PNGs into the artifacts folder for triage.</summary>
     public static void WriteFailureArtifacts(string name, SKBitmap expected, SKBitmap actual, byte tolerance = ChannelTolerance)
     {
