@@ -34,6 +34,7 @@ self-describing judges whose expected geometry is tuned to the current default f
 | 10 | `c542-letter-sp-001` ×2: maintained ref encodes css-text-3 percentage letter-spacing | reclassify later-feature (CSS 2.1 §16.4 invalid) | 2 | Comparison |
 | 11 | `containing-block-018` (official): modern Edge fails the official wrap-split test too; WPT <br> twin carries the obligation | reclassify defective (contradicts-target, browser-divergent) | 1 | Comparison |
 | 12 | `font-family-015` (WPT): 11 red px from a spec-correct §10.8.1 mixed-font spread; Edge fails it worse (215 red) | disable the red-scan oracle for the entry (records manual-pending) | 1 | Comparison |
+| 13 | default-font group ×10: UA default was Arial; every major browser defaults to serif (§15.3) | approve serif default + VisualChecks retune; commit accepted with 4 documented losses (net −6) | 10 | Comparison |
 
 ## 1. The parked 10: iframe and embedded-document cases
 
@@ -323,15 +324,45 @@ so every glyph falls back. Forcing mixed-font line-height:0 lines to zero height
 font-family-012/016 — off the fail list but still visible, with the Edge evidence (215 red px, 6px
 split, Terminal unusable headlessly) recorded in the entry note as the manual evidence.
 Reclassifying the case out of the matrix was declined in favor of keeping it visible.
-## Not rulings — engine work still open (13 cases, verified against the row-12 screen matrix)
+## 13. Default-font group: UA-default serif (§15.3) + VisualChecks retune — committed with 4 accepted losses
 
-Verified against the b10-baseline-row12 screen matrix (2026-12-21): the remaining failures are
-exactly 13 — the default-font-dependent group ×10 (`escapes-001` ×2, `margin-collapse-020/021` ×4,
-`margin`/`padding-em-inherit-001` ×4; the spec-correct serif default plus VisualChecks retune was
-approved 2026-12-21 and is in progress) and `bidi-002` ×2 + `bidi-004` (diagnosis + implementation
-plan saved; dedicated rework session scheduled after the current agent wave). Earlier entries for
-`escaped-newline-001` ×2, `c25-pseudo-elmnt-000` ×2 and `root-box-002` ×2 were stale — all six pass
-in both the row-11 and row-12 baselines; `html-precedence-005` is not in the screen matrix.
-`inherit-static-offset-003`, `floats-line-wrap-shifted-001`, `absolute-non-replaced-width-028`,
-`font-matching-rule-014` ×2 and `font-family-015` are resolved (agent commits ff1dd3ed, 651ff4c8,
-e8977c25, 9538c5cd; ruling row 12).
+**What it is.** Ten failures (`escapes-001` ×2, `margin-collapse-020/021` ×4, `margin`/`padding-em-inherit-001` ×4)
+trace to Lite's initial font-family being Arial while every major browser ships a serif UA default
+(Times New Roman on Windows); the suite's references were authored against browser-default metrics.
+
+**Ruling (2026-12-21, two parts).** (a) Approve the spec-correct fix — UA default = platform serif
+(§15.3 leaves the initial value to the UA) — plus a measurement-based VisualChecks retune for TNR
+metrics, with strict evidence requirements (before/after pixels per loss, minimum-change thresholds,
+flake re-runs, full-baseline diff, mutation-proven pins). (b) After the delivered baseline measured
++10/−4 (independently re-verified by the parent against row-11), rule to COMMIT NOW with the 4
+remaining losses documented as open engine items (net −6) instead of holding for strict 0-loss.
+
+**Delivered (agent commit b3248704, cherry-picked as 224dffa0).** One-line engine change
+(`s_defaultFontFamilies = PlatformFonts.Serif`) + four retunes: text-decoration band bounds end AT
+`textTop` / start AT `textBottom` (18 tests); `PerimeterInked` any-ink edge closing (8 tests);
+words-2-4 gap 5→6 (2 tests); AlignRight justify band-merge (2 tests). Pin
+`DefaultFontFamily_IsThePlatformSerifFace` with mutation evidence proven in the integration tree
+(revert→FAIL "got [Arial]", restore→PASS). Combined baseline b10-baseline-row13 vs row-12:
+GAINED 10, LOST 4 (exactly the accepted losses), OTHER 0 — no interaction with the six newer commits.
+
+**The 4 accepted losses (open engine items; investigation agents launched 2026-12-21):**
+1. `bidi-border-collapse-003` ×2 — engine: RTL table cells render 21px vs LTR 20px with TNR
+   (sub-pixel bidi text positioning; TableEngine.cs pass 1 / TextMeasure.WrapText line-box height).
+   The judge fringe budget (228) cannot cover the true edge difference without unreasonable loosening.
+2. `white-space-collapsing-breaks-001` ×2 — reftest pixel-exact off by 1 antialiasing pixel at (7,63):
+   the green box's left edge lands on a fractional X in the test, an integer X in the reference.
+   Engine sub-pixel fix, or a governed `OneColumnShiftReferences` allowance in WptRefTestRunner.cs
+   (allowance lists are ruling-gated — pending user ruling if no engine fix exists).
+## Not rulings — engine work still open (7 cases, verified against the row-13 screen matrix)
+
+Verified against the b10-baseline-row13 screen matrix (2026-12-21): the remaining failures are
+exactly 7 — `bidi-002` ×2 + `bidi-004` (diagnosis + 8-step implementation plan saved; dedicated
+rework session launched after the agent wave drained) and the 4 accepted losses of ruling row 13
+(`bidi-border-collapse-003` ×2 engine RTL-table-height, `white-space-collapsing-breaks-001` ×2
+reftest 1px AA; engine-investigation agents launched, allowance/reclassification rulings pending if
+no legitimate engine fix exists). The default-font group ×10 is resolved (ruling row 13, commit
+224dffa0). Earlier entries for `escaped-newline-001` ×2, `c25-pseudo-elmnt-000` ×2 and
+`root-box-002` ×2 were stale — all six pass in the row-11/12/13 baselines; `html-precedence-005` is
+not in the screen matrix. `inherit-static-offset-003`, `floats-line-wrap-shifted-001`,
+`absolute-non-replaced-width-028`, `font-matching-rule-014` ×2 and `font-family-015` are resolved
+(agent commits ff1dd3ed, 651ff4c8, e8977c25, 9538c5cd; ruling rows 11-12).
