@@ -274,7 +274,8 @@ public static class ConformanceTests
         Equal(2, details.Length);
         True(details.All(r => !HtmlApplicability.IsIncluded(r)));
         True(HtmlApplicability.IsIncluded(reviews.Single(r => r["path"]!.GetValue<string>() == "lite/html5/iframe-initial-document.html")));
-        var invalid = HtmlApplicability.Read();
+        // A mutating caller takes its own parse: Read() hands out the shared, cached inventory.
+        var invalid = HtmlApplicability.ReadFresh();
         invalid["target"] = "https://www.w3.org/TR/2018/WD-html53-20181018/";
         var errors = new List<string>();
         HtmlApplicability.Validate(invalid, errors);

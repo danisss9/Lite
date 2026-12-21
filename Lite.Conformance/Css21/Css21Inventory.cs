@@ -64,6 +64,12 @@ internal static class Css21Inventory
     {
         if (media is not ("screen" or "print")) throw new ArgumentException("CSS media must be screen or print.", nameof(media));
         var blockers = new List<string>();
+        var trace = Environment.GetEnvironmentVariable("LITE_PROFILE_TRACE") == "1";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        void Step(string what)
+        {
+            if (trace) Console.Error.WriteLine($"[css21/{media}] {what}: {watch.ElapsedMilliseconds} ms");
+        }
         var requirements = Read(RequirementsFile);
         applicability ??= Read(ApplicabilityFile);
         ValidateReviews(requirements, applicability);
@@ -101,6 +107,7 @@ internal static class Css21Inventory
         // (derived, never hand-copied), plus its explicit unit/manual/curated mappings, plus —
         // for a roll-up section — the obligations it rolls up.
         var derived = DerivedTests(reviews.Values, media);
+        Step("derived tests");
         foreach (var requirement in applicableRequirements)
         {
             var id = Text(requirement, "id");
@@ -126,7 +133,7 @@ internal static class Css21Inventory
         else
         {
             var candidates = Candidates();
-            if (candidates.Length == 0) blockers.Add("css21-empty-wpt-catalog");
+                if (candidates.Length == 0) blockers.Add("css21-empty-wpt-catalog");
             var unreviewed = 0;
             foreach (var test in candidates)
             {
@@ -155,6 +162,7 @@ internal static class Css21Inventory
         try
         {
             var (officialCases, _) = OfficialCatalog.Read();
+            Step($"official catalog read ({officialCases.Count()})");
             var officialUnclassified = 0;
             var officialApplicable = 0;
             foreach (var officialCase in officialCases)
@@ -201,7 +209,8 @@ internal static class Css21Inventory
                 var ruling = oracle["ruling"]!.AsObject();
                 return $"{Text(r, "path")} ({NoMachineOracle}) ruled {Text(ruling, "date")} {Text(ruling, "sheet")} row {Text(ruling, "row")}";
             }).ToArray();
-        return new(blockers.Count == 0, blockers.Distinct().ToArray(), applicableRequirements.Length, count, exclusions, residue);
+        var distinct = blockers.Distinct().ToArray();
+        return new(distinct.Length == 0, distinct, applicableRequirements.Length, count, exclusions, residue);
     }
 
     /// <summary>An obligation mapping whose assertion is "*" is satisfied by the whole case

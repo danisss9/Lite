@@ -33,6 +33,16 @@ internal static class ProfileRunner
     public static int Run(string? reportPath, bool requireReady, bool requireHtmlReady = false,
         IEnumerable<string>? evidencePaths = null, bool requireCssReady = false, bool requireEs2020Ready = false)
     {
+        // A profile run that stalls used to stall silently: no stage, no partial output, nothing to
+        // attach a conclusion to. LITE_PROFILE_TRACE=1 prints each stage with its elapsed time to
+        // stderr, which is off in CI and enough to locate the next one.
+        var clock = Stopwatch.StartNew();
+        var traced = Environment.GetEnvironmentVariable("LITE_PROFILE_TRACE") == "1";
+        void Stage(string name)
+        {
+            if (traced) Console.Error.WriteLine($"[profile] {name}: {clock.ElapsedMilliseconds} ms");
+        }
+
         var profilePath = ConformancePaths.Manifest(ProfileFile);
         var lockPath = ConformancePaths.Manifest(SuiteLockFile);
         var errors = new List<string>();
@@ -42,14 +52,18 @@ internal static class ProfileRunner
         if (profile is null || suiteLock is null)
             return ReportValidationErrors(errors);
 
+        Stage("manifests read");
         ValidateProfile(profile, errors);
         ValidateSuiteLock(suiteLock, errors);
         ValidateExceptionManifests(profile, errors);
+        Stage("profile and suite lock validated");
         var htmlApplicability = ReadObject(ConformancePaths.Manifest(HtmlApplicability.FileName), "HTML applicability", errors);
         if (htmlApplicability is not null) HtmlApplicability.Validate(htmlApplicability, errors);
+        Stage("html applicability read");
         var sections = ReadObject(ConformancePaths.Manifest(HtmlSectionInventory.FileName), "HTML section inventory", errors);
         var sectionBlockers = sections is not null && errors.Count == 0
             ? HtmlSectionInventory.Evaluate(sections, profile, errors) : [];
+        Stage("section inventory evaluated");
         if (errors.Count > 0)
             return ReportValidationErrors(errors);
 
@@ -78,10 +92,14 @@ internal static class ProfileRunner
         }
 
         var claim = profile["claim"]!.GetValue<string>();
+        Stage("counts and blockers");
         var identity = ExecutionEvidence.CaptureIdentity();
+        Stage("identity captured");
         var evidenceBlockers = new List<string>();
         var evidence = ExecutionEvidence.ReadCurrent(evidencePaths ?? [], identity, evidenceBlockers);
+        Stage("evidence read");
         var htmlBlockers = EvaluateHtmlReadiness(profile, evidence);
+        Stage("html readiness evaluated");
         htmlBlockers.AddRange(sectionBlockers);
         if (htmlApplicability?["inventoryComplete"]?.GetValue<bool>() != true)
             htmlBlockers.Add("html5-applicability-review-incomplete");
@@ -122,6 +140,7 @@ internal static class ProfileRunner
         htmlBlockers.AddRange(evidenceBlockers);
         var htmlReady = htmlBlockers.Count == 0;
         var cssScreen = Css21Inventory.Evaluate("screen", evidence);
+        Stage("css evaluated");
         var cssPrint = Css21Inventory.Evaluate("print", evidence);
         // The 9 October 2026 scope decision removed print and paged media from the CSS 2.1
         // plan: css21ProfileReady is decided by the screen matrix alone. Print readiness
@@ -133,8 +152,11 @@ internal static class ProfileRunner
         var combinedEvidenceBlockers = new List<string>(evidenceBlockers);
         foreach (var requirement in requirements.Where(r => Text(r, "applicability") == "included"))
             AddEvidenceBlockers(requirement, evidence, combinedEvidenceBlockers);
+        Stage($"combined evidence blockers ({combinedEvidenceBlockers.Count})");
         foreach (var blocker in combinedEvidenceBlockers.Distinct()) blockers.Add(blocker);
+        Stage("css both media evaluated");
         var es2020 = Es2020Readiness.Evaluate(evidence);
+        Stage("es2020 evaluated");
         var es2020Ready = es2020.Ready && evidenceBlockers.Count == 0;
         foreach (var blocker in es2020.Blockers) blockers.Add(blocker);
         var releaseReady = inventoryComplete && blockers.Count == 0 && claim == "conforming";
@@ -272,7 +294,7 @@ internal static class ProfileRunner
     {
         var paths = suite == "wpt" ? WptRunner.Expand(path, requireUpstream).ToArray() : [path];
         // Worker-only or otherwise unexecutable mappings cannot pass vacuously.
-        var reviews = suite == "wpt" ? HtmlApplicability.Read()["tests"]!.AsArray().OfType<JsonObject>().ToArray() : [];
+        var reviews = suite == "wpt" ? HtmlApplicability.Reviews() : [];
         return paths.Length > 0 && paths.All(p =>
         {
             var test = suite == "wpt" ? WptRunner.CatalogCase(p) : null;

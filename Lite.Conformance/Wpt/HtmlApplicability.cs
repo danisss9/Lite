@@ -12,7 +12,31 @@ internal static class HtmlApplicability
     internal static readonly HashSet<string> Classifications = new(StringComparer.Ordinal)
         { "included", "mixed", "unreviewed", "post-target", "regression-only", "profile-excluded" };
 
-    internal static JsonObject Read() => JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(FileName)))!.AsObject();
+    /// <summary>
+    /// The reviewed inventory, parsed once per process.
+    ///
+    /// It is a 6.8 MB document and <see cref="Profile.ProfileRunner.HasMappedEvidence"/> consults it
+    /// for every included applicability entry and every requirement-to-test mapping. Re-parsing it
+    /// per call is what made <c>--suite profile</c> run for tens of minutes with no output: 5,455
+    /// entries x a 6.8 MB parse, each one allocating hundreds of megabytes and feeding a GC storm.
+    /// Callers only read the result; a caller that needs to mutate one must take
+    /// <see cref="ReadFresh"/>, so the cached copy cannot be edited out from under everyone else.
+    /// </summary>
+    internal static JsonObject Read() => Inventory.Value;
+
+    /// <summary>A private parse for a caller that mutates, such as a validation test.</summary>
+    internal static JsonObject ReadFresh() =>
+        JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(FileName)))!.AsObject();
+
+    /// <summary>The reviewed entries, materialised once. <c>Read()["tests"]</c> built a fresh
+    /// 1,350-element array per lookup, which the same hot loop paid for on every entry.</summary>
+    internal static IReadOnlyList<JsonObject> Reviews() => ReviewList.Value;
+
+    private static readonly Lazy<JsonObject> Inventory = new(() =>
+        JsonNode.Parse(File.ReadAllText(ConformancePaths.Manifest(FileName)))!.AsObject());
+
+    private static readonly Lazy<IReadOnlyList<JsonObject>> ReviewList = new(() =>
+        Inventory.Value["tests"]!.AsArray().OfType<JsonObject>().ToArray());
 
     internal static void Validate(JsonObject inventory, ICollection<string> errors)
     {
@@ -56,12 +80,36 @@ internal static class HtmlApplicability
 
     internal static bool IsIncluded(JsonObject test) => test["classification"]?.GetValue<string>() is "included" or "mixed";
 
+    /// <summary>
+    /// The review for <paramref name="path"/>, else for its upstream <paramref name="source"/>.
+    ///
+    /// Indexed once per distinct list instance instead of scanned twice per call: the original
+    /// materialised the whole array and walked it with two <c>FirstOrDefault</c>s, for every entry
+    /// of the queue. First-wins on a duplicate path, which is what the scans did.
+    /// </summary>
     internal static JsonObject? FindReview(IEnumerable<JsonObject> reviews, string path, string? source = null)
     {
-        var all = reviews.ToArray();
-        return all.FirstOrDefault(r => r["path"]?.GetValue<string>() == path) ??
-            all.FirstOrDefault(r => r["path"]?.GetValue<string>() == source);
+        var byPath = Index(reviews);
+        return byPath.TryGetValue(path, out var hit) ? hit
+            : source is not null && byPath.TryGetValue(source, out var alternative) ? alternative : null;
     }
+
+    private static Dictionary<string, JsonObject> Index(IEnumerable<JsonObject> reviews)
+    {
+        lock (IndexGate)
+        {
+            if (ReferenceEquals(reviews, _indexed)) return _index!;
+            var byPath = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+            foreach (var review in reviews)
+                if (review["path"]?.GetValue<string>() is { } path) byPath.TryAdd(path, review);
+            _indexed = reviews;
+            return _index = byPath;
+        }
+    }
+
+    private static readonly object IndexGate = new();
+    private static IEnumerable<JsonObject>? _indexed;
+    private static Dictionary<string, JsonObject>? _index;
 
     internal static bool HasPassingAssertions(TestEvidence test, JsonObject review, string? requiredAssertion)
     {
