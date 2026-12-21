@@ -61,6 +61,8 @@ internal static partial class Parser
         blockquote { display: block; margin-top: 1em; margin-bottom: 1em; margin-left: 40px; margin-right: 40px; }
         hr { display: block; border-top-width: 1px; border-top-color: gray; margin-top: 0.5em; margin-bottom: 0.5em; }
         br { display: inline; }
+        nobr { white-space: nowrap; }
+        nobr wbr { white-space: normal; }
         dl { display: block; margin-top: 1em; margin-bottom: 1em; }
         dt { display: block; font-weight: bold; }
         dd { display: block; margin-left: 40px; }
