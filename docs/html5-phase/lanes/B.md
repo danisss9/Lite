@@ -202,6 +202,52 @@ outcome. The case had been `fail` for three batches with the right *node* and th
   `click_event_target_child_parent.html` expects `click@link_container2`, got no click. That is
   `OnMouseUp` in this lane's file and the next batch's first item.
 
+### 1.6 Batch HB11: a crossed press clicks the common ancestor
+
+- **The rule** (UI Events §3.5): `click` is targeted at the nearest common inclusive ancestor of the
+  `mousedown` and `mouseup` targets, and the activation behaviour that follows belongs to that
+  retargeted target. The engine targeted the release node and ran *its* activation, which is why
+  `click_event_target_siblings.html` showed `click@blue_div` instead of `click@div_container` and
+  then truncated: the link pair's "click" followed `link2`'s hyperlink mid-test.
+- **Implementation** (`Lite/BrowserWindow.cs`, this lane): `OnMouseDown` holds `_pressTarget`;
+  `ResolveClickTarget` walks from it to the nearest ancestor that is also an inclusive ancestor of
+  the release node *and* has a DOM identity — anonymous block/line boxes stand in for their element,
+  so a press on one child of a block-level link and a release on its sibling clicks the link, not the
+  box between them. Activation then runs on that target's own hit region (so "press one button,
+  release its sibling" clicks the container and submits nothing, while a crossed press whose shared
+  ancestor *is* a link still follows it). Press and release on one element is untouched: same target,
+  same region index, same single `click`.
+- **The four ways it goes wrong, all closed:** no double dispatch (the ordinary path keeps the
+  region index it always used); activation keys off the retargeted target only; the held target is
+  cleared on a new press, on a pointer outside the frame, on `mouseup` with no prior press and on any
+  navigation; and when the two targets share no element the answer is *no click at all*, not a click
+  at the root. A press target removed between press and release is resolved over its remaining chain,
+  which is the DOM's own answer.
+- **Measured**, `^uievents/` (73 cases). Provenance for the "before": base commit **`d5822993`**
+  (content identical to merge `1e9acc23`), produced by **`git stash push Lite/BrowserWindow.cs`**,
+  rebuild, run, `git stash pop` — one source file, named here because a click/activation change
+  touches the input path. After is the same tree with the change.
+
+  | | pass | fail | unsupported | timeout |
+  |---|---|---|---|---|
+  | before (`d5822993`, `BrowserWindow.cs` stashed) | 16 | 50 | 6 | 1 |
+  | after (this batch) | **18** | 48 | 6 | 1 |
+
+  Two flips, both `fail → pass`: `uievents/click/click_event_target_siblings.html`,
+  `uievents/click/click_event_target_child_parent.html`. The 16 paths green before are green after —
+  `click-on-{body,div,html}.html`, `click_events_on_input.html`, `mouseover-out.html`, the four
+  `mousemove*` cases, the wheel pair and the rest. Banked list 29 → 31, gate
+  `31/31 held, 0 regressed, 0 missing`.
+- **Pinned by** `Lite.Tests/ClickTargetTests.cs` (7 tests). Three fail on the pre-change tree
+  (`mousedown@red,mouseup@blue,click@blue`; the link pair truncating; no navigation for a press that
+  crosses inside a link). The other four are guards for the new mechanism — abandonment outside the
+  frame, removal between press and release, and the two preservation cases — and they pass either
+  way by design, which is the point of keeping them.
+- **Found while pinning it, queued:** a same-document **link activation dispatches no `click` event**
+  at all — the `Href` branch navigates and breaks before the click dispatch. So an `<a>` click is a
+  bare navigation here; `uievents/click/*` cases that listen for the click on a link cannot pass
+  until that is fixed. That is the click path in this lane's file and the next item after this one.
+
 ## 2. Classification rulings (applied by script, never by hand)
 
 Only writer: **`scripts/review-hb8-dependency-floor.py`** — dated, idempotent by an `HB8` marker,
