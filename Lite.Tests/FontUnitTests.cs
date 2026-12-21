@@ -206,8 +206,11 @@ public static class FontUnitTests
             "<div id=\"neg\" style=\"font: 4em/-2em serif\">text</div>");
         True(MathF.Abs(Find(page, "inh")!.GetFontSize() - 160f) < 0.01f, $"expected inherited 160px, got {Find(page, "inh")!.GetFontSize()}");
         True(MathF.Abs(Find(page, "neg")!.GetFontSize() - 16f) < 0.01f, $"expected default 16px, got {Find(page, "neg")!.GetFontSize()}");
-        True(!Find(page, "neg")!.GetFontFamily().Equals("Times New Roman", StringComparison.OrdinalIgnoreCase),
-            $"invalid font shorthand must not leak font-family, got {Find(page, "neg")!.GetFontFamily()}");
+        // The shorthand is invalid, so its 'serif' must not apply — the family stays the UA
+        // default. (The default IS the platform serif since the §15.3 retune, so the
+        // discriminating check is the font-size above: an applied shorthand would set 4em.)
+        True(Find(page, "neg")!.GetFontFamily().Equals(PlatformFonts.Serif, StringComparison.OrdinalIgnoreCase),
+            $"invalid font shorthand must leave the UA default family, got {Find(page, "neg")!.GetFontFamily()}");
     }
 
     [Test]
@@ -306,7 +309,7 @@ public static class FontUnitTests
         using var face = SKTypeface.FromFile(fontPath);
         var provisioned = face?.FamilyName ?? "default";
         True(FontRegistry.HasFamily(provisioned), "the suite's 'default' face must be registered to discriminate");
-        True(!provisioned.Equals("Arial", StringComparison.OrdinalIgnoreCase),
+        True(!provisioned.Equals(PlatformFonts.Serif, StringComparison.OrdinalIgnoreCase),
             "the provisioned face must differ from the UA default to discriminate");
         // Quoted: the installed family answers.
         var quoted = Parse("<div id=\"q\" style=\"font-family: &quot;default&quot;\">x</div>");
@@ -317,7 +320,7 @@ public static class FontUnitTests
         var families = Find(unquoted, "u")!.GetFontFamilies();
         True(!families.Contains(provisioned, StringComparer.OrdinalIgnoreCase),
             "the unquoted 'default' must not match the installed family");
-        True(families.SequenceEqual(["Arial"], StringComparer.OrdinalIgnoreCase),
+        True(families.SequenceEqual([PlatformFonts.Serif], StringComparer.OrdinalIgnoreCase),
             $"the unquoted 'default' falls back to the UA default, got [{string.Join(", ", families)}]");
         // In a list the reserved item is skipped, it does not terminate matching.
         var listed = Parse("<div id=\"l\" style=\"font-family: default, sans-serif\">x</div>");
@@ -500,6 +503,33 @@ public static class FontUnitTests
         var (pa, pd) = TextMeasure.LayoutVerticalMetrics(plain);
         True(MathF.Abs(pa - -plain.Metrics.Ascent) < 0.0001f, "a non-aliased face keeps its strike ascent");
         True(MathF.Abs(pd - plain.Metrics.Descent) < 0.0001f, "a non-aliased face keeps its strike descent");
+    }
+
+    /// <summary>CSS 2.1 §15.3 leaves the initial 'font-family' to the UA; every major browser
+    /// ships a serif face here (Times New Roman on Windows = PlatformFonts.Serif). The CSS 2.1
+    /// suite's references were authored against those metrics — an element with no font-family
+    /// must resolve to the same face the 'serif' generic keyword selects, so a test that asks
+    /// for 'serif' and its reference that takes the UA default render identically
+    /// (escapes-001, margin-collapse-020/021, the em-inherit pair).</summary>
+    [Test]
+    public static void DefaultFontFamily_IsThePlatformSerifFace()
+    {
+        // No font-family anywhere in the cascade: the UA default applies.
+        var page = Parse("<div id=\"d\">Filler Text</div>");
+        var families = Find(page, "d")!.GetFontFamilies();
+        True(families.Length >= 1, "the UA default must resolve to at least one family");
+        True(families[0].Equals(PlatformFonts.Serif, StringComparison.OrdinalIgnoreCase),
+            $"UA default family must be the platform serif ({PlatformFonts.Serif}), got [{string.Join(", ", families)}]");
+        // The 'serif' generic and the UA default must be the SAME face — that identity is what
+        // makes a 'serif' test match its default-font reference.
+        var serifPage = Parse("<div id=\"s\" style=\"font-family: serif\">x</div>");
+        var serifFamilies = Find(serifPage, "s")!.GetFontFamilies();
+        True(serifFamilies[0].Equals(families[0], StringComparison.OrdinalIgnoreCase),
+            $"'serif' generic ({serifFamilies[0]}) must equal the UA default ({families[0]})");
+        // 'initial' also takes the UA default.
+        var initialPage = Parse("<div id=\"i\" style=\"font-family: initial\">x</div>");
+        True(Find(initialPage, "i")!.GetFontFamilies()[0].Equals(PlatformFonts.Serif, StringComparison.OrdinalIgnoreCase),
+            $"'font-family: initial' must take the UA default serif, got {Find(initialPage, "i")!.GetFontFamilies()[0]}");
     }
 
     private static LayoutNode? Find(LayoutNode node, string id)

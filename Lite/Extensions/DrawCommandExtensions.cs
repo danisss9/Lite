@@ -2322,7 +2322,12 @@ public static class StyleExtensions
 
     // Resolved font-family lists: the first part that names an AVAILABLE font (a provisioned
     // test font or an installed family, matched exactly apart from case) and its resolved name.
-    private static readonly string[] s_defaultFontFamilies = ["Arial"];
+    // CSS 2.1 §15.3 leaves the initial 'font-family' to the UA; every major browser ships a
+    // serif face here (Times New Roman on Windows), and the CSS 2.1 suite's references were
+    // authored against those metrics. Arial (a sans face) made every reference that assumes
+    // the browser default mis-render (escapes-001, margin-collapse-020/021, the em-inherit
+    // pair): the test asks for 'serif' while its reference takes the UA default.
+    private static readonly string[] s_defaultFontFamilies = [Lite.Layout.PlatformFonts.Serif];
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string[]> s_fontFamilyCache = new();
 
     public static string GetFontFamily(this LayoutNode node) => GetFontFamilies(node)[0];

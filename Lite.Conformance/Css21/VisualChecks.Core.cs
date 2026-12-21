@@ -2118,7 +2118,7 @@ internal static partial class VisualChecks
             if (right == width - 1 || maxY == height - 1) clipped = true;
             var member = new HashSet<int>(members);
             components.Add(new(left, minY, right + 1, maxY + 1,
-                PerimeterInked(member, width, left, minY, right, maxY), Dominant(pixels, members)));
+                PerimeterInked(member, width, left, minY, right, maxY, pixels, background), Dominant(pixels, members)));
         }
         return components;
     }
@@ -2145,10 +2145,22 @@ internal static partial class VisualChecks
     /// edges' partial coverage and can fall below the ink threshold). A whole edge may be missing
     /// from the bounding line when the line one pixel inside it is solid: where a box lands on a
     /// fractional device row the outer line loses the edge to the threshold and the box is still a
-    /// box (vertical-align-baseline-004's 288x20 band). An edge open on both lines is a gap.</summary>
-    private static bool PerimeterInked(HashSet<int> member, int width, int left, int top, int right, int bottom)
+    /// box (vertical-align-baseline-004's 288x20 band). An edge open on both lines is a gap.
+    /// Serif retune: an edge pixel painted in a DIFFERENT ink than the component's own tone —
+    /// glyph ink sitting on a coloured box's edge — still closes the edge. The UA-default serif
+    /// (Times New Roman) puts its first glyph's stem on the box's own left column (measured:
+    /// background-cover-001's orange 784x19 div loses left-edge rows 54-64 to the black 'F'
+    /// stem; Arial's 1px side bearing left the column pure orange), and JoinThreshold=48 splits
+    /// the glyph into its own component, so a member-only read reported the box as not
+    /// rectangular. The box's boundary is still fully painted — the glyph is content inside it —
+    /// so any ink on the edge line closes it; a genuine gap (page background on the edge) still
+    /// fails.</summary>
+    private static bool PerimeterInked(HashSet<int> member, int width, int left, int top, int right, int bottom,
+        SKColor[]? pixels = null, SKColor background = default)
     {
         if (right - left < 1 || bottom - top < 1) return false;
+        bool EdgeInk(int index) => member.Contains(index) ||
+            (pixels is not null && Distance(pixels[index], background) > InkThreshold);
         bool SideClosed(bool horizontal, bool atEnd)
         {
             foreach (var inset in new[] { 0, 1 })
@@ -2157,15 +2169,16 @@ internal static partial class VisualChecks
                 var atX = atEnd ? right - inset : left + inset;
                 var closed = true;
                 if (horizontal)
-                    for (var x = left + 1; x < right && closed; x++) closed = member.Contains(atY * width + x);
+                    for (var x = left + 1; x < right && closed; x++) closed = EdgeInk(atY * width + x);
                 else
-                    for (var y = top + 1; y < bottom && closed; y++) closed = member.Contains(y * width + atX);
+                    for (var y = top + 1; y < bottom && closed; y++) closed = EdgeInk(y * width + atX);
                 if (closed) return true;
             }
             return false;
         }
-        return SideClosed(true, false) && SideClosed(true, true) &&
+        var result = SideClosed(true, false) && SideClosed(true, true) &&
                SideClosed(false, false) && SideClosed(false, true);
+        return result;
     }
 
     private static SKColor Dominant(SKColor[] pixels, List<int> members)
