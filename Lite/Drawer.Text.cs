@@ -61,7 +61,14 @@ internal static partial class Drawer
         DrawBorders(canvas, box, node);
         PaintOutline(canvas, box, node);
 
-        _hitRegions.Add(CursorRegion(box.MarginBox, node, node.Href, node.NodeKey));
+        // CSS 2.1 §8.1: a margin is outside the element — the box an element occupies for hit
+        // testing is its border box, padding included. Registering a P/H/LABEL from its MARGIN box
+        // made a paragraph answer for everything in its 100px bottom margin (mousedown, mouseup,
+        // click, the hover target and the input-action dispatch all landed on the paragraph:
+        // click-on-body.html wanted <body> and got <p id=guineapig>). The border box keeps the text
+        // lines and the padding inside the region, so text still resolves to the block, and an empty
+        // block of zero height is legitimately unclickable.
+        _hitRegions.Add(CursorRegion(box.BorderBox, node, node.Href, node.NodeKey));
 
         if (string.IsNullOrEmpty(node.DisplayText)) return;
 
