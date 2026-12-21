@@ -272,6 +272,10 @@ internal static partial class VisualChecks
             // solid-line keeps the layout tree for the ruling-recorded allowances (batch 10 row 3:
             // font-weight-016's faux-bold fringe reads the covered run's ink size from it).
             "solid-line" => ComponentCheck(check, bitmap, top, path, root),
+            // look-same keeps the layout tree too (batch 10 row 14: bidi-border-collapse-003's
+            // ruling allowance reads the text runs' line boxes from it to separate text-phase
+            // pixels from border/background pixels).
+            "look-same" => ComponentCheck(check, bitmap, top, path, root),
             _ => ComponentCheck(check, bitmap, top, path),
         };
         // Same switch as the reftest survey's failure dumps: read the render, not the numbers.
