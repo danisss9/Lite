@@ -368,3 +368,43 @@ enforced between subtests, not within one. It cost this batch a full re-shard of
 4. `ISO-2022-JP` half-width katakana stays pinned and deferred; GBK/gb18030 are the two encoder
    families still unimplemented in custody, and they cannot show at WPT level until Lane A's byte
    body lands.
+
+## 10. Batch 4 exit (18 December 2026) — patch request 9 closed
+
+Verdicts, measurement and the negative check: [rulings-batch-4.md](../rulings-batch-4.md).
+
+**Patch request 9 is closed.** `Lite/Drawer.Text.cs` registered the hit region of every P, H1–H6 and
+LABEL from `box.MarginBox` — the only margin-box registration in the engine. A margin is outside the
+element (CSS 2.1 §8.1), so a paragraph with a 100px bottom margin answered for everything in it:
+mousedown, mouseup, click, hover and the input-action dispatch all landed on the paragraph. The
+registration is now the **border box**: the box the element occupies and paints, padding included,
+and wide enough that text still resolves to the block. Not the content box, and an empty block of
+zero height stays legitimately unclickable.
+
+**Lane B's consumer-side filter is untouched** (`BrowserWindow.RegionClaimsPoint`, the same filter in
+`HitRegion.CursorAt`). It is defence in depth now rather than the mechanism, and the two agree about
+which box is clickable — verified, not asserted: the `^uievents/` slice is byte-identical before and
+after at path level.
+
+| Gate | Result |
+| --- | --- |
+| `^uievents/` before (`1e9acc23`) → after | 16/73 → **16/73**, `fail 50 / unsupported 6 / timeout 1` both runs, **0 lost, 0 gained**; `click-on-body`, `click-on-div`, `click-on-html` still green |
+| `css21` (mandatory: this file is the paint path) | **52/52**, 0 expected-fail, 0 unexpected-pass |
+| `HitRegionTargetTests` / `Cursor` / `HitRegion` | 5 / 10 / 11 passed |
+| new `Lite.Tests/HitRegionMarginBoxTests.cs` | 4 passed, and **3 of the 4 fail if the line is put back** (deltas exactly the fixture margins) |
+
+The new tests read the regions the *painter produced* rather than what a click resolves to, because a
+click-level assertion cannot tell a correct registration from one the consumer filter is covering
+for — that filter is precisely why the slice does not move while the defect is real.
+
+### Handover
+
+1. The next item in this lane's queue is `html/rendering` + `html/obsolete` (HB7). Nothing in
+   embedded-content is left that a lane can fix: wave 1 is measured complete (627 entries, 112 pass)
+   and its residue is P10 (canvas script surface), P11 (WebVTT), P7 (`Image`), P8 (`*-crash.html`)
+   and a media decoder this build does not have.
+2. P12 (a hard per-entry wall-clock kill) is still open and still costs measurements: one hanging page
+   truncated a 314-entry run and needed a hand re-shard.
+3. Encoding: the encoders are observable but the bytes are Lane A's (UTF-8 escapes), and the
+   `*-encode-form*` family never settles its submission navigation. GBK/gb18030 remain the two
+   encoder families unimplemented in custody; ISO-2022-JP's half-width katakana stays pinned.
