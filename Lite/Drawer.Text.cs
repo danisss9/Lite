@@ -669,11 +669,17 @@ internal static partial class Drawer
             // §15.5 italic synthesis: the face resolved upright while the node requested
             // italic — skew the glyph runs (the oblique every browser falls back to).
             var synthItalic = SynthesizesItalic(lineNode, lineFont);
+            IDisposable? synthLog = null;
             if (synthItalic)
             {
                 canvas.Save();
                 canvas.Translate(drawX, baseline);
                 canvas.Skew(-0.25f, 0f);
+                // The runs now draw at the transform's local origin in an upright face; the
+                // paint log must still read their true page position and the slant actually
+                // drawn, or every judge that filters runs by position or style misreads a
+                // synthesized-oblique line (font-matching-rule-014's slanted box).
+                synthLog = Rendering.PaintLog.TransformedDraw(drawX, baseline, slanted: true);
             }
             var runX = synthItalic ? 0f : drawX;
             var runY = synthItalic ? 0f : baseline;
@@ -720,7 +726,11 @@ internal static partial class Drawer
                 DrawTextSmallCaps(canvas, line.Text, runX, runY, lineFont, linePaint, lineLetterSpacing, lineWordSpacing);
             else
                 DrawTextWithSpacing(canvas, line.Text, runX, runY, lineFont, linePaint, lineLetterSpacing, lineWordSpacing, runTabOriginX, lineNode);
-            if (synthItalic) canvas.Restore();
+            if (synthItalic)
+            {
+                canvas.Restore();
+                synthLog?.Dispose();
+            }
             // §18.1 'auto': the UA picks the cursor by context — a text cursor over text. The
             // fragment's region only informs the cursor lookup (clicks and hover skip it).
             if (autoCursor && !string.IsNullOrWhiteSpace(line.Text))
