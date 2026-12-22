@@ -10,19 +10,76 @@ namespace Lite.Scripting.Dom;
 public class JsBlob
 {
     private readonly string _content;
+    private readonly byte[] _bytes;
     private readonly string _type;
 
     public JsBlob(JsValue[]? parts = null, JsValue? options = null)
     {
         var sb = new StringBuilder();
+        using var ms = new MemoryStream();
         foreach (var part in parts ?? [])
         {
-            if (part.IsString()) sb.Append(ToUsvString(part.AsString()));
-            else if (part.ToObject() is JsBlob inner) sb.Append(inner._content);
-            else if (part.ToObject() is JsFile file) sb.Append(file.text());
+            if (part.IsString())
+            {
+                var text = ToUsvString(part.AsString());
+                sb.Append(text);
+                var bytes = Encoding.UTF8.GetBytes(text);
+                ms.Write(bytes, 0, bytes.Length);
+            }
+            else if (part.ToObject() is JsBlob inner)
+            {
+                sb.Append(inner._content);
+                ms.Write(inner._bytes, 0, inner._bytes.Length);
+            }
+            else if (part.ToObject() is JsFile file)
+            {
+                var text = file.text();
+                sb.Append(text);
+                var bytes = Encoding.UTF8.GetBytes(text);
+                ms.Write(bytes, 0, bytes.Length);
+            }
+            else
+            {
+                // ArrayBuffer / typed-array view (Uint8Array etc.) — File API §5.1
+                // accepts BufferSource parts. Detect and extract via a JS helper,
+                // because the host interop materialises a typed array as a JSON
+                // object (numeric keys), not as a byte array.
+                var extracted = TryExtractBytes(part);
+                if (extracted is not null)
+                {
+                    ms.Write(extracted, 0, extracted.Length);
+                    sb.Append(Encoding.UTF8.GetString(extracted));
+                }
+            }
         }
         _content = sb.ToString();
+        _bytes = ms.ToArray();
         _type = NormalizeType(options);
+    }
+
+    /// <summary>
+    /// Detects an ArrayBuffer or typed-array view among the constructor parts and
+    /// returns its bytes, or null when the part is none of those. Uses a JS round-trip
+    /// because the host interop cannot project a typed array as a C# byte array.
+    /// </summary>
+    private static byte[]? TryExtractBytes(JsValue part)
+    {
+        var raw = JsEngine.Instance?.RawEngine;
+        if (raw is null || part.Native is null) return null;
+        try
+        {
+            var helper = raw.Evaluate(
+                "(function(v){if(typeof ArrayBuffer === 'undefined')return null;" +
+                "if(v instanceof ArrayBuffer)return Array.prototype.slice.call(new Uint8Array(v));" +
+                "if(ArrayBuffer.isView(v))return Array.prototype.slice.call(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));" +
+                "return null;})");
+            var result = raw.Invoke(helper, part);
+            if (result.IsNull() || result.IsUndefined()) return null;
+            if (result.ToObject() is object?[] arr)
+                return arr.Select(x => System.Convert.ToByte(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        }
+        catch { /* not a typed array — fall through */ }
+        return null;
     }
 
     /// <summary>
@@ -65,15 +122,31 @@ public class JsBlob
     }
 
     /// <summary>Constructs a blob from text with an explicit media type (used by the URL registry).</summary>
-    internal JsBlob(string content, string type) { _content = content; _type = NormalizeType(type); }
+    internal JsBlob(string? content, string? type)
+    {
+        _content = content ?? "";
+        _bytes = Encoding.UTF8.GetBytes(_content);
+        _type = NormalizeType(type ?? "");
+    }
 
-    public double size => Encoding.UTF8.GetByteCount(_content);
+    /// <summary>Constructs a blob from raw bytes with an explicit media type.</summary>
+    internal JsBlob(byte[]? bytes, string? type)
+    {
+        _bytes = bytes ?? [];
+        _content = Encoding.UTF8.GetString(_bytes);
+        _type = NormalizeType(type ?? "");
+    }
+
+    public double size => _bytes.Length;
     public string type => _type;
 
     /// <summary>Blob.text() — the spec returns a promise; callers only consume the value.</summary>
     public string text() => _content;
 
     internal string Content => _content;
+
+    /// <summary>The blob's raw bytes — what FileReader reads and what size reports.</summary>
+    internal byte[] Bytes => _bytes;
 
     private static string NormalizeType(JsValue? options)
     {

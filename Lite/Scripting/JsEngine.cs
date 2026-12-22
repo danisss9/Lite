@@ -426,8 +426,12 @@ internal class JsEngine : IDisposable
         // Blob and blob: URL registry (File API dependency). Blob URLs resolve during
         // iframe navigation through Parser.ParseChildPage.
         _engine.SetValue("Blob", typeof(JsBlob));
+        // FileReader (File API §6, the 2014 snapshot REC §2.6.2 pins). The class lives in
+        // JsFileReader.cs; the WebIdlInterfaces row and the InterfaceBootstrap entries
+        // land in the same commit so instanceof and the EMPTY/LOADING/DONE statics answer.
+        _engine.SetValue("FileReader", typeof(JsFileReader));
         _engine.SetValue("__createObjectURL", new Func<object, string>(blob =>
-            BlobUrlRegistry.Create(blob is JsBlob b ? b : new JsBlob(null, null), Origin)));
+            BlobUrlRegistry.Create(blob is JsBlob b ? b : new JsBlob(), Origin)));
         _engine.SetValue("__revokeObjectURL", new Action<string>(url => BlobUrlRegistry.Revoke(url)));
         _engine.Execute("""
             URL.createObjectURL = __createObjectURL;
@@ -692,6 +696,7 @@ internal class JsEngine : IDisposable
             Window: null, Location: null, History: null, Storage: null, Navigator: null,
             Screen: null, DOMException: null, CSSStyleDeclaration: null, MediaError: null,
             ValidityState: null, FormData: null, Blob: null, File: 'Blob', FileList: null,
+            FileReader: 'EventTarget',
             URL: null, URLSearchParams: null, Headers: null, Response: null, Request: null,
             XMLHttpRequest: null, XMLHttpRequestUpload: null, MessageChannel: null,
             MessagePort: 'EventTarget', TextMetrics: null, DOMRect: null, DOMRectReadOnly: null,
@@ -719,6 +724,7 @@ internal class JsEngine : IDisposable
               SHOW_DOCUMENT_TYPE: 512, SHOW_DOCUMENT_FRAGMENT: 1024, SHOW_NOTATION: 2048,
             },
             XMLHttpRequest: { UNSENT: 0, OPENED: 1, HEADERS_RECEIVED: 2, LOADING: 3, DONE: 4 },
+            FileReader: { EMPTY: 0, LOADING: 1, DONE: 2 },
             MediaError: {
               MEDIA_ERR_ABORTED: 1, MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3,
               MEDIA_ERR_SRC_NOT_SUPPORTED: 4,

@@ -32,6 +32,7 @@ internal static class WebIdlInterfaces
         [typeof(JsHtmlCollection)] = "HTMLCollection",
         [typeof(JsHtmlAllCollection)] = "HTMLAllCollection",
         [typeof(JsBlob)] = "Blob",
+        [typeof(JsFileReader)] = "FileReader",
         [typeof(JsFile)] = "File",
         [typeof(JsFileList)] = "FileList",
         [typeof(JsUrl)] = "URL",

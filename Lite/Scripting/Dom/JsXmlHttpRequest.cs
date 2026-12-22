@@ -31,7 +31,9 @@ public class JsXmlHttpRequest
     public object? response => responseText;
 
     public JsValue? onreadystatechange { get; set; }
+    public JsValue? onloadstart { get; set; }
     public JsValue? onload { get; set; }
+    public JsValue? onloadend { get; set; }
     public JsValue? onerror { get; set; }
     public JsValue? onprogress { get; set; }
 
@@ -42,6 +44,14 @@ public class JsXmlHttpRequest
     private bool _async = true;
     private readonly Dictionary<string, string> _requestHeaders = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _responseHeaders = [];
+
+    /// <summary>
+    /// Blob URL resolution captured at open() time (File API §6.6: "XHR should take a
+    /// reference to the blob as soon as it receives it in open()"). url-with-xhr.any.js
+    /// revokes the object URL after open() and before send(), and the request must still
+    /// succeed — so the lookup cannot wait until DoHttp runs.
+    /// </summary>
+    private HttpResult? _pendingBlobResult;
 
     public void addEventListener(string type, JsValue fn, JsValue? options = null)
     {
@@ -56,6 +66,10 @@ public class JsXmlHttpRequest
         _method = method.ToUpperInvariant();
         _url = url;
         _async = async;
+        // Capture the blob: URL resolution now, not at send() time.
+        _pendingBlobResult = url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)
+            ? FromBlobUrl(url, _method)
+            : null;
         readyState = 1; // OPENED
         FireReadyStateChange();
     }
@@ -91,6 +105,12 @@ public class JsXmlHttpRequest
                     return new HttpResult(true, 200, "OK", dataText, [], null);
                 return new HttpResult(false, 0, "", "", [], "malformed data URI");
             }
+
+            // File API §6.6: blob: URLs resolve from the in-process registry. The lookup
+            // was captured at open() time (_pendingBlobResult) so a revoke between open()
+            // and send() does not affect the in-flight request.
+            if (_pendingBlobResult is not null)
+                return _pendingBlobResult;
 
             var resolved = _owner.ResolveAgainstCurrent(_url)!;
             var target = new Uri(resolved);
@@ -140,15 +160,41 @@ public class JsXmlHttpRequest
         }
     }
 
+    /// <summary>
+    /// Resolves a blob: URL from the in-process registry (File API §6.6). Only GET is
+    /// supported — every other method is a network error (fetch-tests.js iterates HEAD,
+    /// POST, DELETE, OPTIONS, PUT, CUSTOM and expects each to fail). The fragment is
+    /// stripped before lookup; the registry key is the exact serialized URL, so a query
+    /// string or extra path segment misses and fails. The blob's type becomes the
+    /// response's Content-Type header (url-with-xhr.any.js asserts getResponseHeader).
+    /// </summary>
+    private static HttpResult FromBlobUrl(string url, string method)
+    {
+        if (!method.Equals("GET", StringComparison.OrdinalIgnoreCase))
+            return new HttpResult(false, 0, "", "", [], $"Method {method} not allowed for blob: URL");
+
+        var fragmentIdx = url.IndexOf('#');
+        var lookupUrl = fragmentIdx >= 0 ? url[..fragmentIdx] : url;
+
+        if (!BlobUrlRegistry.TryResolve(lookupUrl, out var blob) || blob is null)
+            return new HttpResult(false, 0, "", "", [], "Blob URL not found or has been revoked");
+
+        var contentType = string.IsNullOrEmpty(blob.type) ? "application/octet-stream" : blob.type;
+        var headers = new Dictionary<string, string> { ["content-type"] = contentType };
+        return new HttpResult(true, 200, "OK", blob.text(), headers, null);
+    }
+
     /// <summary>Applies the result and fires events. Runs on the engine thread.</summary>
     private void Deliver(HttpResult result)
     {
+        FireEvent(onloadstart, "loadstart");
         if (!result.Ok)
         {
             Console.WriteLine($"[XHR Error] {result.Error}");
             readyState = 4;
             FireReadyStateChange();
             FireEvent(onerror, "error");
+            FireEvent(onloadend, "loadend");
             return;
         }
 
@@ -162,6 +208,7 @@ public class JsXmlHttpRequest
         responseText = result.Body;
         readyState = 4; FireReadyStateChange();    // DONE
         FireEvent(onload, "load");
+        FireEvent(onloadend, "loadend");
     }
 
     public void setRequestHeader(string name, string value) => _requestHeaders[name] = value;

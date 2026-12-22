@@ -2,8 +2,10 @@ namespace Lite.Scripting.Dom;
 
 /// <summary>
 /// WHATWG URL, backed by mutable component fields (System.Uri is immutable, and the spec
-/// requires settable properties). Parsing leans on System.Uri; the curated WPT url/ subset
-/// drives correctness. <see cref="searchParams"/> is live-linked back to <see cref="search"/>.
+/// requires settable properties). Parsing leans on System.Uri for the authority form; a
+/// non-special scheme without "//" (data:, mailto:, javascript:) is an opaque path and is
+/// split directly from the input string, because System.Uri would mistake the path for an
+/// authority. <see cref="searchParams"/> is live-linked back to <see cref="search"/>.
 /// </summary>
 public class JsUrl
 {
@@ -15,6 +17,7 @@ public class JsUrl
     private string _path = "";
     private string _query = "";     // without leading '?'
     private string _fragment = "";  // without leading '#'
+    private bool _hasAuthority;
 
     private JsUrlSearchParams? _searchParams;
 
@@ -22,17 +25,58 @@ public class JsUrl
 
     public JsUrl(string url, string? @base)
     {
-        Uri uri;
+        string resolved;
         if (@base is not null)
         {
-            if (!Uri.TryCreate(new Uri(@base, UriKind.Absolute), url, out uri!))
+            if (!Uri.TryCreate(new Uri(@base, UriKind.Absolute), url, out var uri))
                 throw new InvalidOperationException($"Invalid URL: {url}");
+            resolved = uri.ToString();
         }
-        else if (!Uri.TryCreate(url, UriKind.Absolute, out uri!))
+        else
         {
-            throw new InvalidOperationException($"Invalid URL: {url}");
+            resolved = url;
         }
-        LoadFrom(uri);
+        ParseFromString(resolved);
+    }
+
+    /// <summary>
+    /// WHATWG URL §4.2: the special schemes always parse with an authority. A non-special
+    /// scheme parses an authority only when "//" follows the scheme colon; without it the
+    /// remainder is an opaque path (cannot-be-a-base-URL) and System.Uri must not be
+    /// consulted — it would read "mailto:foo@example.com" as host "foo@example.com".
+    /// </summary>
+    private static bool IsSpecialScheme(string scheme) =>
+        scheme is "ftp" or "file" or "http" or "https" or "ws" or "wss";
+
+    private void ParseFromString(string url)
+    {
+        var colon = url.IndexOf(':');
+        if (colon <= 0)
+            throw new InvalidOperationException($"Invalid URL: {url}");
+        _scheme = url[..colon].ToLowerInvariant();
+        var rest = url[(colon + 1)..];
+
+        if (IsSpecialScheme(_scheme) || rest.StartsWith("//", StringComparison.Ordinal))
+        {
+            // Authority form: System.Uri parses host/port/userinfo correctly here.
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                throw new InvalidOperationException($"Invalid URL: {url}");
+            LoadFrom(uri);
+            _hasAuthority = true;
+            return;
+        }
+
+        // Opaque path: split the remainder into path, query, fragment directly.
+        _hasAuthority = false;
+        _username = ""; _password = ""; _host = ""; _port = null;
+
+        var fragmentIdx = rest.IndexOf('#');
+        var withoutFragment = fragmentIdx >= 0 ? rest[..fragmentIdx] : rest;
+        _fragment = fragmentIdx >= 0 ? rest[(fragmentIdx + 1)..] : "";
+
+        var queryIdx = withoutFragment.IndexOf('?');
+        _path = queryIdx >= 0 ? withoutFragment[..queryIdx] : withoutFragment;
+        _query = queryIdx >= 0 ? withoutFragment[(queryIdx + 1)..] : "";
     }
 
     private void LoadFrom(Uri uri)
@@ -40,7 +84,11 @@ public class JsUrl
         _scheme = uri.Scheme;
         _host = uri.Host;
         _port = uri.IsDefaultPort || uri.Port < 0 ? null : uri.Port;
-        _path = string.IsNullOrEmpty(uri.AbsolutePath) ? "" : uri.AbsolutePath;
+        var path = string.IsNullOrEmpty(uri.AbsolutePath) ? "" : uri.AbsolutePath;
+        // System.Uri on Windows returns "C:/path" (no leading slash) for file:///C:/path;
+        // the authority form always serialises the path with its leading slash.
+        if (path.Length > 0 && !path.StartsWith('/')) path = "/" + path;
+        _path = path;
         _query = uri.Query.StartsWith('?') ? uri.Query[1..] : uri.Query;
         _fragment = uri.Fragment.StartsWith('#') ? uri.Fragment[1..] : uri.Fragment;
         var userInfo = uri.UserInfo;
@@ -119,13 +167,7 @@ public class JsUrl
     public string href
     {
         get => BuildHref();
-        set
-        {
-            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri))
-                throw new InvalidOperationException($"Invalid URL: {value}");
-            LoadFrom(uri);
-            _searchParams?.Parse(_query);
-        }
+        set => ParseFromString(value);
     }
 
     /// <summary>Live URLSearchParams view of the query; mutating it updates <see cref="search"/>.</summary>
@@ -142,21 +184,34 @@ public class JsUrl
         }
     }
 
+    /// <summary>
+    /// WHATWG URL §4.4 serialisation. The "//" authority introducer is emitted only when
+    /// the URL has an authority component — tracked at parse time in
+    /// <see cref="_hasAuthority"/>, not inferred from the host field, because System.Uri
+    /// fills Host for inputs WHATWG treats as opaque paths.
+    /// </summary>
     private string BuildHref()
     {
         var sb = new System.Text.StringBuilder();
         sb.Append(_scheme).Append(':');
-        // Special schemes use the authority form "//".
-        sb.Append("//");
-        if (!string.IsNullOrEmpty(_username))
+        if (_hasAuthority)
         {
-            sb.Append(_username);
-            if (!string.IsNullOrEmpty(_password)) sb.Append(':').Append(_password);
-            sb.Append('@');
+            sb.Append("//");
+            if (!string.IsNullOrEmpty(_username))
+            {
+                sb.Append(_username);
+                if (!string.IsNullOrEmpty(_password)) sb.Append(':').Append(_password);
+                sb.Append('@');
+            }
+            sb.Append(_host);
+            if (_port is { } p) sb.Append(':').Append(p);
+            sb.Append(_path.Length == 0 ? "/" : _path);
         }
-        sb.Append(_host);
-        if (_port is { } p) sb.Append(':').Append(p);
-        sb.Append(_path.Length == 0 ? "/" : _path);
+        else
+        {
+            // Opaque path: emit verbatim, no leading slash added.
+            sb.Append(_path);
+        }
         sb.Append(search);
         sb.Append(hash);
         return sb.ToString();
