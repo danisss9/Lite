@@ -556,7 +556,9 @@ internal static class WhatwgLegacyDecoders
         }
     }
 
-    private static int[] LoadTable(string fileName)
+    // Internal so the encoders in WhatwgEncoders can load the schinese tables through the same
+    // embedded-resource pipeline (S8 batch 3: gb18030.bin.gz / gb18030ranges.bin.gz).
+    internal static int[] LoadTable(string fileName)
     {
         var asm = typeof(WhatwgLegacyDecoders).Assembly;
         var resourceName = $"Lite.Encoding.Tables.{fileName}";

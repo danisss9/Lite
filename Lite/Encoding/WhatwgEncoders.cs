@@ -46,6 +46,10 @@ internal static class WhatwgEncoders
         "Shift_JIS" => LegacyFormEncoding.For("Shift_JIS", EncodeShiftJis),
         "EUC-JP" => LegacyFormEncoding.For("EUC-JP", EncodeEucJp),
         "ISO-2022-JP" => LegacyFormEncoding.For("ISO-2022-JP", EncodeIso2022Jp),
+        // S8 batch 3: the schinese families. Both are ASCII compatible, so unlike ISO-2022-JP
+        // they belong on the resolver seam outright (§4.10.22.5's selection never drops them).
+        "GBK" => LegacyFormEncoding.For("GBK", value => EncodeGb18030(value, isGbk: true)),
+        "gb18030" => LegacyFormEncoding.For("gb18030", value => EncodeGb18030(value, isGbk: false)),
         // UTF-16LE/BE, replacement and x-user-defined are deliberately absent: a form may not
         // submit as a non-ASCII-compatible encoding (RFC §4.10.22.5's "must be ASCII-compatible").
         _ => null,
@@ -248,6 +252,108 @@ internal static class WhatwgEncoders
     }
 
     private enum Iso2022EncoderState { Ascii, Roman, Jis0208 }
+
+    // ----- schinese (S8 batch 3) ---------------------------------------------------------------
+
+    private static readonly Lazy<int[]> Gb18030Index = new(() => WhatwgLegacyDecoders.LoadTable("gb18030.bin.gz"));
+    private static readonly Lazy<int[]> Gb18030Ranges = new(() => WhatwgLegacyDecoders.LoadTable("gb18030ranges.bin.gz"));
+    private static readonly Lazy<Dictionary<int, int>> Gb18030Reverse = new(() => ReverseFirstPointer(Gb18030Index.Value));
+
+    /// <summary>The Encoding Standard §10.2.2's asymmetric encoder table (GB18030-2005
+    /// compatibility): these PUA code points take fixed byte pairs before the index lookup,
+    /// because the current index maps those byte pairs to the GB18030-2022 code points
+    /// (U+FE10…U+FE19, U+9FB4…U+9FBB) instead.</summary>
+    private static readonly Dictionary<int, (byte First, byte Second)> Gb18030SideTable = new()
+    {
+        [0xE78D] = (0xA6, 0xD9), [0xE78E] = (0xA6, 0xDA), [0xE78F] = (0xA6, 0xDB),
+        [0xE790] = (0xA6, 0xDC), [0xE791] = (0xA6, 0xDD), [0xE792] = (0xA6, 0xDE),
+        [0xE793] = (0xA6, 0xDF), [0xE794] = (0xA6, 0xEC), [0xE795] = (0xA6, 0xED),
+        [0xE796] = (0xA6, 0xF3), [0xE81E] = (0xFE, 0x59), [0xE826] = (0xFE, 0x61),
+        [0xE82B] = (0xFE, 0x66), [0xE82C] = (0xFE, 0x67), [0xE832] = (0xFE, 0x6D),
+        [0xE843] = (0xFE, 0x7E), [0xE854] = (0xFE, 0x90), [0xE864] = (0xFE, 0xA0),
+    };
+
+    /// <summary>Index inversion for the schinese encoders: code point → the <em>first</em>
+    /// pointer that decodes to it, which is the standard's generic "index pointer for
+    /// codePoint" rule (§6). Unlike <see cref="Reverse"/> (last pointer, the Big5/jis
+    /// duplicate rule), this matters for index gb18030's one duplicate: U+3000 sits at
+    /// pointers 6176 and 6555 (the 0xA3 0xA0 position), and only the first round-trips.</summary>
+    private static Dictionary<int, int> ReverseFirstPointer(int[] table)
+    {
+        var map = new Dictionary<int, int>(table.Length);
+        for (var pointer = 0; pointer < table.Length; pointer++)
+        {
+            var cp = table[pointer];
+            if (cp != 0 && !map.ContainsKey(cp)) map[cp] = pointer;
+        }
+        return map;
+    }
+
+    /// <summary>The standard's "index gb18030 ranges pointer for codePoint" (§6): U+E7C7 takes
+    /// pointer 7457; otherwise the last range in file order whose code point is ≤ the target,
+    /// and the pointer is that range's pointer plus the code-point delta. The ranges table is
+    /// stored as flat (pointer, code point) pairs.</summary>
+    private static int Gb18030RangesPointer(int codePoint)
+    {
+        if (codePoint == 0xE7C7) return 7457;
+        var ranges = Gb18030Ranges.Value;
+        var offsetCp = -1;
+        var offsetPointer = 0;
+        for (var i = 0; i + 1 < ranges.Length; i += 2)
+        {
+            var cp = ranges[i + 1];
+            if (cp <= codePoint) { offsetCp = cp; offsetPointer = ranges[i]; }
+        }
+        // Every code point that reaches here is ≥ the first range's code point (0x80): ASCII
+        // passed through earlier, so offsetCp is always set.
+        return offsetPointer + codePoint - offsetCp;
+    }
+
+    /// <summary>The Encoding Standard §10.2.2 gb18030 encoder handler, with §10.1.2's GBK
+    /// variant (is GBK): ASCII passes through; U+E5E5 is an error (the index maps 0xA3 0xA0 to
+    /// U+3000, so it cannot roundtrip); is GBK maps U+20AC to 0x80; the asymmetric side table
+    /// answers its PUA code points; the first index pointer gives the two-byte form; is GBK
+    /// errors on anything unmapped; otherwise the ranges pointer gives the four-byte form.
+    /// Unrepresentable code points take the html error mode like every encoder here.</summary>
+    private static byte[] EncodeGb18030(string value, bool isGbk)
+    {
+        var index = Gb18030Reverse.Value;
+        var output = new List<byte>(value.Length * 2);
+        foreach (var cp in CodePoints(value))
+        {
+            if (cp <= 0x7F) { output.Add((byte)cp); continue; }
+            if (cp == 0xE5E5) { AppendError(output, cp); continue; }
+            if (isGbk && cp == 0x20AC) { output.Add(0x80); continue; }
+            if (Gb18030SideTable.TryGetValue(cp, out var pair))
+            {
+                output.Add(pair.First);
+                output.Add(pair.Second);
+                continue;
+            }
+            if (index.TryGetValue(cp, out var pointer))
+            {
+                var leading = pointer / 190 + 0x81;
+                var trailing = pointer % 190;
+                var offset = trailing < 0x3F ? 0x40 : 0x41;
+                output.Add((byte)leading);
+                output.Add((byte)(trailing + offset));
+                continue;
+            }
+            if (isGbk) { AppendError(output, cp); continue; }
+            var p = Gb18030RangesPointer(cp);
+            var byte1 = p / (10 * 126 * 10);
+            p %= 10 * 126 * 10;
+            var byte2 = p / (10 * 126);
+            p %= 10 * 126;
+            var byte3 = p / 10;
+            var byte4 = p % 10;
+            output.Add((byte)(byte1 + 0x81));
+            output.Add((byte)(byte2 + 0x30));
+            output.Add((byte)(byte3 + 0x81));
+            output.Add((byte)(byte4 + 0x30));
+        }
+        return output.ToArray();
+    }
 
     // ----- plumbing -------------------------------------------------------------------------
 
