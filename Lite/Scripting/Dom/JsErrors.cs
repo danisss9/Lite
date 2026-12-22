@@ -1,3 +1,4 @@
+using Lite.QuickJs;
 using Lite.Scripting.Runtime;
 
 namespace Lite.Scripting.Dom;
@@ -45,7 +46,15 @@ internal static class JsErrors
         Set(err, "message", message);
         Set(err, "code", JsNumber.Create(DomCodes.GetValueOrDefault(name)));
         var ctor = engine.GetValue("DOMException");
-        if (ctor.IsObject()) Set(err, "constructor", ctor);
+        if (ctor.IsObject())
+        {
+            Set(err, "constructor", ctor);
+            // Chain the error object to DOMException.prototype so String(err) reads
+            // "Name: message" (real DOMException behavior) instead of "[object Object]"
+            // (Object.prototype.toString). S1's unit-failure analysis traced 3 of 5
+            // post-merge failures to this projection gap.
+            SetPrototypeOf(engine, err, ctor);
+        }
         return new JavaScriptException(JsValue.FromObject(engine, err));
     }
 
@@ -58,8 +67,26 @@ internal static class JsErrors
         Set(err, "name", ctorName);
         Set(err, "message", message);
         var ctor = engine.GetValue(ctorName);
-        if (ctor.IsObject()) Set(err, "constructor", ctor);
+        if (ctor.IsObject())
+        {
+            Set(err, "constructor", ctor);
+            SetPrototypeOf(engine, err, ctor);
+        }
         return new JavaScriptException(JsValue.FromObject(engine, err));
+    }
+
+    /// <summary>Sets the prototype of a JsObject to the constructor's prototype, so
+    /// prototype methods (toString, etc.) resolve through the interface chain.
+    /// Uses Object.setPrototypeOf via eval since the interop exposes no direct API.</summary>
+    private static void SetPrototypeOf(Engine engine, JsObject obj, JsValue ctor)
+    {
+        if (ctor.Native is not { } ctorNative) return;
+        using var proto = ctorNative.Get("prototype");
+        if (proto.Kind != QuickJsKind.Object) return;
+        using var setProto = engine.Realm.Eval(
+            "(o, p) => { try { Object.setPrototypeOf(o, p); } catch {} return o; }");
+        using var native = engine.ConvertToNative(obj);
+        setProto.Call(arguments: [native, proto]);
     }
 
     internal static JavaScriptException Native(string ctorName, string message)
