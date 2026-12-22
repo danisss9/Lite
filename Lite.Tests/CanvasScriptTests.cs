@@ -1,6 +1,8 @@
 using Lite;
 using Lite.Media;
+using Lite.Models;
 using Lite.Scripting;
+using Lite.Scripting.Dom;
 using Lite.Scripting.Runtime;
 using SkiaSharp;
 using static Lite.Tests.TestRunner;
@@ -234,6 +236,31 @@ public static void Path2D_LiveConstructorAndMethods()
         """);
     Equal("ok", Eval(engine, "r"));
 }
+
+    // ----- drawSystemFocusRing (S8 batch 4, rulings-batch-15.md §1) ---------------------------
+
+    [Test]
+    public static void DrawSystemFocusRing_ApiSurfaceMinimal()
+    {
+        // Integrator scope ruling 2026-12-22, scope (a): the API surface — method exists,
+        // accepts args, doesn't throw — is 2014-target (REC §4.11.4 via the Canvas 2D
+        // Context CR Aug 2014). No WPT page asserts presence, so these pins hold the
+        // obligation directly.
+        var method = typeof(JsCanvasContext2D).GetMethod("drawSystemFocusRing");
+        True(method is not null, "drawSystemFocusRing exists on the context");
+        Equal(1, method!.GetParameters().Length); // 2014-era arity: (Element element)
+
+        var node = new LayoutNode(null, "CANVAS", "", Parser.ParseFragment("<canvas></canvas>")[0].Style);
+        var ctx = new JsCanvasContext2D(node, 4, 4);
+        // Scope (a) literally: accepts args, doesn't throw — including null/undefined.
+        ctx.drawSystemFocusRing((JsValue)"el");
+        ctx.drawSystemFocusRing((JsValue)1);
+        ctx.drawSystemFocusRing(JsValue.Null);
+        ctx.drawSystemFocusRing(JsValue.Undefined);
+        // Scope (b): appearance is profile-excluded — no pixel pins; the default color is
+        // recorded for the paint-path follow-up (rulings-batch-15.md §1).
+        True(JsCanvasContext2D.DefaultFocusRingColor == SKColors.Black);
+    }
 
 private static void ThrowsWith(Action action, string messagePart)
     {
