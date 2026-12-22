@@ -223,6 +223,14 @@ internal static class ConformanceServer
             await next();
         });
 
+        // S6-P2: emulated WPT python handlers (cors/*, fetch/http-cache/securedimage).
+        // Handlers not emulated here still fall through to the .py 404 below.
+        app.Use(async (ctx, next) =>
+        {
+            if (CorsHandlerEmulation.TryHandle(ctx)) return;
+            await next();
+        });
+
         // A .py file is a wptserve handler, not an asset: the static middleware would serve its
         // source with a 200, and a test then compares its response body against Python. With the
         // template pass in place that stopped being invisible -- cors/preflight-cache.htm reports
