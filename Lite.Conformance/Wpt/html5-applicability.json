@@ -45929,8 +45929,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrack/addCue.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 5/5 subtests fail — TextTrack.addCue(), adding a cue to two different tracks (not a function); TextTrack.addCue(), adding a cue to a track twice (not a function); and 3 more. Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (activeCues computation, addCue move semantics, removeCue NotFoundError, cues list identity and null-when-disabled). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrack/mode.html",
@@ -45939,13 +45939,13 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/onenter.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getter.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (TextTrackCueList surface: length, indexed getter, getCueById with the empty-never-matches rule). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onremovetrack.html",
@@ -46099,8 +46099,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-remove-active-cue.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Removing an active cue (not a function). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-selection-metadata.html",
@@ -46854,13 +46854,13 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/onexit.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/length.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (TextTrackCueList surface: length, indexed getter, getCueById with the empty-never-matches rule). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TrackEvent/constructor.html",
@@ -46969,8 +46969,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/src-clear-cues.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 3/3 subtests fail — track element changing \"track URL\" and clearing cues, set mode, add cue, set src ('VTTCue' is not defined); track element changing \"track URL\" and clearing cues, set mode, set src, add cue, change src (cannot set property 'mode' of undefined); and 1 more. Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-api-texttracks.html",
@@ -46999,8 +46999,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-disabled-addcue.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Adding cues to a disabled text track (not a function). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-id.html",
@@ -47049,8 +47049,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/vtt-cue-float-precision.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Float precision of VTTCue attributes line, position and size, stored as floats ('VTTCue' is not defined). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/the-area-element/area-download-click.html",
@@ -48219,18 +48219,18 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrack/cues.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 5/5 subtests fail — TextTrack.cues, empty list (not a function); TextTrack.cues, after addCue() (not a function); and 3 more. Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (activeCues computation, addCue move semantics, removeCue NotFoundError, cues list identity and null-when-disabled). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrack/removeCue.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 2/2 subtests fail — TextTrack.removeCue(), two elementless tracks (not a function); TextTrack.removeCue(), cue from track element (not a function). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (activeCues computation, addCue move semantics, removeCue NotFoundError, cues list identity and null-when-disabled). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/pauseOnExit.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackList/getTrackById.html",
@@ -48354,8 +48354,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-duration.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-empty-cue.html",
@@ -49619,13 +49619,13 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/constructor.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 2/2 subtests fail — TextTrackCue and VTTCue are separate interfaces ('TextTrackCue' is not defined); TextTrackCue constructor should not be supported (assert_throws_js: function \"function()\n                {\n                    new TextTrackCue(0, 0, \"\");\n                }\" threw object \"ReferenceError: 'TextT). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): asserts that `new TextTrackCue(0, 0, \"\")` throws TypeError and that TextTrackCue and VTTCue are separate interfaces; the 2014 REC gave TextTrackCue a constructor (§4.7.10.12.5, retained per W3C Bug 21851) and knew no VTTCue, so both assertions bind the post-2014 VTTCue split that removed the constructor. The REC constructor is implemented and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than deleting the REC constructor to satisfy the later assertion (truth rules §4.6 no silent absorption). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/startTime.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackList/getter.html",
@@ -49749,8 +49749,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp-events.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-line-doesnt-fit.html",
@@ -50999,13 +50999,13 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/endTime.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/track.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackList/length.html",
@@ -51119,18 +51119,18 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-add-remove-cue.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — TextTrack's addCue and removeCue (Test timed out). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-empty.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Invoke getCueAsHTML() on an empty cue ('VTTCue' is not defined). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-negative-timestamp.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-transformed-video.html",
@@ -51139,8 +51139,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed-no-immediate-events.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Adding a missed cue during playback should not fire events (not a function). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-default-attribute.html",
@@ -52364,8 +52364,8 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrack/activeCues.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (activeCues computation, addCue move semantics, removeCue NotFoundError, cues list identity and null-when-disabled). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrack/language.html",
@@ -52374,13 +52374,13 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCue/id.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (cue attribute surface: id/startTime/endTime/pauseOnExit/track, enter/exit handlers, time validation). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackCueList/getCueById.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 4/4 subtests fail — TextTrackCueList.getCueById, no id (not a function); TextTrackCueList.getCueById, id foo (not a function); and 2 more. Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface (TextTrackCueList surface: length, indexed getter, getCueById with the empty-never-matches rule). The 2014-target behaviors behind the file are implemented on the REC's TextTrackCue surface and pinned in Lite.Tests/TextTrackTests.cs (S8 batch 1, commit 38ca39e4); reclassified rather than accommodated with a post-2014 alias (truth rules §4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/interfaces/TextTrackList/onaddtrack.html",
@@ -52499,18 +52499,18 @@
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-inline.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Add a track and change its mode through JS (not a function). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cue-order.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 6/6 subtests fail — Text track cue order, decreasing start times. (not a function); Text track cue order, equal start times varying end times. (not a function); and 4 more. Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cues-add-new-track.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Adding a new track with a cue during playback should fire events (not a function). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B1 VTTCue review): the file constructs every cue through `new VTTCue(...)`; VTTCue is the WHATWG living-standard name introduced after the 2014 REC, which defines the cue interface as TextTrackCue with [Constructor(double startTime, double endTime, DOMString text)] (REC §4.7.10.12.5; retained at the REC cut per W3C Bug 21851). As written, no subtest can run against the 2014 surface. The 2014-target behaviors these files exercise (cue order, addCue/removeCue, active-cue lifecycle, disabled-track addCue) remain engine obligations tracked in docs/html5-phase/rulings-batch-12.md §2 and pinned where implemented in Lite.Tests/TextTrackTests.cs; the WPT entry as written binds the later name and is reclassified rather than accommodated with an alias (§4.6). This is not a 2014 HTML 5.0 obligation as written."
     },
     {
       "path": "html/semantics/embedded-content/media-elements/track/track-element/track-cues-missed.html",
@@ -58214,8 +58214,1281 @@
     },
     {
       "path": "encoding/legacy-mb-schinese/gb18030/gb18030-encoder.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 254/254 subtests fail — gb18030 encoder: very basic (cannot read property 'substr' of undefined); gb18030 encoder: Euro (cannot read property 'substr' of undefined); and 252 more. Engine gap: encoding-dependency semantics (document/form encoding, §8.2.2) — owned by the Milestone 4 encoding area."
+      "classification": "mixed",
+      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 254/254 subtests fail — gb18030 encoder: very basic (cannot read property 'substr' of undefined); gb18030 encoder: Euro (cannot read property 'substr' of undefined); and 252 more. Engine gap: encoding-dependency semantics (document/form encoding, §8.2.2) — owned by the Milestone 4 encoding area. Era split (2026-12-22 S8-B3-ERA, integrator ruling): 19 subtests are post-target — GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). Post-target subtests: gb18030 encoder: Ranges pointer special case; gb18030 encoder: GB18030-2022 1; gb18030 encoder: GB18030-2022 2; gb18030 encoder: GB18030-2022 3; gb18030 encoder: GB18030-2022 4; gb18030 encoder: GB18030-2022 5; gb18030 encoder: GB18030-2022 6; gb18030 encoder: GB18030-2022 7; gb18030 encoder: GB18030-2022 8; gb18030 encoder: GB18030-2022 9; gb18030 encoder: GB18030-2022 10; gb18030 encoder: GB18030-2022 11; gb18030 encoder: GB18030-2022 12; gb18030 encoder: GB18030-2022 13; gb18030 encoder: GB18030-2022 14; gb18030 encoder: GB18030-2022 15; gb18030 encoder: GB18030-2022 16; gb18030 encoder: GB18030-2022 17; gb18030 encoder: GB18030-2022 18. All other subtests (including the 207-iteration ranges loop, verified era-invariant) remain included 2014-target obligations; the 2014-target behaviors are implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3).",
+      "assertionInventoryComplete": true,
+      "assertions": [
+        {
+          "name": "gb18030 encoder: very basic",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: Euro",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: character",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: PUA",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: PUA #2",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: PUA #3",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: poo",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: Ranges pointer special case",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: legacy ICU special case 1",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: legacy ICU special case 2",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: legacy ICU special case 3",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 1",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 2",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 3",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 4",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 5",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 6",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 7",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 8",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 9",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 10",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 11",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 12",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 13",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 14",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 15",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 16",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 17",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 18",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 19",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 20",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 21",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 22",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 23",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 24",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 25",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 26",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 27",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 28",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 29",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 30",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 31",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 32",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 33",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 34",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 35",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: GB18030-2022 36",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 0",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 1",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 2",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 3",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 4",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 5",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 6",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 7",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 8",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 9",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 10",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 11",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 12",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 13",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 14",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 15",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 16",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 17",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 18",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 19",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 20",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 21",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 22",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 23",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 24",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 25",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 26",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 27",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 28",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 29",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 30",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 31",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 32",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 33",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 34",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 35",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 36",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 37",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 38",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 39",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 40",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 41",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 42",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 43",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 44",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 45",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 46",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 47",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 48",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 49",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 50",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 51",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 52",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 53",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 54",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 55",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 56",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 57",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 58",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 59",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 60",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 61",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 62",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 63",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 64",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 65",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 66",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 67",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 68",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 69",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 70",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 71",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 72",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 73",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 74",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 75",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 76",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 77",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 78",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 79",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 80",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 81",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 82",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 83",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 84",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 85",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 86",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 87",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 88",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 89",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 90",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 91",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 92",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 93",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 94",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 95",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 96",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 97",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 98",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 99",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 100",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 101",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 102",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 103",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 104",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 105",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 106",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 107",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 108",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 109",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 110",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 111",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 112",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 113",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 114",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 115",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 116",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 117",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 118",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 119",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 120",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 121",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 122",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 123",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 124",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 125",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 126",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 127",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 128",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 129",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 130",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 131",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 132",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 133",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 134",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 135",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 136",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 137",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 138",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 139",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 140",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 141",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 142",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 143",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 144",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 145",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 146",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 147",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 148",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 149",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 150",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 151",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 152",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 153",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 154",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 155",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 156",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 157",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 158",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 159",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 160",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 161",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 162",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 163",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 164",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 165",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 166",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 167",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 168",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 169",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 170",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 171",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 172",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 173",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 174",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 175",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 176",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 177",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 178",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 179",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 180",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 181",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 182",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 183",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 184",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 185",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 186",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 187",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 188",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 189",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 190",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 191",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 192",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 193",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 194",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 195",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 196",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 197",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 198",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 199",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 200",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 201",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 202",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 203",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 204",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 205",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gb18030 encoder: range 206",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); ranges-loop assertion verified era-invariant (ranges tables byte-identical across eras, zero overlap between range starts and the 19 changed mappings — rulings-batch-14.md §6)"
+        }
+      ]
     },
     {
       "path": "encoding/legacy-mb-tchinese/big5/big5-decode-extra.html",
@@ -58879,8 +60152,256 @@
     },
     {
       "path": "encoding/legacy-mb-schinese/gbk/gbk-encoder.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 49/49 subtests fail — gbk encoder: very basic (cannot read property 'substr' of undefined); gbk encoder: Euro (cannot read property 'substr' of undefined); and 47 more. Engine gap: encoding-dependency semantics (document/form encoding, §8.2.2) — owned by the Milestone 4 encoding area."
+      "classification": "mixed",
+      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 49/49 subtests fail — gbk encoder: very basic (cannot read property 'substr' of undefined); gbk encoder: Euro (cannot read property 'substr' of undefined); and 47 more. Engine gap: encoding-dependency semantics (document/form encoding, §8.2.2) — owned by the Milestone 4 encoding area. Era split (2026-12-22 S8-B3-ERA, integrator ruling): 18 subtests are post-target — GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). Post-target subtests: gbk encoder: GB18030-2022 1; gbk encoder: GB18030-2022 2; gbk encoder: GB18030-2022 3; gbk encoder: GB18030-2022 4; gbk encoder: GB18030-2022 5; gbk encoder: GB18030-2022 6; gbk encoder: GB18030-2022 7; gbk encoder: GB18030-2022 8; gbk encoder: GB18030-2022 9; gbk encoder: GB18030-2022 10; gbk encoder: GB18030-2022 11; gbk encoder: GB18030-2022 12; gbk encoder: GB18030-2022 13; gbk encoder: GB18030-2022 14; gbk encoder: GB18030-2022 15; gbk encoder: GB18030-2022 16; gbk encoder: GB18030-2022 17; gbk encoder: GB18030-2022 18. All other subtests (including the 0-iteration ranges loop, verified era-invariant) remain included 2014-target obligations; the 2014-target behaviors are implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3).",
+      "assertionInventoryComplete": true,
+      "assertions": [
+        {
+          "name": "gbk encoder: very basic",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: Euro",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: character",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: PUA",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: PUA #2",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: poo",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: legacy ICU special case 1",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: legacy ICU special case 2",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: legacy ICU special case 3",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: legacy WebKit case 1",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: legacy WebKit case 2",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: legacy WebKit case 3",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: U+10FFFF",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 1",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 2",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 3",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 4",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 5",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 6",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 7",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 8",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 9",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 10",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 11",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 12",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 13",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 14",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 15",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 16",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 17",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 18",
+          "classification": "post-target",
+          "reason": "GB18030-2022 index revision postdates the 2014 REC's encoding dependency snapshot, which pins GB18030-2005 (REC §8.2.2; whatwg/encoding commit 5e841c9, 2014-09-15; the 2022 revision changed exactly 19 index pointers — docs/html5-phase/rulings-batch-14.md §6). The 2014-target behavior of this code point is implemented on the 2014-09-15 index snapshot and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 19",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 20",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 21",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 22",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 23",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 24",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 25",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 26",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 27",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 28",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 29",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 30",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 31",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 32",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 33",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 34",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 35",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        },
+        {
+          "name": "gbk encoder: GB18030-2022 36",
+          "classification": "included",
+          "reason": "2014-target vector (Encoding Standard snapshot 2014-09-15, the REC §8.2.2 dependency pin); implemented and pinned in Lite.Tests/WhatwgEncoderTests.cs (S8 batch 3); era-invariant — the 2005 and 2022 indexes give the same bytes for this code point (verified in rulings-batch-14.md §6)"
+        }
+      ]
     },
     {
       "path": "encoding/legacy-mb-tchinese/big5/big5-decode-x-x-big5.html",
