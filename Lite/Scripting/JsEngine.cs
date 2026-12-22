@@ -426,12 +426,21 @@ internal class JsEngine : IDisposable
         // Blob and blob: URL registry (File API dependency). Blob URLs resolve during
         // iframe navigation through Parser.ParseChildPage.
         _engine.SetValue("Blob", typeof(JsBlob));
+        // File (File API §5.3): new File(fileBits, fileName, options). The class lives in
+        // JsFileList.cs; the WebIdlInterfaces row and the File: 'Blob' parents entry
+        // already exist so instanceof and the prototype chain answer.
+        _engine.SetValue("File", typeof(JsFile));
         // FileReader (File API §6, the 2014 snapshot REC §2.6.2 pins). The class lives in
         // JsFileReader.cs; the WebIdlInterfaces row and the InterfaceBootstrap entries
         // land in the same commit so instanceof and the EMPTY/LOADING/DONE statics answer.
         _engine.SetValue("FileReader", typeof(JsFileReader));
         _engine.SetValue("__createObjectURL", new Func<object, string>(blob =>
-            BlobUrlRegistry.Create(blob is JsBlob b ? b : new JsBlob(), Origin)));
+            BlobUrlRegistry.Create(blob switch
+            {
+                JsBlob b => b,
+                JsFile f => new JsBlob(f.Bytes, f.BlobType),
+                _ => new JsBlob(),
+            }, Origin)));
         _engine.SetValue("__revokeObjectURL", new Action<string>(url => BlobUrlRegistry.Revoke(url)));
         _engine.Execute("""
             URL.createObjectURL = __createObjectURL;
