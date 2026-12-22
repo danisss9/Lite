@@ -746,3 +746,24 @@ pageX/YOffset — JsEngine.cs:382,1112-1117) for S3 to fix. Pin:
 Window_ClosedLivesOnPrototypeAndVarDeclarationShadows. Units 26/26 WindowOpen, Dom
 101/101; WPT open-close 9/33 identical pass set, canary 155/155 — zero losses.
 Record: `docs/html5-phase/rulings-batch-16.md`.
+
+### S4 batch 17 (2026-12-22, post-Window-2 main f4c48af1) — S5 focus PR review + keyboard input
+
+Reviewed PR-S5-8/9/10 (response: `patches/s4-b17-s5-pr-s5-8-9-10-response.md`). Findings:
+PR-S5-8 (tabIndex default) confirmed but JsElement.cs is S2 custody — routed with the
+exact line; PR-S5-9 activeElement half already landed (JsDocument.cs:197), hasFocus half
+accepted as `DocumentState.WindowFocused` (default true, headless single-window ruling;
+S2 binds the IDL); PR-S5-10 mostly stale — send_keys/action_sequence/bridge ops/Tab
+traversal already existed. Implemented the four genuine remainders, all S4 custody:
+(1) WebDriver PUA key codes (U+E000–U+E05F, the numbering WPT uses: E004=Tab, E008=Shift)
+mapped in ResolveVirtualKey + Map arms; (2) held-modifier tracking in SendKey so Shift+Tab
+moves focus backward and modifier flags are correct; (3) `keypress` dispatched per UI
+Events §9.3.1 (keydown → keypress → text input, charCode/keyCode/which set, cancelable);
+(4) OnChar refuses the PUA key-code block as text. **Result: focus cluster 12/55 → 15/55
+(+3: focus-tabindex-negative/positive/zero, all Tab-via-send_keys tests; 0 regressions,
+baseline 11/11 held); open-close 9/33, windows 3/58, canary 155/155 — zero flips.**
+Units: TestDriverTests 8/8 (5 new pins), WindowOpen 26/26, Dom 37/37. Also confirmed
+post-Window-2 zero-loss (open-close/windows outcome-identical to batch-15/16 after-states).
+Residuals filed outward: document-level `on*` IDL handlers missing on JsDocument → S2
+(`patches/s4-b17-s2-document-on-handlers.md`, blocks focus-01.html); `<object>` not
+sequentially focusable → queued in S4. Record: `docs/html5-phase/rulings-batch-17.md`.
