@@ -46424,8 +46424,8 @@
     },
     {
       "path": "html/semantics/forms/form-submission-0/FormDataEvent.window.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 2/2 subtests fail — Failing FormDataEvent constructor (assert_throws_js: Calling FormDataEvent constructor without 'new' must throw function \"() => { FormDataEvent('', {formData:fd}) }\" threw object \"ReferenceError:); Successful FormDataEvent constructor ('FormDataEvent' is not defined). Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 5): post-target: FormDataEvent/SubmitEvent interfaces postdate the 2014 REC; the REC fires a plain submit Event (era ruling by integrator, 2026-12-22)"
     },
     {
       "path": "html/semantics/forms/form-submission-0/form-double-submit-2.html",
@@ -47324,8 +47324,8 @@
     },
     {
       "path": "html/semantics/forms/form-submission-0/SubmitEvent.window.js",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 6/6 subtests fail — Failing SubmitEvent constructor (assert_throws_js: Calling SubmitEvent constructor without 'new' must throw function \"() => SubmitEvent(\"\")\" threw object \"ReferenceError: 'SubmitEvent' is not d); Successful SubmitEvent constructor ('SubmitEvent' is not defined); and 4 more. Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 5): post-target: FormDataEvent/SubmitEvent interfaces postdate the 2014 REC; the REC fires a plain submit Event (era ruling by integrator, 2026-12-22)"
     },
     {
       "path": "html/semantics/forms/form-submission-0/form-double-submit-3.html",

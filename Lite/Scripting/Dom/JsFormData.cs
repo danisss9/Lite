@@ -9,9 +9,17 @@ namespace Lite.Scripting.Dom;
 /// string-valued, so a <see cref="JsFile"/>-valued entry (XHR2 §5.1's File branch) is not yet
 /// representable — recorded as a patch request rather than faked.
 /// </summary>
-public class JsFormData
+public class JsFormData : IJsIterable
 {
     private readonly List<KeyValuePair<string, string>> _entries = [];
+
+    /// <summary>
+    /// WebIDL <c>iterable&lt;USVString, USVString&gt;</c> projection (XHR2 §5.1). Each entry
+    /// reaches script as a <c>[name, value]</c> JS array via the ordinary host-value rules.
+    /// Implemented explicitly: the binder never exposes <c>GetIteratorEntries</c> script-side.
+    /// </summary>
+    IEnumerable<object?> IJsIterable.GetIteratorEntries() =>
+        _entries.Select(p => (object?)new[] { p.Key, p.Value });
 
     public JsFormData() { }
 
