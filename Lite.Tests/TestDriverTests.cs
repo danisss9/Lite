@@ -182,4 +182,24 @@ public static class TestDriverTests
         var engine = Load("<p>hi</p>");
         True(engine.DocumentState.WindowFocused, "headless single window is always focused");
     }
+
+    [Test]
+    public static void DocumentBaseUrl_FollowsDynamicBaseHref()
+    {
+        var engine = Load("<p>x</p>");
+        Equal("http://driver.test/", engine.DocumentBaseUrl);
+        // A dynamically inserted <base href> takes effect on the next read (HTML §4.2.3).
+        engine.Execute("""
+            window.__b = document.createElement('base');
+            __b.setAttribute('href', 'http://example.org/foo/');
+            document.head.appendChild(__b);
+            """);
+        Equal("http://example.org/foo/", engine.DocumentBaseUrl);
+        // A relative href resolves against the document address (the fallback base URL).
+        engine.Execute("__b.setAttribute('href', 'bar/');");
+        Equal("http://driver.test/bar/", engine.DocumentBaseUrl);
+        // Removing the element restores the construction-time base URL.
+        engine.Execute("document.head.removeChild(__b);");
+        Equal("http://driver.test/", engine.DocumentBaseUrl);
+    }
 }
