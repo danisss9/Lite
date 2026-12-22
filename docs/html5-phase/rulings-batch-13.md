@@ -146,8 +146,8 @@ diffs were generated; the diffs were then reverted out of the out-of-custody fil
 | `Lite.Tests --filter Canvas` | 24 passed, 0 failed (9 prior + 15 CanvasScript; substring filter) |
 | Live wired verification (diffs applied, since reverted) | **10/10 passed** — see section 5 |
 | `git apply --check` on all three s8-b2 diffs | clean against the reverted tree |
-| Cluster `--baseline C-pass.txt` (`^html/semantics/embedded-content/media-elements/|^html/semantics/embedded-content/the-canvas-element/`; `artifacts/s8-b2-run.json`) | PENDING — filled after the evidence run |
-| Canary (`canary.txt`; `artifacts/s8-b2-canary.json`) | PENDING — filled after the evidence run |
+| Cluster `--baseline C-pass.txt` (`^html/semantics/embedded-content/media-elements/|^html/semantics/embedded-content/the-canvas-element/`; `artifacts/s8-b2-run.json`) | **completed: True; baseline 42/42 in-scope held — 0 regressed, 0 missing**. 383 paths measured (a superset of batch 1's 80-path @file scope); 44/383 reviewed passed — the canvas entries are red exactly as ruled (entry points not landed on this branch; they go green when S2/S3 apply the diffs). **0 regressions vs batch 1's measured set** (no previously-passing path fails now). 12 timeouts, all on newly-measured paths outside batch 1's scope (track/track-element cue-rendering/cues/mode/webvtt-markup, seeking/seek-to-currentTime): 60 s budget expiry on pages waiting for track-src loading (no network stack) or media-time advance (SimulatedMediaBackend only) — pre-existing engine gaps, none baseline paths, none touchable by this batch's canvas-only changes. |
+| Canary (`canary.txt`, 199 paths; `artifacts/s8-b2-canary.json`) | **completed: True; 155/155 reviewed passed; baseline 35/35 in-scope held — 0 regressed, 0 missing** (identical to batch 1's canary) |
 
 ## 7. Deferred / flagged for the integrator
 
