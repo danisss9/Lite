@@ -31,14 +31,33 @@ public class JsCanvasContext2D
     public double shadowOffsetX { get; set; } = 0;
     public double shadowOffsetY { get; set; } = 0;
 
-    public JsCanvasContext2D(LayoutNode canvasNode, int width, int height)
+    public JsCanvasContext2D(LayoutNode canvasNode, int width, int height, Media.CanvasContextSettings? settings = null)
     {
         _canvasNode = canvasNode;
-        _bitmap = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        // getContext options (S8 batch 2): alpha:false creates an opaque backing store.
+        var alphaType = settings is { Alpha: false } ? SKAlphaType.Opaque : SKAlphaType.Premul;
+        _bitmap = new SKBitmap(width, height, SKColorType.Bgra8888, alphaType);
         _canvas = new SKCanvas(_bitmap);
         _canvas.Clear(SKColors.Transparent);
         _canvasNode.Image = _bitmap;
+        Settings = settings ?? new Media.CanvasContextSettings();
     }
+
+    /// <summary>The converted getContext options this context was created with.</summary>
+    public Media.CanvasContextSettings Settings { get; }
+
+    /// <summary>The backing store — read by the element-side toDataURL/toBlob wiring
+    /// (S2 patch request s8-b2-canvas-element) which delegates serialization to
+    /// <see cref="Media.CanvasSerialization"/>.</summary>
+    internal SKBitmap Bitmap => _bitmap;
+
+    /// <summary>
+    /// globalCompositeOperation (HTML 5.0 §4.11.4, the 2D rendering context's drawing state).
+    /// Stored and reflected; compositing itself is not applied to drawing yet — engine gap
+    /// tracked in the S8 batch-2 rulings. Present so page code that sets it (WPT
+    /// toDataURL.jpeg.alpha) does not fail before reaching the serialization assertion.
+    /// </summary>
+    public string globalCompositeOperation { get; set; } = "source-over";
 
     // ---- rect operations ----
     public void fillRect(double x, double y, double w, double h)

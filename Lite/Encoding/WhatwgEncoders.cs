@@ -46,6 +46,10 @@ internal static class WhatwgEncoders
         "Shift_JIS" => LegacyFormEncoding.For("Shift_JIS", EncodeShiftJis),
         "EUC-JP" => LegacyFormEncoding.For("EUC-JP", EncodeEucJp),
         "ISO-2022-JP" => LegacyFormEncoding.For("ISO-2022-JP", EncodeIso2022Jp),
+        // S8 batch 3: the schinese families. Both are ASCII compatible, so unlike ISO-2022-JP
+        // they belong on the resolver seam outright (§4.10.22.5's selection never drops them).
+        "GBK" => LegacyFormEncoding.For("GBK", value => EncodeGb18030(value, isGbk: true)),
+        "gb18030" => LegacyFormEncoding.For("gb18030", value => EncodeGb18030(value, isGbk: false)),
         // UTF-16LE/BE, replacement and x-user-defined are deliberately absent: a form may not
         // submit as a non-ASCII-compatible encoding (RFC §4.10.22.5's "must be ASCII-compatible").
         _ => null,
@@ -248,6 +252,96 @@ internal static class WhatwgEncoders
     }
 
     private enum Iso2022EncoderState { Ascii, Roman, Jis0208 }
+
+    // ----- schinese (S8 batch 3) ---------------------------------------------------------------
+
+    private static readonly Lazy<int[]> Gb18030Index = new(() => WhatwgLegacyDecoders.LoadTable("gb18030.bin.gz"));
+    private static readonly Lazy<int[]> Gb18030Ranges = new(() => WhatwgLegacyDecoders.LoadTable("gb18030ranges.bin.gz"));
+    private static readonly Lazy<Dictionary<int, int>> Gb18030Reverse = new(() => ReverseFirstPointer(Gb18030Index.Value));
+
+    /// <summary>Index inversion for the schinese encoders: code point → the <em>first</em>
+    /// pointer that decodes to it, which is the standard's generic "index pointer for
+    /// codePoint" rule (§6). Unlike <see cref="Reverse"/> (last pointer, the Big5/jis
+    /// duplicate rule), this matters for index gb18030's one duplicate: U+3000 sits at
+    /// pointers 6176 and 6555 (the 0xA3 0xA0 position), and only the first round-trips.</summary>
+    private static Dictionary<int, int> ReverseFirstPointer(int[] table)
+    {
+        var map = new Dictionary<int, int>(table.Length);
+        for (var pointer = 0; pointer < table.Length; pointer++)
+        {
+            var cp = table[pointer];
+            if (cp != 0 && !map.ContainsKey(cp)) map[cp] = pointer;
+        }
+        return map;
+    }
+
+    /// <summary>The standard's "index gb18030 ranges pointer for codePoint" (§6): the last
+    /// range in file order whose code point is ≤ the target, and the pointer is that range's
+    /// pointer plus the code-point delta. The ranges table is stored as flat (pointer, code
+    /// point) pairs. (The current spec's U+E7C7 → 7457 special case is deliberately absent:
+    /// under the 2014-era index this build targets — REC §8.2.2's encoding dependency snapshot
+    /// of 2014-09-15 — U+E7C7 is an ordinary index entry at pointer 7533, so the index lookup
+    /// answers it before the ranges path is ever reached; see rulings-batch-14.md §6.)</summary>
+    private static int Gb18030RangesPointer(int codePoint)
+    {
+        var ranges = Gb18030Ranges.Value;
+        var offsetCp = -1;
+        var offsetPointer = 0;
+        for (var i = 0; i + 1 < ranges.Length; i += 2)
+        {
+            var cp = ranges[i + 1];
+            if (cp <= codePoint) { offsetCp = cp; offsetPointer = ranges[i]; }
+        }
+        // Every code point that reaches here is ≥ the first range's code point (0x80): ASCII
+        // passed through earlier, so offsetCp is always set.
+        return offsetPointer + codePoint - offsetCp;
+    }
+
+    /// <summary>The Encoding Standard §10.2.2 gb18030 encoder handler, with §10.1.2's GBK
+    /// variant (is GBK): ASCII passes through; U+E5E5 is an error (the index maps 0xA3 0xA0 to
+    /// U+3000, so it cannot roundtrip); is GBK maps U+20AC to 0x80; the first index pointer
+    /// gives the two-byte form; is GBK errors on anything unmapped; otherwise the ranges
+    /// pointer gives the four-byte form. Unrepresentable code points take the html error mode
+    /// like every encoder here.
+    ///
+    /// Era note (rulings-batch-14.md §6): the table is the 2014-09-15 snapshot of index
+    /// gb18030 (the REC §8.2.2 dependency pin), whose GB18030-2005 mappings differ from the
+    /// current index at exactly 19 pointers. The current spec's asymmetric PUA side table is
+    /// deliberately absent: under the 2014 index those code points are ordinary index entries
+    /// and the lookup answers them with the same bytes (verified redundant before removal).</summary>
+    private static byte[] EncodeGb18030(string value, bool isGbk)
+    {
+        var index = Gb18030Reverse.Value;
+        var output = new List<byte>(value.Length * 2);
+        foreach (var cp in CodePoints(value))
+        {
+            if (cp <= 0x7F) { output.Add((byte)cp); continue; }
+            if (cp == 0xE5E5) { AppendError(output, cp); continue; }
+            if (isGbk && cp == 0x20AC) { output.Add(0x80); continue; }
+            if (index.TryGetValue(cp, out var pointer))
+            {
+                var leading = pointer / 190 + 0x81;
+                var trailing = pointer % 190;
+                var offset = trailing < 0x3F ? 0x40 : 0x41;
+                output.Add((byte)leading);
+                output.Add((byte)(trailing + offset));
+                continue;
+            }
+            if (isGbk) { AppendError(output, cp); continue; }
+            var p = Gb18030RangesPointer(cp);
+            var byte1 = p / (10 * 126 * 10);
+            p %= 10 * 126 * 10;
+            var byte2 = p / (10 * 126);
+            p %= 10 * 126;
+            var byte3 = p / 10;
+            var byte4 = p % 10;
+            output.Add((byte)(byte1 + 0x81));
+            output.Add((byte)(byte2 + 0x30));
+            output.Add((byte)(byte3 + 0x81));
+            output.Add((byte)(byte4 + 0x30));
+        }
+        return output.ToArray();
+    }
 
     // ----- plumbing -------------------------------------------------------------------------
 

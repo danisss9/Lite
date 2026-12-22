@@ -1,0 +1,41 @@
+  encoding/legacy-mb-schinese/gbk/gbk-encoder.html: 49 subtests inventoried, 18 post-target
+      post-target: gbk encoder: GB18030-2022 1
+      post-target: gbk encoder: GB18030-2022 2
+      post-target: gbk encoder: GB18030-2022 3
+      post-target: gbk encoder: GB18030-2022 4
+      post-target: gbk encoder: GB18030-2022 5
+      post-target: gbk encoder: GB18030-2022 6
+      post-target: gbk encoder: GB18030-2022 7
+      post-target: gbk encoder: GB18030-2022 8
+      post-target: gbk encoder: GB18030-2022 9
+      post-target: gbk encoder: GB18030-2022 10
+      post-target: gbk encoder: GB18030-2022 11
+      post-target: gbk encoder: GB18030-2022 12
+      post-target: gbk encoder: GB18030-2022 13
+      post-target: gbk encoder: GB18030-2022 14
+      post-target: gbk encoder: GB18030-2022 15
+      post-target: gbk encoder: GB18030-2022 16
+      post-target: gbk encoder: GB18030-2022 17
+      post-target: gbk encoder: GB18030-2022 18
+  encoding/legacy-mb-schinese/gb18030/gb18030-encoder.html: 254 subtests inventoried, 19 post-target
+      post-target: gb18030 encoder: Ranges pointer special case
+      post-target: gb18030 encoder: GB18030-2022 1
+      post-target: gb18030 encoder: GB18030-2022 2
+      post-target: gb18030 encoder: GB18030-2022 3
+      post-target: gb18030 encoder: GB18030-2022 4
+      post-target: gb18030 encoder: GB18030-2022 5
+      post-target: gb18030 encoder: GB18030-2022 6
+      post-target: gb18030 encoder: GB18030-2022 7
+      post-target: gb18030 encoder: GB18030-2022 8
+      post-target: gb18030 encoder: GB18030-2022 9
+      post-target: gb18030 encoder: GB18030-2022 10
+      post-target: gb18030 encoder: GB18030-2022 11
+      post-target: gb18030 encoder: GB18030-2022 12
+      post-target: gb18030 encoder: GB18030-2022 13
+      post-target: gb18030 encoder: GB18030-2022 14
+      post-target: gb18030 encoder: GB18030-2022 15
+      post-target: gb18030 encoder: GB18030-2022 16
+      post-target: gb18030 encoder: GB18030-2022 17
+      post-target: gb18030 encoder: GB18030-2022 18
+S8-B3 era review 2026-12-22: 2 entries to mark mixed (DRY RUN — pass --apply with the manifest owner's go-ahead)
+Dry run: manifest untouched.

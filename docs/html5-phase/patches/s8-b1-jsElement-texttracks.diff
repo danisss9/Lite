@@ -1,0 +1,111 @@
+# Patch request S8 batch 1 -> S2 (JsElement.cs custody): the text track element-facing entry
+# points. Ruling: TARGET — HTML 5.0 (REC 28 Oct 2014) §4.7.10 defines HTMLMediaElement.textTracks
+# and addTextTrack(TextTrackKind kind, optional DOMString label = "", optional DOMString language
+# = ""), and §4.7.9 defines HTMLTrackElement (src/kind/srclang/label/default/readyState/track);
+# the failing assertions are WPT html/semantics/embedded-content/media-elements/interfaces/
+# HTMLElement/HTMLMediaElement/{addTextTrack,textTracks}.html and .../HTMLTrackElement/*.html
+# (every one currently throws "not a function" / undefined before any assertion). The capability
+# itself is implemented in S8 custody (Lite/Media/TextTracks/**); this diff is only the entry
+# points, because JsElement is not partial and no S8-custody code runs at page init. Known
+# limits, flagged for the owner: (1) syncing <track> children into the parent media element's
+# list on insertion needs a DOM-insertion hook (WPT track-api-texttracks.html asserts length 4);
+# (2) track src loading (fetch + WebVTT parse + load/error events, §4.7.10.12.3) is a follow-on
+# patch needing the network stack; (3) kind/srclang/label answer null on non-TRACK elements
+# (they had no IDL member before, so this changes undefined -> null there only).
+# Applies against main at 290630a5; verified to compile against that tree.
+--- a/Lite/Scripting/Dom/JsElement.cs
++++ b/Lite/Scripting/Dom/JsElement.cs
+@@ -1249,7 +1249,11 @@ public class JsElement
+     public bool paused => MediaBackend(false)?.Paused ?? true;
+     public bool ended => MediaBackend(false)?.Ended ?? false;
+     public double duration => MediaBackend(false) is { } b ? b.Duration : double.NaN;
+-    public int readyState => MediaBackend(false)?.ReadyState ?? 0;
++    // HTMLTrackElement.readyState (NONE/LOADING/LOADED/ERROR) shares its name with the media
++    // element's readyState; the tag decides which enum answers (S8 patch s8-b1-jsElement-texttracks).
++    public int readyState => Node.TagName == "TRACK"
++        ? (int)Media.TextTrackSurface.GetReadiness(Node)
++        : MediaBackend(false)?.ReadyState ?? 0;
+     public int networkState => currentSrc.Length > 0 ? 1 : 0;   // IDLE=1 when a source is selected
+ 
+     public double currentTime
+@@ -1296,6 +1300,80 @@ public class JsElement
+     public int HAVE_FUTURE_DATA => 3;
+     public int HAVE_ENOUGH_DATA => 4;
+ 
++    // ---- text tracks (HTML 5.0 §4.7.10/§4.7.10.12.5; S8 batch 1, patch s8-b1-jsElement-texttracks) ----
++    // The capability lives in Lite/Media/TextTracks (S8 custody); this region is only the
++    // element-facing entry points. Track loading (fetching src and parsing WebVTT into cues)
++    // is a follow-on patch: it needs the network stack and the track processing model wiring,
++    // and syncing <track> children into the parent's list needs a DOM-insertion hook.
++
++    /// <summary>HTMLMediaElement.textTracks — the media element's list of text tracks (§4.7.10).</summary>
++    public Media.JsTextTrackList? textTracks
++    {
++        get
++        {
++            if (!IsMedia) return null;
++            var list = Media.TextTrackSurface.ForMediaElement(Node);
++            Media.JsTextTrackList.WireEvents(_engine, list);
++            return Media.JsTextTrackList.For(_engine, list);
++        }
++    }
++
++    /// <summary>HTMLMediaElement.addTextTrack(kind, label = "", language = "") (§4.7.10): the
++    /// kind argument must be one of the five TextTrackKind enum values exactly, else TypeError
++    /// (WPT HTMLMediaElement/addTextTrack's bogus-arg matrix). The new track starts hidden.</summary>
++    public Media.JsTextTrack? addTextTrack(string kind, string label = "", string language = "")
++    {
++        if (!IsMedia) return null;
++        if (!Media.TextTrackSurface.TryParseKindExact(kind, out var parsed))
++            throw JsErrors.Native(_engine, "TypeError",
++                $"Failed to execute 'addTextTrack' on 'HTMLMediaElement': The provided value '{kind}' is not a valid enum value of type TextTrackKind.");
++        var model = new Media.TextTrackModel(parsed, label, language)
++        {
++            CurrentTime = () => MediaBackend(false)?.CurrentTime ?? 0.0
++        };
++        var list = Media.TextTrackSurface.ForMediaElement(Node);
++        Media.JsTextTrackList.WireEvents(_engine, list);
++        list.Add(model);
++        return Media.JsTextTrack.For(_engine, model);
++    }
++
++    /// <summary>HTMLTrackElement.track — the track element's corresponding text track
++    /// (§4.7.10.12.3); the same object answers every read.</summary>
++    public Media.JsTextTrack? track => Node.TagName == "TRACK"
++        ? Media.JsTextTrack.For(_engine, Media.TextTrackSurface.ForTrackElement(Node))
++        : null;
++
++    /// <summary>HTMLTrackElement.kind — reflected limited to only known values (§4.7.9):
++    /// missing → "subtitles", an ASCII case-insensitive match wins, anything else → "metadata".</summary>
++    public string? kind
++    {
++        get => Node.TagName == "TRACK"
++            ? Media.TextTrackSurface.KindToString(Media.TextTrackSurface.ParseKindReflected(Node.Attributes.GetValueOrDefault("kind")))
++            : null;
++        set { if (Node.TagName == "TRACK") SetReflectedString("kind", value); }
++    }
++
++    /// <summary>HTMLTrackElement.srclang — reflects the srclang content attribute (§4.7.9).</summary>
++    public string? srclang
++    {
++        get => Node.TagName == "TRACK" ? ReflectString("srclang") : null;
++        set { if (Node.TagName == "TRACK") SetReflectedString("srclang", value); }
++    }
++
++    /// <summary>HTMLTrackElement.label — reflects the label content attribute (§4.7.9).</summary>
++    public string? label
++    {
++        get => Node.TagName == "TRACK" ? ReflectString("label") : null;
++        set { if (Node.TagName == "TRACK") SetReflectedString("label", value); }
++    }
++
++    /// <summary>HTMLTrackElement.default — reflects the default content attribute (§4.7.9).</summary>
++    public bool @default
++    {
++        get => Node.TagName == "TRACK" && GetBoolAttr("default");
++        set { if (Node.TagName == "TRACK") SetBoolAttr("default", value); }
++    }
++
+     /// <summary>HTMLMediaElement.canPlayType — "probably" (type + codecs), "maybe", or "".</summary>
+     public string canPlayType(string? type)
+     {

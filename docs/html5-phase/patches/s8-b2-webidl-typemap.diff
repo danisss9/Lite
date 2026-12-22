@@ -1,0 +1,35 @@
+# Patch request S8 batch 2 -> S2 (WebIdlInterfaces.cs custody): brand the canvas script
+# wrappers. Ruling: TARGET — without TypeMap entries the host-constructed ImageData/Path2D
+# objects present no WebIDL interface name, so `d instanceof ImageData`,
+# `p instanceof Path2D` and String(p) == "[object Path2D]" fail even after the S3 registration
+# lands; WPT historical.html reads String(path2d) in its member-name helper before any
+# assertion runs, so the whole file errors without this branding. The KnownInterfaces
+# additions let a cross-realm window proxy answer these names as brand-checking constructors.
+# Verified before generating: with all three diffs' edits applied, live-engine tests passed for
+# instanceof ImageData/Path2D and the "[object ImageData]"/"[object Path2D]" toStringTag reads.
+# Applies against main at 290630a5; compile-verified against that tree PLUS the S8 batch-2
+# custody types (merge dependency: references Media.JsImageData/Media.JsPath2D, which exist
+# only on S8's branch — S8 merges first per the integrator's adjusted order).
+--- a/Lite/Scripting/Dom/WebIdlInterfaces.cs
++++ b/Lite/Scripting/Dom/WebIdlInterfaces.cs
+@@ -43,6 +43,11 @@ internal static class WebIdlInterfaces
+         [typeof(JsCanvas)] = "HTMLCanvasElement",
+         [typeof(JsCanvasContext2D)] = "CanvasRenderingContext2D",
+         [typeof(JsTextMetrics)] = "TextMetrics",
++        // Canvas script wrappers (S8 batch 2, patch s8-b2-webidl-typemap): branding for the
++        // host-constructed ImageData/Path2D objects (instanceof, String(obj) toStringTag —
++        // WPT historical.html reads String(path2d) before any assertion runs).
++        [typeof(Media.JsImageData)] = "ImageData",
++        [typeof(Media.JsPath2D)] = "Path2D",
+         [typeof(JsBoundingClientRect)] = "DOMRect",
+         [typeof(JsMessageChannel)] = "MessageChannel",
+         [typeof(JsMessagePort)] = "MessagePort",
+@@ -103,6 +108,8 @@ internal static class WebIdlInterfaces
+                     // §4.2's fallback interface and the §4.8.11/§4.2.6 leaf interfaces a
+                     // wrapper can be branded with but that no tag name reaches directly.
+                     "HTMLUnknownElement", "HTMLMediaElement", "CDATASection", "ProcessingInstruction",
++                    // Canvas script interfaces (S8 batch 2) — branded wrappers no tag reaches.
++                    "ImageData", "Path2D",
+                 }) KnownInterfaces.Add(known);
+             }
+         return KnownInterfaces.Contains(name);

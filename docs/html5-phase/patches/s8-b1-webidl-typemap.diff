@@ -1,0 +1,33 @@
+# Patch request S8 batch 1 -> S2 (WebIdlInterfaces.cs custody): brand the text track wrappers.
+# Ruling: TARGET — without TypeMap entries the new host wrappers present no WebIDL interface
+# name, so `track.track instanceof TextTrack`, `t.cues instanceof TextTrackCueList` and the
+# prototype-chain reads in WPT .../interfaces/{HTMLTrackElement/track,TextTrack/cues,
+# TextTrackCueList/*.html} fail even after the entry points exist. JsTrackEvent needs no entry:
+# it is a JsEvent subclass and brands through JsEvent.InterfaceName ("TrackEvent"), which the
+# existing `value is JsEvent` branch already honors. The KnownInterfaces additions let a
+# cross-realm window proxy answer these names as brand-checking constructors. Applies against
+# main at 290630a5; verified to compile against that tree.
+--- a/Lite/Scripting/Dom/WebIdlInterfaces.cs
++++ b/Lite/Scripting/Dom/WebIdlInterfaces.cs
+@@ -43,6 +43,12 @@ internal static class WebIdlInterfaces
+         [typeof(JsCanvas)] = "HTMLCanvasElement",
+         [typeof(JsCanvasContext2D)] = "CanvasRenderingContext2D",
+         [typeof(JsTextMetrics)] = "TextMetrics",
++        // Text track wrappers (S8 batch 1, patch s8-b1-webidl-typemap). JsTrackEvent needs no
++        // entry: it is a JsEvent subclass and brands through JsEvent.InterfaceName ("TrackEvent").
++        [typeof(Media.JsTextTrack)] = "TextTrack",
++        [typeof(Media.JsTextTrackList)] = "TextTrackList",
++        [typeof(Media.JsTextTrackCue)] = "TextTrackCue",
++        [typeof(Media.JsTextTrackCueList)] = "TextTrackCueList",
+         [typeof(JsBoundingClientRect)] = "DOMRect",
+         [typeof(JsMessageChannel)] = "MessageChannel",
+         [typeof(JsMessagePort)] = "MessagePort",
+@@ -103,6 +109,8 @@ internal static class WebIdlInterfaces
+                     // §4.2's fallback interface and the §4.8.11/§4.2.6 leaf interfaces a
+                     // wrapper can be branded with but that no tag name reaches directly.
+                     "HTMLUnknownElement", "HTMLMediaElement", "CDATASection", "ProcessingInstruction",
++                    // Text track interfaces (S8 batch 1) — branded wrappers no tag name reaches.
++                    "TextTrack", "TextTrackList", "TextTrackCue", "TextTrackCueList", "TrackEvent",
+                 }) KnownInterfaces.Add(known);
+             }
+         return KnownInterfaces.Contains(name);
