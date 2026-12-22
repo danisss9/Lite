@@ -378,15 +378,13 @@ internal class JsEngine : IDisposable
         _engine.SetValue("location", Location);
         _engine.SetValue("history", History);
         _engine.SetValue("name", "");
-        _engine.SetValue("__getFrames", new Func<Dictionary<string, object>>(() => GetFrameProxies(this)));
-        _engine.Execute("Object.defineProperty(globalThis, 'frames', { configurable: true, get: __getFrames });");
         _engine.SetValue("alert", new Action<object?>(msg => _jsWindow.alert(msg)));
 
-        // Window dimensions/scroll exposed as globals so they survive window===globalThis.
-        _engine.SetValue("__innerWidth", new Func<int>(() => _jsWindow.innerWidth));
-        _engine.SetValue("__innerHeight", new Func<int>(() => _jsWindow.innerHeight));
-        _engine.SetValue("__scrollX", new Func<double>(() => _jsWindow.scrollX));
-        _engine.SetValue("__scrollY", new Func<double>(() => _jsWindow.scrollY));
+        // frames + window dimensions/scroll are installed as Window.prototype accessors by
+        // the static constructor's OnCreated subscription (near the OnCreated event) — NOT as
+        // own globalThis accessors, which a top-level `var <name>` declaration cannot shadow
+        // (sloppy-mode assignment silently no-ops; the P1 collision class, rulings-batch-s3-7.md,
+        // same class as S4's window.closed fix 69b7c5fc).
         _engine.SetValue("scrollTo", new Action<int, int>((x, y) => _jsWindow.scrollTo(x, y)));
         _engine.SetValue("scrollBy", new Action<int, int>((x, y) => _jsWindow.scrollBy(x, y)));
         // window.postMessage is also reachable as a bare global (window === globalThis).
@@ -481,6 +479,14 @@ internal class JsEngine : IDisposable
         _engine.SetValue("ResizeObserver", typeof(Dom.JsResizeObserver));
         _engine.SetValue("IntersectionObserver", typeof(Dom.JsIntersectionObserver));
 
+        // Canvas script global (S8, patch s8-b4-path2d-global): Path2D constructible host
+        // type — ruled 2014-target (Canvas 2D Context CR Aug 2014, REC §4.11.4 reference).
+        // The ImageData global constructor is ruled POST-TARGET (integrator §6 ruling
+        // 2026-12-22: the 2014 creation path is createImageData()) and is deliberately NOT
+        // registered — rulings-batch-s3-6.md R3 amendment. Branding (instanceof) awaits
+        // S2's s8-b2-webidl-typemap companion.
+        _engine.SetValue("Path2D", typeof(Media.JsPath2D));
+
         // Event constructors. Each global binds its own JsEvent subclass so the wrapper
         // brands into the right interface prototype (instanceof, toStringTag) and the
         // interface's IDL defaults apply (UIEvent.detail is 0, not null; UIEvent.view is
@@ -498,6 +504,13 @@ internal class JsEngine : IDisposable
         _engine.SetValue("FocusEvent", typeof(JsFocusEvent));
         _engine.SetValue("CompositionEvent", typeof(JsCompositionEvent));
         _engine.SetValue("TextEvent", typeof(JsTextEvent));
+
+        // Text track constructors (S8 batch 1, patch s8-b1-jsEngine-constructors): the REC's
+        // TextTrackCue(startTime, endTime, text) (§4.7.10.12.5) and TrackEvent(type, {track}).
+        // Wrapper branding awaits S2's s8-b1-webidl-typemap companion; TrackEvent
+        // script-constructibility carries S8's recorded uncertainty (rulings-batch-s3-6.md R2).
+        _engine.SetValue("TextTrackCue", typeof(Media.JsTextTrackCue));
+        _engine.SetValue("TrackEvent", typeof(Media.JsTrackEvent));
 
         // EventTarget base interface — constructible (new EventTarget()) with its own listener list.
         _engine.SetValue("EventTarget", typeof(Dom.JsEventTarget));
@@ -741,7 +754,13 @@ internal class JsEngine : IDisposable
             HTMLQuoteElement: 'HTMLElement', HTMLCanvasElement: 'HTMLElement',
             HTMLMediaElement: 'HTMLElement', HTMLAudioElement: 'HTMLMediaElement',
             HTMLVideoElement: 'HTMLMediaElement', HTMLSourceElement: 'HTMLElement',
-            HTMLTrackElement: 'HTMLElement', HTMLParamElement: 'HTMLElement',
+            HTMLTrackElement: 'HTMLElement',
+            // Text track interfaces (S8 batch 1, patch s8-b1-jsEngine-constructors): the script
+            // objects chain under EventTarget, TrackEvent under Event; TextTrackCueList is a
+            // plain interface (no EventTarget parent).
+            TextTrack: 'EventTarget', TextTrackList: 'EventTarget', TextTrackCue: 'EventTarget',
+            TextTrackCueList: null, TrackEvent: 'Event',
+            HTMLParamElement: 'HTMLElement',
             HTMLObjectElement: 'HTMLElement', HTMLEmbedElement: 'HTMLElement',
             HTMLAppletElement: 'HTMLElement', HTMLMarqueeElement: 'HTMLElement',
             HTMLDirElement: 'HTMLElement',
@@ -785,6 +804,15 @@ internal class JsEngine : IDisposable
             MessagePort: 'EventTarget', TextMetrics: null, DOMRect: null, DOMRectReadOnly: null,
             CanvasRenderingContext2D: null, MutationObserver: null, MutationRecord: null,
             ResizeObserver: null,
+            // Canvas script interfaces (S8 patches s8-b4-path2d-global + amended
+            // s8-b2-canvas-globals): Path2D's host-bound constructor is registered above and
+            // the ctors loop adopts it onto this prototype. ImageData keeps an interface row
+            // (prototype + illegal-constructor global): the INTERFACE is 2014-target
+            // (§4.11.4.2 — createImageData()/getImageData() return ImageData objects needing
+            // branding) while only the constructor global is post-target and stays
+            // unregistered (integrator §6 ruling 2026-12-22, refined per S2's
+            // rulings-batch-s2-3.md item 5; rulings-batch-s3-6.md R3 amendment).
+            ImageData: null, Path2D: null,
           };
           const statics = {
             Event: {
@@ -812,6 +840,8 @@ internal class JsEngine : IDisposable
               MEDIA_ERR_ABORTED: 1, MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3,
               MEDIA_ERR_SRC_NOT_SUPPORTED: 4,
             },
+            // HTMLTrackElement readyState constants (S8 batch 1, §4.7.9).
+            HTMLTrackElement: { NONE: 0, LOADING: 1, LOADED: 2, ERROR: 3 },
           };
           const protos = Object.create(null);
           __run('protos', () => {
@@ -877,6 +907,14 @@ internal class JsEngine : IDisposable
           // forwarding to the tag-gated host properties on the element wrapper.
           (function () {
             var obsoleteProps = {
+              // HTMLCanvasElement width/height (S8 batch 2, patch s8-b2-canvas-globals
+              // amended 2026-12-22): the §4.11.4 numeric content-attribute reflection shares
+              // this forwarding mechanism (canvas is not an obsolete interface). The distinct
+              // host names are deliberate — a C# `width` member on the element wrapper would
+              // shadow the marquee/frameset width shims in this same map on those tags.
+              // Answers undefined until S2's s8-b2-canvas-element companion adds the
+              // canvasWidth/canvasHeight host properties.
+              HTMLCanvasElement: { width: 'canvasWidth', height: 'canvasHeight' },
               HTMLMarqueeElement: {
                 behavior: 'marqueeBehavior', bgColor: 'marqueeBgColor',
                 direction: 'marqueeDirection', height: 'marqueeHeight',
@@ -963,7 +1001,9 @@ internal class JsEngine : IDisposable
           // (self !== self.parent) resolves to "not framed". (Real nested contexts: iframe phase.)
           if (!('parent' in globalThis)) globalThis.parent = globalThis;
           if (!('top' in globalThis)) globalThis.top = globalThis;
-          if (!('frames' in globalThis)) globalThis.frames = globalThis;
+          // 'frames' is intentionally NOT defaulted here: JsEngine's OnCreated subscription
+          // installs it on Window.prototype, and an own data property here would shadow that
+          // accessor. Nothing reads frames during the bootstrap.
           if (!('length' in globalThis)) globalThis.length = 0;
           if (!('name' in globalThis)) globalThis.name = '';
           // Window event surface forwards to the CLR window (which owns listener state).
@@ -1117,16 +1157,13 @@ internal class JsEngine : IDisposable
           globalThis.__lite_throwDom = function (name, message) {
             throw new globalThis.DOMException(message, name);
           };
-          // Live window dimensions / scroll offsets as global accessors.
-          Object.defineProperty(globalThis, 'innerWidth', { get: __innerWidth, configurable: true });
-          Object.defineProperty(globalThis, 'innerHeight', { get: __innerHeight, configurable: true });
-          Object.defineProperty(globalThis, 'scrollX', { get: __scrollX, configurable: true });
-          Object.defineProperty(globalThis, 'scrollY', { get: __scrollY, configurable: true });
-          Object.defineProperty(globalThis, 'pageXOffset', { get: __scrollX, configurable: true });
-          Object.defineProperty(globalThis, 'pageYOffset', { get: __scrollY, configurable: true });
+          // Live window dimensions / scroll offsets / frames are installed on
+          // Window.prototype by JsEngine's OnCreated subscription (which runs after this
+          // bootstrap), so a top-level `var innerWidth` declaration shadows them exactly as
+          // in real browsers instead of silently no-oping against an own globalThis accessor.
           globalThis.fetch = function (url, options) {
             return new Promise(function (resolve, reject) {
-              __nativeFetch(String(url), options || null, function (r) {
+              function settle(r) {
                 // Fetch §4.5: a network error rejects the fetch promise with a TypeError,
                 // not a plain Error (S6-P3; promise_rejects_js compares constructor+name).
                 if (r.error) { reject(new TypeError(r.error)); return; }
@@ -1146,7 +1183,30 @@ internal class JsEngine : IDisposable
                   text: function () { return Promise.resolve(r.body); },
                   json: function () { return Promise.resolve(JSON.parse(r.body)); }
                 });
-              });
+              }
+              // S6-P4 (File API §6.6): a Request object carries its own blob reference;
+              // String(request) loses it, so a fetch(Request) after revokeObjectURL must
+              // route the reference to the native side. S6's native half (BlobRef capture
+              // + blob-aware entry point) is their custody and lands separately; until it
+              // does, this degrades to the string path (current behavior). Both exposure
+              // hooks S6 proposed are supported: a __blobRef hidden property or a
+              // __getBlobRef(request) global; and either a 4th __nativeFetch argument
+              // (extra args are ignored by the current 3-parameter binding) or a
+              // __nativeFetchWithBlob entry point.
+              var blobRef = null, urlStr = String(url);
+              if (url && typeof url === 'object') {
+                if (typeof __getBlobRef === 'function') blobRef = __getBlobRef(url);
+                else if (typeof url.__blobRef !== 'undefined') blobRef = url.__blobRef;
+                if (urlStr === '[object Object]') {
+                  if (typeof url.url === 'string') urlStr = url.url;
+                  else if (typeof url.Url === 'string') urlStr = url.Url;
+                }
+              }
+              if (blobRef && typeof __nativeFetchWithBlob === 'function') {
+                __nativeFetchWithBlob(urlStr, options || null, settle, blobRef);
+              } else {
+                __nativeFetch(urlStr, options || null, settle, blobRef || undefined);
+              }
             });
           };
           // Structured clone (HTML §8.3): the flat-descriptor serializer runs in the source
@@ -1254,6 +1314,48 @@ internal class JsEngine : IDisposable
           };
         })();
         """;
+
+    static JsEngine()
+    {
+        // P1 (rulings-batch-s3-7; same collision class as S4's window.closed fix 69b7c5fc,
+        // which their audit flagged for these seven): frames, innerWidth, innerHeight,
+        // scrollX, scrollY, pageXOffset, pageYOffset were own getter-only accessors on
+        // globalThis. A top-level `var <name>` declaration cannot shadow an OWN accessor —
+        // the sloppy-mode assignment silently no-ops and reads keep returning the getter
+        // (the DomTests dialog P1 class). WebIDL places these attributes on the Window
+        // interface; with Object.setPrototypeOf(globalThis, Window.prototype)
+        // (lite/window-properties.js) a PROTOTYPE accessor is shadowed by global
+        // var/function declarations exactly as in real browsers. OnCreated fires after the
+        // bootstrap has created Window.prototype and wired the chain, before any page
+        // script; every engine is created through JsEngine.Create, which fires it exactly
+        // once. The getters close over their own engine (explicit carry, no ambient reads).
+        OnCreated += engine =>
+        {
+            try
+            {
+                engine.RawEngine.SetValue("__getFrames", new Func<Dictionary<string, object>>(() => engine.GetFrameProxies(engine)));
+                engine.RawEngine.SetValue("__innerWidth", new Func<int>(() => engine._jsWindow.innerWidth));
+                engine.RawEngine.SetValue("__innerHeight", new Func<int>(() => engine._jsWindow.innerHeight));
+                engine.RawEngine.SetValue("__scrollX", new Func<double>(() => engine._jsWindow.scrollX));
+                engine.RawEngine.SetValue("__scrollY", new Func<double>(() => engine._jsWindow.scrollY));
+                engine.RawEngine.Execute("""
+                    Object.defineProperty(Window.prototype, 'frames', { configurable: true, get: __getFrames });
+                    Object.defineProperty(Window.prototype, 'innerWidth', { get: __innerWidth, configurable: true });
+                    Object.defineProperty(Window.prototype, 'innerHeight', { get: __innerHeight, configurable: true });
+                    Object.defineProperty(Window.prototype, 'scrollX', { get: __scrollX, configurable: true });
+                    Object.defineProperty(Window.prototype, 'scrollY', { get: __scrollY, configurable: true });
+                    Object.defineProperty(Window.prototype, 'pageXOffset', { get: __scrollX, configurable: true });
+                    Object.defineProperty(Window.prototype, 'pageYOffset', { get: __scrollY, configurable: true });
+                    delete globalThis.__getFrames;
+                    delete globalThis.__innerWidth;
+                    delete globalThis.__innerHeight;
+                    delete globalThis.__scrollX;
+                    delete globalThis.__scrollY;
+                    """, "lite/window-prototype-accessors.js");
+            }
+            catch { /* a globals failure must not break engine creation */ }
+        };
+    }
 
     /// <summary>Raised after an engine is created but before any page scripts execute.
     /// Lets a host (e.g. the conformance harness) install globals like result reporters.</summary>

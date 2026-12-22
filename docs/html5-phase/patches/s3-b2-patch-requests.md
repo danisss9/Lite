@@ -191,3 +191,73 @@ All named files are manifest-`included` (inventory review 2026-11-05).
   DocumentFacade static paths are S3's half — scheduled with the singleton audit).
   **S2 (PR-S2-2c):** [JsName] attribute — acknowledged, low priority, scheduled with
   the interop audits.
+
+---
+
+## Batch 6 additions (post-Integration-Window-1; rulings-batch-s3-6.md)
+
+### PR-S3-8 — 2014-target canvas image-data creation path unimplemented (S8/S2 custody)
+
+- **Files (owners):** `Lite/Scripting/Dom/JsCanvasContext2D.cs` (S8 canvas surface) /
+  `Lite/Scripting/Dom/JsElement.cs` getContext entry (S2) — NOT S3 custody.
+- **Clause:** REC §4.11.4.2 — `createImageData()`/`getImageData()`/`putImageData()` are
+  the 2014 creation/inspection path for ImageData objects.
+- **Gap:** grep-verified on merged main `7a4d2583`: none of the three methods exists
+  anywhere in `Lite/`; S8's `JsImageData` backing type exists
+  (`Lite/Media/Canvas/CanvasScriptTypes.cs`) but nothing exposes it to script. With the
+  ImageData constructor ruled post-target, this target path is the only legitimate way
+  script obtains ImageData objects in 2014 — its absence is a target engine gap, not a
+  post-target red.
+- **Requested:** implement the three context methods backed by `JsImageData`; S2's
+  amended `s8-b2-webidl-typemap.diff` (TypeMap row kept per rulings-batch-s2-3.md item 5)
+  then brands the returned objects (`instanceof ImageData`).
+
+### Reclassification filing — FormDataEvent / SubmitEvent globals: POST-TARGET
+
+- **Integrator ruling (confirmed 2026-12-22):** neither interface exists in the 2014
+  REC; the REC fires a plain `submit` Event, which `Lite/Interaction/FormSubmitter.cs`
+  already dispatches on merged main (verified: `evt.Init("submit", true, true)` +
+  `EventDispatcher.DispatchEvent`). **S3 will not register these globals.**
+- **Action for S5:** form-submission cluster subtests asserting `FormDataEvent` /
+  `SubmitEvent` globals (or `new SubmitEvent(...)`, `ev.submitter`) should be
+  reclassified post-target with this citation; coordinate the marker with the
+  integrator. If the integrator ever rules either interface target, the registration
+  pattern is known (SetValue + parents row + event-subclass pattern from S3 batch 2).
+
+### Routing confirmations (batch 6)
+
+- **IJsIterable → S5 (confirmed by integrator):** seam verified connected on main
+  (`QuickJsInterop.cs` interface + projection + member filtering intact post-merge);
+  probe: `[...new FormData(form)]` throws `TypeError: value is not iterable` because
+  `JsFormData` does not implement `IJsIterable` (checked main AND S5's worktree). S5's
+  custody piece: `class JsFormData : IJsIterable` with
+  `IEnumerable<object?> GetIteratorEntries()` yielding `[name, value]` pairs (they
+  arrive as JS arrays; the binder never exposes the method script-side).
+- **JsErrors "[object Object]" projection:** two points verified by probe —
+  (a) `JavaScriptException` base Message = `error.ToString()` = "[object Object]" for
+  shape objects (S3 custody, `QuickJsInterop.cs`; fix shape: read the error's own
+  `message` property when string) — sequencing approved by integrator, coordinate with
+  S2; (b) JS→CLR `Realm.Exception()` in `Lite.QuickJs/QuickJsRuntime.cs` (runtime
+  library, NOT S3 custody — do not change unilaterally mid-P1 per integrator).
+- **Status notes from S2's rulings-batch-s2-3.md (their worktree):** PR-S3-7 (DomCodes
+  table) fixed by S2 commit `e7f47df0`; PR-S5-5 (JsRange.toString offset) fixed by S2
+  commit `6e6e6918`; ImageData TypeMap row KEPT / KnownInterfaces entry REMOVED per
+  their commit `3ba9eff6` — all pending their merge.
+- **P1 dialog regression:** root-caused to S4's batch-14 `window.closed` own
+  globalThis accessor (bisect + probe evidence in rulings-batch-s3-6.md §5); routed to
+  S4 by the integrator with the Window.prototype recommendation.
+
+### S6-P4 status (batch 6, R4 in rulings-batch-s3-6.md)
+
+- **Shim half APPLIED** (commit pending with batch 6): defensive Request/blob-ref
+  routing supporting both exposure hooks S6 proposed (`__blobRef` property or
+  `__getBlobRef` global) and both native entry shapes (4th `__nativeFetch` arg or
+  `__nativeFetchWithBlob`). Degrades to the exact pre-S6-P4 string path until S6's
+  native half lands. Pin: `Fetch_RequestInputDegradesToTypeErrorRejection`.
+- **Measured on main + shim half:** url-with-fetch.any.js 13/16; the 3 reds are all
+  native-side (2 Request-BlobRef + 1 fetch-call-time blob capture — all in S6's
+  uncommitted batch-4). **S6 action:** land the native half (any supported hook) and
+  re-run `^FileAPI/url/url-with-fetch.any.js` — expected 16/16.
+- **Era note:** S6 independently ruled FormDataEvent/SubmitEvent post-target
+  (SubmitEvent 2019, FormDataEvent 2020) — same conclusion as S3's ruling; manifest
+  reclassification proceeds per the integrator.
