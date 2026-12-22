@@ -1,0 +1,51 @@
+# Patch request S8 batch 1 -> S3 (JsEngine.cs custody): register the text track constructors and
+# interface prototypes. Ruling: TARGET — HTML 5.0 §4.7.10.12.5 gives TextTrackCue the
+# [Constructor(double startTime, double endTime, DOMString text)] (the REC-process history in W3C
+# Bug 21851 records the constructor, text and getCueAsHTML being retained), and §4.7.10.12.3
+# fires addtrack/removetrack as trusted events that "use the TrackEvent interface, with the track
+# attribute initialized"; §4.7.9 puts the NONE/LOADING/LOADED/ERROR constants on HTMLTrackElement.
+# The failing assertions are WPT .../interfaces/TextTrackCue/constructor.html (first subtest:
+# TextTrackCue must exist as an interface — note its second subtest, asserting the constructor
+# throws, is POST-TARGET: the no-constructor rule is the post-2014 VTTCue split, see
+# rulings-batch-12.md), .../interfaces/TrackEvent/constructor.html, and the instanceof/prototype
+# reads across the TextTrack*/HTMLTrackElement interface files. TextTrackCueList takes a null
+# parent (plain interface, not an EventTarget). Applies against main at 290630a5; verified to
+# compile against that tree.
+--- a/Lite/Scripting/JsEngine.cs
++++ b/Lite/Scripting/JsEngine.cs
+@@ -483,6 +483,11 @@ internal class JsEngine : IDisposable
+         _engine.SetValue("CompositionEvent", typeof(JsEvent));
+         _engine.SetValue("TextEvent", typeof(JsEvent));
+ 
++        // Text track constructors (S8 batch 1, patch s8-b1-jsEngine-constructors): the REC's
++        // TextTrackCue(startTime, endTime, text) (§4.7.10.12.5) and TrackEvent(type, {track}).
++        _engine.SetValue("TextTrackCue", typeof(Media.JsTextTrackCue));
++        _engine.SetValue("TrackEvent", typeof(Media.JsTrackEvent));
++
+         // EventTarget base interface — constructible (new EventTarget()) with its own listener list.
+         _engine.SetValue("EventTarget", typeof(Dom.JsEventTarget));
+ 
+@@ -665,7 +670,13 @@ internal class JsEngine : IDisposable
+             HTMLQuoteElement: 'HTMLElement', HTMLCanvasElement: 'HTMLElement',
+             HTMLMediaElement: 'HTMLElement', HTMLAudioElement: 'HTMLMediaElement',
+             HTMLVideoElement: 'HTMLMediaElement', HTMLSourceElement: 'HTMLElement',
+-            HTMLTrackElement: 'HTMLElement', HTMLParamElement: 'HTMLElement',
++            HTMLTrackElement: 'HTMLElement',
++            // Text track interfaces (S8 batch 1, patch s8-b1-jsEngine-constructors): the script
++            // objects chain under EventTarget, TrackEvent under Event; TextTrackCueList is a
++            // plain interface (no EventTarget parent).
++            TextTrack: 'EventTarget', TextTrackList: 'EventTarget', TextTrackCue: 'EventTarget',
++            TextTrackCueList: null, TrackEvent: 'Event',
++            HTMLParamElement: 'HTMLElement',
+             HTMLObjectElement: 'HTMLElement', HTMLEmbedElement: 'HTMLElement',
+             HTMLAppletElement: 'HTMLElement', HTMLMarqueeElement: 'HTMLElement',
+             HTMLDirElement: 'HTMLElement',
+@@ -723,6 +734,8 @@ internal class JsEngine : IDisposable
+               MEDIA_ERR_ABORTED: 1, MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3,
+               MEDIA_ERR_SRC_NOT_SUPPORTED: 4,
+             },
++            // HTMLTrackElement readyState constants (S8 batch 1, §4.7.9).
++            HTMLTrackElement: { NONE: 0, LOADING: 1, LOADED: 2, ERROR: 3 },
+           };
+           const protos = Object.create(null);
+           __run('protos', () => {
