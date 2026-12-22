@@ -600,3 +600,118 @@ Two custody facts recorded from this batch, both routed:
 2. `FormSubmitter.Encode` is `Uri.EscapeDataString` — UTF-8 always, `*`→`%2A`, `~` raw, no
    `accept-charset` — against §4.10.22.6 step 4. The serializer half is ready in this lane; the
    encoding-selection half needs the WHATWG encoder in `Lite/Encoding/**` (Lane C).
+
+---
+
+## S4 agent section — Window & navigation (eight-agent program, from 2026-12-21)
+
+S4 (this session tree: `vibe/you-are-s4-window-navigation-history`) holds the window /
+navigation / history custody inside lane B: `Lite/BrowserWindow.cs`, `Lite/TestDriverBridge.cs`,
+`Lite/Models/{DocumentState,Page,HitRegion}.cs`, and `Lite/Scripting/Dom/{JsWindow,JsWindowProxy,
+JsHistory,SessionHistory,JsLocation}.cs`, plus new files in the same surface
+(`AuxiliaryBrowsingContexts.cs`, added in batch 12 with the same custody reasoning as lane B's
+`HostResolution.cs`/`FormEncoding.cs` precedent).
+
+### Batch 12 (S4 batch 1): K3 `window.open` core — LANDED
+
+Rulings: `docs/html5-phase/rulings-batch-12.md`. What landed:
+
+- `JsWindow.open` is the real algorithm now (was an always-null stub): URL validation with
+  SyntaxError DOMException, whatwg features tokenization (noopener/noreferrer with the full
+  boolean-value rules — pinned against every vector of the WPT tokenization tests), target
+  keyword resolution (`_self`/`_parent`/`_top`/`_blank`, case-insensitive) and named lookup
+  scoped to the unit of related browsing contexts, auxiliary context creation through the
+  child-page pipeline (about:blank inheriting the opener's origin), opener wiring, named
+  reuse with proxy identity, and navigation of the chosen context (auxiliary re-parse,
+  iframe re-parse through the parent + frame node, top-level through the host pipeline).
+- Parse-time context globals: name/opener are armed through `JsEngine.OnCreated`
+  (`AuxiliaryBrowsingContexts.BeginInit/EndInit`) so a new context's parse-time scripts see
+  them — the same timing the engine uses for iframe parent wiring; a script-set
+  `window.name` crosses iframe re-parses via a transient frame-element name-attribute swap.
+- `AuxiliaryBrowsingContexts.cs` (new): the group-scoped registry — a
+  `ConditionalWeakTable` keyed by member engines so unrelated pages in one worker never see
+  each other's named contexts; noopener-severed and closed contexts are excluded from
+  named lookup.
+- `JsWindowProxy`: `opener` (same-realm answers the opener's live globalThis so
+  `w.opener === window` holds; cross-realm answers the shared CLR proxy; falls back to the
+  target's opener global for contexts navigated by window.open), `name` setter,
+  `closed`/`close()` with the script-closable rule (auxiliary contexts close; everything
+  else is a no-op), indexed child access (`w[0]`).
+- `JsWindow` ctor: `window.opener` defaults to null on every context, `window.close` exists
+  everywhere (no-op when not script-closable), `window.closed` is a live getter.
+- Tests: `Lite.Tests/WindowOpenTests.cs` + `WindowOpenParseTimeTests` (21 tests, incl. the
+  full 50-vector feature tokenization table and a blob:-URL end-to-end parse-time test);
+  `SandboxTests.Sandbox_WindowOpenIsNullWithoutAllowPopups` re-pinned to exercise the real
+  sandbox flag path (it previously pinned the always-null stub on an unsandboxed page).
+- Measured: 7 WPT files flipped fail→pass (`window-open-invalid-url`,
+  `open-close/closed-after-close`, both `open-features-tokenization-noopener/noreferrer`,
+  `choose-_blank-001`, `choose-default-001`, `choose-_self-001`); canary 155/155 with zero
+  losses pre- and post-fix; all baseline gates held (every verification run exit 0).
+
+Recorded limits (deliberate, in the rulings doc): the auxiliary window's load fires inside
+`open()` for simple pages where a browser fires it as a task, so `win.onload = …` assigned
+after `open()` returns cannot fire yet; proxies captured before a navigation go stale (the
+frame-document-identity residual); javascript: URL execution and popup geometry have no
+headless surface; auxiliary engines are not disposed at case end until P-S4-1 lands.
+
+### Patch requests filed with batch 12 (S3 custody)
+
+- **P-S4-1** `docs/html5-phase/patches/s4-batch12-p1-auxiliary-pumping.diff` —
+  `JsEngine.NestedEngines()` should also yield the group's auxiliary engines
+  (`AuxiliaryBrowsingContexts.OpenEnginesOfTopLevel`) so `DrainTree` reaches a popup's task
+  queue. Without it, popup timers/queued events never run and `win.onload`-style tests
+  cannot pass.
+- **P-S4-2** `docs/html5-phase/patches/s4-batch12-p2-proxy-set-trap.diff` — the
+  dynamic-members JS Proxy needs a `set` trap routing to an optional
+  `IJsDynamicMembers.TrySetMember`; today `win.onload = fn` becomes a wrapper expando the
+  target window never sees (measured by probe).
+- **P-S4-3** `docs/html5-phase/patches/s4-batch12-p3-global-indexed-and-default-navigation.md` —
+  design decision needed: `window[0]` indexed access on the global itself, and a default
+  OnNavigate handler in the HeadlessPage.Load path (cross-document navigations from page
+  scripts are silently dropped there today).
+
+### S4 queue (next items)
+
+1. K3 joint session history for frames (frames sharing the context's session history list).
+2. Frame document identity across open/close (proxy stability across navigations;
+   `document.write-02` remaining subtest).
+3. `html/browsers/history` (115), `the-window-object` residuals, `sandboxing` (17),
+   `offline` (17 — no applicationCache exists), `html/interaction/focus` hit-test half (44).
+4. Known issues carried from lane B: same-document link activation dispatches no `click`
+   (the `Href` branch navigates and breaks before click dispatch); `TestDriverBridge` needs
+   the `wheel {x, y, delta}` op (patch request 7 from lane B — `BrowserWindow.OnWheel`
+   already exists).
+
+### S4 batch 13 (2026-12-22) — §4.1 step-3 verification of S3 batch 4 (`7006d251`)
+
+Verification tree `s4-verify-s3-batch4` (S4 HEAD + cherry-pick of S3's batch 4) measured:
+P-S4-1 aux pumping works (new WPT passes: 4× `open-features-negative-*`,
+`open_initial_size`, `choose-_self-001`); P-S4-2 set trap works end-to-end once the S4
+half lands. Full record: `docs/html5-phase/rulings-batch-13.md`. Three outcomes:
+
+1. **P-S4-2 S4 half implemented** — `JsWindowProxy.TrySetMember` (event-handler sets
+   through a same-origin WindowProxy marshal into the target realm's own `on{type}`
+   global; non-handler/cross-origin/third-realm sets keep the expando fallback). Dormant
+   on S4 HEAD until the interop half integrates.
+2. **Regression found + fixed (S4 custody)** — P-S4-1 makes `NestedEngines()` yield aux
+   engines, which let `FindByName`'s subtree walks reach opener-severed (noopener)
+   contexts without the familiarity skip; fixed with an `IsFamiliar` gate on every
+   candidate path (no-op on S4 HEAD). **S3's verbatim copy of
+   `AuxiliaryBrowsingContexts.cs` must be re-synced before integration.**
+3. **win.onload timing NOT fixed by P-S4-1+P-S4-2** — the auxiliary load dispatches
+   synchronously inside `Parser.ParseChildPage`, before the opener can set `win.onload`;
+   `creating_browsing_context_test_01` subtest 1 still times out. Deferral proposal
+   (queue the URL navigation as an aux-engine macrotask, S4 custody only) recorded in
+   rulings-batch-13 §R3, awaiting integrator sequencing + co-sign.
+
+Verification: units 23/23 WindowOpen + 8/8 S3 interop + 8/8 Sandbox (combined tree);
+canary 155/155 outcome-identical to batch-12 post-fix; open-close 8/33 and windows 3/58
+with **0 baseline losses**; no pass→fail transitions vs batch-12 post-fix.
+
+### S4 batch 14 (2026-12-22) — PR-S2-2a window.captureEvents/releaseEvents
+
+No-op obsolete window methods (REC §11.3.1) registered in the JsWindow constructor
+alongside `close` (the window surface is globalThis, so registration is explicit).
+nothing.html: window.captureEvents + window.releaseEvents subtests flip to pass;
+the 3 document.* subtests wait on S2's document-level half (S2 branch, integration
+window). Record: `docs/html5-phase/rulings-batch-14.md`.
