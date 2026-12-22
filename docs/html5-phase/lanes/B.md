@@ -767,3 +767,25 @@ post-Window-2 zero-loss (open-close/windows outcome-identical to batch-15/16 aft
 Residuals filed outward: document-level `on*` IDL handlers missing on JsDocument → S2
 (`patches/s4-b17-s2-document-on-handlers.md`, blocks focus-01.html); `<object>` not
 sequentially focusable → queued in S4. Record: `docs/html5-phase/rulings-batch-17.md`.
+
+### S4 batch 18 (2026-12-22) — dynamic document base URL from <base> (PR s2-b4-s4)
+
+S2's patch request (ruled `target`, High priority — blocks ~698 url/a-element subtests
+in S6-P5): `DocumentState.BaseUrl` was fixed at construction, never updated by `<base>`
+elements. Implemented in DocumentState.cs only: `BaseUrl` is now computed on read —
+first `base[href]` in tree order resolved against `Address` (the fallback base URL;
+carries the embedder's base for srcdoc), falling back to the construction-time value
+when absent or unparseable. Resolving against `Address` (not the construction value)
+matches the parser's own parse-time resolution (Parser.cs:993-997) and avoids
+double-resolving relative parse-time hrefs; base-less documents are byte-identical to
+today. No mutation hooks needed, so no edits outside S4 custody —
+`JsEngine.DocumentBaseUrl` → `JsElement.HyperlinkBaseUrl` already propagate it.
+**Verification: units 9/9 TestDriverTests (new pin DocumentBaseUrl_FollowsDynamicBaseHref),
+26/26 WindowOpen, 37/37 Dom; `^url/` 4/38 → 4/38, canary 155/155, open-close 9/33,
+windows 3/58 — all zero flips.** The zero url flips are attributed precisely: the
+a-element tests set the base via `<base>.href = …`, and main's JsElement href setter is
+gated on IsHyperlink (A/AREA) — a silent no-op for `<base>`; that half is already fixed
+on S2's branch `vibe/s2-batch4-s6p5`. Both halves compose; S2 re-measures `^url/` after
+their merge. Response: `patches/s4-b18-s2-base-url-response.md` (also notes
+`document.baseURI` still needs S2's IDL binding). Record:
+`docs/html5-phase/rulings-batch-18.md`.
