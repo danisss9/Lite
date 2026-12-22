@@ -378,15 +378,13 @@ internal class JsEngine : IDisposable
         _engine.SetValue("location", Location);
         _engine.SetValue("history", History);
         _engine.SetValue("name", "");
-        _engine.SetValue("__getFrames", new Func<Dictionary<string, object>>(() => GetFrameProxies(this)));
-        _engine.Execute("Object.defineProperty(globalThis, 'frames', { configurable: true, get: __getFrames });");
         _engine.SetValue("alert", new Action<object?>(msg => _jsWindow.alert(msg)));
 
-        // Window dimensions/scroll exposed as globals so they survive window===globalThis.
-        _engine.SetValue("__innerWidth", new Func<int>(() => _jsWindow.innerWidth));
-        _engine.SetValue("__innerHeight", new Func<int>(() => _jsWindow.innerHeight));
-        _engine.SetValue("__scrollX", new Func<double>(() => _jsWindow.scrollX));
-        _engine.SetValue("__scrollY", new Func<double>(() => _jsWindow.scrollY));
+        // frames + window dimensions/scroll are installed as Window.prototype accessors by
+        // the static constructor's OnCreated subscription (near the OnCreated event) — NOT as
+        // own globalThis accessors, which a top-level `var <name>` declaration cannot shadow
+        // (sloppy-mode assignment silently no-ops; the P1 collision class, rulings-batch-s3-7.md,
+        // same class as S4's window.closed fix 69b7c5fc).
         _engine.SetValue("scrollTo", new Action<int, int>((x, y) => _jsWindow.scrollTo(x, y)));
         _engine.SetValue("scrollBy", new Action<int, int>((x, y) => _jsWindow.scrollBy(x, y)));
         // window.postMessage is also reachable as a bare global (window === globalThis).
@@ -994,7 +992,9 @@ internal class JsEngine : IDisposable
           // (self !== self.parent) resolves to "not framed". (Real nested contexts: iframe phase.)
           if (!('parent' in globalThis)) globalThis.parent = globalThis;
           if (!('top' in globalThis)) globalThis.top = globalThis;
-          if (!('frames' in globalThis)) globalThis.frames = globalThis;
+          // 'frames' is intentionally NOT defaulted here: JsEngine's OnCreated subscription
+          // installs it on Window.prototype, and an own data property here would shadow that
+          // accessor. Nothing reads frames during the bootstrap.
           if (!('length' in globalThis)) globalThis.length = 0;
           if (!('name' in globalThis)) globalThis.name = '';
           // Window event surface forwards to the CLR window (which owns listener state).
@@ -1148,13 +1148,10 @@ internal class JsEngine : IDisposable
           globalThis.__lite_throwDom = function (name, message) {
             throw new globalThis.DOMException(message, name);
           };
-          // Live window dimensions / scroll offsets as global accessors.
-          Object.defineProperty(globalThis, 'innerWidth', { get: __innerWidth, configurable: true });
-          Object.defineProperty(globalThis, 'innerHeight', { get: __innerHeight, configurable: true });
-          Object.defineProperty(globalThis, 'scrollX', { get: __scrollX, configurable: true });
-          Object.defineProperty(globalThis, 'scrollY', { get: __scrollY, configurable: true });
-          Object.defineProperty(globalThis, 'pageXOffset', { get: __scrollX, configurable: true });
-          Object.defineProperty(globalThis, 'pageYOffset', { get: __scrollY, configurable: true });
+          // Live window dimensions / scroll offsets / frames are installed on
+          // Window.prototype by JsEngine's OnCreated subscription (which runs after this
+          // bootstrap), so a top-level `var innerWidth` declaration shadows them exactly as
+          // in real browsers instead of silently no-oping against an own globalThis accessor.
           globalThis.fetch = function (url, options) {
             return new Promise(function (resolve, reject) {
               function settle(r) {
@@ -1308,6 +1305,48 @@ internal class JsEngine : IDisposable
           };
         })();
         """;
+
+    static JsEngine()
+    {
+        // P1 (rulings-batch-s3-7; same collision class as S4's window.closed fix 69b7c5fc,
+        // which their audit flagged for these seven): frames, innerWidth, innerHeight,
+        // scrollX, scrollY, pageXOffset, pageYOffset were own getter-only accessors on
+        // globalThis. A top-level `var <name>` declaration cannot shadow an OWN accessor —
+        // the sloppy-mode assignment silently no-ops and reads keep returning the getter
+        // (the DomTests dialog P1 class). WebIDL places these attributes on the Window
+        // interface; with Object.setPrototypeOf(globalThis, Window.prototype)
+        // (lite/window-properties.js) a PROTOTYPE accessor is shadowed by global
+        // var/function declarations exactly as in real browsers. OnCreated fires after the
+        // bootstrap has created Window.prototype and wired the chain, before any page
+        // script; every engine is created through JsEngine.Create, which fires it exactly
+        // once. The getters close over their own engine (explicit carry, no ambient reads).
+        OnCreated += engine =>
+        {
+            try
+            {
+                engine.RawEngine.SetValue("__getFrames", new Func<Dictionary<string, object>>(() => engine.GetFrameProxies(engine)));
+                engine.RawEngine.SetValue("__innerWidth", new Func<int>(() => engine._jsWindow.innerWidth));
+                engine.RawEngine.SetValue("__innerHeight", new Func<int>(() => engine._jsWindow.innerHeight));
+                engine.RawEngine.SetValue("__scrollX", new Func<double>(() => engine._jsWindow.scrollX));
+                engine.RawEngine.SetValue("__scrollY", new Func<double>(() => engine._jsWindow.scrollY));
+                engine.RawEngine.Execute("""
+                    Object.defineProperty(Window.prototype, 'frames', { configurable: true, get: __getFrames });
+                    Object.defineProperty(Window.prototype, 'innerWidth', { get: __innerWidth, configurable: true });
+                    Object.defineProperty(Window.prototype, 'innerHeight', { get: __innerHeight, configurable: true });
+                    Object.defineProperty(Window.prototype, 'scrollX', { get: __scrollX, configurable: true });
+                    Object.defineProperty(Window.prototype, 'scrollY', { get: __scrollY, configurable: true });
+                    Object.defineProperty(Window.prototype, 'pageXOffset', { get: __scrollX, configurable: true });
+                    Object.defineProperty(Window.prototype, 'pageYOffset', { get: __scrollY, configurable: true });
+                    delete globalThis.__getFrames;
+                    delete globalThis.__innerWidth;
+                    delete globalThis.__innerHeight;
+                    delete globalThis.__scrollX;
+                    delete globalThis.__scrollY;
+                    """, "lite/window-prototype-accessors.js");
+            }
+            catch { /* a globals failure must not break engine creation */ }
+        };
+    }
 
     /// <summary>Raised after an engine is created but before any page scripts execute.
     /// Lets a host (e.g. the conformance harness) install globals like result reporters.</summary>
