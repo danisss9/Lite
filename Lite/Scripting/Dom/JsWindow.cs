@@ -52,20 +52,359 @@ internal class JsWindow
         _engine = engine;
         innerWidth = viewportWidth;
         innerHeight = viewportHeight;
+        // window.opener defaults to null on every context (HTML §6.1); window.open
+        // overrides it on the auxiliary contexts it creates. window.close exists on
+        // every context but only script-closable ones (auxiliary contexts, this batch)
+        // actually close — a no-op elsewhere, per the script-closable rule. closed is a
+        // live getter: it must flip when the context closes, so it cannot be a static
+        // global value.
+        _engine.RawEngine.SetValue("opener", JsValue.Null);
+        _engine.RawEngine.SetValue("close", new Action(CloseSelf));
+        _engine.RawEngine.SetValue("__closedGetter", new Func<bool>(() =>
+            AuxiliaryBrowsingContexts.RecordFor(_engine)?.Closed ?? false));
+        _engine.RawEngine.Execute("""
+            Object.defineProperty(globalThis, 'closed', { configurable: true, get: __closedGetter });
+            delete globalThis.__closedGetter;
+            """, "lite/window-closed.js");
+    }
+
+    /// <summary>window.close() called from inside the context itself.</summary>
+    private void CloseSelf()
+    {
+        if (AuxiliaryBrowsingContexts.RecordFor(_engine) is { ScriptClosable: true } record)
+            AuxiliaryBrowsingContexts.MarkClosed(record);
     }
 
     public void alert(object? message) => Lite.Platform.PlatformDialogs.Alert(message?.ToString() ?? "");
 
-    /// <summary>window.open — the popup path. A sandboxed page without allow-popups gets null
-    /// (HTML §6.5.4). The headless environment has no popup surface, so the unsandboxed form
-    /// also returns null (the navigation machinery records the gap); the sandbox checks are
-    /// what the conformance cluster measures.</summary>
+    /// <summary>
+    /// window.open (HTML §5.2 "APIs for creating and navigating browsing contexts by
+    /// name", §6.1 Window object): validates the URL (SyntaxError on failure), tokenizes
+    /// the features string (noopener/noreferrer sever the opener relationship and return
+    /// null), resolves the target keyword or name against the incumbent's unit of related
+    /// browsing contexts, creates an auxiliary context when nothing matches, navigates the
+    /// chosen context when a URL was given, and answers its WindowProxy.
+    ///
+    /// Recorded limits of this batch (lane doc): the auxiliary window's load fires inside
+    /// the open() call for simple pages where a browser fires it as a task, so handlers
+    /// assigned to the returned proxy afterwards (win.onload = …) cannot fire until the
+    /// pumping (P-S4-1) and proxy-set (P-S4-2) patch requests land; javascript: URL
+    /// execution and popup geometry have no headless surface; proxies captured before a
+    /// navigation go stale (the frame-document-identity residual).
+    /// </summary>
     public JsWindowProxy? open(string? url = null, string? target = null, string? features = null)
     {
-        // A sandboxed page without allow-popups is blocked outright (HTML §6.5.4). The headless
-        // environment has no popup surface, so every request resolves to null — the sandbox
-        // evaluation is the enforcement the conformance cluster measures.
-        return null;
+        // HTML §6.5.4: a sandboxed browsing context without allow-popups cannot open
+        // auxiliary contexts — the sandbox evaluation is the enforcement.
+        if (_engine.SandboxFlags is { } flags && !flags.Contains("allow-popups"))
+            return null;
+
+        var tokens = TokenizeWindowFeatures(features);
+        var noopener = tokens.Any(t => t.Name == "noopener" && FeatureFlagOn(t.Value));
+        var noreferrer = tokens.Any(t => t.Name == "noreferrer" && FeatureFlagOn(t.Value));
+        var severOpener = noopener || noreferrer;
+
+        // URL validation precedes any context work: an invalid URL throws SyntaxError.
+        string? resolved = null;
+        if (!string.IsNullOrEmpty(url))
+            resolved = ResolveOpenUrl(url);
+
+        var targetName = target ?? "";
+        JsEngine? chosen = null;
+        AuxiliaryBrowsingContext? chosenRecord = null;
+        var createNew = false;
+        var newName = "";
+
+        if (targetName.Equals("_self", StringComparison.OrdinalIgnoreCase))
+            chosen = _engine;
+        else if (targetName.Equals("_parent", StringComparison.OrdinalIgnoreCase))
+            chosen = _engine.ParentContextEngine ?? _engine; // the top context's parent is itself
+        else if (targetName.Equals("_top", StringComparison.OrdinalIgnoreCase))
+            chosen = TopOf(_engine);
+        else if (targetName.Length == 0 || targetName.Equals("_blank", StringComparison.OrdinalIgnoreCase))
+            createNew = true; // empty target means _blank; the new context gets no name
+        else
+        {
+            chosen = AuxiliaryBrowsingContexts.FindByName(_engine, targetName);
+            if (chosen is null) { createNew = true; newName = targetName; }
+            else chosenRecord = AuxiliaryBrowsingContexts.RecordFor(chosen);
+        }
+
+        if (createNew)
+        {
+            var record = CreateAuxiliary(resolved, newName, severOpener);
+            return severOpener ? null : _engine.GetWindowProxy(record.Engine);
+        }
+
+        // An existing context is navigated when a URL was given; an empty URL leaves it
+        // untouched (window-open-defaults asserts the named iframe is not re-navigated).
+        if (resolved is not null)
+        {
+            if (chosenRecord is not null)
+                NavigateAux(chosenRecord, resolved);
+            else if (chosen!.ParentContextEngine is not null)
+                NavigateFrame(chosen, resolved, severOpener ? null : _engine);
+            else
+                chosen!.RequestNavigation(resolved); // top-level: the host pipeline
+        }
+
+        // noopener on a REUSED context returns null but leaves its opener relationship
+        // untouched (window-open-noopener asserts w1.opener survives the second open).
+        if (severOpener) return null;
+        return _engine.GetWindowProxy(chosen!);
+    }
+
+    /// <summary>The top-level context of <paramref name="engine"/>'s tree (an auxiliary
+    /// context is its own top — it has no parent context).</summary>
+    private static JsEngine TopOf(JsEngine engine)
+    {
+        var top = engine;
+        while (top.ParentContextEngine is { } parent) top = parent;
+        return top;
+    }
+
+    /// <summary>Resolves and validates the url argument. Whatwg URL parsing fails on a
+    /// forbidden host code point or a C0 control in the authority; System.Uri is more
+    /// lenient, so the host and the raw authority are checked explicitly and a failure
+    /// raises the SyntaxError DOMException WebIDL requires.</summary>
+    private string ResolveOpenUrl(string url)
+    {
+        // blob: URLs resolve through the in-process registry at parse time (the same
+        // special case the iframe navigation path makes); System.Uri cannot be trusted
+        // with the nested scheme, so they pass through untouched.
+        if (url.StartsWith("blob:", StringComparison.Ordinal))
+            return url;
+        var resolved = _engine.ResolveAgainstCurrent(url) ?? url;
+        var invalid = !Uri.TryCreate(resolved, UriKind.Absolute, out var uri);
+        if (!invalid)
+        {
+            var host = uri!.Host;
+            if (host.Any(c => c <= 0x20 || "#/:<>?@[\\]^|".Contains(c))) invalid = true;
+            var authority = AuthorityOf(resolved);
+            if (authority.Any(c => c < 0x20 || c == 0x7F)) invalid = true;
+        }
+        if (invalid)
+            throw JsErrors.Dom(_engine.RawEngine, "SyntaxError",
+                $"Failed to execute 'open' on 'Window': Invalid URL '{url}'.");
+        return resolved;
+    }
+
+    private static string AuthorityOf(string url)
+    {
+        var scheme = url.IndexOf("://", StringComparison.Ordinal);
+        if (scheme < 0) return "";
+        var start = scheme + 3;
+        var end = url.IndexOfAny(['/', '?', '#'], start);
+        return end < 0 ? url[start..] : url[start..end];
+    }
+
+    // ---- window features tokenization (whatwg "tokenizing the features string") ----
+
+    private static bool IsFeatureSeparator(char c) => c is ' ' or '\t' or '\n' or '\f' or '\r' or '=' or ',';
+    private static bool IsFeatureWhitespace(char c) => c is ' ' or '\t' or '\n' or '\f' or '\r';
+
+    /// <summary>Splits the features string into lowercased (name, value) tokens:
+    /// leading separators are skipped, the name runs to the first separator, whitespace
+    /// after the name is skipped before an optional '=', and the value runs to the next
+    /// separator (separators other than ',' are skipped before it). Matches every vector
+    /// in open-features-tokenization-noopener/noreferrer.html.</summary>
+    internal static List<(string Name, string Value)> TokenizeWindowFeatures(string? features)
+    {
+        var tokens = new List<(string, string)>();
+        if (string.IsNullOrEmpty(features)) return tokens;
+        var i = 0;
+        while (i < features.Length)
+        {
+            while (i < features.Length && IsFeatureSeparator(features[i])) i++;
+            if (i >= features.Length) break;
+            var start = i;
+            while (i < features.Length && !IsFeatureSeparator(features[i])) i++;
+            var name = features[start..i].ToLowerInvariant();
+            while (i < features.Length && IsFeatureWhitespace(features[i])) i++;
+            var value = "";
+            if (i < features.Length && features[i] == '=')
+            {
+                i++;
+                while (i < features.Length && IsFeatureSeparator(features[i]) && features[i] != ',') i++;
+                start = i;
+                while (i < features.Length && !IsFeatureSeparator(features[i])) i++;
+                value = features[start..i].ToLowerInvariant();
+            }
+            tokens.Add((name, value));
+        }
+        return tokens;
+    }
+
+    /// <summary>A boolean window feature (noopener/noreferrer) is on when its value is
+    /// empty, is "yes"/"true", or parses as a non-zero integer (leading digits; trailing
+    /// garbage ignored — "1.5" is 1, "0.5" is 0, "error" is an error and stays off).</summary>
+    private static bool FeatureFlagOn(string value)
+    {
+        if (value.Length == 0) return true;
+        if (value is "yes" or "true") return true;
+        var i = 0;
+        if (i < value.Length && value[i] is '-' or '+') i++;
+        long result = 0;
+        var digits = 0;
+        while (i < value.Length && value[i] is >= '0' and <= '9')
+        {
+            result = result * 10 + (value[i] - '0');
+            i++;
+            digits++;
+        }
+        return digits > 0 && result != 0;
+    }
+
+    // ---- auxiliary context creation and navigation ----
+
+    private const string BlankDocument = "<!doctype html><html><head></head><body></body></html>";
+
+    /// <summary>Creates the auxiliary browsing context: parses the target URL (or an
+    /// about:blank that inherits the opener's origin through the parse address, the same
+    /// shape iframe about:blank pages use), sets the browsing context name, wires the
+    /// opener relationship unless it was severed, and registers the context in the
+    /// opener's group.</summary>
+    private AuxiliaryBrowsingContext CreateAuxiliary(string? resolvedUrl, string name, bool severOpener)
+    {
+        var (w, h) = _engine.ViewportSize;
+        var session = _engine.DocumentState?.Session;
+        var baseUrl = _engine.DocumentBaseUrl;
+        // The context's name and opener must exist before its first script runs (scripts
+        // execute during the parse), so they are armed through the registry's parse-time
+        // init rather than set after the parse returns.
+        AuxiliaryBrowsingContexts.BeginInit(name, severOpener ? null : _engine);
+        Page page;
+        try
+        {
+            if (resolvedUrl is null || resolvedUrl == "about:blank")
+            {
+                page = Parser.ParseChildPage(BlankDocument, true, baseUrl, w, h, session);
+                page.IsInitialAboutBlank = true;
+                page.Engine.SetCurrentUrl("about:blank");
+            }
+            else
+            {
+                try { page = Parser.ParseChildPage(resolvedUrl, false, resolvedUrl, w, h, session); }
+                catch
+                {
+                    // A failed fetch still leaves a context with an error document; model it
+                    // as about:blank rather than failing the open (recorded degradation).
+                    page = Parser.ParseChildPage(BlankDocument, true, baseUrl, w, h, session);
+                    page.IsInitialAboutBlank = true;
+                    page.Engine.SetCurrentUrl("about:blank");
+                }
+            }
+        }
+        finally { AuxiliaryBrowsingContexts.EndInit(); }
+        var auxEngine = page.Engine;
+        var record = AuxiliaryBrowsingContexts.Register(_engine, auxEngine, page, name, severOpener ? null : _engine);
+        auxEngine.OnNavigate = req => NavigateAux(record, req.Url);
+        return record;
+    }
+
+    /// <summary>Navigates an auxiliary context to a new document: re-parses through the
+    /// child-page pipeline, re-points the record, and carries the browsing context name
+    /// and opener relationship across (HTML §5.2: window.name persists across
+    /// navigations). Proxies captured before the navigation keep pointing at the old
+    /// engine — the documented frame-document-identity residual.</summary>
+    private void NavigateAux(AuxiliaryBrowsingContext record, string url)
+    {
+        var old = record.Engine;
+        var (w, h) = old.ViewportSize;
+        var session = old.DocumentState?.Session;
+        string carriedName;
+        try { carriedName = old.RawEngine.GetValue("name").ToString() ?? ""; }
+        catch { carriedName = record.Name; }
+        // Name and opener are armed before the parse so the new document's scripts see
+        // them (window.name persists across navigations; the opener relationship is
+        // preserved across a self-navigation — recorded approximation).
+        AuxiliaryBrowsingContexts.BeginInit(carriedName, record.Opener);
+        Page page;
+        try
+        {
+            if (url == "about:blank")
+            {
+                page = Parser.ParseChildPage(BlankDocument, true, old.DocumentBaseUrl, w, h, session);
+                page.IsInitialAboutBlank = true;
+                page.Engine.SetCurrentUrl("about:blank");
+            }
+            else
+            {
+                try { page = Parser.ParseChildPage(url, false, url, w, h, session); }
+                catch { return; } // fetch failed: keep the current document (honest failure)
+            }
+        }
+        finally { AuxiliaryBrowsingContexts.EndInit(); }
+        AuxiliaryBrowsingContexts.Rebind(record, old, page.Engine, page);
+        page.Engine.OnNavigate = req => NavigateAux(record, req.Url);
+    }
+
+    /// <summary>Navigates an iframe context chosen by window.open's target resolution:
+    /// re-parses through the same child-page pipeline a script-inserted iframe uses
+    /// (parent engine + frame node, so ChildPage, the parent wiring and the sandbox flags
+    /// all follow), carries a script-set window.name across, sets the opener the
+    /// navigation brings (embedded-opener.html: a context navigated by window.open
+    /// reports that opener), and queues the frame element's load event on the parent —
+    /// the event the embedder observes.</summary>
+    private void NavigateFrame(JsEngine frameEngine, string url, JsEngine? opener)
+    {
+        var parent = frameEngine.ParentContextEngine;
+        if (parent is null || frameEngine.FrameElementWrapper is not JsElement frameElement)
+        {
+            frameEngine.RequestNavigation(url);
+            return;
+        }
+        var node = frameElement.Node;
+        var (w, h) = frameEngine.ViewportSize;
+        var session = parent.DocumentState?.Session;
+        string carriedName;
+        try { carriedName = frameEngine.RawEngine.GetValue("name").ToString() ?? ""; }
+        catch { carriedName = ""; }
+        node.FrameNavigationVersion++;
+        // SetParentContext (which runs inside the parse, before the script loop) reads the
+        // browsing context name from the frame element's name attribute — so a script-set
+        // window.name is carried by transiently swapping the attribute for the parse and
+        // restoring it after. The opener needs no swap: SetParentContext never touches it,
+        // so the registry's parse-time init applies it directly.
+        var hadNameAttribute = node.Attributes.TryGetValue("name", out var originalName);
+        if (carriedName.Length > 0)
+            node.Attributes["name"] = carriedName;
+        AuxiliaryBrowsingContexts.BeginInit("", opener);
+        Page page;
+        try
+        {
+            if (url == "about:blank")
+            {
+                page = Parser.ParseChildPage(BlankDocument, true, parent.DocumentBaseUrl, w, h, session,
+                    parent, node, frameEngine.SandboxFlags);
+                page.IsInitialAboutBlank = true;
+                page.Engine.SetCurrentUrl("about:blank");
+            }
+            else
+            {
+                try
+                {
+                    page = Parser.ParseChildPage(url, false, url, w, h, session,
+                        parent, node, frameEngine.SandboxFlags);
+                }
+                catch
+                {
+                    frameEngine.RequestNavigation(url);
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            AuxiliaryBrowsingContexts.EndInit();
+            if (carriedName.Length > 0)
+            {
+                if (hadNameAttribute) node.Attributes["name"] = originalName!;
+                else node.Attributes.Remove("name");
+            }
+        }
+        var captured = node;
+        parent.EnqueueMacrotask(() => EventDispatcher.DispatchToNode(captured, "load", parent, bubbles: false, trusted: true));
     }
 
     // ---- window-level events ----

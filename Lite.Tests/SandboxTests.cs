@@ -135,11 +135,16 @@ public static class SandboxTests
     [Test]
     public static void Sandbox_WindowOpenIsNullWithoutAllowPopups()
     {
+        // HTML §6.5.4: a sandboxed context without allow-popups cannot open auxiliary
+        // contexts. (This test originally pinned the headless always-null stub on an
+        // UNSANDBOXED page; window.open now really opens, so the sandbox flag set is what
+        // must gate the null — the unsandboxed non-null case is pinned in WindowOpenTests.)
         var page = Parser.ParseChildPage("<!doctype html><body></body></html>",
-            isSrcdoc: true, "http://test/", 800, 600);
+            isSrcdoc: true, "http://test/", 800, 600,
+            sandboxFlags: new HashSet<string> { "allow-scripts" });
         var engine = page.Engine!;
         True(Eval(engine, "window.open('http://test/', '_blank')") == "null",
-            "window.open returns null in the headless environment");
+            "window.open returns null when sandboxed without allow-popups");
     }
 
     [Test]
