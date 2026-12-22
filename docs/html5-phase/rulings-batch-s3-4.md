@@ -110,8 +110,18 @@ order (S4 → S5 quick wins; S8 and P-S4-3 deferred with reasons below).
   selectedness subtests wait on PR-S3-6).
 - Canary (report `s3-canary-b4.json`): **155/155 passed, baseline 58/58 in-scope held,
   0 regressed, 0 missing.**
-- ES2020 supervisor: re-run after this batch (binding rule) — result recorded in the
-  batch report to the coordinator.
+- ES2020 supervisor (`run-es2020.py --require-ready`): **GREEN** — report
+  `20261222T120659Z-27888`, host 20/20 `completed: True`, all 8 test262 shards exit 0,
+  readiness exit 0 (gating), runtime files unchanged. An earlier re-run
+  (`20261222T115040Z-18388`) read red with 21 blockers, all tracing to
+  `host.json completed: False`: the run had been started while two commits
+  (`7006d251`, `f32f3eee`) landed mid-run, and `ExecutionEvidence.Write` re-hashes the
+  repo at run end (`completed = identity == CaptureIdentity()`), so the host report —
+  whose identity window straddled `f32f3eee` — was correctly rejected as
+  not-reusable evidence even though all 20 host tests and all 8 shards had passed.
+  **Hazard for all lanes: never edit or commit while a supervisor/evidence run is in
+  flight; the freshness guard invalidates the whole report.** Re-run with a quiet
+  tree went green.
 
 ## Flips / co-signs
 
