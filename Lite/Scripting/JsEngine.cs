@@ -610,6 +610,39 @@ internal class JsEngine : IDisposable
             });
             """, "lite/image-constructor.js");
 
+        // HTML §4.10.10 (the option element): the Option named constructor —
+        // new Option(text?, value?, defaultSelected?, selected?). PR-S5-1 (S5 batch 1):
+        // the constraints harness builds fixtures with new Option('test1', ''). Text
+        // appends a Text node when non-empty after String() conversion; value sets the
+        // content attribute whenever it is not undefined (an empty string still sets
+        // it); defaultSelected sets the selected content attribute (JS truthiness is
+        // WebIDL's ToBoolean). The created element brands through the tag projection
+        // (option → HTMLOptionElement), so instanceof and getPrototypeOf hold without
+        // extra wiring. Selectedness itself — the `selected` IDL attribute with its
+        // selectedness/dirtiness flags, which option-element-constructor.html asserts —
+        // is element state in JsElement.cs (S2 custody); patch request filed with this
+        // batch, those subtests stay red until it lands.
+        _engine.SetValue("__lite_createOption", new Func<object?>(() => DocumentFacade?.createElement("option")));
+        _engine.SetValue("__lite_createTextNode", new Func<string, object?>(text => DocumentFacade?.createTextNode(text)));
+        _engine.Execute("""
+            globalThis.Option = (function (create, createText) {
+              return function Option(text, value, defaultSelected, selected) {
+                const opt = create();
+                if (text !== undefined && String(text).length > 0)
+                  opt.appendChild(createText(String(text)));
+                if (value !== undefined) opt.setAttribute('value', String(value));
+                if (defaultSelected) opt.setAttribute('selected', '');
+                return opt;
+              };
+            })(globalThis.__lite_createOption, globalThis.__lite_createTextNode);
+            delete globalThis.__lite_createOption;
+            delete globalThis.__lite_createTextNode;
+            Object.defineProperty(Option, 'prototype', {
+              value: HTMLOptionElement.prototype,
+              writable: false, enumerable: false, configurable: false,
+            });
+            """, "lite/option-constructor.js");
+
         // HTML5 §7.3.3 named access on the Window object:
         // globalThis -> Window.prototype -> WindowProperties -> Object.prototype.
         // WindowProperties is an ordinary object (not a Proxy, because QuickJS's global
@@ -1918,6 +1951,15 @@ internal class JsEngine : IDisposable
             if (n.TagName == "IFRAME" && n.ChildPage is { } cp) { yield return cp.Engine; continue; }
             foreach (var c in n.Children) stack.Push(c);
         }
+        // P-S4-1 (S4, rulings-batch-12): auxiliary browsing contexts (window.open popups)
+        // are top-level contexts, not iframe children, so this tree walk never reaches
+        // them and their task queues never drain (timers, queued load, postMessage
+        // delivery INTO the popup). The registry is S4 custody (AuxiliaryBrowsingContexts.cs,
+        // copied verbatim into this branch to satisfy the compile dependency — S4 remains
+        // its owner); the top-level-only enumerator avoids draining the same auxiliary
+        // once per group member.
+        foreach (var aux in Dom.AuxiliaryBrowsingContexts.OpenEnginesOfTopLevel(this))
+            yield return aux;
     }
 
     /// <summary>

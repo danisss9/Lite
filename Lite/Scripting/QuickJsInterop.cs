@@ -17,6 +17,12 @@ internal interface IJsDynamicMembers
     /// value cannot be shared, so an interface name answers a branding constructor and other
     /// globals answer primitives.</summary>
     QuickJsValue GetMember(QuickJsRealm requesting, string name);
+
+    /// <summary>Optional SET path for dynamic members (P-S4-2, S4 rulings-batch-12). Today
+    /// the dynamic-members JS Proxy has only a get trap, so <c>win.onload = fn</c> becomes
+    /// an expando on the accessing realm's wrapper that the target window never sees.
+    /// Returning false falls through to the default set (wrapper expando).</summary>
+    bool TrySetMember(QuickJsRealm requesting, string name, QuickJsValue value) => false;
 }
 
 /// <summary>A host object that carries a WebIDL <c>iterable&lt;&gt;</c> declaration. The interop
@@ -169,6 +175,13 @@ public sealed class Engine : IDisposable
         if (value is char character) return _realm.String(character.ToString());
         if (value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal)
             return _realm.Number(System.Convert.ToDouble(value, CultureInfo.InvariantCulture));
+        // PR-S5-3 (S5 batch 1): a host DateTimeOffset/DateTime materializes as a real JS
+        // Date. No exposed host returns one today, so this is additive; it gives
+        // valueAsDate (and any future date-valued IDL attribute) the native conversion
+        // instead of a per-access eval or a JSON round-trip (ConvertObject stringifies
+        // a Date through toJSON, losing the object identity script expects).
+        if (value is DateTimeOffset dto) return NewDateNative(dto.ToUnixTimeMilliseconds());
+        if (value is DateTime dt) return NewDateNative(new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
         if (value is Type type) return BindConstructor(type);
         if (value is Delegate callback) return BindDelegate(callback);
         if (value is IDictionary dictionary)
@@ -638,6 +651,28 @@ public sealed class Engine : IDisposable
         using var ignored = _installIterable.Call(arguments: [wrapped, _iterateEntries]);
     }
 
+    private QuickJsValue? _createDateFactory;
+
+    /// <summary>Materializes a JS <c>Date</c> for epoch milliseconds in this realm
+    /// (PR-S5-3, S5 batch 1). The factory is cached per realm; the caller owns the
+    /// returned value.</summary>
+    private QuickJsValue NewDateNative(double epochMilliseconds)
+    {
+        _createDateFactory ??= _realm.Eval("(ms) => new Date(ms)");
+        using var ms = _realm.Number(epochMilliseconds);
+        return _createDateFactory.Call(arguments: [ms]);
+    }
+
+    /// <summary>The script-facing form of <see cref="NewDateNative"/>: a <see cref="JsValue"/>
+    /// wrapping the realm's own Date instance, for host getters that return
+    /// <c>object?</c> (S5's <c>valueAsDate</c> getter replaces its per-access
+    /// <c>Evaluate("new Date(ms)")</c> with this).</summary>
+    internal JsValue CreateDate(double epochMilliseconds)
+    {
+        using var native = NewDateNative(epochMilliseconds);
+        return new JsValue(this, native.Clone());
+    }
+
     private QuickJsValue BindDelegate(Delegate callback)
     {
         var methodSpec = GetMethodSpec(callback.Method);
@@ -732,16 +767,26 @@ public sealed class Engine : IDisposable
         if (perRealm.TryGetValue(realmKey, out var cached)) return cached.Clone();
         using var lookup = _realm.HostFunction("__member", 1, (_, args) =>
             dynamicMembers.GetMember(_realm, args.Length > 0 ? args[0].AsString() : ""));
+        using var setLookup = _realm.HostFunction("__memberSet", 2, (_, args) =>
+            args.Length > 1 && dynamicMembers.TrySetMember(_realm, args[0].AsString(), args[1])
+                ? _realm.Bool(true)
+                : _realm.Bool(false));
         _makeDynamicProxy ??= _realm.Eval("""
-            ((target, lookup) => new Proxy(target, {
+            ((target, lookup, setLookup) => new Proxy(target, {
               get(t, k, r) {
                 if (typeof k !== 'string') return Reflect.get(t, k, r);
                 if (k in t) return Reflect.get(t, k, r);
                 return lookup(k);
+              },
+              set(t, k, v, r) {
+                if (typeof k !== 'string') return Reflect.set(t, k, v, r);
+                if (k in t) return Reflect.set(t, k, v, r);
+                if (setLookup(k, v)) return true;
+                return Reflect.set(t, k, v, r);
               }
             }))
             """);
-        using var proxy = _makeDynamicProxy.Call(arguments: [wrapped, lookup]);
+        using var proxy = _makeDynamicProxy.Call(arguments: [wrapped, lookup, setLookup]);
         perRealm[realmKey] = proxy.Clone();
         return proxy.Clone();
     }
