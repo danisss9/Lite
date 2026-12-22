@@ -41,9 +41,17 @@ internal static class JsFetch
         }
 
         var baseUrl = engine.DocumentBaseUrl;
+        // Resolve blob: URLs synchronously, before the background thread is dispatched.
+        // url-with-fetch.any.js: "Revoke blob URL after calling fetch, fetch should
+        // succeed" — the JS caller revokes the object URL immediately after fetch()
+        // returns, and the background thread would otherwise look up a revoked URL.
+        // File API §6.6: fetch takes a reference to the blob when it receives the URL.
+        FetchResult? preResolved = url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)
+            ? FromBlobUrl(url, method)
+            : null;
         System.Threading.Tasks.Task.Run(() =>
         {
-            var result = Execute(url, method, requestBody, baseUrl, engine.DocumentState.Session,
+            var result = preResolved ?? Execute(url, method, requestBody, baseUrl, engine.DocumentState.Session,
                 engine.DocumentState.Address, credentials);
             // Hop back to the UI thread before touching QuickJS.
             engine.EnqueueMacrotask(() =>
@@ -414,6 +422,7 @@ public class JsRequest
             Redirect = source.Redirect;
             Integrity = source.Integrity;
             HasBody = source.HasBody;
+            BlobRef = source.BlobRef;
             _headers = source._headers;
         }
         else
@@ -429,6 +438,10 @@ public class JsRequest
             Redirect = "follow";
             Integrity = string.Empty;
             _headers = new JsHeaders();
+            // File API §6.6: a Request takes a reference to the blob when it receives
+            // a blob: URL. url-with-fetch.any.js revokes the object URL after
+            // new Request(url) and the fetch must still succeed.
+            BlobRef = CaptureBlobRef(Url);
         }
 
         if (init is null || !init.IsObject()) return;
@@ -495,6 +508,7 @@ public class JsRequest
         Integrity = source.Integrity;
         BodyText = source.BodyText;
         HasBody = source.HasBody;
+        BlobRef = source.BlobRef;
         _headers = new JsHeaders();
         foreach (var pair in source._headers.Pairs) _headers.append(pair.Key, pair.Value);
     }
@@ -539,6 +553,23 @@ public class JsRequest
     internal string Integrity { get; private set; } = string.Empty;
     internal string BodyText { get; private set; } = string.Empty;
     internal bool HasBody { get; private set; }
+
+    /// <summary>
+    /// The blob captured when this Request was constructed from a blob: URL
+    /// (File API §6.6). Null for non-blob URLs or revoked URLs. The fetch shim
+    /// reads this when passed a Request object (patch request S6-P4).
+    /// </summary>
+    internal JsBlob? BlobRef { get; private set; }
+
+    /// <summary>Captures the blob for a blob: URL, stripping any fragment.</summary>
+    private static JsBlob? CaptureBlobRef(string url)
+    {
+        if (!url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)) return null;
+        var fragmentIdx = url.IndexOf('#');
+        var lookupUrl = fragmentIdx >= 0 ? url[..fragmentIdx] : url;
+        BlobUrlRegistry.TryResolve(lookupUrl, out var blob);
+        return blob;
+    }
 
     /// <summary>An independent copy: a §4.3 Request clone copies the header list, so mutating one
     /// leaves the other alone. There is no body stream to disturb, so the bodyUsed check cannot
