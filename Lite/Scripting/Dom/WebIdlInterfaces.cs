@@ -54,6 +54,11 @@ internal static class WebIdlInterfaces
         [typeof(JsIntersectionObserverEntry)] = "IntersectionObserverEntry",
         [typeof(JsRange)] = "Range",
         [typeof(JsSelection)] = "Selection",
+        // PR-S5-2 (S5 batch 1): ValidityState branding so input.validity presents
+        // [object ValidityState] and validity.valid etc. resolve through the
+        // interface prototype chain. The type lives in Lite/Interaction (S5 custody);
+        // this TypeMap row is the DOM-bindings side of the branding.
+        [typeof(Lite.Interaction.ValidityState)] = "ValidityState",
     };
 
     public static string? For(object value)
