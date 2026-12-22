@@ -74,14 +74,24 @@ public class JsNavigator
             && scheme[4..].Length >= 1 && scheme[4..].All(AsciiChar.IsLetterOrDigit)))
             throw JsErrors.Native(pageEngine, "SyntaxError",
                 $"Failed to execute 'registerProtocolHandler': The scheme '{scheme}' is not safe.");
-        var origin = JsEngine.Instance?.Origin ?? "null";
+        // Use the page's own engine for origin/base — JsEngine.Instance is a process-wide
+        // singleton that points at whichever engine was created last, which in a multi-engine
+        // test process is not the engine whose navigator is calling. JsEngine.For(raw) looks
+        // up the owning engine by its raw handle.
+        var owner = JsEngine.For(pageEngine) ?? JsEngine.Instance;
+        var origin = owner?.Origin ?? "null";
         // IsAbsolute must gate the parse: UriKind.Absolute alone accepts a path-absolute
         // reference ("/handler?u=%s") as an implicit file: URI on Unix, which then reads as
         // cross-origin instead of resolving against the page (see UrlUtils.IsAbsolute).
+        // The base for resolution is the document's URL, not the origin string — an opaque
+        // origin reads "null" and new Uri("null") throws UriFormatException, which surfaced
+        // as InternalError instead of the spec's SyntaxError (HTML §7.5.3).
+        var baseUrl = _currentUrl?.Invoke() ?? owner?.DocumentBaseUrl ?? origin;
         Uri? u;
         if (Lite.Network.UrlUtils.IsAbsolute(url) && Uri.TryCreate(url, UriKind.Absolute, out var parsed))
             u = parsed;
-        else if (Uri.TryCreate(new Uri(origin), url, out var resolved))
+        else if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) &&
+                 Uri.TryCreate(baseUri, url, out var resolved))
             u = resolved;
         else
             throw JsErrors.Native(pageEngine, "SyntaxError",
