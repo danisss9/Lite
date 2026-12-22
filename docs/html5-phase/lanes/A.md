@@ -59,6 +59,7 @@ Append one entry per batch: family, clause, judgement per case (`target` / `post
 | Date | Batch | Family | Judgement | Result |
 | --- | --- | --- | --- | --- |
 | 18 Dec 2026 | HB2 | `dom/**` + `html/dom/**`, 666 entries / 672 cases re-banked on `cafd5011` (the 19 November bank is stale) | `target` for the element interface table and the hyperlink URL mixin (both fixed); `harness` for 41 `non-cancelable-when-passive` + 2 absent `.window.html`; `engine` for the Range adjustment matrix, `textContent`/`normalize`, `createAttribute`'s projection defect, `.svg` load stalls, `.xhtml` case folding, reflection | before **307/672 pass**; gate **304/305 baseline paths held, 1 regressed and proved to be lane C's `x-user-defined` label arriving with the base move (not `15fe7e70`), 0 missing**; **no `html5.*` family flipped**; batch reduced, not closed (no canary, `--suite profile` blocked, full-cluster rerun would not complete) |
+| 22 Dec 2026 | S1 batch 12 | navigation byte body (`NavigationRequest` bytes) + K1 flag-on re-measurement | `engine` for the `Parser.cs` UTF-8 hard-code (fixed, §4.10.22.5–§4.10.22.7); `engine` but **re-routed** for `encoding/*-encoder*` (the defect is the `JsUrl`/`System.Uri` query serializer, S6+S2+S8 — see rulings-batch-12.md §1.3); the 19 Nov K1 seven ruled **stale** (full suite flag-on 1,297/1,297 on `290630a5`) | fix + 5 pins landed; both-ways proof 3-fail/2-pass on the old sender; gates/canary/cluster recorded in rulings-batch-12.md §5; **cross-custody touch**: additive `BodyBytes` slot in `Lite/Network/NavigationRequest.cs` (S6 file), documented in rulings-batch-12.md §4, flagged for S6 review |
 
 ### HB2 detail (18 December)
 
@@ -98,9 +99,16 @@ because it turns out to gate **324 lane C encoder subtests** (`encoding/*-encode
 and failing on bytes — `gbk` expects `%80` but gets `%E2%82%AC`, i.e. the string reaches the wire as
 percent-encoded UTF-8 and the encoder tables are bypassed).
 
-1. **Navigation byte body** — `Lite/Parser.cs` must send `NavigationRequest`'s bytes when the
-   request carries them and only fall back to UTF-8 for the string case. Pairs with lane B's
-   multipart writer; unblocks lane C's encoders.
+**Taken 22 December (S1 batch 12, rulings-batch-12.md):** item 1 landed — `NavigationRequest`
+carries `BodyBytes` and `Parser.TraversePage` sends them verbatim (UTF-8 fallback for the string
+case). **Routing correction from that batch:** the `*-encoder*` deficit is NOT downstream of the
+navigation body — those pages assert `a.search`, whose query percent-encoding runs through
+`JsUrl`/`System.Uri` (UTF-8, document charset never consulted). The 324 subtests belong to S6
+(`JsUrl.cs`) + S2 (the `JsElement.cs` mixin) + S8 (encoders), per rulings-batch-12.md §1.3.
+
+Still queued:
+
+1. ~~**Navigation byte body**~~ — **landed** (see above).
 2. `JsFile` / `new File(...)` — delegate to `JsBlob.ToUsvString`, do not write a second USVString
    routine. *(Custody note: `JsFile` is not in §3.1's lane A list; `JsFileList` is lane B's. Treated
    as A because the integrator routed it here — needs a custody ruling if it recurs.)*
