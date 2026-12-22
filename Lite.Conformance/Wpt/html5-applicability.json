@@ -37904,13 +37904,13 @@
     },
     {
       "path": "html/editing/dnd/events/dragenter-dragleave-related-target.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — dragenter and dragleave events should set relatedTarget to the element being entered or exited (assert_not_equals: dragenter fired on zone A got disallowed value undefined). Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: relatedTarget on drag events added post-2014"
     },
     {
       "path": "html/editing/dnd/events/pointer-suppression.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — verify that the pointer events stream is correctly suppressed when a drag starts (Test timed out). Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: Pointer Events spec (W3C REC 2019+) — not in 2014 REC"
     },
     {
       "path": "html/editing/dnd/images/001.html",
@@ -38139,13 +38139,13 @@
     },
     {
       "path": "html/editing/dnd/js-file-fallback-text-only.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); no subtests are reported. Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: requires DataTransfer/File constructors (post-2014)"
     },
     {
       "path": "html/editing/dnd/js-file-image-drag.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); no subtests are reported. Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: requires DataTransfer/File constructors (post-2014)"
     },
     {
       "path": "html/editing/dnd/platform/mousedown-drag-select-input-display-change.html",
@@ -44369,8 +44369,8 @@
     },
     {
       "path": "html/editing/dnd/datastore/datatransferitemlist-remove.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 2/2 subtests fail — remove()ing an out-of-bounds index does nothing ('DataTransfer' is not defined); remove()ing an item will put the associated DataTransferItem object in the disabled mode (Illegal constructor: File). Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: new DataTransfer() constructor (2017+, whatwg/html#2925)"
     },
     {
       "path": "html/editing/dnd/dom/specials.html",
@@ -44379,8 +44379,8 @@
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 2/4 subtests fail — div.dropzone should not be null (assert_not_equals: div.dropzone should not be null got disallowed value null); div dropzone idl attribute must reflect the content attribute of the same name (assert_equals: div dropzone idl attribute must reflect the content attribute of the same name expected (string) \"copy file:image/png file:image/gif file:image/j). Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/editing-0/autocapitalization/autocapitalize.html",
@@ -45059,13 +45059,13 @@
     },
     {
       "path": "html/editing/dnd/crashtests/DataTransfer-getData-RefCell-already-borrowed.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); every subtest passes. Closed 2026-11-19: this entry's full case set passes on the single-identity worktree banking baseline (html5-track merge build e803607e; the merged phase evidence carries the run identity), closing the standing reviewed-failing reason with that run as its evidence."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: new DataTransfer() constructor (2017+)"
     },
     {
       "path": "html/editing/dnd/datastore/datatransfer-constructor-001.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Verify DataTransfer constructor ('DataTransfer' is not defined). Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: new DataTransfer() constructor added 2017+ (whatwg/html PR #1086) — not in 2014 REC"
     },
     {
       "path": "html/editing/dnd/dom/draggable.html",
@@ -46664,13 +46664,13 @@
     },
     {
       "path": "html/editing/dnd/datastore/datatransfer-types.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 5/5 subtests fail — type's state on DataTransfer creation ('DataTransfer' is not defined); Relationship between types and items ('DataTransfer' is not defined); and 3 more. Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: new DataTransfer() constructor (2017+) + FrozenArray types (post-2014 WebIDL)"
     },
     {
       "path": "html/editing/dnd/synthetic/001.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 16/16 subtests fail — window.DragEvent should be exposed (assert_own_property: expected property \"DragEvent\" missing); DragEvent should have all of the inherited init*Event methods ('DragEvent' is not defined); and 14 more. Engine gap: the engine has no Selection/Range/execCommand surface (REC §7.5 Editing via the pinned Editing APIs dependency) — the Milestone 4 editing and selection package owns the cluster."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: new DragEvent() constructor — not in 2014 REC"
     },
     {
       "path": "html/editing/editing-0/autocorrection/autocorrection.html",
@@ -48838,7 +48838,7 @@
     {
       "path": "html/semantics/forms/form-submission-0/newline-normalization.html",
       "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 8/12 subtests fail — Constructing the entry list shouldn't perform newline normalization: \\n in the name (value is not iterable); Constructing the entry list shouldn't perform newline normalization: \\r in the name (value is not iterable); and 6 more. Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages."
+      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 8/12 subtests fail — Constructing the entry list shouldn't perform newline normalization: \\n in the name (value is not iterable); Constructing the entry list shouldn't perform newline normalization: \\r in the name (value is not iterable); and 6 more. Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages. Subtest-level note (S5 batch 6, 2026-12-22): 4 of 12 subtests (the filename variants using new DataTransfer() + items.add(File) + input.files=dt.files) are post-target — DataTransfer constructor and input.files setter postdate the 2014 REC. The 8 value/name subtests are 2014-target and pass."
     },
     {
       "path": "html/semantics/forms/form-submission-0/urlencoded2.window.js",
@@ -54432,103 +54432,103 @@
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_data_item_file_type-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_data_item_kind_file-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_data_item_kind_string-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_data_item_string_type-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_inputbox_element-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_inputbox_element_dbcs-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_link_element-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_case_insensitive_COpy-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_case_insensitive_STRING-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_case_insensitive_String_-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_case_insensitive_linK-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_copy-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_foo-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_link-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_move-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_multiple_values_foo_bar_move-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_multiple_values_foo_link-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_multiple_values_move_copy-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_not_specified-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/dnd/the-dropzone-attribute/dropzone_attribute_value_unordered_unique_space_separated-manual.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (manual static route; included, reviewed-failing — feeds the Milestone 4 engine queue): the page is a manual instruction test whose stated procedure is a human interaction, and the obligation it exercises is statically reviewed against the engine source. The obligation is the 2014 REC §7.7 drag-and-drop model (the drag data store, the dragstart/drag/drop event sequence, the DataTransfer interface, the draggable and dropzone attributes). The engine implements no drag-and-drop surface at all — DataTransfer, the draggable attribute and the drop event machinery are statically absent from the source, and the stated procedure is a human mouse drag. The manual-evidence recording on a native build remains the Milestone 6 evidence step. The manual-evidence recording on a native build remains the Milestone 6 evidence step."
+      "classification": "post-target",
+      "reason": "Reclassified 2026-12-22 (S5 batch 6): post-target: dropzone attribute removed from spec before 2014 REC"
     },
     {
       "path": "html/editing/editing-0/autocorrection/autocorrect-off-touch-keyboard-manual.html",
