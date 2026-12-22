@@ -29,19 +29,29 @@ public class JsEvent
 
             // MouseEvent / WheelEvent / PointerEvent init dictionaries (a superset is read here).
             void Num(string k, Action<float> set) { var v = o.Get(k); if (v.IsNumber()) set((float)v.AsNumber()); }
+            void NumD(string k, Action<double> set) { var v = o.Get(k); if (v.IsNumber()) set(v.AsNumber()); }
             void Flag(string k, Action<bool> set) { var v = o.Get(k); if (v.IsBoolean()) set(v.AsBoolean()); }
             void Str(string k, Action<string> set) { var v = o.Get(k); if (v.IsString()) set(v.AsString()); }
 
             Num("clientX", v => clientX = v); Num("clientY", v => clientY = v);
-            Num("button", v => button = (int)v);
+            Num("screenX", v => screenX = v); Num("screenY", v => screenY = v);
+            Num("button", v => button = (int)v); Num("buttons", v => buttons = (int)v);
             Flag("ctrlKey", v => ctrlKey = v); Flag("shiftKey", v => shiftKey = v);
             Flag("altKey", v => altKey = v); Flag("metaKey", v => metaKey = v);
-            Num("deltaX", v => deltaX = v); Num("deltaY", v => deltaY = v);
-            Num("deltaZ", v => deltaZ = v); Num("deltaMode", v => deltaMode = (int)v);
+            NumD("deltaX", v => deltaX = v); NumD("deltaY", v => deltaY = v);
+            NumD("deltaZ", v => deltaZ = v); Num("deltaMode", v => deltaMode = (int)v);
             Num("pointerId", v => pointerId = (int)v);
             Str("pointerType", v => pointerType = v);
             Flag("isPrimary", v => isPrimary = v);
             Num("pressure", v => pressure = v);
+            Str("key", v => key = v); Str("code", v => code = v);
+            Num("location", v => location = (int)v);
+            Flag("repeat", v => repeat = v); Flag("isComposing", v => isComposing = v);
+            Num("charCode", v => charCode = (int)v); Num("keyCode", v => keyCode = (int)v);
+            Num("which", v => which = (int)v);
+            Str("data", v => data = v);
+            var rt = o.Get("relatedTarget");
+            if (!rt.IsUndefined()) relatedTarget = rt;
         }
     }
 
@@ -73,7 +83,10 @@ public class JsEvent
     public float clientY { get; internal set; }
     public float pageX { get; internal set; }
     public float pageY { get; internal set; }
+    public float screenX { get; internal set; }
+    public float screenY { get; internal set; }
     public int button { get; internal set; }
+    public int buttons { get; internal set; }
 
     /// <summary>
     /// The other target of a boundary event (UI Events §3.5 — "the primary EventTarget" for
@@ -99,10 +112,12 @@ public class JsEvent
     public JsValue? promise { get; internal set; }
     public JsValue? reason { get; internal set; }
 
-    // WheelEvent properties (deltaMode: 0=pixel, 1=line, 2=page)
-    public float deltaX { get; internal set; }
-    public float deltaY { get; internal set; }
-    public float deltaZ { get; internal set; }
+    // WheelEvent properties (deltaMode: 0=pixel, 1=line, 2=page). The deltas are WebIDL
+    // doubles — a float could not represent values like 3.1 exactly, and
+    // Event-subclasses-constructors asserts the round-trip.
+    public double deltaX { get; internal set; }
+    public double deltaY { get; internal set; }
+    public double deltaZ { get; internal set; }
     public int deltaMode { get; internal set; }
     public int DOM_DELTA_PIXEL { get; } = 0;
     public int DOM_DELTA_LINE { get; } = 1;
@@ -120,14 +135,35 @@ public class JsEvent
     public string key { get; internal set; } = string.Empty;
     public int keyCode { get; internal set; }
     public string code { get; internal set; } = string.Empty;
+    public int location { get; internal set; }
+    public bool repeat { get; internal set; }
+    public bool isComposing { get; internal set; }
+    public int charCode { get; internal set; }
+    public int which { get; internal set; }
     public bool ctrlKey { get; internal set; }
     public bool shiftKey { get; internal set; }
     public bool altKey { get; internal set; }
     public bool metaKey { get; internal set; }
 
+    // CompositionEvent data.
+    public string data { get; internal set; } = string.Empty;
+
     internal bool DefaultPrevented { get; private set; }
     internal bool PropagationStopped { get; private set; }
     internal bool ImmediatePropagationStopped { get; private set; }
+
+    /// <summary>The event's path while the dispatch flag is set — target-first order
+    /// (DOM §2.9 computes the path before dispatch starts). Set by the dispatcher for the
+    /// duration of the dispatch and cleared when it completes; null when the event is not
+    /// travelling. Entries are the invocation targets: element wrappers, the document
+    /// facade, or the window's JsValue. Feeds <see cref="composedPath"/>.</summary>
+    internal List<object?>? DispatchPath { get; set; }
+
+    /// <summary>DOM §2.9 composedPath(): the event's path while the dispatch flag is set,
+    /// an empty array otherwise. Target-first order; each entry converts by the ordinary
+    /// host-value rules, so script sees the same wrapper identities it saw as
+    /// currentTarget during the walk.</summary>
+    public object?[] composedPath() => DispatchPath?.ToArray() ?? [];
 
     /// <summary>The "dispatch flag": set while the event travels its propagation path. While set,
     /// <see cref="initEvent"/> is a no-op and re-dispatching the same event throws InvalidStateError.</summary>
@@ -255,4 +291,123 @@ public class JsEvent
         initEvent(typeArg, bubblesArg, cancelableArg);
         if (!Dispatching && keyArg is not null && keyArg.IsString()) key = keyArg.AsString();
     }
+
+    /// <summary>WebIDL Window? conversion for UIEvent.view: the value must be the realm's
+    /// window or null. In this engine <c>window === globalThis</c> (the HostShim aliases
+    /// them), so the check is a global-object identity test plus the host-wrapped window
+    /// proxies of nested contexts; anything else raises a TypeError. The realm is taken
+    /// from the value itself — the process-wide singleton may belong to another page
+    /// (unit tests parse child pages that restore it).</summary>
+    private static bool IsWindowValue(JsValue v)
+    {
+        var engine = v.Engine ?? JsEngine.Instance?.RawEngine;
+        if (engine is null || v.Native is not { } native) return false;
+        if (engine.UnwrapHost(native) is JsWindow or JsWindowProxy) return true;
+        using var global = engine.Realm.Global();
+        return native.SameValue(global);
+    }
+
+    /// <summary>Reads the UIEvent init members the base superset reader does not cover:
+    /// <c>view</c> (Window? — wrong type raises TypeError) and the <c>detail</c> default
+    /// (UIEvent.detail is a long defaulting to 0; the base reader leaves it null when the
+    /// dictionary omits it). Called by the per-interface subclasses after the base read.</summary>
+    private protected void ReadUiEventInit(JsValue options)
+    {
+        if (!options.IsObject()) { detail = 0; return; }
+        var o = options.AsObject();
+        var d = o.Get("detail");
+        if (d.IsUndefined() || d.IsNull()) detail = 0;
+        var v = o.Get("view");
+        if (v.IsUndefined() || v.IsNull()) return;
+        if (!IsWindowValue(v))
+        {
+            const string message = "Failed to construct 'UIEvent': The provided value is not of type 'Window'.";
+            var engine = v.Engine ?? JsEngine.Instance?.RawEngine;
+            throw engine is not null
+                ? JsErrors.Native(engine, "TypeError", message)
+                : JsErrors.Native("TypeError", message);
+        }
+        view = v;
+    }
+}
+
+/// <summary>CustomEvent (DOM §2.9): like Event plus a <c>detail</c> payload defaulting to
+/// null. The base superset reader already reads <c>detail</c>; the subclass exists so the
+/// wrapper brands into CustomEvent.prototype.</summary>
+public class JsCustomEvent : JsEvent
+{
+    public JsCustomEvent(string type) : base(type) { InterfaceName = "CustomEvent"; }
+    public JsCustomEvent(string type, JsValue options) : base(type, options) { InterfaceName = "CustomEvent"; }
+}
+
+/// <summary>UIEvent: Event plus <c>view</c> (Window?) and <c>detail</c> (long, default 0).</summary>
+public class JsUiEvent : JsEvent
+{
+    public JsUiEvent(string type) : base(type) { InterfaceName = "UIEvent"; detail = 0; }
+    public JsUiEvent(string type, JsValue options) : base(type, options)
+    {
+        InterfaceName = "UIEvent";
+        ReadUiEventInit(options);
+    }
+}
+
+/// <summary>FocusEvent: UIEvent plus <c>relatedTarget</c>.</summary>
+public class JsFocusEvent : JsUiEvent
+{
+    public JsFocusEvent(string type) : base(type) { InterfaceName = "FocusEvent"; }
+    public JsFocusEvent(string type, JsValue options) : base(type, options) { InterfaceName = "FocusEvent"; }
+}
+
+/// <summary>MouseEvent: UIEvent plus the coordinate/button/modifier members. The base
+/// superset reader covers clientX/clientY/button/modifiers; the subclass adds screenX/
+/// screenY/buttons and brands into MouseEvent.prototype.</summary>
+public class JsMouseEvent : JsUiEvent
+{
+    public JsMouseEvent(string type) : base(type) { InterfaceName = "MouseEvent"; }
+    public JsMouseEvent(string type, JsValue options) : base(type, options) { InterfaceName = "MouseEvent"; }
+}
+
+/// <summary>WheelEvent: MouseEvent plus deltaX/deltaY/deltaZ/deltaMode (read by the base
+/// superset reader).</summary>
+public class JsWheelEvent : JsMouseEvent
+{
+    public JsWheelEvent(string type) : base(type) { InterfaceName = "WheelEvent"; }
+    public JsWheelEvent(string type, JsValue options) : base(type, options) { InterfaceName = "WheelEvent"; }
+}
+
+/// <summary>PointerEvent: MouseEvent plus the pointer members (read by the base superset
+/// reader).</summary>
+public class JsPointerEvent : JsMouseEvent
+{
+    public JsPointerEvent(string type) : base(type) { InterfaceName = "PointerEvent"; }
+    public JsPointerEvent(string type, JsValue options) : base(type, options) { InterfaceName = "PointerEvent"; }
+}
+
+/// <summary>KeyboardEvent: UIEvent plus key/code/location/repeat/isComposing/charCode/
+/// keyCode/which and the modifiers (read by the base superset reader).</summary>
+public class JsKeyboardEvent : JsUiEvent
+{
+    public JsKeyboardEvent(string type) : base(type) { InterfaceName = "KeyboardEvent"; }
+    public JsKeyboardEvent(string type, JsValue options) : base(type, options) { InterfaceName = "KeyboardEvent"; }
+}
+
+/// <summary>CompositionEvent: UIEvent plus <c>data</c> (read by the base superset reader).</summary>
+public class JsCompositionEvent : JsUiEvent
+{
+    public JsCompositionEvent(string type) : base(type) { InterfaceName = "CompositionEvent"; }
+    public JsCompositionEvent(string type, JsValue options) : base(type, options) { InterfaceName = "CompositionEvent"; }
+}
+
+/// <summary>InputEvent: UIEvent subclass presenting the InputEvent interface.</summary>
+public class JsInputEvent : JsUiEvent
+{
+    public JsInputEvent(string type) : base(type) { InterfaceName = "InputEvent"; }
+    public JsInputEvent(string type, JsValue options) : base(type, options) { InterfaceName = "InputEvent"; }
+}
+
+/// <summary>TextEvent: UIEvent subclass presenting the TextEvent interface.</summary>
+public class JsTextEvent : JsUiEvent
+{
+    public JsTextEvent(string type) : base(type) { InterfaceName = "TextEvent"; }
+    public JsTextEvent(string type, JsValue options) : base(type, options) { InterfaceName = "TextEvent"; }
 }

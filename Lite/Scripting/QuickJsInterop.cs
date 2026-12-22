@@ -561,7 +561,40 @@ public sealed class Engine : IDisposable
         {
             _branded.Add(value);
             EnsureIterable(wrapped, value);
+            EnsureIsTrustedAccessor(wrapped, value);
         }
+    }
+
+    private QuickJsValue? _isTrustedReader;
+    private QuickJsValue? _isTrustedSharedGetter;
+    private QuickJsValue? _installIsTrusted;
+
+    /// <summary>Replaces the binder's per-instance <c>isTrusted</c> accessor on an event
+    /// wrapper with one whose get function is shared by every event in the realm. WebIDL
+    /// bindings expose an attribute through a single accessor function, and
+    /// dom/events/Event-isTrusted asserts two instances report the SAME get; the binder's
+    /// accessor is configurable, so it is replaced here. The attribute is readonly — the
+    /// shared descriptor carries no setter, and all trusted-flag writes are host-side.</summary>
+    private void EnsureIsTrustedAccessor(QuickJsValue wrapped, object value)
+    {
+        if (value is not Dom.JsEvent) return;
+        _isTrustedReader ??= _realm.HostFunction("__lite_isTrusted", 1, (_, args) =>
+            _realm.Bool(UnwrapHost(args[0]) is Dom.JsEvent e && e.isTrusted));
+        if (_isTrustedSharedGetter is null)
+        {
+            using var factory = _realm.Eval("(reader) => function () { return reader(this); }");
+            _isTrustedSharedGetter = factory.Call(arguments: [_isTrustedReader]).Clone();
+        }
+        _installIsTrusted ??= _realm.Eval("""
+            (wrapped, sharedGetter) => {
+              // set: undefined explicitly — defineProperty merges absent fields with the
+              // existing descriptor, and the binder's accessor carries a setter.
+              Object.defineProperty(wrapped, 'isTrusted', {
+                get: sharedGetter, set: undefined, enumerable: true, configurable: true,
+              });
+            }
+            """);
+        using var ignored = _installIsTrusted.Call(arguments: [wrapped, _isTrustedSharedGetter]);
     }
 
     private QuickJsValue? _iterateEntries;
@@ -649,11 +682,27 @@ public sealed class Engine : IDisposable
         });
         // WebIDL interface constructors throw when called without new (the [Constructor]
         // shapes — Event, URL, MessageChannel, …) — only legacy constructors are callable.
+        // The trailing splice gives derived classes their prototype: a host constructor
+        // returns a foreign object, so JavaScript never applies new.target.prototype to
+        // it. When the derived prototype's chain already runs through the interface
+        // prototype the object was branded into (class Sub extends Event — the extends
+        // clause chains Sub.prototype to Event.prototype), splice it on top so
+        // instanceof Sub and Sub's own members work. A prototype that does NOT chain
+        // through the branded prototype must not displace the branding.
         _makeConstructor ??= _realm.Eval("""
             (factory => function (...args) {
               if (!new.target)
                 throw new TypeError("Failed to construct: Please use the 'new' operator to call the constructor.");
-              return factory(...args);
+              const obj = factory(...args);
+              if (obj && (typeof obj === 'object' || typeof obj === 'function') && new.target.prototype) {
+                const branded = Object.getPrototypeOf(obj);
+                if (branded && branded !== new.target.prototype) {
+                  let p = new.target.prototype, chains = false;
+                  while (p) { if (p === branded) { chains = true; break; } p = Object.getPrototypeOf(p); }
+                  if (chains) { try { Object.setPrototypeOf(obj, new.target.prototype); } catch (e) {} }
+                }
+              }
+              return obj;
             })
             """);
         // Ordinary JavaScript functions can be called and used with new; returning the host

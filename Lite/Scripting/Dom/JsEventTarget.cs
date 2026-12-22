@@ -51,6 +51,8 @@ public class JsEventTarget
         evt.currentTarget = this;
         evt.Dispatching = true;
         evt.eventPhase = 2; // AT_TARGET
+        // composedPath() while travelling: a standalone target's path is just itself.
+        evt.DispatchPath = new List<object?> { this };
         var evtVal = raw is not null ? JsValue.FromObject(raw, evt) : null;
         try
         {
@@ -75,6 +77,7 @@ public class JsEventTarget
             evt.eventPhase = 0;
             evt.currentTarget = null;
             evt.Dispatching = false;
+            evt.DispatchPath = null;
             evt.ResetPropagationFlags();
         }
         return !evt.DefaultPrevented;

@@ -468,20 +468,23 @@ internal class JsEngine : IDisposable
         _engine.SetValue("ResizeObserver", typeof(Dom.JsResizeObserver));
         _engine.SetValue("IntersectionObserver", typeof(Dom.JsIntersectionObserver));
 
-        // Event / CustomEvent constructors (JsEvent is a superset of all event interfaces)
+        // Event constructors. Each global binds its own JsEvent subclass so the wrapper
+        // brands into the right interface prototype (instanceof, toStringTag) and the
+        // interface's IDL defaults apply (UIEvent.detail is 0, not null; UIEvent.view is
+        // Window?-checked). JsEvent remains the superset all subclasses derive from.
         _engine.SetValue("Event", typeof(JsEvent));
-        _engine.SetValue("CustomEvent", typeof(JsEvent));
-        _engine.SetValue("UIEvent", typeof(JsEvent));
-        _engine.SetValue("MouseEvent", typeof(JsEvent));
-        _engine.SetValue("KeyboardEvent", typeof(JsEvent));
-        _engine.SetValue("WheelEvent", typeof(JsEvent));
-        _engine.SetValue("PointerEvent", typeof(JsEvent));
+        _engine.SetValue("CustomEvent", typeof(JsCustomEvent));
+        _engine.SetValue("UIEvent", typeof(JsUiEvent));
+        _engine.SetValue("MouseEvent", typeof(JsMouseEvent));
+        _engine.SetValue("KeyboardEvent", typeof(JsKeyboardEvent));
+        _engine.SetValue("WheelEvent", typeof(JsWheelEvent));
+        _engine.SetValue("PointerEvent", typeof(JsPointerEvent));
         // The remaining UIEvent subinterfaces the reviewed clusters construct directly
         // (uievents/inputevent-constructor, Event-subclasses-init).
-        _engine.SetValue("InputEvent", typeof(JsEvent));
-        _engine.SetValue("FocusEvent", typeof(JsEvent));
-        _engine.SetValue("CompositionEvent", typeof(JsEvent));
-        _engine.SetValue("TextEvent", typeof(JsEvent));
+        _engine.SetValue("InputEvent", typeof(JsInputEvent));
+        _engine.SetValue("FocusEvent", typeof(JsFocusEvent));
+        _engine.SetValue("CompositionEvent", typeof(JsCompositionEvent));
+        _engine.SetValue("TextEvent", typeof(JsTextEvent));
 
         // EventTarget base interface — constructible (new EventTarget()) with its own listener list.
         _engine.SetValue("EventTarget", typeof(Dom.JsEventTarget));
@@ -675,7 +678,10 @@ internal class JsEngine : IDisposable
             HTMLDialogElement: 'HTMLElement', HTMLKeygenElement: 'HTMLElement',
             HTMLFontElement: 'HTMLElement', HTMLHeadingElement: 'HTMLElement',
             HTMLDirectoryElement: 'HTMLElement',
-            Event: null, CustomEvent: 'Event', UIEvent: 'Event', MouseEvent: 'UIEvent',
+            // NB: no second `Event` key here — a duplicate would overwrite the first
+            // block's `Event: 'EventTarget'` (JS object literals keep the last value), and
+            // Event.prototype must chain to EventTarget.prototype (WebIDL hierarchy).
+            CustomEvent: 'Event', UIEvent: 'Event', MouseEvent: 'UIEvent',
             WheelEvent: 'MouseEvent', FocusEvent: 'UIEvent', InputEvent: 'UIEvent',
             KeyboardEvent: 'UIEvent', CompositionEvent: 'UIEvent', ProgressEvent: 'Event',
             MessageEvent: 'Event', ErrorEvent: 'Event', HashChangeEvent: 'Event',
