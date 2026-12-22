@@ -7,7 +7,7 @@
     <PackageVersion Include="AngleSharp.Css" Version="1.0.2" />
     <PackageVersion Include="Acornima" Version="1.7.0" />
     <PackageVersion Include="AngleSharp.Xml" Version="1.2.0" />
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="LibVLCSharp" Version="3.9.3" />
     <PackageVersion Include="SkiaSharp" Version="3.119.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.0" />
