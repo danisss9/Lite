@@ -110,3 +110,42 @@ NameStartChar start), 2 TAGNAME_CASE (fork custody — patch request to S1 filed
 
 No `html5.*` profile status, `css21.*`/`es2020-*` requirement, CSS suite or expected-failure
 list is touched. No whole-family flip is claimed.
+
+---
+
+## Addendum — batch 1.2 (compareDocumentPosition) and 1.3 (case.html setAttributeNS/getAttributeNS)
+
+### 1.2 compareDocumentPosition residuals (~216 planned)
+
+`dom/nodes/Node-compareDocumentPosition.html` measured **1444/1444 subtests passing** on the
+post-1.1 build. The ~216 residual in the plan's queue was already resolved — the A.txt entry
+is stale (the HB2 Node-surface cluster work — «compareDocumentPosition computes the DOM §4.4
+bitmask over the authoritative tree» — landed before this batch). No code change needed.
+
+### 1.3 case.html setAttributeNS/getAttributeNS routes (~160 planned)
+
+`dom/nodes/case.html` measured **283/285 passing** on the post-1.1 build — the ~160 residual
+was mostly resolved by the HB2 attribute-store work. The 2 residual failures:
+
+| Subtest | Expected | Got | Ruling |
+|---|---|---|---|
+| `getAttributeNS Abc` | `null` | `"test"` | `engine` — fixed |
+| `getAttributeNS ABC` | `null` | `"test"` | `engine` — fixed |
+
+**Root cause**: `JsElement.setAttributeNS` mirrored null-namespace writes into
+`Node.Attributes` (`if (ns is null) Node.Attributes[qualifiedName] = val;`). `Node.Attributes`
+is a `DomAttributeDictionary` (`Lite/Models/`, S7 custody) whose setter calls the **non-NS**
+`element.SetAttribute(name, value)`, which HTML-lowercases the name
+(`Lite.AngleSharp/native/src/Dom/Internal/Element.cs:476`). The mirror write overwrote the
+fork's correctly-cased NS attribute (stored by `element.SetAttribute(ns, qualifiedName, val)`)
+with a lowercased copy, so `getAttributeNS(ns, "abc")` matched an attribute set as `"Abc"`.
+
+**Fix** (`JsElement.cs`, S2 custody): when `DomNode is IElement`, the fork's NS
+`SetAttribute`/`RemoveAttribute` is authoritative — skip the `Node.Attributes` mirror write
+entirely for the NS variants. The projection-only path (no DomNode) keeps the existing
+behavior. `removeAttributeNS` had the identical bug and received the same fix.
+
+**Clause**: DOM4 §4.9 `setAttributeNS`/`getAttributeNS` — «setAttributeNS does not lowercase
+the qualified name; getAttributeNS matches the local name exactly (case-sensitive)».
+
+**Measured**: `case.html` 283/285 → **285/285**. Units: Dom 97/97, Attribute 41/41.

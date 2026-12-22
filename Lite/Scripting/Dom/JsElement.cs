@@ -1754,8 +1754,12 @@ public class JsElement
             eng.DocumentFacade.ValidateNamespaceQualifiedName(ns, qualifiedName);
         if (DomNode is IElement element)
         {
+            // The fork's NS SetAttribute stores the attribute with the caller's exact
+            // casing — no HTML lowercasing (DOM §4.9 setAttributeNS). Do NOT mirror into
+            // Node.Attributes here: DomAttributeDictionary's setter calls the non-NS
+            // element.SetAttribute(name, value), which HTML-lowercases the name and would
+            // overwrite the correctly-cased NS attribute (case.js getAttributeNS Abc/ABC).
             element.SetAttribute(ns, qualifiedName, val);
-            if (ns is null) Node.Attributes[qualifiedName] = val;
             return;
         }
         if (ns is null) Node.Attributes[qualifiedName] = val;
@@ -1766,8 +1770,10 @@ public class JsElement
         if (string.IsNullOrEmpty(ns)) ns = null;
         if (DomNode is IElement element)
         {
+            // Same reasoning as setAttributeNS: the fork's NS RemoveAttribute is
+            // authoritative; mirroring into Node.Attributes would route through the
+            // non-NS RemoveAttribute (HTML-lowercasing) and remove the wrong attribute.
             element.RemoveAttribute(ns, localName);
-            if (ns is null) Node.Attributes.Remove(localName);
             return;
         }
         if (ns is null) Node.Attributes.Remove(localName);
