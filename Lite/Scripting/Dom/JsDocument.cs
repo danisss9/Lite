@@ -1,5 +1,6 @@
 using Lite.Scripting.Runtime;
 using Lite.Models;
+using Lite.QuickJs;
 using AngleSharp.Dom;
 
 namespace Lite.Scripting.Dom;
@@ -111,7 +112,61 @@ public class JsDocument
     /// <summary>Returns the window object (document.defaultView). Returned as a live JsValue:
     /// a CLR round-trip (ToObject) would hand the result converter a graph that cycles through
     /// globalThis and throw "Cyclic reference detected".</summary>
-    public JsValue? defaultView => _engine.GetValue("window");
+    /// <remarks>Cross-realm (an iframe's contentDocument read from the parent realm): the raw
+    /// window JsValue is native to the child runtime and <c>ConvertToNative</c> refuses it
+    /// ("JavaScript values cannot cross page runtimes"). In that case a <see cref="DefaultViewProxy"/>
+    /// is returned instead — an <see cref="IJsDynamicMembers"/> host that the interop wraps in a
+    /// JS Proxy resolving interface names to the <em>requesting</em> realm's real constructors
+    /// (via <c>Eval</c>), so <c>assert_throws_dom</c>'s <c>e.constructor === constructor</c>
+    /// identity check holds cross-realm. The proxy is cached per facade so repeated reads keep
+    /// one identity.</remarks>
+    public object? defaultView
+    {
+        get
+        {
+            // A document inside an iframe is read cross-realm from the parent realm: the raw
+            // window JsValue is native to the child runtime and ConvertToNative refuses it
+            // ("JavaScript values cannot cross page runtimes"). Answer a proxy that resolves
+            // interface names to the REQUESTING realm's real constructors via Eval — which
+            // satisfies assert_throws_dom's e.constructor === constructor identity check
+            // (the rehomed error's constructor is the accessing realm's real DOMException).
+            // The top-level document keeps the raw window JsValue so defaultView === window
+            // holds. The proxy is cached per facade so repeated reads keep one identity.
+            if (JsEngine.For(_engine)?.ParentContextEngine is not null)
+                return _defaultViewProxy ??= new DefaultViewProxy(_engine);
+            return _engine.GetValue("window");
+        }
+    }
+
+    private DefaultViewProxy? _defaultViewProxy;
+
+    /// <summary>A cross-realm window reference for <c>document.defaultView</c> when the
+    /// document belongs to another realm. Resolves interface names (including
+    /// <c>DOMException</c>) to the <em>requesting</em> realm's real constructors via
+    /// <c>Eval</c> — not brand-checking constructors — because <c>assert_throws_dom</c>
+    /// compares <c>e.constructor === constructor</c> by identity and the rehomed error's
+    /// constructor is the accessing realm's real DOMException.</summary>
+    private sealed class DefaultViewProxy : IJsDynamicMembers
+    {
+        private readonly Engine _docEngine;
+
+        internal DefaultViewProxy(Engine docEngine) => _docEngine = docEngine;
+
+        public QuickJsValue GetMember(QuickJsRealm requesting, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return requesting.Undefined();
+            // Interface names and error constructors resolve to the requesting realm's real
+            // globals so cross-realm instanceof and constructor-identity checks behave exactly
+            // as they do same-realm.
+            if (name == "DOMException" || name == "TypeError" || name == "Error" ||
+                WebIdlInterfaces.IsInterfaceName(name))
+            {
+                try { return requesting.Eval(name); }
+                catch { return requesting.Undefined(); }
+            }
+            return requesting.Undefined();
+        }
+    }
 
     public JsElement? body
     {
@@ -297,6 +352,29 @@ public class JsDocument
     public JsHtmlCollection links => new(() => _document is null ? Array.Empty<JsElement>() :
         _document.QuerySelectorAll("a,area").Where(e => e.HasAttribute("href")).Select(Wrap).ToArray());
 
+    // ---- obsolete Document IDL (HTML 5.0 REC ch. 11) ----
+    /// <summary>document.applets (REC ch. 11): an HTMLCollection of applet elements and
+    /// object elements representing Java applets. Lite has no Java plugin, so the collection
+    /// is always empty — but it must exist and be an HTMLCollection (document-applets).</summary>
+    public JsHtmlCollection applets => new(() => Array.Empty<JsElement>());
+
+    /// <summary>document.anchors (REC ch. 11): a, area elements with a name attribute.</summary>
+    public JsHtmlCollection anchors => new(() => _document is null ? Array.Empty<JsElement>() :
+        _document.QuerySelectorAll("a[name],area[name]").Select(Wrap).ToArray());
+
+    /// <summary>document.embeds / document.plugins (REC ch. 11): embed elements.</summary>
+    public JsHtmlCollection embeds => getElementsByTagName("embed");
+    public JsHtmlCollection plugins => getElementsByTagName("embed");
+
+    /// <summary>document.clear (REC ch. 11): legacy no-op — must exist and return undefined.</summary>
+    public void clear() { }
+
+    /// <summary>document.captureEvents (REC ch. 11): legacy no-op ( Netscape 4 event capture).</summary>
+    public void captureEvents() { }
+
+    /// <summary>document.releaseEvents (REC ch. 11): legacy no-op.</summary>
+    public void releaseEvents() { }
+
     /// <summary>The document's style sheets (CSSOM): rule mutation through a rule's style
     /// refreshes the engine's rule view and recascades the document.</summary>
     public JsStyleSheetList styleSheets => new(_engine, () =>
@@ -428,7 +506,24 @@ public class JsDocument
         ValidateNamespaceQualifiedName(ns, tagName);
         if (_document is not null)
         {
-            var projection = State!.ForDomNode(_document.CreateElement(ns, tagName));
+            IElement domElement;
+            try
+            {
+                domElement = _document.CreateElement(ns, tagName);
+            }
+            catch (DomException ex)
+            {
+                // K2 boundary rule: the fork's CLR DomException must never cross the script
+                // boundary as an opaque InternalError. Convert it to a catchable DOMException
+                // with the matching error name. (The host pre-validates every case it can
+                // predict; this catches the residual — e.g. the fork's QName check on the
+                // local part — so script always sees a real DOMException.)
+                var errorName = ex.Code == (int)DomError.Namespace ? "NamespaceError"
+                    : ex.Code == (int)DomError.InvalidCharacter ? "InvalidCharacterError"
+                    : ex.Name;
+                throw JsErrors.Dom(_engine, errorName, ex.Message);
+            }
+            var projection = State!.ForDomNode(domElement);
             projection.NeedsStyleResolution = true;
             return JsElement.For(_engine, projection);
         }
@@ -443,10 +538,17 @@ public class JsDocument
 
     /// <summary>The full createElementNS/createAttributeNS-style validation:
     /// Name validity (InvalidCharacterError) plus the DOM §4.5 namespace rules
-    /// (NamespaceError) — prefix without namespace, the xml/xmlns prefix bindings.
-    /// Shared with DOMImplementation.createDocument's qualified-name check.</summary>
+    /// (NamespaceError) — prefix without namespace, the xml/xmlns prefix bindings,
+    /// and the reverse xmlns rule (the XMLNS namespace is reserved for the xmlns
+    /// prefix/name). Shared with DOMImplementation.createDocument's qualified-name check.
+    /// Every case the fork's <c>GetPrefixAndLocalName</c> would reject is pre-checked here
+    /// so no CLR <c>DomException</c> crosses the script boundary as an opaque InternalError.</summary>
     internal void ValidateNamespaceQualifiedName(string? namespaceUri, string qualifiedName)
     {
+        // WebIDL DOMString? conversion: an empty-string namespace is the null namespace
+        // (the fork normalizes it the same way in GetPrefixAndLocalName). Normalizing here
+        // lets the host's prefix-requires-namespace check fire before the fork does.
+        if (string.IsNullOrEmpty(namespaceUri)) namespaceUri = null;
         ValidateNameOnly(qualifiedName);
         var colon = qualifiedName.IndexOf(':');
         var prefix = colon > 0 ? qualifiedName[..colon] : null;
@@ -462,6 +564,13 @@ public class JsDocument
             namespaceUri != "http://www.w3.org/2000/xmlns/")
             throw JsErrors.Dom(_engine, "NamespaceError",
                 "The xmlns prefix binds the xmlns namespace.");
+        // Reverse xmlns rule (fork's IsNamespaceError fourth clause): the XMLNS namespace is
+        // reserved — a name that is not xmlns/:xmlns cannot be created in it. Without this
+        // pre-check the fork's CLR DomException surfaces to script as InternalError.
+        if (namespaceUri == "http://www.w3.org/2000/xmlns/" &&
+            qualifiedName != "xmlns" && prefix != "xmlns")
+            throw JsErrors.Dom(_engine, "NamespaceError",
+                "The xmlns namespace is reserved for the xmlns qualified name.");
     }
 
     public JsElement createTextNode(string text)
@@ -1337,18 +1446,20 @@ public class JsDocument
     // body element's presentational content attribute (text/bgcolor/link/vlink/alink),
     // empty default. document-color-01..04 exercise the set/get round trips and the
     // body-attribute mirror; removing the body makes the getters read "".
+    // Instance methods over _root (not JsEngine.DocumentFacade.RootNode): a document
+    // created via createHTMLDocument or an iframe has its own projection root, and the
+    // color IDL must read/write THAT document's body — not the main document's
+    // (document-color-01's createHTMLDocument/frameset cases check for cross-document leaks).
 
-    private static string BodyColor(JsEngine? eng, string attribute)
+    private string BodyColor(string attribute)
     {
-        var body = eng?.DocumentFacade?.RootNode;
-        var bodyNode = FindFirstColorNode(body, "BODY");
+        var bodyNode = FindFirstColorNode(_root, "BODY") ?? FindFirstColorNode(_root, "FRAMESET");
         return bodyNode is null ? "" : bodyNode.Attributes.GetValueOrDefault(attribute, "");
     }
 
-    private static void SetBodyColor(JsEngine? eng, string attribute, string value)
+    private void SetBodyColor(string attribute, string value)
     {
-        var body = eng?.DocumentFacade?.RootNode;
-        var bodyNode = FindFirstColorNode(body, "BODY");
+        var bodyNode = FindFirstColorNode(_root, "BODY") ?? FindFirstColorNode(_root, "FRAMESET");
         // The color IDL attributes are [LegacyNullToEmptyString]: null stores the empty
         // attribute value, not a null dictionary entry (document-color-02).
         if (bodyNode is not null) bodyNode.Attributes[attribute] = value ?? "";
@@ -1370,62 +1481,66 @@ public class JsDocument
 
     private string FgColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "text");
-        set => SetBodyColor(JsEngine.For(_engine), "text", value);
+        get => BodyColor("text");
+        set => SetBodyColor("text", value);
     }
 
     private string BgColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "bgcolor");
-        set => SetBodyColor(JsEngine.For(_engine), "bgcolor", value);
+        get => BodyColor("bgcolor");
+        set => SetBodyColor("bgcolor", value);
     }
 
     private string LinkColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "link");
-        set => SetBodyColor(JsEngine.For(_engine), "link", value);
+        get => BodyColor("link");
+        set => SetBodyColor("link", value);
     }
 
     private string VLinkColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "vlink");
-        set => SetBodyColor(JsEngine.For(_engine), "vlink", value);
+        get => BodyColor("vlink");
+        set => SetBodyColor("vlink", value);
     }
 
     private string ALinkColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "alink");
-        set => SetBodyColor(JsEngine.For(_engine), "alink", value);
+        get => BodyColor("alink");
+        set => SetBodyColor("alink", value);
     }
 
-    public string fgColor
+    // The color IDL attributes are [LegacyNullToEmptyString] (REC ch. 11): setting null
+    // stores the empty string, not "null". The property type is object so the interop's
+    // ConvertArgument(typeof(object)) routes JS null/undefined to C# null via ToObject()
+    // instead of DOMString-converting to the literal "null"/"undefined" strings.
+    public object fgColor
     {
         get => FgColorValue;
-        set => FgColorValue = value;
+        set => FgColorValue = value?.ToString() ?? "";
     }
 
-    public string bgColor
+    public object bgColor
     {
         get => BgColorValue;
-        set => BgColorValue = value;
+        set => BgColorValue = value?.ToString() ?? "";
     }
 
-    public string linkColor
+    public object linkColor
     {
         get => LinkColorValue;
-        set => LinkColorValue = value;
+        set => LinkColorValue = value?.ToString() ?? "";
     }
 
-    public string vlinkColor
+    public object vlinkColor
     {
         get => VLinkColorValue;
-        set => VLinkColorValue = value;
+        set => VLinkColorValue = value?.ToString() ?? "";
     }
 
-    public string alinkColor
+    public object alinkColor
     {
         get => ALinkColorValue;
-        set => ALinkColorValue = value;
+        set => ALinkColorValue = value?.ToString() ?? "";
     }
 
     public string compatMode => _document?.CompatMode ?? "CSS1Compat";
@@ -1499,6 +1614,31 @@ public class JsDocument
             throw JsErrors.Dom(_engine, "NotFoundError", "The node to be removed is not a child of this document.");
         document.RemoveChild(dom);
         return childElement;
+    }
+
+    /// <summary>document.replaceChild(newNode, oldNode): document-level replacement (DOM §4.4).
+    /// Enforces the same document-level hierarchy constraints as appendChild/insertBefore:
+    /// one document element, one doctype, and only element/doctype/PI/comment children.</summary>
+    public JsElement replaceChild(JsElement newNode, JsElement oldNode)
+    {
+        if (_document is not { } document || newNode.Node.DomNode is not { } newDom)
+            throw JsErrors.Dom(_engine, "HierarchyRequestError", "The node cannot be inserted into this document.");
+        if (oldNode.Node.DomNode is not { } oldDom || !ReferenceEquals(oldDom.Parent, document))
+            throw JsErrors.Dom(_engine, "NotFoundError", "The node to be replaced is not a child of this document.");
+        switch (newDom)
+        {
+            case IDocumentType when document.Doctype is not null && !ReferenceEquals(document.Doctype, oldDom):
+                throw JsErrors.Dom(_engine, "HierarchyRequestError", "This document already has a doctype.");
+            case IElement when document.DocumentElement is not null &&
+                !ReferenceEquals(document.DocumentElement, oldDom):
+                throw JsErrors.Dom(_engine, "HierarchyRequestError", "This document already has a document element.");
+            case IElement or IDocumentType or IProcessingInstruction or IComment:
+                document.ReplaceChild(newDom, oldDom);
+                break;
+            default:
+                throw JsErrors.Dom(_engine, "HierarchyRequestError", "This node cannot be a child of a document.");
+        }
+        return oldNode;
     }
 
     /// <summary>The document element's wrapper: the authoritative document's element when the

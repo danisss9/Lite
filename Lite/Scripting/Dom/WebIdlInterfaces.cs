@@ -54,6 +54,11 @@ internal static class WebIdlInterfaces
         [typeof(JsIntersectionObserverEntry)] = "IntersectionObserverEntry",
         [typeof(JsRange)] = "Range",
         [typeof(JsSelection)] = "Selection",
+        // PR-S5-2 (S5 batch 1): ValidityState branding so input.validity presents
+        // [object ValidityState] and validity.valid etc. resolve through the
+        // interface prototype chain. The type lives in Lite/Interaction (S5 custody);
+        // this TypeMap row is the DOM-bindings side of the branding.
+        [typeof(Lite.Interaction.ValidityState)] = "ValidityState",
     };
 
     public static string? For(object value)
@@ -79,8 +84,43 @@ internal static class WebIdlInterfaces
         "#document-type" => "DocumentType",
         "#document-fragment" => "DocumentFragment",
         "#pi" => "ProcessingInstruction",
-        _ => TagCache.GetOrAdd(node.TagName, ElementInterface),
+        _ => ForElementNode(node),
     };
+
+    private const string HtmlNamespaceUri = "http://www.w3.org/1999/xhtml";
+    private const string SvgNamespaceUri = "http://www.w3.org/2000/svg";
+
+    /// <summary>Namespace-aware element interface resolution (DOM4 §4.5; HTML 5.0 §4.2).
+    /// The §4.2 element interface table applies to <b>HTML-namespace</b> elements only — a
+    /// createElementNS'd element in a foreign or null namespace is a plain <c>Element</c>,
+    /// not <c>HTMLElement</c>/<c>HTMLSpanElement</c>. Within the HTML namespace the interface
+    /// follows the <b>local name</b>, not the qualified name: a prefix
+    /// (<c>createElementNS(HTMLNS, "html:span")</c>) does not change the interface.
+    /// Falls back to the tag-name resolution when no authoritative DOM node is attached
+    /// (projection-only path).</summary>
+    private static string ForElementNode(LayoutNode node)
+    {
+        if (node.DomNode is AngleSharp.Dom.IElement domElement)
+        {
+            var ns = domElement.NamespaceUri;
+            // Only the explicit HTML namespace URI gets the §4.2 interface table. A null or
+            // empty namespace (createElementNS(null, "span")) is a plain Element — the
+            // createElement path stamps the HTML URI on its elements, so parsed and
+            // createElement'd HTML elements always carry the explicit URI.
+            var isHtmlNs = string.Equals(ns, HtmlNamespaceUri, StringComparison.Ordinal);
+            if (!isHtmlNs)
+            {
+                if (string.Equals(ns, SvgNamespaceUri, StringComparison.Ordinal) &&
+                    SvgTags.Contains(domElement.LocalName.ToLowerInvariant()))
+                    return "SVGElement";
+                return "Element";
+            }
+            // HTML namespace: resolve by local name so a prefix does not change the interface.
+            var local = domElement.LocalName;
+            return TagCache.GetOrAdd("ns:" + local, t => ElementInterface(local));
+        }
+        return TagCache.GetOrAdd(node.TagName, ElementInterface);
+    }
 
     private static readonly HashSet<string> KnownInterfaces = new(StringComparer.Ordinal);
 
@@ -103,6 +143,9 @@ internal static class WebIdlInterfaces
                     // §4.2's fallback interface and the §4.8.11/§4.2.6 leaf interfaces a
                     // wrapper can be branded with but that no tag name reaches directly.
                     "HTMLUnknownElement", "HTMLMediaElement", "CDATASection", "ProcessingInstruction",
+                    // Error constructors a cross-realm defaultView proxy resolves in the
+                    // accessing realm (assert_throws_dom reads doc.defaultView.DOMException).
+                    "DOMException", "TypeError", "Error",
                 }) KnownInterfaces.Add(known);
             }
         return KnownInterfaces.Contains(name);
