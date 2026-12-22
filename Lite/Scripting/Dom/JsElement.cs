@@ -2091,6 +2091,22 @@ public class JsElement
         }
     }
 
+    /// <summary>HTMLElement.hidden — boolean reflector of the 'hidden' content attribute
+    /// (HTML 5.0 §7.1). Present (any value, including empty) → true; absent → false.
+    /// PR-S5-12: the IDL reflector was entirely absent; hidden-1c and hidden-idl failed
+    /// because `el.hidden = true` created a JS expando instead of setting the attribute.
+    /// The UA stylesheet's [hidden] → display:none mapping is S1 custody (landed batch 13).</summary>
+    public bool hidden
+    {
+        get => GetBoolAttr("hidden");
+        set
+        {
+            var old = Node.Attributes.ContainsKey("hidden");
+            SetBoolAttr("hidden", value);
+            if (old != value) OnAttributeChanged(Node, "hidden", old ? "" : null);
+        }
+    }
+
     // ---- attributes ----
 
     /// <summary>DOM §4.6 attribute-name case rules: for an HTML-namespace element in an HTML
