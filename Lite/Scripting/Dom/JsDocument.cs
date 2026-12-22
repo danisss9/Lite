@@ -164,7 +164,21 @@ public class JsDocument
                 try { return requesting.Eval(name); }
                 catch { return requesting.Undefined(); }
             }
-            return requesting.Undefined();
+            // S1 batch-15 Gap 1: function/property names (getComputedStyle, etc.) must
+            // marshal from the child window into the requesting realm. The child window's
+            // raw JsValue cannot cross runtimes directly, so we go through the child
+            // JsEngine's window proxy marshaling (JsWindowProxy.MarshalAcrossRealms).
+            var childJs = JsEngine.For(_docEngine);
+            var parentJs = childJs?.ParentContextEngine;
+            if (childJs is null || parentJs is null) return requesting.Undefined();
+            try
+            {
+                var value = childJs.RawEngine.GetValue(name);
+                if (value.IsUndefined()) return requesting.Undefined();
+                return JsWindowProxy.MarshalAcrossRealms(
+                    value, childJs.RawEngine, parentJs.RawEngine, requesting, name);
+            }
+            catch { return requesting.Undefined(); }
         }
     }
 
