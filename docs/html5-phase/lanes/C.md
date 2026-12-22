@@ -518,3 +518,52 @@ slot; family closed.** Ruling detail in rulings-batch-s7-3.md §3.5. One residue
 observation (invalid-dimension-value ignoring, img `width=50%` → `"100px"`) noted for the
 integrator's pixel-length-attributes harness work; no clean target-era assertion
 extractable from this family.
+
+## 14. S7 batch s7-4 exit (23 December 2026) — P1 hint-key border visibility + P2 headless child-page layout trigger
+
+Verdicts and citations: [rulings-batch-s7-4.md](../rulings-batch-s7-4.md). Both items are
+S1 batch-15 patch requests routed by the coordinator. Base: main `f4c48af1`.
+
+**P1 — `GetBorderSideWidth` honours presentational-hint keys for real elements only**
+(`Lite/Extensions/DrawCommandExtensions.cs:2545`). Root cause: the `HintAppliedProps`
+exclusion blocked hint-written border widths from layout geometry (`Box.Border`), paint,
+AND `JsComputedStyle` used reads (`JsComputedStyle.cs:52-55` read `_node.Box.Border.*`),
+while border-style reads already saw hints via `TryResolveStyle`. Landed as S1's proposed
+narrow variant: hint keys honored for real (non-`#`) elements only, cascade-marked keys
+still excluded (Acid2 guard), unmarked inline channel unchanged. Blast radius: hr `size`,
+table `border`, replaced `border` hint widths already stamped on main become visible.
+
+**P2 — `EnsureLayout` recurses into ChildPage roots** (`Lite/Scripting/JsEngine.cs:1710`).
+Root cause: `getComputedStyle` triggers the static `JsEngine.Instance?.EnsureLayout()`,
+which laid out only `_root`; paint lays out child roots via `PaintIframe`→`DrawToBitmap`.
+Landed as a paint-mirroring recursion (frame `ContentBox` sizing, `ViewportHeight` sync,
+`display:none` subtree skip, nested-frame recursion; does not call the child engine's own
+EnsureLayout). **Custody: one-batch §4.1 grant from the coordinator recorded in the
+rulings; S3 to review the commit.**
+
+**Verification (all green):** pins 6/6 (`Html5S74HintBorderChildLayoutTests`); filtered
+units Acid 9/9, Iframe 26/26, Border 82/82, Layout 158/158, Table 146/146; css21 52/52;
+media canary 4/4; complete 519-term slice — 435 paths, **exactly 1 diff:
+`the-hr-element-0/size-with-color-or-noshade.html` fail→pass** (P1's intended effect),
+0 regressions, baseline held all 9 chunks.
+
+**Program finding — acid2 broken on main since the window merges (NOT this batch):**
+`--suite acid` shows acid2 35541 differing pixels (7.404%) and acid2-scrolled 33508
+(6.981%); a control run on the clean tree (both engine files reverted) gives **identical
+counts**, and re-applying this batch gives identical counts again — pixel-identical,
+acid-neutral. Acid2's source has no hint attributes and no iframes. acid1 passes. The
+acid2 baselines need a regression bisect of the window merges or visual sign-off +
+re-approval — flagged to the coordinator; not adjusted here. (Also fixed this batch's
+tooling gap: `vendor/acid` junction added, same pattern as `vendor/wpt`.)
+
+**Out-of-scope observations flagged in rulings §4:** child-window script-visible
+innerWidth/innerHeight never synced from the frame box (S2); iframe `display:none` does
+not materialize via `<style>` or inline style (pre-existing quirk); script-set inline
+styles on child-document elements don't reach layout (pre-existing style-channel gap).
+S1's R8 ruling on the img `width=50%` residue accepted (not a defect).
+
+**Next:** cherry-pick S1's batch 15 (`39f637cf`+`d762d9e3`) for joint verification
+(coordinator-approved, Window-1 precedent): lists slice, iframe-body-margin-attributes
+(child cases should flip with P2), iframe-marginwidth-marginheight (window[0].document
+TypeError = S2/S3). Then joint batch-16 window with S1 (fieldset/legend + parked iframe
+half riding along; canary = 26 passing fieldset paths + banked slice). Reset at Window 3.
