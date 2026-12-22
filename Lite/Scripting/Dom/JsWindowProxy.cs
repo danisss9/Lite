@@ -94,6 +94,41 @@ internal sealed class JsWindowProxy : IJsDynamicMembers
         return MarshalAcrossRealms(value, _target.RawEngine, _source.RawEngine, requesting, name);
     }
 
+    /// <summary>P-S4-2 (S4, rulings-batch-12): the SET half of the dynamic-members proxy.
+    /// <c>win.onload = fn</c> from another realm must land on the TARGET window's own
+    /// on{type} global — that is what the window's dispatch reads at event time — instead of
+    /// becoming an expando on the accessing realm's wrapper that the target never sees.
+    /// Event-handler names (on*) marshal the value into the target realm (a function wraps
+    /// as a cross-realm host callable, null/undefined clear the handler); any other name
+    /// returns false and keeps the wrapper-expando fallback. Cross-origin targets keep the
+    /// fallback too (HTML §6.1's cross-origin member list has no event handlers), and so
+    /// does a third realm holding a shared proxy — the value lives in the accessing realm
+    /// and only the source engine can marshal it. Activates when the interop half
+    /// (IJsDynamicMembers.TrySetMember + the proxy set trap, S3 custody) is integrated.</summary>
+    public bool TrySetMember(QuickJsRealm requesting, string name, QuickJsValue value)
+    {
+        if (string.IsNullOrEmpty(name) || !name.StartsWith("on", StringComparison.Ordinal)) return false;
+        if (_source.Origin != _target.Origin) return false;
+        if (requesting.Handle != _source.RawEngine.Realm.Handle) return false;
+        if (ReferenceEquals(_source, _target))
+        {
+            // Same-realm proxy: set directly so win.onload === fn identity holds.
+            using var direct = value.Clone();
+            _target.RawEngine.SetValue(name, new JsValue(_target.RawEngine, direct));
+            return true;
+        }
+        // The wrapper the target realm ends up holding captures the source-realm function,
+        // so a callable's cloned native value stays alive for as long as that global does —
+        // the same ownership pattern as GetMember's cross-realm marshal. Non-callables are
+        // copied by value and capture nothing, so their clone is disposed here.
+        var jsValue = new JsValue(_source.RawEngine, value.Clone());
+        using var marshaled = MarshalAcrossRealms(jsValue, _source.RawEngine, _target.RawEngine,
+            _target.RawEngine.Realm, name);
+        _target.RawEngine.SetValue(name, new JsValue(_target.RawEngine, marshaled));
+        if (!jsValue.IsCallable()) jsValue.Native?.Dispose();
+        return true;
+    }
+
     /// <summary>window.opener (HTML §5.2): the WindowProxy of the context that opened or
     /// navigated the target, or null when the relationship was severed (noopener/
     /// noreferrer) or never existed. The opener engine comes from the auxiliary record

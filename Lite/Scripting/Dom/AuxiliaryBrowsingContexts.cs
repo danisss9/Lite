@@ -211,6 +211,18 @@ internal static class AuxiliaryBrowsingContexts
     /// auxiliary contexts in creation order. Closed and opener-severed (noopener)
     /// contexts are not familiar and are skipped.
     /// </summary>
+    /// <summary>HTML §5.2's "familiar to" gate for named lookup: an auxiliary context
+    /// that was closed or opener-severed (noopener/noreferrer) is not familiar and must
+    /// not be found by name. P-S4-1 makes NestedEngines() yield the group's auxiliary
+    /// engines, so the subtree walks in <see cref="FindByName"/> can reach an auxiliary
+    /// record without passing through the explicit auxiliary loop — the gate applies on
+    /// every candidate path, not only the record loop.</summary>
+    private static bool IsFamiliar(JsEngine candidate)
+    {
+        var record = RecordFor(candidate);
+        return record is null || (!record.Closed && !record.Severed);
+    }
+
     internal static JsEngine? FindByName(JsEngine incumbent, string name)
     {
         if (name.Length == 0) return null;
@@ -220,12 +232,14 @@ internal static class AuxiliaryBrowsingContexts
         foreach (var candidate in SelfAndNested(incumbent))
         {
             if (!visited.Add(candidate)) continue;
+            if (!IsFamiliar(candidate)) continue;
             if (string.Equals(NameOf(candidate), name, StringComparison.Ordinal))
                 return candidate;
         }
         foreach (var candidate in SelfAndNested(group.Top))
         {
             if (!visited.Add(candidate)) continue;
+            if (!IsFamiliar(candidate)) continue;
             if (string.Equals(NameOf(candidate), name, StringComparison.Ordinal))
                 return candidate;
         }
@@ -241,6 +255,7 @@ internal static class AuxiliaryBrowsingContexts
             foreach (var candidate in SelfAndNested(engine))
             {
                 if (!visited.Add(candidate)) continue;
+                if (!IsFamiliar(candidate)) continue;
                 if (string.Equals(NameOf(candidate), name, StringComparison.Ordinal))
                     return candidate;
             }
