@@ -102,5 +102,13 @@ always; any regression on a currently-passing path reverts the responsible hunk.
 | `html5-parse` gate | post-fix | **1,891/1,891** — unchanged |
 | `html5-tokenizer` gate | post-fix | **7,052/7,053** — unchanged |
 | canary (199 paths, `s1-b13-canary.json`) | post-fix | **155/155 in-scope, baseline held, 0 regressed, 0 missing** |
-| rendering slice vs `C-pass.txt` (`s1-b13-render.json`) | post-fix | **completed: 152/262 pass; baseline 129/129 in-scope held, 0 regressed, 0 missing.** Diff vs S7's banked before-state (`s7-run-final.json`) on the 177 common paths: **5 fail→pass flips** (figure, table-bordercolor-001, hr/size, input-align-right-1/2), **0 regressions** |
+| rendering slice vs `C-pass.txt` | post-fix | **VALID evidence: `s1-b13-render-rerun.json`, completed:True at sourceRevision `54898d51`** (clean-tree re-run after the program identity-hazard notice invalidated the first report — see note below). 152/262 pass; baseline 129/129 in-scope held, 0 regressed, 0 missing. Diff vs S7's banked before-state on the 177 common paths: **5 fail→pass flips** (figure, table-bordercolor-001, hr/size, input-align-right-1/2), **0 regressions** |
 | units full | post-fix | **1,314 passed / 0 failed** (1,302 baseline + 12 new pins) |
+
+**Evidence-integrity note (program hazard notice, 2026-12-22):** the first slice report
+(`s1-b13-render.json`) was written while this batch's fix/docs commits were landing mid-run and
+came back `completed: False` — identity mismatch, not reusable evidence. The verdict above rests
+on the clean-tree re-run (`s1-b13-render-rerun.json`, completed:True, sourceRevision `54898d51`),
+which reproduced the identical outcome (152/262, 129/129 held, same 5 flips, 0 regressions).
+Protocol adopted: clean tree + hands off during every evidence run; reports to /tmp while any
+run is in flight (artifacts/ is inside the hashed tree).
