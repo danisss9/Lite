@@ -21,6 +21,18 @@ internal static class JsFetch
         /// <summary>The response's Content-Type — set for blob: and data: URLs so the
         /// JS shim can expose it through response.headers (patch request S6-P3).</summary>
         public string contentType { get; set; } = "";
+        /// <summary>Response type per Fetch §6.1: "basic", "cors", "opaque", "default".
+        /// Set by the native layer based on request mode and origin comparison.
+        /// Consumed by the JS shim (patch request S6-P6).</summary>
+        public string responseType { get; set; } = "basic";
+        /// <summary>The final response URL after redirects, fragment included.
+        /// The JS shim strips the fragment for response.url (patch request S6-P6).</summary>
+        public string responseUrl { get; set; } = "";
+        /// <summary>Whether the response went through at least one redirect.</summary>
+        public bool redirected { get; set; }
+        /// <summary>All response headers as name/value pairs for the JS shim to build
+        /// a full Headers object (patch request S6-P6).</summary>
+        public string[][] headers { get; set; } = [];
     }
 
     /// <summary>JS signature: __nativeFetch(url, options, callback).</summary>
@@ -102,12 +114,32 @@ internal static class JsFetch
                 if (!allowed) return new FetchResult { error = "Cross-origin response failed CORS" };
             }
             var text = response.Content.ReadAsStringAsync().Result;
+
+            // Fetch §6.1: response type is "basic" for same-origin, "cors" for cross-origin
+            // that passed the CORS check, "opaque" for no-cors cross-origin.
+            var responseType = crossOrigin ? "cors" : "basic";
+            var finalUrl = response.RequestMessage?.RequestUri?.ToString() ?? resolved;
+            var wasRedirected = !string.Equals(finalUrl, resolved, StringComparison.OrdinalIgnoreCase);
+
+            // Collect all response headers for the JS shim.
+            var headerPairs = new List<string[]>();
+            foreach (var h in response.Headers)
+                foreach (var v in h.Value)
+                    headerPairs.Add([h.Key, v]);
+            if (response.Content.Headers.ContentType is not null)
+                headerPairs.Add(["content-type", response.Content.Headers.ContentType.ToString()]);
+
             return new FetchResult
             {
                 ok = (int)response.StatusCode is >= 200 and < 300,
                 status = (int)response.StatusCode,
                 statusText = response.ReasonPhrase ?? "",
                 body = text,
+                responseType = responseType,
+                responseUrl = finalUrl,
+                redirected = wasRedirected,
+                headers = headerPairs.ToArray(),
+                contentType = response.Content.Headers.ContentType?.ToString() ?? "",
             };
         }
         catch (Exception ex)
@@ -120,7 +152,11 @@ internal static class JsFetch
     {
         if (!Lite.Network.DataUri.TryDecodeText(dataUri, out var text, out _))
             return new FetchResult { error = "malformed data URI" };
-        return new FetchResult { ok = true, status = 200, statusText = "OK", body = text };
+        return new FetchResult
+        {
+            ok = true, status = 200, statusText = "OK", body = text,
+            responseType = "basic", responseUrl = dataUri,
+        };
     }
 
     /// <summary>
@@ -148,6 +184,9 @@ internal static class JsFetch
             statusText = "OK",
             body = blob.text(),
             contentType = string.IsNullOrEmpty(blob.type) ? "application/octet-stream" : blob.type,
+            responseType = "basic",
+            responseUrl = url,
+            headers = [["content-type", string.IsNullOrEmpty(blob.type) ? "application/octet-stream" : blob.type]],
         };
     }
 
@@ -210,6 +249,7 @@ public class JsHeaders
     {
         var key = Normalize(name);
         var text = (value ?? string.Empty).Trim(' ', '\t');
+        ValidateNameValue(key, text);
         for (var i = 0; i < _list.Count; i++)
             if (_list[i].Key == key)
             {
@@ -246,6 +286,7 @@ public class JsHeaders
     {
         var key = Normalize(name);
         var text = (value ?? string.Empty).Trim(' ', '\t');
+        ValidateNameValue(key, text);
         var kept = false;
         for (var i = _list.Count - 1; i >= 0; i--)
         {
@@ -255,6 +296,28 @@ public class JsHeaders
             kept = true;
         }
         if (!kept) _list.Add(new(key, text));
+    }
+
+    /// <summary>Fetch §5.1 (2014 snapshot): header names must match the token production
+    /// and values must not contain null bytes, CR, or LF. Throws TypeError on violation.</summary>
+    private static void ValidateNameValue(string name, string value)
+    {
+        if (name.Length == 0)
+            throw new ArgumentException("Header name must not be empty.", "name");
+        foreach (var c in name)
+        {
+            // HTTP token characters per RFC 7230: alphanumeric and !#$%&'*+-.^_`|~
+            if (c is >= 'a' and <= 'z' or >= '0' and <= '9' or
+                '!' or '#' or '$' or '%' or '&' or '\'' or '*' or '+' or '-' or '.' or
+                '^' or '_' or '`' or '|' or '~')
+                continue;
+            throw new ArgumentException($"Invalid header name character: U+{(int)c:X4}", "name");
+        }
+        foreach (var c in value)
+        {
+            if (c is '\0' or '\r' or '\n')
+                throw new ArgumentException($"Invalid header value character: U+{(int)c:X4}", "value");
+        }
     }
 
     public void delete(string? name)
@@ -303,6 +366,10 @@ public class JsResponse
     private readonly string _text;
     private readonly int _status;
     private readonly string _statusText;
+    private string _type = "default";
+    private string _url = string.Empty;
+    private bool _redirected;
+    private bool _bodyUsed;
 
     public JsResponse() : this(null, null) { }
 
@@ -352,35 +419,131 @@ public class JsResponse
         _headers = new JsHeaders();
     }
 
-    public string type => "default";
-    public string url => string.Empty;
+    /// <summary>Response type per Fetch §6.1: "basic", "cors", "default", "error",
+    /// "opaque", or "opaqueredirect". "default" for script-constructed responses;
+    /// the fetch path sets the actual type via <see cref="SetFetchState"/>.</summary>
+    public string type => _type;
+
+    /// <summary>The response's URL, fragment excluded (Fetch §6.1: "response's url
+    /// list's last item, with its fragment set to null"). Set by the fetch path.</summary>
+    public string url => _url;
+
     public bool ok => _status is >= 200 and <= 299;
     public int status => _status;
     public string statusText => _statusText;
     public JsHeaders headers => _headers;
-    public bool redirected => false;
-    public bool bodyUsed => false;
+    public bool redirected => _redirected;
+    public bool bodyUsed => _bodyUsed;
 
     /// <summary>No <c>ReadableStream</c> in this engine — and null is also the spec's default for
     /// <c>new Response()</c>, which is what the reviewed page asserts.</summary>
     public object? body => null;
 
+    /// <summary>Sets the fetch-path state (type, url, redirected) after construction.
+    /// Used by the native fetch completion to stamp the actual response metadata.</summary>
+    internal void SetFetchState(string responseType, string responseUrl, bool wasRedirected)
+    {
+        _type = responseType;
+        // Fetch §6.1: the url getter returns the URL with its fragment excluded.
+        var fragmentIdx = responseUrl.IndexOf('#');
+        _url = fragmentIdx >= 0 ? responseUrl[..fragmentIdx] : responseUrl;
+        _redirected = wasRedirected;
+    }
+
     /// <summary>A response over the same status/statusText/headers with the body already read; the
     /// headers are copied, so mutating the clone's list does not touch the original's.</summary>
     public JsResponse clone()
     {
+        if (_bodyUsed) throw new InvalidOperationException("Cannot clone a disturbed response body.");
         var copy = new JsResponse(_status, _statusText, _text);
+        copy._type = _type;
+        copy._url = _url;
+        copy._redirected = _redirected;
         foreach (var pair in _headers.Pairs) copy._headers.append(pair.Key, pair.Value);
         return copy;
     }
 
-    public string text() => _text;
-
-    public object? json()
+    /// <summary>Body mixin (Fetch §5.2 of the 2014 snapshot): consumes the body and returns
+    /// a Promise resolving to the body's text. Marks the body as used.</summary>
+    public JsValue text()
     {
-        if (JsEngine.Instance?.RawEngine is not { } engine) return null;
-        var literal = System.Text.Json.JsonSerializer.Serialize(_text);
-        return engine.Evaluate($"JSON.parse({literal})").ToObject();
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        return ResolvedPromise(_text);
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to the
+    /// result of parsing the body as JSON.</summary>
+    public JsValue json()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return RejectedPromise("No script engine.");
+        try
+        {
+            var literal = System.Text.Json.JsonSerializer.Serialize(_text);
+            return engine.Evaluate($"Promise.resolve(JSON.parse({literal}))");
+        }
+        catch (Exception ex)
+        {
+            return RejectedPromise(ex.Message);
+        }
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to an
+    /// ArrayBuffer containing the body's bytes (UTF-8 encoded).</summary>
+    public JsValue arrayBuffer()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return RejectedPromise("No script engine.");
+        var bytes = System.Text.Encoding.UTF8.GetBytes(_text);
+        var literal = System.Text.Json.JsonSerializer.Serialize(bytes);
+        return engine.Evaluate($"Promise.resolve(new Uint8Array({literal}).buffer)");
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to a
+    /// Blob containing the body, typed by the Content-Type header.</summary>
+    public JsValue blob()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return RejectedPromise("No script engine.");
+        var contentType = _headers.get("content-type") ?? "";
+        // Strip parameters (charset etc.) — the Blob type is the essence only.
+        var semicolon = contentType.IndexOf(';');
+        var essence = semicolon >= 0 ? contentType[..semicolon].Trim() : contentType.Trim();
+        var blob = new JsBlob(_text, essence);
+        engine.SetValue("__lastBlob", blob);
+        return engine.Evaluate("Promise.resolve(__lastBlob)");
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to a
+    /// FormData parsed from the body (multipart/form-data or application/x-www-form-urlencoded).</summary>
+    public JsValue formData()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        return RejectedPromise("formData() parsing is not yet implemented.");
+    }
+
+    private static JsValue ResolvedPromise(string value)
+    {
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        var literal = System.Text.Json.JsonSerializer.Serialize(value);
+        return engine.Evaluate($"Promise.resolve({literal})");
+    }
+
+    private static JsValue RejectedPromise(string message)
+    {
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        var literal = System.Text.Json.JsonSerializer.Serialize(message);
+        return engine.Evaluate($"Promise.reject(new TypeError({literal}))");
     }
 }
 
@@ -486,6 +649,9 @@ public class JsRequest
         var body = init.Get("body");
         if (!body.IsUndefined() && !body.IsNull())
         {
+            // Fetch §4.3 (2014 snapshot): GET/HEAD requests cannot have a body.
+            if (Method is "GET" or "HEAD")
+                throw new ArgumentException($"{Method} request cannot have a body.", "body");
             BodyText = body.IsString() ? body.AsString() : body.AsString();
             HasBody = true;
             // §4.3 step 8: a string body is text/plain;charset=UTF-8, and the Content-Type header is
@@ -537,7 +703,7 @@ public class JsRequest
     public bool keepalive => false;
     public bool isReloadNavigation => false;
     public bool isHistoryNavigation => false;
-    public bool bodyUsed => false;
+    public bool bodyUsed => _bodyUsed;
 
     /// <summary>No <c>ReadableStream</c> here — null, as for <see cref="JsResponse.body"/>.</summary>
     public object? body => null;
@@ -575,4 +741,90 @@ public class JsRequest
     /// leaves the other alone. There is no body stream to disturb, so the bodyUsed check cannot
     /// fire here.</summary>
     public JsRequest clone() => new(this);
+
+    // ---- Body mixin (Fetch §5.2 of the 2014 snapshot) ----
+
+    private bool _bodyUsed;
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to the
+    /// body's text. Marks the body as used.</summary>
+    public JsValue text()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        return ResolvedPromise(BodyText);
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to the
+    /// result of parsing the body as JSON.</summary>
+    public JsValue json()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        try
+        {
+            var literal = System.Text.Json.JsonSerializer.Serialize(BodyText);
+            return engine.Evaluate($"Promise.resolve(JSON.parse({literal}))");
+        }
+        catch (Exception ex)
+        {
+            return RejectedPromise(ex.Message);
+        }
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to an
+    /// ArrayBuffer containing the body's bytes (UTF-8 encoded).</summary>
+    public JsValue arrayBuffer()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        var bytes = System.Text.Encoding.UTF8.GetBytes(BodyText);
+        var literal = System.Text.Json.JsonSerializer.Serialize(bytes);
+        return engine.Evaluate($"Promise.resolve(new Uint8Array({literal}).buffer)");
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to a
+    /// Blob containing the body, typed by the Content-Type header.</summary>
+    public JsValue blob()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        var contentType = _headers.get("content-type") ?? "";
+        var semicolon = contentType.IndexOf(';');
+        var essence = semicolon >= 0 ? contentType[..semicolon].Trim() : contentType.Trim();
+        var blob = new JsBlob(BodyText, essence);
+        engine.SetValue("__lastBlob", blob);
+        return engine.Evaluate("Promise.resolve(__lastBlob)");
+    }
+
+    /// <summary>Body mixin: consumes the body and returns a Promise resolving to a
+    /// FormData parsed from the body.</summary>
+    public JsValue formData()
+    {
+        if (_bodyUsed) return RejectedPromise("Body has already been consumed.");
+        _bodyUsed = true;
+        return RejectedPromise("formData() parsing is not yet implemented.");
+    }
+
+    private static JsValue ResolvedPromise(string value)
+    {
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        var literal = System.Text.Json.JsonSerializer.Serialize(value);
+        return engine.Evaluate($"Promise.resolve({literal})");
+    }
+
+    private static JsValue RejectedPromise(string message)
+    {
+        var engine = JsEngine.Instance?.RawEngine;
+        if (engine is null) return JsValue.Undefined;
+        var literal = System.Text.Json.JsonSerializer.Serialize(message);
+        return engine.Evaluate($"Promise.reject(new TypeError({literal}))");
+    }
 }
