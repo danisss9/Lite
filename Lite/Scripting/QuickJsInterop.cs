@@ -19,6 +19,24 @@ internal interface IJsDynamicMembers
     QuickJsValue GetMember(QuickJsRealm requesting, string name);
 }
 
+/// <summary>A host object that carries a WebIDL <c>iterable&lt;&gt;</c> declaration. The interop
+/// projects <see cref="GetIteratorEntries"/> onto <c>Symbol.iterator</c> — on the interface
+/// prototype the wrapper is branded into, or as an own property of the wrapper when the host
+/// type has no interface name (see <see cref="Engine.EnsureIterable"/>) — so <c>[...host]</c>,
+/// <c>Array.from(host)</c> and <c>for…of</c> enumerate the entries WITHOUT the host type
+/// exposing an indexer. An indexer would make <c>host[0]</c> resolve to an entry, which the
+/// spec forbids (FormData has no indexed properties; <c>formData[0]</c> must be undefined).
+/// Entries are materialised when the iterator is created and each is converted by the ordinary
+/// host-value rules, so an entry that is itself a list (a <c>[name, value]</c> pair) reaches
+/// script as a JS array. Implement the interface explicitly: the binder never exposes
+/// <see cref="GetIteratorEntries"/> as a script-visible member, even for an implicit
+/// implementation.</summary>
+public interface IJsIterable
+{
+    /// <summary>The entries the iterator yields, in iteration order.</summary>
+    IEnumerable<object?> GetIteratorEntries();
+}
+
 /// <summary>The browser's managed boundary to a QuickJS realm.</summary>
 public sealed class Engine : IDisposable
 {
@@ -533,13 +551,58 @@ public sealed class Engine : IDisposable
         if (interfaceName is null)
         {
             _branded.Add(value);
+            EnsureIterable(wrapped, value);
             return;
         }
         _brand ??= _realm.Eval("(o, n) => globalThis.__lite_brand ? (__lite_brand(o, n), true) : false");
         using var name = _realm.String(interfaceName);
         using var applied = _brand.Call(arguments: [wrapped, name]);
         if (applied.Kind == QuickJsKind.Boolean && applied.AsBoolean())
+        {
             _branded.Add(value);
+            EnsureIterable(wrapped, value);
+        }
+    }
+
+    private QuickJsValue? _iterateEntries;
+    private QuickJsValue? _installIterable;
+
+    /// <summary>Projects an <see cref="IJsIterable"/> host object's entries onto JavaScript's
+    /// iteration protocol: <c>Symbol.iterator</c> is installed on the interface prototype the
+    /// wrapper was just branded into, or as an own property of the wrapper when the host type
+    /// has no interface name. The shared host-object prototype never receives the method — only
+    /// a prototype carrying a string <c>Symbol.toStringTag</c> (an interface prototype) or the
+    /// wrapper itself may gain it, so an unbranded host cannot make every host object in the
+    /// realm answer <c>Symbol.iterator</c>. The receiver is unwrapped and checked at call time,
+    /// so calling the method with a foreign <c>this</c> raises a catchable TypeError. Indexed
+    /// collections keep their proxy's index-based iterator, which shadows any prototype
+    /// method; this path is for host objects WITHOUT an indexer.</summary>
+    private void EnsureIterable(QuickJsValue wrapped, object value)
+    {
+        if (value is not IJsIterable) return;
+        _iterateEntries ??= _realm.HostFunction("__lite_iterateEntries", 1, (_, args) =>
+        {
+            if (UnwrapHost(args[0]) is not IJsIterable iterable)
+                throw JsErrors.Native(this, "TypeError", "Illegal invocation");
+            // Materialised at [Symbol.iterator]() call time: a snapshot of the host's list,
+            // each entry converted by the ordinary host-value rules.
+            return ConvertToNative(iterable.GetIteratorEntries());
+        });
+        _installIterable ??= _realm.Eval("""
+            (wrapped, iterateEntries) => {
+              const proto = Object.getPrototypeOf(wrapped);
+              // An interface prototype carries a string Symbol.toStringTag; the shared
+              // host-object prototype does not, and must never gain Symbol.iterator.
+              const target = proto && typeof proto[Symbol.toStringTag] === 'string' ? proto : wrapped;
+              if (!Object.prototype.hasOwnProperty.call(target, Symbol.iterator)) {
+                Object.defineProperty(target, Symbol.iterator, {
+                  value: function () { return iterateEntries(this)[Symbol.iterator](); },
+                  writable: true, enumerable: false, configurable: true,
+                });
+              }
+            }
+            """);
+        using var ignored = _installIterable.Call(arguments: [wrapped, _iterateEntries]);
     }
 
     private QuickJsValue BindDelegate(Delegate callback)
@@ -831,6 +894,11 @@ public sealed class Engine : IDisposable
         }
         var methodGroups = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => !m.IsSpecialName && m.DeclaringType != typeof(object))
+            // IJsIterable.GetIteratorEntries is the iterable-declaration seam, not a
+            // script-visible operation: even an implicit implementation must not be bound
+            // by name (an explicit implementation is private and never reaches this query).
+            .Where(m => !(m.Name == nameof(IJsIterable.GetIteratorEntries)
+                && typeof(IJsIterable).IsAssignableFrom(type)))
             .GroupBy(m => m.Name)
             .Select(g =>
             {
