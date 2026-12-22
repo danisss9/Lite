@@ -138,6 +138,7 @@ internal static class StyleResolver
             if (!string.IsNullOrEmpty(declared) && !declared.Equals("inherit", StringComparison.OrdinalIgnoreCase))
                 continue;
             child.StyleOverrides[prop] = ComputedForInheritance(parent, prop, effective);
+            child.InheritedChannelProps.Add(prop);
         }
     }
 
@@ -165,12 +166,24 @@ internal static class StyleResolver
             }
             foreach (var prop in inherited)
             {
-                if (child.StyleOverrides.ContainsKey(prop)) continue;
+                if (child.StyleOverrides.ContainsKey(prop))
+                {
+                    // Refresh only values the child received by inheritance and no own writer
+                    // has since overwritten: the child's own cascade declaration, presentational
+                    // hint or script inline style always wins over the parent's updated value
+                    // (§6.2.1; rulings-batch-13.md §2 — the li kept the pre-hint UA 'disc' stamp
+                    // instead of inheriting the ul's hinted 'circle').
+                    if (!child.InheritedChannelProps.Contains(prop)) continue;
+                    if (child.CascadeAppliedProps.Contains(prop)) continue;
+                    if (child.HintAppliedProps.Contains(prop)) continue;
+                    if (child.JsInlineStyleProps.Contains(prop)) continue;
+                }
                 if (!node.StyleOverrides.TryGetValue(prop, out var effective)) continue;
                 var declared = OwnStyle()?.GetPropertyValueSafe(prop)?.Trim();
                 if (!string.IsNullOrEmpty(declared) && !declared.Equals("inherit", StringComparison.OrdinalIgnoreCase))
                     continue;
                 child.StyleOverrides[prop] = ComputedForInheritance(node, prop, effective);
+                child.InheritedChannelProps.Add(prop);
                 stamped = true;
             }
             // §6.2.1: a non-inherited property in the parent's override channel (such as a

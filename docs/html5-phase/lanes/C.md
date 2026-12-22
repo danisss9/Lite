@@ -368,3 +368,102 @@ enforced between subtests, not within one. It cost this batch a full re-shard of
 4. `ISO-2022-JP` half-width katakana stays pinned and deferred; GBK/gb18030 are the two encoder
    families still unimplemented in custody, and they cannot show at WPT level until Lane A's byte
    body lands.
+
+## 10. Batch 4 exit (18 December 2026) — patch request 9 closed
+
+Verdicts, measurement and the negative check: [rulings-batch-4.md](../rulings-batch-4.md).
+
+**Patch request 9 is closed.** `Lite/Drawer.Text.cs` registered the hit region of every P, H1–H6 and
+LABEL from `box.MarginBox` — the only margin-box registration in the engine. A margin is outside the
+element (CSS 2.1 §8.1), so a paragraph with a 100px bottom margin answered for everything in it:
+mousedown, mouseup, click, hover and the input-action dispatch all landed on the paragraph. The
+registration is now the **border box**: the box the element occupies and paints, padding included,
+and wide enough that text still resolves to the block. Not the content box, and an empty block of
+zero height stays legitimately unclickable.
+
+**Lane B's consumer-side filter is untouched** (`BrowserWindow.RegionClaimsPoint`, the same filter in
+`HitRegion.CursorAt`). It is defence in depth now rather than the mechanism, and the two agree about
+which box is clickable — verified, not asserted: the `^uievents/` slice is byte-identical before and
+after at path level.
+
+| Gate | Result |
+| --- | --- |
+| `^uievents/` before (`1e9acc23`) → after | 16/73 → **16/73**, `fail 50 / unsupported 6 / timeout 1` both runs, **0 lost, 0 gained**; `click-on-body`, `click-on-div`, `click-on-html` still green |
+| `css21` (mandatory: this file is the paint path) | **52/52**, 0 expected-fail, 0 unexpected-pass |
+| `HitRegionTargetTests` / `Cursor` / `HitRegion` | 5 / 10 / 11 passed |
+| new `Lite.Tests/HitRegionMarginBoxTests.cs` | 4 passed, and **3 of the 4 fail if the line is put back** (deltas exactly the fixture margins) |
+
+The new tests read the regions the *painter produced* rather than what a click resolves to, because a
+click-level assertion cannot tell a correct registration from one the consumer filter is covering
+for — that filter is precisely why the slice does not move while the defect is real.
+
+### Handover
+
+1. The next item in this lane's queue is `html/rendering` + `html/obsolete` (HB7). Nothing in
+   embedded-content is left that a lane can fix: wave 1 is measured complete (627 entries, 112 pass)
+   and its residue is P10 (canvas script surface), P11 (WebVTT), P7 (`Image`), P8 (`*-crash.html`)
+   and a media decoder this build does not have.
+2. P12 (a hard per-entry wall-clock kill) is still open and still costs measurements: one hanging page
+   truncated a 314-entry run and needed a hand re-shard.
+3. Encoding: the encoders are observable but the bytes are Lane A's (UTF-8 escapes), and the
+   `*-encode-form*` family never settles its submission navigation. GBK/gb18030 remain the two
+   encoder families unimplemented in custody; ISO-2022-JP's half-width katakana stays pinned.
+
+## 11. S7 batch 1 exit (22 December 2026) — HB7 rendering & obsolete triage
+
+Verdicts and citations: [rulings-batch-7.md](../rulings-batch-7.md). Branch
+`vibe/you-are-s7-layout-rendering`, base `main` at `290630a5` plus the cherry-picked batch-4
+commits (`2b75b95c` fix, `1bf82242` docs — P9 was already landed on `vibe/encoding-hb1-floor`
+and had never reached `main`; the eight-agent brief predates that landing).
+
+**The cluster is measured, not drained.** 338 manifest paths under `html/rendering/` +
+`html/obsolete/` (two hanging pages excluded, see rulings §3): **189/302 pass, baseline
+160/160 held, 0 regressed, 0 missing** against `C-pass.txt`. Of the 95 fails, the family
+verdicts route roughly 20 to post-target reclassification, ~20 to S1 (UA sheet +
+`ApplyPresentationalHints` in `Lite/Parser.cs`), ~6 to S2 (computed-style exposure and the
+REC ch. 11 obsolete Document IDL), 18 to harness (manual/print/reviewed timeouts), and the
+remaining ~45 to S7-or-joint families that are measured and routed but **not root-caused** —
+they are the next batch's fix list (rulings §4.5), fieldset/legend (17 paths, joint with S1)
+first.
+
+**Verification on `1bf82242`**: units all green (HitRegion 11, MarginBox 5, Layout 152, Box
+127 …); `css21` **52/52**; the six-fixture media canary **4/4**; `^uievents/` before/after the
+registration fix **18/73 → 18/73, path-level identical** (S4's `RegionClaimsPoint` guard is
+now defence-in-depth and can be re-evaluated at S4's discretion); cluster baseline zero
+losses. No `LayoutNode` projection change — S2 has nothing to re-project.
+
+**Five patch requests opened** (rulings §6): S1 UA sheet, S1 presentational hints, S2
+computed-style exposure, S2 obsolete Document IDL, integrator `test-timeouts.txt` entries for
+the two hanging `lists-styles*.html` pages. The largest single lever on the cluster is the
+S1 pair (~20 of the 95 fails in one file).
+
+## 12. S7 batch 2 exit (22 December 2026) — S1 style side verified, inheritance refresh, OffsetLeft ruled
+
+Verdicts and citations: [rulings-batch-7b.md](../rulings-batch-7b.md). Branch
+`vibe/you-are-s7-layout-rendering` at `ec0a6d01` + this batch's code edits.
+
+**S1's batch-13 style side cherry-picked (`ec0a6d01`) and re-verified, not trusted**: the exact
+5 flips S1 claimed (figure, table-bordercolor-001, hr/size, input-align-right-1/2), 0
+regressions, 12/12 pins, baseline 160/160 held. **Override-channel inheritance refresh landed**
+(`LayoutNode.InheritedChannelProps` + `StyleResolver` refresh logic — S1's batch-13 §2 handoff):
+`<ul type=circle><li>` now inherits the hinted circle instead of keeping the pre-hint UA disc;
+flips ol-type-supported ×2 (banked slice) + lists-presentational-hints-ascii-case-insensitive
+(lists slice), units green, zero lost passes. **DomTests.OffsetLeft ruled a test
+order-dependency** (S3's flag): the test relied on earlier classes' persistent Ahem
+registration; it now registers Ahem itself and passes in isolation — the engine geometry was
+correct all along (50,0,d with Ahem). Test-only edit in shared custody, flagged.
+
+**Banked 302-path slice: 196 pass** (189 → 194 +S1 → 196 +this batch), baseline 160/160 held
+across all chunks, css21 52/52, media canary 4/4, uievents 18/73 path-identical.
+
+**Coverage correction**: the batch-1 slice missed 188 tree pages (mostly testharness kind);
+several batch-1 citations came from a killed run's partial output. Addendum added to
+rulings-batch-7.md; the complete 519-term tree-derived slice is batch 3's measurement with the
+retry-chunk runner (`s7-run-chunks.sh`) — long runs are being killed externally on this machine
+(exit 127, no crash record).
+
+**Rendered-legend family root-caused and deferred to joint batch 3** (rulings-batch-7b §6): the
+engine has zero rendered-legend code; the 16 target reftests use explicit CSS and test the
+algorithm itself; implementing it risks the 26 currently-passing fieldset paths, and S1's UA
+half is deferred to the same joint batch. Follow-up patch requests to S1: list-type keyword
+coverage (`none`, li both-sets — REC-text verification caveat) and body/iframe margin hints.

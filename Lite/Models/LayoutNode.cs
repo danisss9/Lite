@@ -109,6 +109,7 @@ public class LayoutNode
                 StyleOverrides[kv.Key] = kv.Value;
         CascadeAppliedProps.Clear();
         HintAppliedProps.Clear();
+        InheritedChannelProps.Clear();
         Attributes.Clear();
         if (!string.IsNullOrEmpty(id)) Attributes["id"] = id;
         if (href is not null) Attributes["href"] = href;
@@ -162,6 +163,14 @@ public class LayoutNode
     /// <summary>StyleOverrides keys explicitly written via JS <c>element.style.*</c>: preserved
     /// across K1 mid-parse/post-parse <see cref="RebindForTraverse"/> passes.</summary>
     public HashSet<string> JsInlineStyleProps { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Keys in <see cref="StyleOverrides"/> whose value was stamped by PARENT
+    /// inheritance (StyleResolver.InheritFromParentOverrides / InheritOverrideChannelIntoSubtree)
+    /// rather than by the element's own cascade, inline style, script mutation or presentational
+    /// hint. When the parent's channel value changes after the child was stamped (a post-order
+    /// presentational hint on the parent), the propagation refreshes these stamps; any own writer
+    /// — cascade, hint, script — wins and is never overwritten (rulings-batch-13.md §2: the li
+    /// kept the UA 'disc' stamp instead of inheriting the ul's hinted 'circle').</summary>
+    internal HashSet<string> InheritedChannelProps { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The dynamic pseudo-class rules that can apply to this element, in cascade
     /// order (a later rule's declaration wins); shared by the inline pieces split from it.</summary>
     internal List<DynamicRule>? DynamicRules { get; set; }

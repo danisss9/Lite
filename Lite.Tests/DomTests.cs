@@ -1,4 +1,5 @@
 using Lite;
+using Lite.Layout;
 using Lite.Models;
 using Lite.Rendering;
 using Lite.Scripting;
@@ -18,6 +19,18 @@ public static class DomTests
         // browsers' interoperable reading. The absolute span after 5×10px glyphs in a div at
         // body margin 8 with a 1px border reads offsetLeft 50 (not the page-absolute 59) and
         // offsetParent is the relpos div, whose style the check-layout scripts inspect.
+        //
+        // Self-contained font provisioning: the expectation reads Ahem's 1em squares, and this
+        // test previously relied on an earlier class's PERSISTENT Ahem registration — in
+        // isolation the fallback font measures "12345" at ~5.5px a digit and the test read
+        // 27.49 instead of 50 (S3's batch-2 flag; ruled a test order-dependency, not an engine
+        // bug: with Ahem registered the engine reads exactly 50,0,d). Register Ahem here, the
+        // way AbsPosContainingBlockTests.LayoutAhem does.
+        var repoRoot = Directory.GetCurrentDirectory();
+        while (repoRoot is not null && !File.Exists(Path.Combine(repoRoot, "Lite.sln")))
+            repoRoot = Directory.GetParent(repoRoot)?.FullName;
+        FontRegistry.RegisterFile(Path.Combine(repoRoot!, "Lite.Conformance", "vendor", "wpt", "fonts", "Ahem.ttf"));
+
         const string html = """
             <!doctype html><style>body{margin:8px}</style>
             <div id="d" style="position:relative; border:1px solid blue; font:10px Ahem, monospace">
