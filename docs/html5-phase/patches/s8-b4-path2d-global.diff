@@ -1,0 +1,53 @@
+# Patch request S8 -> S3 (JsEngine.cs custody): register the Path2D global constructor.
+#
+# Status: RULED 2014-TARGET (integrator adjudication 2026-12-22) — apply with the next
+# batch. This file was previously s8-b4-path2d-global-HOLD.diff (split out of the amended
+# s8-b2-canvas-globals.diff pending an era ruling); the HOLD is lifted by the ruling.
+#
+# Citation basis (per the integrator's instruction): Path2D was in the Canvas 2D Context
+# W3C Candidate Recommendation of August 2014, the specification the HTML 5.0 REC §4.11.4
+# references for 2D context APIs; the Path2D constructor and the CanvasRenderingContext2D
+# Path methods (addPath, etc.) are 2014-era surface. The pinned CR snapshot is not
+# fetchable from this environment (w3.org blocks automated access; MS-HTML5 carries no
+# Path2D page and absence of a documentation page is not absence from the REC), so the
+# CR-2014 basis is recorded as the citation. Manifest consequence: historical.html's four
+# Path-related subtests are ruled included 2014-target (marker S8-B4-HIST).
+#
+# What this changes (line numbers approximate — apply by context on current main 7a4d2583):
+# 1. JsEngine.cs bootstrap: `_engine.SetValue("Path2D", typeof(Media.JsPath2D));` before
+#    InstallInterfaceObjects (the bootstrap ctors loop then adopts the host constructor
+#    onto the interface prototype — the same pattern as Blob/URL/MutationObserver).
+# 2. JsEngine.cs parents map: `Path2D: null,` entry.
+#
+# Companions: the S2 WebIdlInterfaces TypeMap branding entry for JsPath2D
+# (s8-b2-webidl-typemap.diff — WITHOUT it, host-constructed Path2D objects present no
+# WebIDL interface name, so `p instanceof Path2D` and String(p) == "[object Path2D]"
+# fail). APPLY ORDER: S8 branch merges first (the Media.JsPath2D custody type must exist),
+# then S2 applies s8-b2-webidl-typemap, then S3 applies this diff.
+#
+# Effect: WPT the-canvas-element/historical.html's setup() stops throwing (it constructs
+# `new Path2D()`), unblocking its Path2D-dependent subtests; the file currently reports
+# 0 subtests for this reason. The JsPath2D host type itself lives in S8 custody
+# (Lite/Media/Canvas/CanvasScriptTypes.cs) and is unchanged by this diff.
+--- a/Lite/Scripting/JsEngine.cs
++++ b/Lite/Scripting/JsEngine.cs
+@@ -468,6 +468,10 @@ internal class JsEngine : IDisposable
+         _engine.SetValue("ResizeObserver", typeof(Dom.JsResizeObserver));
+         _engine.SetValue("IntersectionObserver", typeof(Dom.JsIntersectionObserver));
+ 
++        // Canvas script global (S8, patch s8-b4-path2d-global): Path2D constructible host
++        // type — ruled 2014-target (Canvas 2D Context CR Aug 2014, REC §4.11.4 reference).
++        _engine.SetValue("Path2D", typeof(Media.JsPath2D));
++
+         // Event / CustomEvent constructors (JsEvent is a superset of all event interfaces)
+         _engine.SetValue("Event", typeof(JsEvent));
+         _engine.SetValue("CustomEvent", typeof(JsEvent));
+@@ -697,6 +701,9 @@ internal class JsEngine : IDisposable
+             MessagePort: 'EventTarget', TextMetrics: null, DOMRect: null, DOMRectReadOnly: null,
+             CanvasRenderingContext2D: null, MutationObserver: null, MutationRecord: null,
+             ResizeObserver: null,
++            // Canvas script interface (S8, patch s8-b4-path2d-global): host-bound constructor
++            // registered above; the ctors loop adopts it onto this prototype.
++            Path2D: null,
+           };
+           const statics = {

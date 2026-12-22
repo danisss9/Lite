@@ -6,10 +6,10 @@
 #   postdates the 2014 REC; 2014 creation path is createImageData()") and is REMOVED from this
 #   diff. The JsImageData backing type stays in S8 custody (it backs createImageData).
 #   Manifest: the-canvas-element/imagedata.html reclassified post-target (S8-B4-IDC).
-# - The Path2D global registration is UNRULED (no verified 2014-era evidence either way;
-#   MS-HTML5 documents no Path2D page and absence of a page is not absence from the REC) and
-#   is split out into docs/html5-phase/patches/s8-b4-path2d-global-HOLD.diff — DO NOT apply
-#   that file until the integrator rules on Path2D's era status.
+# - The Path2D global registration was split out pending an era ruling and is NOW RULED
+#   2014-TARGET (integrator adjudication 2026-12-22: Path2D was in the Canvas 2D Context W3C
+#   CR of August 2014, which REC §4.11.4 references) — apply
+#   docs/html5-phase/patches/s8-b4-path2d-global.diff (the former -HOLD file, renamed).
 # - The original diff's TARGET justification (imagedata.html 7/7 + historical.html setup) is
 #   void: imagedata.html is now post-target entry-level and historical.html is mixed with only
 #   its "ImageData support for resolution" subtest ruled post-target (S8-B4-IDC).

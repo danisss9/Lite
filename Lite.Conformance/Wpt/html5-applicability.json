@@ -48455,118 +48455,118 @@
     {
       "path": "html/semantics/embedded-content/the-canvas-element/historical.html",
       "classification": "mixed",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package. Era split (2026-12-22 S8-B4-IDC, integrator §6 ruling item 2): 1 of 22 subtests are post-target — ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2). Post-target subtests: ImageData support for resolution. The other 21 subtests are historical-absence assertions the ruling did not adjudicate; they stay included with a pending-adjudication reason (flags: Path2D setup dependency — era status unruled, file currently reports 0 subtests because setup throws; drawSystemFocusRing/drawCustomFocusRing absence binds post-2014 removals; 'Path'/bitmaprenderer touch post-2014 surface — see docs/html5-phase/rulings-post-window-1.md).",
+      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package. Era split (2026-12-22 S8-B4-IDC, integrator §6 ruling item 2): 1 of 22 subtests are post-target — ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2). Post-target subtests: ImageData support for resolution. The other 21 subtests are historical-absence assertions the ruling did not adjudicate; they stay included with a pending-adjudication reason (flags: Path2D setup dependency — era status unruled, file currently reports 0 subtests because setup throws; drawSystemFocusRing/drawCustomFocusRing absence binds post-2014 removals; 'Path'/bitmaprenderer touch post-2014 surface — see docs/html5-phase/rulings-post-window-1.md). Adjudications applied (2026-12-22 S8-B4-HIST): 4 of 22 subtests post-target (ImageBitmapRenderingContext support for transferImageBitmap; ImageData support for resolution; CanvasRenderingContext2D support for drawSystemFocusRing; CanvasRenderingContext2D support for drawCustomFocusRing); the four Path-related subtests ruled 2014-target (Canvas 2D Context W3C Candidate Recommendation, August 2014 — the specification REC §4.11.4 references for 2D context APIs (citation basis CR-2014; the pinned snapshot is not fetchable from this environment, w3.org blocks automated access)); the remaining pre-2014-removal absence assertions stay included. The subtest-level mixed instrument was approved by the integrator as more precise than the entry-level letter (docs/html5-phase/rulings-post-window-1.md §2). Path2D ruled 2014-target — registration un-held in docs/html5-phase/patches/s8-b4-path2d-global.diff.",
       "assertionInventoryComplete": true,
       "assertions": [
         {
           "name": "Canvas support for supportsContext",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Canvas support for probablySupportsContext",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "CanvasRenderingContext2D support for width",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "CanvasRenderingContext2D support for height",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Canvas support for setContext",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Canvas support for transferControlToProxy",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Window support for CanvasProxy",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Canvas support for commit",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "CanvasRenderingContext2D constructors",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Path2D support for addPathByStrokingPath",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target per integrator adjudication 2026-12-22: CanvasPath methods were in the Canvas 2D Context W3C Candidate Recommendation, August 2014 — the specification REC §4.11.4 references for 2D context APIs (citation basis CR-2014; the pinned snapshot is not fetchable from this environment, w3.org blocks automated access)"
         },
         {
           "name": "Path2D support for addText",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target per integrator adjudication 2026-12-22: CanvasPath methods were in the Canvas 2D Context W3C Candidate Recommendation, August 2014 — the specification REC §4.11.4 references for 2D context APIs (citation basis CR-2014; the pinned snapshot is not fetchable from this environment, w3.org blocks automated access)"
         },
         {
           "name": "Path2D support for addPathByStrokingText",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target per integrator adjudication 2026-12-22: CanvasPath methods were in the Canvas 2D Context W3C Candidate Recommendation, August 2014 — the specification REC §4.11.4 references for 2D context APIs (citation basis CR-2014; the pinned snapshot is not fetchable from this environment, w3.org blocks automated access)"
         },
         {
           "name": "ImageBitmapRenderingContext support for transferImageBitmap",
-          "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "classification": "post-target",
+          "reason": "ImageBitmapRenderingContext was added to the Canvas 2D spec in 2015+; the bitmaprenderer context is post-2014 surface (integrator adjudication 2026-12-22)"
         },
         {
           "name": "Window support for Path",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target per integrator adjudication 2026-12-22: CanvasPath methods were in the Canvas 2D Context W3C Candidate Recommendation, August 2014 — the specification REC §4.11.4 references for 2D context APIs (citation basis CR-2014; the pinned snapshot is not fetchable from this environment, w3.org blocks automated access)"
         },
         {
           "name": "Canvas support for toDataURLHD",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "Canvas support for toBlobHD",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "CanvasRenderingContext2D support for createImageDataHD",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "CanvasRenderingContext2D support for getImageDataHD",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "CanvasRenderingContext2D support for putImageDataHD",
           "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "reason": "2014-target-consistent as written: absence assertion for a member removed before the 2014 REC, or (CanvasRenderingContext2D constructors) the illegal-constructor TypeError the 2014 surface also produces; unopposed by the 2026-12-22 adjudications"
         },
         {
           "name": "ImageData support for resolution",
           "classification": "post-target",
-          "reason": "ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2). The subtest constructs `new ImageData(1, 1)` to assert the absent 'resolution' member; on a 2014-target engine the ImageData global is not exposed, so the guard skips — but the entry as written binds the post-2014 constructor surface. Reclassified rather than absorbed (truth rules §4.6)"
+          "reason": "ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2; marker S8-B4-IDC)"
         },
         {
           "name": "CanvasRenderingContext2D support for drawSystemFocusRing",
-          "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "classification": "post-target",
+          "reason": "drawSystemFocusRing was in the 2014 REC canvas surface; this absence assertion tests the post-2014 removal, not 2014 behavior (integrator adjudication 2026-12-22). The 2014 obligation that it exists is an engine gap — not implemented in Lite/Scripting/Dom/JsCanvasContext2D.cs — tracked in docs/html5-phase/rulings-post-window-1.md §4"
         },
         {
           "name": "CanvasRenderingContext2D support for drawCustomFocusRing",
-          "classification": "included",
-          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+          "classification": "post-target",
+          "reason": "removed together with drawSystemFocusRing (the file groups both under whatwg/html commit ff07c6d); ruled post-target with it (integrator adjudication 2026-12-22) — flagged so the integrator can split it if intended otherwise"
         }
       ]
     },

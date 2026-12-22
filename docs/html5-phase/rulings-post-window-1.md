@@ -49,31 +49,67 @@ integrator prefers entry-level, the override is a one-line change to the script 
   `Lite.Tests/CanvasScriptTests.cs`) — a 2014-era basic option, which the ruling keeps
   target. No modern member (willReadFrequently/colorSpace/desynchronized) is converted, so
   no implementation change was needed.
-- **Path2D global**: UNRULED. Split out of the amended globals diff into
-  `docs/html5-phase/patches/s8-b4-path2d-global-HOLD.diff` — **DO NOT APPLY** until the
-  integrator rules on Path2D's era status. S8 has no verified 2014-era evidence either way
-  (MS-HTML5 carries no Path2D page; absence of a documentation page is not absence from the
-  REC; w3.org blocks automated access from this environment). `JsPath2D` stays in custody
+- **Path2D global**: initially held (no verified 2014-era evidence on my side), then RULED
+  2014-TARGET by the integrator (§6.1) — the registration lives in
+  `docs/html5-phase/patches/s8-b4-path2d-global.diff` (HOLD lifted), to be applied by S3
+  with the next batch together with the S2 typemap branding. `JsPath2D` stays in custody
   regardless — the backing type is not the question; global exposure as 2014-target surface
-  is. Consequence while held: `the-canvas-element/historical.html` reports 0 subtests
-  (its setup() constructs `new Path2D()` and throws).
+  was. Until S3 applies it, `the-canvas-element/historical.html` reports 0 subtests (its
+  setup() constructs `new Path2D()` and throws).
 
-## 4. Flags for integrator adjudication (no unilateral action taken)
+## 4. Flags for integrator adjudication — RESOLVED 2026-12-22 (see §6)
 
-1. **Path2D era status** — rules the HOLD diff above and historical.html's three
-   Path2D-dependent absence subtests (addPathByStrokingPath/addText/addPathByStrokingText).
-2. **historical.html's unruled subtests** (carried included-pending-adjudication in the
-   S8-B4-IDC inventory): (a) `drawSystemFocusRing`/`drawCustomFocusRing` absence assertions —
-   drawSystemFocusRing was in the 2014 REC canvas surface, so asserting its absence binds a
-   post-2014 removal (S8 analysis, needs ruling); (b) `Window support for Path` — the
-   Path→Path2D rename commit is post-2014 WHATWG history; (c) `ImageBitmapRenderingContext
-   support for transferImageBitmap` — bitmaprenderer is post-2014 surface (passes vacuously
-   on a 2014 engine via its `if (context)` guard); (d) the pre-2014-removal absence
-   assertions (probablySupportsContext, setContext, transferControlToProxy, CanvasProxy,
-   commit, context width/height, *HD variants) are 2014-target-consistent as written.
-3. **Entry-level vs subtest-level for historical.html** — see §2 deviation note.
+The three flags raised in §2/§3 were adjudicated by the integrator the same day; §6 records
+the rulings and their application. Remaining open engine-work item tracked there:
+drawSystemFocusRing/drawCustomFocusRing existence (2014 obligation, not implemented).
 
 ## 5. Evidence runs
 
 Post-window cluster baseline + canary are run on the final committed state of this record
-(results filled in the commit that follows the runs; see the batch record commit).
+(results filled in the commit that follows the runs; see the batch record commit). First
+attempt (process-4967a6f8a56f-08e2ceb5fcf4dd784066004d) died mid-run with exit 127, no
+report written, no error text in its output, tree clean — consistent with external
+interference while 29 foreign dotnet processes were active post-window; re-run on the final
+state after the §6 adjudication commit.
+
+## 6. Integrator adjudications (2026-12-22, second ruling message) — applied
+
+1. **Path2D era status: 2014-TARGET.** Ruling basis: Path2D was in the Canvas 2D Context W3C
+   Candidate Recommendation of August 2014, the specification REC §4.11.4 references for 2D
+   context APIs; the Path2D constructor and the CanvasRenderingContext2D Path methods are
+   2014-era surface. Citation recorded as the CR-2014 basis per the integrator's instruction
+   (the pinned snapshot is not fetchable from this environment — w3.org blocks automated
+   access; no re-route attempted). Applied: `s8-b4-path2d-global-HOLD.diff` renamed to
+   `s8-b4-path2d-global.diff` with the HOLD lifted and the citation in its header; the
+   amended `s8-b2-canvas-globals.diff` and `s8-b2-webidl-typemap.diff` headers updated to
+   match (the typemap body is unchanged — its ImageData branding entry still brands
+   createImageData-produced objects, which is 2014-target; only the global constructor was
+   ruled out). S3/S2 apply these with the next batch.
+2. **historical.html subtests ruled individually** — applied via
+   `scripts/review-s8-b4-historical-adjudication.py` (marker S8-B4-HIST, dry-run default,
+   idempotent, invariant-checked; the adjudication message is the apply go-ahead):
+   - `drawSystemFocusRing` absence → **post-target** (it WAS in the 2014 REC surface; the
+     absence assertion tests the post-2014 removal). `drawCustomFocusRing` ruled with it
+     (same removal commit ff07c6d per the file's own comment) — flagged in the subtest
+     reason so the integrator can split it if intended otherwise.
+   - `ImageBitmapRenderingContext support for transferImageBitmap` → **post-target**
+     (bitmaprenderer added to the Canvas 2D spec in 2015+).
+   - The four Path-related subtests (`Window support for Path`, the three `Path2D support
+     for add*`) → **included, 2014-target** (CanvasPath methods in the 2014 CR).
+   - The remaining 14 pre-2014-removal absence assertions + the
+     CanvasRenderingContext2D-constructors TypeError assertion → **included**
+     (2014-target-consistent as written; unopposed by the adjudications).
+   - `ImageData support for resolution` remains post-target (S8-B4-IDC).
+   Final inventory: 4 post-target of 22 subtests.
+3. **Subtest-level mixed instrument: APPROVED** — "more precise than the entry-level
+   letter… exists exactly for this case". The §2 deviation note is thereby resolved as an
+   approved design choice, not an open deviation; the override reason (wholesale
+   entry-level reclassification would have dropped 21 individually-rulable absence
+   assertions) is recorded here and in the S8-B4-HIST script docstring.
+4. **drawSystemFocusRing engine gap tracked** (per the ruling: the 2014 obligation that it
+   EXISTS is engine work, not a reclassification): neither drawSystemFocusRing nor
+   drawCustomFocusRing is implemented in `Lite/Scripting/Dom/JsCanvasContext2D.cs`
+   (grep-verified 2026-12-22). Added to the S8 engine queue for batch 4+ — note the 2014
+   REC §4.11.4 surface includes drawSystemFocusRing(element) with its focus-ring semantics;
+   implementation needs an integrator-confirmed scope ruling before coding (the REC text
+   ties it to system focus rings, which the Lite paint path may not model).
