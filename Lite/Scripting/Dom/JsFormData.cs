@@ -61,7 +61,11 @@ public class JsFormData
 
     public void forEach(JsValue callback)
     {
-        var engine = JsEngine.Instance?.RawEngine;
+        // Page-scoped engine lookup: the callback JsValue carries its realm's Engine.
+        // Using JsEngine.Instance here would bind to whichever page ran last — an error
+        // built on the wrong runtime degrades to plain Error at the host boundary
+        // (S3's PR-S5-6 diagnosis). The callback's own Engine is always the right realm.
+        var engine = callback.Engine ?? JsEngine.Instance?.RawEngine;
         if (engine is null) return;
         foreach (var p in _entries.ToList())
             engine.Invoke(callback, p.Value, p.Key, this);
