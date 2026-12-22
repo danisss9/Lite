@@ -681,3 +681,29 @@ headless surface; auxiliary engines are not disposed at case end until P-S4-1 la
    (the `Href` branch navigates and breaks before click dispatch); `TestDriverBridge` needs
    the `wheel {x, y, delta}` op (patch request 7 from lane B — `BrowserWindow.OnWheel`
    already exists).
+
+### S4 batch 13 (2026-12-22) — §4.1 step-3 verification of S3 batch 4 (`7006d251`)
+
+Verification tree `s4-verify-s3-batch4` (S4 HEAD + cherry-pick of S3's batch 4) measured:
+P-S4-1 aux pumping works (new WPT passes: 4× `open-features-negative-*`,
+`open_initial_size`, `choose-_self-001`); P-S4-2 set trap works end-to-end once the S4
+half lands. Full record: `docs/html5-phase/rulings-batch-13.md`. Three outcomes:
+
+1. **P-S4-2 S4 half implemented** — `JsWindowProxy.TrySetMember` (event-handler sets
+   through a same-origin WindowProxy marshal into the target realm's own `on{type}`
+   global; non-handler/cross-origin/third-realm sets keep the expando fallback). Dormant
+   on S4 HEAD until the interop half integrates.
+2. **Regression found + fixed (S4 custody)** — P-S4-1 makes `NestedEngines()` yield aux
+   engines, which let `FindByName`'s subtree walks reach opener-severed (noopener)
+   contexts without the familiarity skip; fixed with an `IsFamiliar` gate on every
+   candidate path (no-op on S4 HEAD). **S3's verbatim copy of
+   `AuxiliaryBrowsingContexts.cs` must be re-synced before integration.**
+3. **win.onload timing NOT fixed by P-S4-1+P-S4-2** — the auxiliary load dispatches
+   synchronously inside `Parser.ParseChildPage`, before the opener can set `win.onload`;
+   `creating_browsing_context_test_01` subtest 1 still times out. Deferral proposal
+   (queue the URL navigation as an aux-engine macrotask, S4 custody only) recorded in
+   rulings-batch-13 §R3, awaiting integrator sequencing + co-sign.
+
+Verification: units 23/23 WindowOpen + 8/8 S3 interop + 8/8 Sandbox (combined tree);
+canary 155/155 outcome-identical to batch-12 post-fix; open-close 8/33 and windows 3/58
+with **0 baseline losses**; no pass→fail transitions vs batch-12 post-fix.
