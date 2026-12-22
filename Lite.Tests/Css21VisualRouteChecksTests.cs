@@ -313,8 +313,18 @@ public static class Css21VisualRouteChecksTests
         const string overlapSentence = "Test passes if the \"Filler Text\" below is overlapped by the blue box.";
         var overlap = new VisualCheck("outline-overlap", Color: "blue");
         const string overlapBody = "<div>Filler Text<br><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>";
-        Passes(Read(overlap, overlapSentence, "span { outline: 8px solid blue }", overlapBody), "the outline overlaps the line above");
-        Fails(Read(overlap, overlapSentence, "span { border: 8px solid white }", overlapBody), "no outline");
-        Fails(Read(overlap, overlapSentence, "span { outline: 8px solid blue } div { line-height: 60px }", overlapBody), "the outline stays clear of the text");
+        // The overlap reading counts the columns where the outline's top edge cuts the filler
+        // text's glyph ink, so the render must not depend on the OS's default face: on the macOS
+        // runner the default sans left only 9 ink columns under the edge against the 10 required
+        // (the Windows and Linux defaults clear it). Ahem paints every glyph as a solid em box
+        // and the engine reads its metrics from the font's own hhea table, so the 8px outline
+        // lands mid-glyph on the line above, on integer rows, on every platform. The font sits
+        // on the body so the instruction paragraph above is integer-aligned too.
+        FontRegistry.RegisterFile(Path.Combine(
+            Lite.Conformance.Harness.ConformancePaths.Vendor, "wpt", "fonts", "Ahem.ttf"));
+        const string overlapCss = "body { font: 16px Ahem } ";
+        Passes(Read(overlap, overlapSentence, overlapCss + "span { outline: 8px solid blue }", overlapBody), "the outline overlaps the line above");
+        Fails(Read(overlap, overlapSentence, overlapCss + "span { border: 8px solid white }", overlapBody), "no outline");
+        Fails(Read(overlap, overlapSentence, overlapCss + "span { outline: 8px solid blue } div { line-height: 60px }", overlapBody), "the outline stays clear of the text");
     }
 }
