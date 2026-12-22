@@ -172,3 +172,8 @@ Post-fix **5/5**; pre-fix **1/5** (only the error-path preservation pin passed).
   (indexed access + live length via the batch-7 read-time-getter pattern
   recommended; window.open url-default is S4 custody; the WPT identity assertion
   depends on the wrapper-identity agenda item).
+
+- **ES2020 (post-Window-3)**: `scripts/run-es2020.py --require-ready` on the
+  committed quiet tree (`3b872d17`): host exit 0, all eight test262 shards exit 0,
+  readiness exit 0 (gating), process exit 0
+  (`artifacts/es2020/20261222T220817Z-1952`). **Green.**
