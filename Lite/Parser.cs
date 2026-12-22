@@ -897,9 +897,14 @@ internal static partial class Parser
         var config = ParseConfiguration(viewportWidth, viewportHeight).WithXml();
 
         using var message = new HttpRequestMessage(new System.Net.Http.HttpMethod(request.Method), request.Url);
-        if (request.Body is not null)
+        // REC §4.10.22.5–§4.10.22.7: a request that carries pre-encoded bytes (the form writers'
+        // selected submission encoding) sends them verbatim — re-encoding the bytes as UTF-8
+        // would bypass the encoder tables (S1 batch 12, rulings-batch-12.md §1.2). The string
+        // case falls back to UTF-8, the serialisers' default encoding.
+        byte[]? bodyBytes = request.BodyBytes ?? (request.Body is not null ? Encoding.UTF8.GetBytes(request.Body) : null);
+        if (bodyBytes is not null)
         {
-            var body = new ByteArrayContent(Encoding.UTF8.GetBytes(request.Body));
+            var body = new ByteArrayContent(bodyBytes);
             body.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(
                 request.ContentType ?? "application/x-www-form-urlencoded");
             message.Content = body;
