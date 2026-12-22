@@ -33,10 +33,11 @@ public class JsBlob
             }
             else if (part.ToObject() is JsFile file)
             {
-                var text = file.text();
-                sb.Append(text);
-                var bytes = Encoding.UTF8.GetBytes(text);
-                ms.Write(bytes, 0, bytes.Length);
+                // Use the file's raw bytes, not its text() — a binary File part must
+                // not be round-tripped through a string (File API §5.1 BlobPart).
+                var fileBytes = file.Bytes;
+                ms.Write(fileBytes, 0, fileBytes.Length);
+                sb.Append(Encoding.UTF8.GetString(fileBytes));
             }
             else
             {

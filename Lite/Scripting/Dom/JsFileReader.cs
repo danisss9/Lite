@@ -82,10 +82,22 @@ public class JsFileReader
         if (engine?.RawEngine is not { } raw) return;
 
         // The blob's bytes are captured now (on the engine thread) so the async
-        // sequence below never touches QuickJS off-thread.
-        var blobObj = blob.ToObject() as JsBlob;
-        var bytes = blobObj?.Bytes ?? [];
-        var type = blobObj?.type ?? "";
+        // sequence below never touches QuickJS off-thread. Both JsBlob and JsFile
+        // are accepted (File API §6.2: the read methods take a Blob, and File
+        // extends Blob).
+        var blobObj = blob.ToObject();
+        var bytes = blobObj switch
+        {
+            JsBlob b => b.Bytes,
+            JsFile f => f.Bytes,
+            _ => [],
+        };
+        var type = blobObj switch
+        {
+            JsBlob b => b.type,
+            JsFile f => f.BlobType,
+            _ => "",
+        };
 
         // loadstart — always first, readyState LOADING, result null.
         engine.EnqueueMacrotask(() =>
