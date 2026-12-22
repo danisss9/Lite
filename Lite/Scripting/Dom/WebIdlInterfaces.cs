@@ -44,6 +44,16 @@ internal static class WebIdlInterfaces
         [typeof(JsCanvas)] = "HTMLCanvasElement",
         [typeof(JsCanvasContext2D)] = "CanvasRenderingContext2D",
         [typeof(JsTextMetrics)] = "TextMetrics",
+        // Text track wrappers (S8 batch 1, patch s8-b1-webidl-typemap). JsTrackEvent needs no
+        // entry: it is a JsEvent subclass and brands through JsEvent.InterfaceName ("TrackEvent").
+        [typeof(Media.JsTextTrack)] = "TextTrack",
+        [typeof(Media.JsTextTrackList)] = "TextTrackList",
+        [typeof(Media.JsTextTrackCue)] = "TextTrackCue",
+        [typeof(Media.JsTextTrackCueList)] = "TextTrackCueList",
+        // Canvas script wrappers (S8 batch 2, patch s8-b2-webidl-typemap): branding for the
+        // host-constructed ImageData/Path2D objects (instanceof, String(obj) toStringTag).
+        [typeof(Media.JsImageData)] = "ImageData",
+        [typeof(Media.JsPath2D)] = "Path2D",
         [typeof(JsBoundingClientRect)] = "DOMRect",
         [typeof(JsMessageChannel)] = "MessageChannel",
         [typeof(JsMessagePort)] = "MessagePort",
@@ -144,6 +154,10 @@ internal static class WebIdlInterfaces
                     // §4.2's fallback interface and the §4.8.11/§4.2.6 leaf interfaces a
                     // wrapper can be branded with but that no tag name reaches directly.
                     "HTMLUnknownElement", "HTMLMediaElement", "CDATASection", "ProcessingInstruction",
+                    // Text track interfaces (S8 batch 1) — branded wrappers no tag name reaches.
+                    "TextTrack", "TextTrackList", "TextTrackCue", "TextTrackCueList", "TrackEvent",
+                    // Canvas script interfaces (S8 batch 2) — branded wrappers no tag reaches.
+                    "ImageData", "Path2D",
                     // Error constructors a cross-realm defaultView proxy resolves in the
                     // accessing realm (assert_throws_dom reads doc.defaultView.DOMException).
                     "DOMException", "TypeError", "Error",

@@ -1522,7 +1522,11 @@ public class JsElement
     public bool paused => MediaBackend(false)?.Paused ?? true;
     public bool ended => MediaBackend(false)?.Ended ?? false;
     public double duration => MediaBackend(false) is { } b ? b.Duration : double.NaN;
-    public int readyState => MediaBackend(false)?.ReadyState ?? 0;
+    // HTMLTrackElement.readyState (NONE/LOADING/LOADED/ERROR) shares its name with the media
+    // element's readyState; the tag decides which enum answers (S8 patch s8-b1-jsElement-texttracks).
+    public int readyState => Node.TagName == "TRACK"
+        ? (int)Media.TextTrackSurface.GetReadiness(Node)
+        : MediaBackend(false)?.ReadyState ?? 0;
     public int networkState => currentSrc.Length > 0 ? 1 : 0;   // IDLE=1 when a source is selected
 
     public double currentTime
@@ -1568,6 +1572,80 @@ public class JsElement
     public int HAVE_CURRENT_DATA => 2;
     public int HAVE_FUTURE_DATA => 3;
     public int HAVE_ENOUGH_DATA => 4;
+
+    // ---- text tracks (HTML 5.0 §4.7.10/§4.7.10.12.5; S8 batch 1, patch s8-b1-jsElement-texttracks) ----
+    // The capability lives in Lite/Media/TextTracks (S8 custody); this region is only the
+    // element-facing entry points. Track loading (fetching src and parsing WebVTT into cues)
+    // is a follow-on patch: it needs the network stack and the track processing model wiring,
+    // and syncing <track> children into the parent's list needs a DOM-insertion hook.
+
+    /// <summary>HTMLMediaElement.textTracks — the media element's list of text tracks (§4.7.10).</summary>
+    public Media.JsTextTrackList? textTracks
+    {
+        get
+        {
+            if (!IsMedia) return null;
+            var list = Media.TextTrackSurface.ForMediaElement(Node);
+            Media.JsTextTrackList.WireEvents(_engine, list);
+            return Media.JsTextTrackList.For(_engine, list);
+        }
+    }
+
+    /// <summary>HTMLMediaElement.addTextTrack(kind, label = "", language = "") (§4.7.10): the
+    /// kind argument must be one of the five TextTrackKind enum values exactly, else TypeError
+    /// (WPT HTMLMediaElement/addTextTrack's bogus-arg matrix). The new track starts hidden.</summary>
+    public Media.JsTextTrack? addTextTrack(string kind, string label = "", string language = "")
+    {
+        if (!IsMedia) return null;
+        if (!Media.TextTrackSurface.TryParseKindExact(kind, out var parsed))
+            throw JsErrors.Native(_engine, "TypeError",
+                $"Failed to execute 'addTextTrack' on 'HTMLMediaElement': The provided value '{kind}' is not a valid enum value of type TextTrackKind.");
+        var model = new Media.TextTrackModel(parsed, label, language)
+        {
+            CurrentTime = () => MediaBackend(false)?.CurrentTime ?? 0.0
+        };
+        var list = Media.TextTrackSurface.ForMediaElement(Node);
+        Media.JsTextTrackList.WireEvents(_engine, list);
+        list.Add(model);
+        return Media.JsTextTrack.For(_engine, model);
+    }
+
+    /// <summary>HTMLTrackElement.track — the track element's corresponding text track
+    /// (§4.7.10.12.3); the same object answers every read.</summary>
+    public Media.JsTextTrack? track => Node.TagName == "TRACK"
+        ? Media.JsTextTrack.For(_engine, Media.TextTrackSurface.ForTrackElement(Node))
+        : null;
+
+    /// <summary>HTMLTrackElement.kind — reflected limited to only known values (§4.7.9):
+    /// missing → "subtitles", an ASCII case-insensitive match wins, anything else → "metadata".</summary>
+    public string? kind
+    {
+        get => Node.TagName == "TRACK"
+            ? Media.TextTrackSurface.KindToString(Media.TextTrackSurface.ParseKindReflected(Node.Attributes.GetValueOrDefault("kind")))
+            : null;
+        set { if (Node.TagName == "TRACK") SetReflectedString("kind", value); }
+    }
+
+    /// <summary>HTMLTrackElement.srclang — reflects the srclang content attribute (§4.7.9).</summary>
+    public string? srclang
+    {
+        get => Node.TagName == "TRACK" ? ReflectString("srclang") : null;
+        set { if (Node.TagName == "TRACK") SetReflectedString("srclang", value); }
+    }
+
+    /// <summary>HTMLTrackElement.label — reflects the label content attribute (§4.7.9).</summary>
+    public string? label
+    {
+        get => Node.TagName == "TRACK" ? ReflectString("label") : null;
+        set { if (Node.TagName == "TRACK") SetReflectedString("label", value); }
+    }
+
+    /// <summary>HTMLTrackElement.default — reflects the default content attribute (§4.7.9).</summary>
+    public bool @default
+    {
+        get => Node.TagName == "TRACK" && GetBoolAttr("default");
+        set { if (Node.TagName == "TRACK") SetBoolAttr("default", value); }
+    }
 
     /// <summary>HTMLMediaElement.canPlayType — "probably" (type + codecs), "maybe", or "".</summary>
     public string canPlayType(string? type)
@@ -3932,20 +4010,97 @@ public class JsElement
 
     // ---- canvas ----
     private JsCanvasContext2D? _canvasCtx;
-    public object? getContext(string contextType)
+
+    /// <summary>Current canvas bitmap dimensions from the content attributes (defaults 300×150,
+    /// HTML 5.0 §4.11.4). Read fresh on every call: the attributes can change after a context
+    /// exists, and serialization must see the current values (WPT toBlob.null sets width/height
+    /// between calls).</summary>
+    private (int W, int H) CanvasDimensions()
+    {
+        var w = int.TryParse(Node.Attributes.GetValueOrDefault("width", "300"), out var wv) ? wv : 300;
+        var h = int.TryParse(Node.Attributes.GetValueOrDefault("height", "150"), out var hv) ? hv : 150;
+        return (w, h);
+    }
+
+    public object? getContext(string contextType, JsValue? options = null)
     {
         if (Node.TagName != "CANVAS") return null;
         if (contextType == "2d")
         {
+            // WebIDL dictionary conversion runs on EVERY call, including cache hits — WPT
+            // 2d-getcontext-options asserts the member read order on creation and on caching.
+            var settings = Media.CanvasScriptTypes.ReadContextOptions(options);
             if (_canvasCtx == null)
             {
-                var w = int.TryParse(Node.Attributes.GetValueOrDefault("width", "300"), out var wv) ? wv : 300;
-                var h = int.TryParse(Node.Attributes.GetValueOrDefault("height", "150"), out var hv) ? hv : 150;
-                _canvasCtx = new JsCanvasContext2D(Node, w, h);
+                var (w, h) = CanvasDimensions();
+                _canvasCtx = new JsCanvasContext2D(Node, w, h, settings);
             }
             return _canvasCtx;
         }
         return null;
+    }
+
+    /// <summary>HTMLCanvasElement.toDataURL(type, quality) (§4.11.4.2). quality is WebIDL `any`:
+    /// only a number in [0,1] is honored, anything else uses the default. A zero dimension
+    /// serializes as exactly "data:,"; an unsupported type falls back to image/png. Known limit:
+    /// if the width/height attributes changed after the context was created, the backing bitmap
+    /// is not yet reset (the attribute-change hook is a follow-on), so the serialized pixels can
+    /// be stale while the dimensions are current.</summary>
+    public string toDataURL(string? type = null, JsValue? quality = null)
+    {
+        if (Node.TagName != "CANVAS") return "data:,";
+        var (w, h) = CanvasDimensions();
+        return Media.CanvasSerialization.ToDataUrl(_canvasCtx?.Bitmap, w, h, type,
+            Media.CanvasScriptTypes.QualityFromJsValue(quality));
+    }
+
+    /// <summary>HTMLCanvasElement.toBlob(callback, type, quality) (§4.11.4.2): the callback runs
+    /// asynchronously (queued macrotask — WPT toBlob.null asserts it is not called synchronously)
+    /// with a Blob of the serialized bitmap, or null when a dimension is zero. Known limit: JsBlob
+    /// is string-backed (File API model), so the bytes ride as a Latin-1 string — content is
+    /// lossless as text but a byte-exact .size needs a binary-backed Blob from the File API owner.</summary>
+    public void toBlob(JsValue callback, string? type = null, JsValue? quality = null)
+    {
+        if (Node.TagName != "CANVAS") return;
+        if (callback.IsNull() || callback.IsUndefined()) return; // FileCallback? — null delivers nothing
+        if (JsEngine.For(_engine) is not { } eng) return;
+        var (w, h) = CanvasDimensions();
+        var bytes = Media.CanvasSerialization.Encode(_canvasCtx?.Bitmap, w, h, type,
+            Media.CanvasScriptTypes.QualityFromJsValue(quality));
+        var mime = Media.CanvasSerialization.MimeForType(type);
+        eng.EnqueueMacrotask(() =>
+        {
+            JsValue arg = bytes is null
+                ? JsValue.Null
+                : JsValue.FromObject(eng.RawEngine, new JsBlob(ToLatin1(bytes), mime));
+            eng.RawEngine.Invoke(callback, arg);
+        });
+    }
+
+    private static string ToLatin1(byte[] bytes)
+    {
+        var chars = new char[bytes.Length];
+        for (var i = 0; i < bytes.Length; i++) chars[i] = (char)bytes[i];
+        return new string(chars);
+    }
+
+    /// <summary>HTMLCanvasElement.width — the numeric reflection of the width content attribute
+    /// (§4.11.4: "The width and height IDL attributes must reflect the respective content
+    /// attributes of the same name, with the same defaults"). CANVAS-gated host property; the
+    /// JS prototype shim in the S3 patch (s8-b2-canvas-globals) forwards
+    /// HTMLCanvasElement.prototype.width here. The distinct host name is deliberate: a C#
+    /// `width` member would shadow the marquee/frameset prototype shims on other tags.</summary>
+    public long canvasWidth
+    {
+        get => Node.TagName == "CANVAS" ? CanvasDimensions().W : 0;
+        set { if (Node.TagName == "CANVAS") SetReflectedString("width", value.ToString()); }
+    }
+
+    /// <summary>HTMLCanvasElement.height — see canvasWidth.</summary>
+    public long canvasHeight
+    {
+        get => Node.TagName == "CANVAS" ? CanvasDimensions().H : 0;
+        set { if (Node.TagName == "CANVAS") SetReflectedString("height", value.ToString()); }
     }
 
     // ---- geometry (Phase 7) ----

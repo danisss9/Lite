@@ -14,12 +14,20 @@ namespace Lite.Scripting.Dom;
 internal static class JsErrors
 {
     // WebIDL error-name → legacy DOMException code (https://webidl.spec.whatwg.org/#dfn-error-names-table).
+    // Complete legacy table (codes 1-25); newer error names (EncodingError, NotAllowedError, etc.)
+    // correctly default to code 0 via GetValueOrDefault. PR-S3-7: SecurityError (18) and
+    // DataCloneError (25) were missing, causing same-realm throws to report code=0.
     private static readonly Dictionary<string, int> DomCodes = new()
     {
-        ["IndexSizeError"] = 1, ["HierarchyRequestError"] = 3, ["WrongDocumentError"] = 4,
-        ["InvalidCharacterError"] = 5, ["NoModificationAllowedError"] = 7, ["NotFoundError"] = 8,
-        ["NotSupportedError"] = 9, ["InvalidStateError"] = 11, ["SyntaxError"] = 12,
-        ["NamespaceError"] = 14, ["InvalidNodeTypeError"] = 24,
+        ["IndexSizeError"] = 1, ["DOMStringSizeError"] = 2, ["HierarchyRequestError"] = 3,
+        ["WrongDocumentError"] = 4, ["InvalidCharacterError"] = 5, ["NoDataAllowedError"] = 6,
+        ["NoModificationAllowedError"] = 7, ["NotFoundError"] = 8, ["NotSupportedError"] = 9,
+        ["InUseAttributeError"] = 10, ["InvalidStateError"] = 11, ["SyntaxError"] = 12,
+        ["InvalidModificationError"] = 13, ["NamespaceError"] = 14, ["InvalidAccessError"] = 15,
+        ["ValidationError"] = 16, ["TypeMismatchError"] = 17, ["SecurityError"] = 18,
+        ["NetworkError"] = 19, ["AbortError"] = 20, ["URLMismatchError"] = 21,
+        ["QuotaExceededError"] = 22, ["TimeoutError"] = 23, ["InvalidNodeTypeError"] = 24,
+        ["DataCloneError"] = 25,
     };
 
     /// <summary>Builds (does not throw) a DOMException with the given <paramref name="name"/>.</summary>
