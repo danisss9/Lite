@@ -13,6 +13,13 @@ internal sealed class DocumentState(IDocument? document, string address, string 
     internal IDocument? Document { get; } = document;
     internal Scripting.JsEngine? Engine { get; set; }
     internal LayoutNode? ActiveElement { get; set; }
+    /// <summary>Whether the window hosting this document is the focused window — the state
+    /// document.hasFocus() reports (HTML §7.4.1). Headless ruling: the conformance harness
+    /// runs a single window that is always focused, so this defaults true; a host with real
+    /// window-focus settability (or a test) sets it. Programmatic element focus does not
+    /// change it — browsers keep hasFocus() false on an unfocused window even when
+    /// activeElement is set.</summary>
+    internal bool WindowFocused { get; set; } = true;
     internal Parser.ParseState? ParserContext { get; init; }
     internal BrowserSession? Session { get; init; }
     internal string Address { get; } = address;
