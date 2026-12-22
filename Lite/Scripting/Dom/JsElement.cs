@@ -2769,9 +2769,33 @@ public class JsElement
         }
     }
 
+    /// <summary>PR-S5-8: natively focusable elements (HTML 5.0 §7.4.2) return tabIndex 0
+    /// when no tabindex content attribute is present; non-focusable elements return -1.
+    /// Elements with tabindex="N" return N regardless of native focusability.</summary>
+    private bool IsNativelyFocusable
+    {
+        get
+        {
+            if (Node.Attributes.ContainsKey("tabindex")) return true;
+            if (Node.Attributes.ContainsKey("contenteditable")) return true;
+            return Node.TagName switch
+            {
+                "A" or "AREA" => Node.Attributes.ContainsKey("href"),
+                "INPUT" => !string.Equals(Node.Attributes.GetValueOrDefault("type"), "hidden", StringComparison.OrdinalIgnoreCase),
+                "SELECT" or "TEXTAREA" or "BUTTON" or "IFRAME" or "OBJECT" => true,
+                "AUDIO" or "VIDEO" => Node.Attributes.ContainsKey("controls"),
+                _ => false,
+            };
+        }
+    }
+
     public int tabIndex
     {
-        get => int.TryParse(Node.Attributes.GetValueOrDefault("tabindex"), out var value) ? value : -1;
+        get
+        {
+            if (int.TryParse(Node.Attributes.GetValueOrDefault("tabindex"), out var value)) return value;
+            return IsNativelyFocusable ? 0 : -1;
+        }
         set => setAttribute("tabindex", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
@@ -3893,6 +3917,31 @@ public class JsElement
     public JsValue? onbeforeunload { get => GetOnProperty("onbeforeunload"); set => SetOnProperty("onbeforeunload", value); }
     public JsValue? onundo { get => GetOnProperty("onundo"); set => SetOnProperty("onundo", value); }
     public JsValue? onredo { get => GetOnProperty("onredo"); set => SetOnProperty("onredo", value); }
+    // PR-S5-13: drag-and-drop event handler IDL attributes (HTML 5.0 §7.7)
+    public JsValue? ondragstart { get => GetOnProperty("ondragstart"); set => SetOnProperty("ondragstart", value); }
+    public JsValue? ondrag { get => GetOnProperty("ondrag"); set => SetOnProperty("ondrag", value); }
+    public JsValue? ondragenter { get => GetOnProperty("ondragenter"); set => SetOnProperty("ondragenter", value); }
+    public JsValue? ondragleave { get => GetOnProperty("ondragleave"); set => SetOnProperty("ondragleave", value); }
+    public JsValue? ondragover { get => GetOnProperty("ondragover"); set => SetOnProperty("ondragover", value); }
+    public JsValue? ondrop { get => GetOnProperty("ondrop"); set => SetOnProperty("ondrop", value); }
+    public JsValue? ondragend { get => GetOnProperty("ondragend"); set => SetOnProperty("ondragend", value); }
+
+    /// <summary>PR-S5-13: HTMLElement.draggable — enumerated IDL attribute (HTML 5.0 §7.7.2).
+    /// Keywords "true"/"false"; missing value default is "auto" (user-agent decision: true
+    /// for img and a-with-href, false otherwise). The IDL getter returns the computed
+    /// draggable state; the setter sets the content attribute to "true"/"false".</summary>
+    public bool draggable
+    {
+        get
+        {
+            var attr = Node.Attributes.GetValueOrDefault("draggable");
+            if (attr is not null)
+                return string.Equals(attr, "true", StringComparison.OrdinalIgnoreCase);
+            // auto state: img and a-with-href are draggable by default
+            return Node.TagName == "IMG" || (Node.TagName == "A" && Node.Attributes.ContainsKey("href"));
+        }
+        set => setAttribute("draggable", value ? "true" : "false");
+    }
 
     internal JsValue? GetOnProperty(string name) =>
         Node.OnProperties?.TryGetValue(name, out var handler) == true ? handler : null;
