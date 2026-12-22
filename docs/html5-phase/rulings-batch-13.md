@@ -102,5 +102,5 @@ always; any regression on a currently-passing path reverts the responsible hunk.
 | `html5-parse` gate | post-fix | **1,891/1,891** — unchanged |
 | `html5-tokenizer` gate | post-fix | **7,052/7,053** — unchanged |
 | canary (199 paths, `s1-b13-canary.json`) | post-fix | **155/155 in-scope, baseline held, 0 regressed, 0 missing** |
-| rendering slice vs `C-pass.txt` (`s1-b13-render.json`) | post-fix | _running_ |
-| units full | post-fix | _running_ |
+| rendering slice vs `C-pass.txt` (`s1-b13-render.json`) | post-fix | **completed: 152/262 pass; baseline 129/129 in-scope held, 0 regressed, 0 missing.** Diff vs S7's banked before-state (`s7-run-final.json`) on the 177 common paths: **5 fail→pass flips** (figure, table-bordercolor-001, hr/size, input-align-right-1/2), **0 regressions** |
+| units full | post-fix | **1,314 passed / 0 failed** (1,302 baseline + 12 new pins) |
