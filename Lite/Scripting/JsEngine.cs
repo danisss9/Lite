@@ -755,6 +755,14 @@ internal class JsEngine : IDisposable
             NodeList: null, HTMLCollection: null, HTMLAllCollection: 'HTMLCollection',
             NamedNodeMap: null, DOMTokenList: null, DOMStringMap: null,
             TreeWalker: null, NodeIterator: null, NodeFilter: null, Range: null,
+            // PR-S5-4 (S5 batch 2): the Selection interface object. WebIDL gives Selection
+            // no [Constructor], so the bootstrap's illegal-constructor global is the
+            // spec-correct shape; the TypeMap row for JsSelection already exists, so this
+            // line is what activates wrapper branding (getSelection() instanceof Selection).
+            // Prototype-level member projection (Selection.prototype.deleteFromDocument
+            // etc.) is a program-wide mechanism absent for every host-backed interface —
+            // deferred, see rulings-batch-s3-5.md.
+            Selection: null,
             Window: null, Location: null, History: null, Storage: null, Navigator: null,
             Screen: null, DOMException: null, CSSStyleDeclaration: null, MediaError: null,
             ValidityState: null, FormData: null, Blob: null, File: 'Blob', FileList: null,
@@ -949,6 +957,17 @@ internal class JsEngine : IDisposable
           globalThis.getSelection = function () { return document.getSelection(); };
           globalThis.removeEventListener = function (t, fn, o) { return __jsWindow.removeEventListener(t, fn, o); };
           globalThis.dispatchEvent = function (e) { return __jsWindow.dispatchEvent(e); };
+          // REC ch. 11 §11.3.1 obsolete no-ops (PR-S2-2a, S2 batch 2): window.captureEvents
+          // / releaseEvents must be callable and return undefined (nothing.html asserts
+          // exactly that). The host methods are S4's JsWindow half (their batch 14); until
+          // it integrates, the forwarder degrades to the spec'd no-op rather than a
+          // missing function, and once it lands the call delegates to the host method.
+          globalThis.captureEvents = function () {
+            return typeof __jsWindow.captureEvents === 'function' ? __jsWindow.captureEvents() : undefined;
+          };
+          globalThis.releaseEvents = function () {
+            return typeof __jsWindow.releaseEvents === 'function' ? __jsWindow.releaseEvents() : undefined;
+          };
           // DOMException: name + spec error code, so assert_throws_dom (and page code) can
           // inspect e.name / e.code. Host DOM methods raise these via __lite_domException.
           if (typeof globalThis.DOMException !== 'function') {
@@ -1093,9 +1112,22 @@ internal class JsEngine : IDisposable
           globalThis.fetch = function (url, options) {
             return new Promise(function (resolve, reject) {
               __nativeFetch(String(url), options || null, function (r) {
-                if (r.error) { reject(new Error(r.error)); return; }
+                // Fetch §4.5: a network error rejects the fetch promise with a TypeError,
+                // not a plain Error (S6-P3; promise_rejects_js compares constructor+name).
+                if (r.error) { reject(new TypeError(r.error)); return; }
                 resolve({
                   ok: r.ok, status: r.status, statusText: r.statusText, url: String(url),
+                  // S6-P3: minimal Headers shape over the native result. The native
+                  // FetchResult carries contentType once S6's blob:/data: native batch
+                  // integrates; absent here the shape degrades to null/false reads.
+                  headers: {
+                    get: function (name) {
+                      return String(name).toLowerCase() === 'content-type' ? (r.contentType || null) : null;
+                    },
+                    has: function (name) {
+                      return String(name).toLowerCase() === 'content-type' && !!r.contentType;
+                    }
+                  },
                   text: function () { return Promise.resolve(r.body); },
                   json: function () { return Promise.resolve(JSON.parse(r.body)); }
                 });

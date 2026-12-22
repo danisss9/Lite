@@ -153,14 +153,7 @@ public sealed class Engine : IDisposable
                     // a DOMException created in the child realm) materialize as a matching error in
                     // the calling realm instead of faulting the host boundary.
                     if (native.IsError)
-                    {
-                        using var nVal = native.Get("name");
-                        using var mVal = native.Get("message");
-                        var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
-                        var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
-                        var recreated = JsErrors.Dom(this, errName, errMsg).Error;
-                        return recreated.Native!.Clone();
-                    }
+                        return MaterializeErrorInThisRealm(native).Native!.Clone();
                     throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
                 }
                 return native.Clone();
@@ -848,14 +841,48 @@ public sealed class Engine : IDisposable
     private Exception RehomeException(Exception ex)
     {
         if (ex is JavaScriptException jse && jse.Error.Native is { } native && !ReferenceEquals(jse.Error.Engine, this))
-        {
-            using var nVal = native.Get("name");
-            using var mVal = native.Get("message");
-            var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
-            var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
-            return JsErrors.Dom(this, errName, errMsg);
-        }
+            return new JavaScriptException(MaterializeErrorInThisRealm(native));
         return ex;
+    }
+
+    /// <summary>Materializes an error object built in another engine as a matching error in
+    /// this realm, preserving the source's own shape (PR-S5-6, S5 batch 2). The previous
+    /// rehome read only name/message and re-derived everything else through
+    /// <see cref="JsErrors.Dom"/>: that invented <c>code</c> from an incomplete name table
+    /// (SecurityError 18 → 0, DataCloneError 25 → 0) and relabeled native errors — a
+    /// TypeError crossing the hop came out DOMException-constructor'd with code=0
+    /// (measured pre-fix: name=TypeError|code=0|ctor=DOMException). Now the own
+    /// <c>code</c> is copied only when the source carries one, and the constructor is
+    /// re-resolved BY NAME in this realm (function values themselves cannot cross
+    /// runtimes). Own properties beyond name/message/code/constructor are still dropped.</summary>
+    private JsValue MaterializeErrorInThisRealm(QuickJsValue source)
+    {
+        using var nVal = source.Get("name");
+        using var mVal = source.Get("message");
+        var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
+        var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
+        var err = new JsObject(this);
+        err.Set("name", errName);
+        err.Set("message", errMsg);
+        using (var cVal = source.Get("code"))
+        {
+            if (cVal.Kind == QuickJsKind.Number)
+                err.Set("code", cVal.AsNumber());
+        }
+        using (var ctorVal = source.Get("constructor"))
+        {
+            if (ctorVal.Kind is QuickJsKind.Function or QuickJsKind.Object)
+            {
+                using var ctorName = ctorVal.Get("name");
+                if (ctorName.Kind == QuickJsKind.String)
+                {
+                    var resolved = GetValue(ctorName.AsString());
+                    if (resolved.IsObject())
+                        err.Set("constructor", resolved);
+                }
+            }
+        }
+        return JsValue.FromObject(this, err);
     }
 
     private QuickJsValue InvokeMethodGroup(MethodGroupSpec group, object target, QuickJsValue[] args)
