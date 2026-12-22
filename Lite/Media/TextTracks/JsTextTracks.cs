@@ -22,8 +22,25 @@ public abstract class JsTextTrackEventTarget
 
     protected JsTextTrackEventTarget(Engine? engine) => _engine = engine;
 
-    /// <summary>The page's raw engine, resolved lazily for constructor-created objects.</summary>
-    internal Engine? RawEngine => _engine ?? JsEngine.Instance?.RawEngine;
+    /// <summary>The page's raw engine. Never falls back to the process-wide
+    /// <c>JsEngine.Instance</c> singleton: constructor-created objects capture their engine
+    /// from their own arguments (the JsImageData pattern), and engine-less objects (unit
+    /// tests) must build scalar errors rather than attach to whatever engine an earlier
+    /// test left in the singleton — a stale singleton projects error messages as
+    /// "[object Object]" (singleton audit item, 2026-12-22).</summary>
+    internal Engine? RawEngine => _engine;
+
+    /// <summary>Builds a native error attached to this object's own page engine when one is
+    /// held; engine-less objects get the scalar form. Never consults the singleton (see
+    /// <see cref="RawEngine"/>); the scalar overloads' own singleton consult is S2's
+    /// JsErrors.cs root cause, tracked in docs/html5-phase/rulings-post-window-1.md.</summary>
+    protected Exception NativeError(string ctorName, string message) =>
+        RawEngine is { } raw ? JsErrors.Native(raw, ctorName, message) : JsErrors.Native(ctorName, message);
+
+    /// <summary>Builds a DOMException attached to this object's own page engine when one is
+    /// held; engine-less objects get the scalar form. Never consults the singleton.</summary>
+    protected Exception DomError(string name, string message) =>
+        RawEngine is { } raw ? JsErrors.Dom(raw, name, message) : JsErrors.Dom(name, message);
 
     public void addEventListener(string type, JsValue? handler, JsValue? options = null)
     {
@@ -43,13 +60,13 @@ public abstract class JsTextTrackEventTarget
     public bool dispatchEvent(JsEvent? evt = null)
     {
         if (evt is null)
-            throw JsErrors.Native("TypeError",
+            throw NativeError("TypeError",
                 "Failed to execute 'dispatchEvent': parameter 1 is not of type 'Event'.");
         if (!evt.Initialized)
-            throw JsErrors.Dom("InvalidStateError",
+            throw DomError("InvalidStateError",
                 "Failed to execute 'dispatchEvent': The event provided is uninitialized.");
         if (evt.Dispatching)
-            throw JsErrors.Dom("InvalidStateError", "The event is already being dispatched.");
+            throw DomError("InvalidStateError", "The event is already being dispatched.");
         DispatchLocal(evt, trusted: false);
         return !evt.DefaultPrevented;
     }
@@ -59,7 +76,7 @@ public abstract class JsTextTrackEventTarget
     internal void DispatchLocal(JsEvent evt, bool trusted)
     {
         var raw = RawEngine;
-        var eng = raw is not null ? JsEngine.For(raw) : JsEngine.Instance;
+        var eng = raw is not null ? JsEngine.For(raw) : null;
         evt.isTrusted = trusted;
         evt.target = this;
         evt.currentTarget = this;
@@ -133,13 +150,22 @@ public class JsTextTrackCue : JsTextTrackEventTarget
 {
     private static readonly ConditionalWeakTable<Engine, ConditionalWeakTable<TextTrackCueModel, JsTextTrackCue>> _wrappers = new();
 
-    /// <summary>The REC constructor, bound as the TextTrackCue global.</summary>
-    public JsTextTrackCue(double startTime, double endTime, string text)
-        : base(JsEngine.Instance?.RawEngine)
+    /// <summary>The REC constructor, bound as the TextTrackCue global. The engine is captured
+    /// from the constructor's own <see cref="JsValue"/> arguments (the JsImageData pattern,
+    /// CanvasScriptTypes.cs) rather than the <c>JsEngine.Instance</c> singleton, which
+    /// child-page parses save and restore and which earlier tests can leave stale —
+    /// singleton audit item, fixed 2026-12-22. Argument conversions replicate the host
+    /// binder exactly (double → AsNumber, string → AsString; QuickJsInterop.cs
+    /// ConvertArgument), and the arity is unchanged so the binder's arity-only ctor
+    /// selection is unaffected.</summary>
+    public JsTextTrackCue(JsValue startTime, JsValue endTime, JsValue text)
+        : base(startTime.Engine ?? endTime.Engine ?? text.Engine)
     {
-        ValidateTime(startTime, allowPositiveInfinity: false, "startTime");
-        ValidateTime(endTime, allowPositiveInfinity: true, "endTime");
-        Model = new TextTrackCueModel(startTime, endTime, text);
+        var start = startTime.AsNumber();
+        var end = endTime.AsNumber();
+        ValidateTime(start, allowPositiveInfinity: false, "startTime");
+        ValidateTime(end, allowPositiveInfinity: true, "endTime");
+        Model = new TextTrackCueModel(start, end, text.AsString());
         // Register so cues[0] === the constructed cue (WPT getCueById identity asserts).
         if (RawEngine is { } eng) _wrappers.GetValue(eng, _ => new()).GetValue(Model, _ => this);
     }
@@ -157,8 +183,7 @@ public class JsTextTrackCue : JsTextTrackEventTarget
             (allowPositiveInfinity || !double.IsPositiveInfinity(value)))
             return;
         var message = $"Failed to construct 'TextTrackCue': The provided {name} is not a valid time.";
-        if (RawEngine is { } raw) throw JsErrors.Native(raw, "TypeError", message);
-        throw JsErrors.Native("TypeError", message);
+        throw NativeError("TypeError", message);
     }
 
     public string id { get => Model.Id; set => Model.Id = value; }
@@ -204,7 +229,7 @@ public class JsTextTrackCue : JsTextTrackEventTarget
     public JsElement? getCueAsHTML()
     {
         var raw = RawEngine;
-        var doc = raw is not null ? JsEngine.For(raw)?.DocumentFacade : JsEngine.Instance?.DocumentFacade;
+        var doc = raw is not null ? JsEngine.For(raw)?.DocumentFacade : null;
         if (doc is null) return null;
         var fragment = doc.createDocumentFragment();
         var stack = new Stack<JsElement>();
@@ -297,7 +322,7 @@ public class JsTextTrack : JsTextTrackEventTarget
     public void removeCue(JsTextTrackCue cue)
     {
         if (!Model.RemoveCue(cue.Model))
-            throw JsErrors.Dom("NotFoundError",
+            throw DomError("NotFoundError",
                 "Failed to execute 'removeCue' on 'TextTrack': The cue is not in this track's list of cues.");
     }
 

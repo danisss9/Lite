@@ -10,6 +10,15 @@
 # Applies against main at 290630a5; compile-verified against that tree PLUS the S8 batch-2
 # custody types (merge dependency: references Media.JsImageData/Media.JsPath2D, which exist
 # only on S8's branch — S8 merges first per the integrator's adjusted order).
+#
+# Post-ruling amendment note (integrator §6 ruling + adjudications, 2026-12-22): the body is
+# UNCHANGED and still correct, but read the justification with these updates —
+# - ImageData: the GLOBAL constructor registration is ruled post-target and was dropped from
+#   the S3 diff (s8-b2-canvas-globals.diff amended). This TypeMap branding entry stays: it
+#   brands createImageData()-produced objects (String(d) == "[object ImageData]"), which is
+#   2014-target surface; only `instanceof ImageData` (which needs the global) is post-target.
+# - Path2D: ruled 2014-TARGET (Canvas 2D Context CR Aug 2014, REC §4.11.4 reference); the
+#   global registration is un-held in s8-b4-path2d-global.diff — apply together with this file.
 --- a/Lite/Scripting/Dom/WebIdlInterfaces.cs
 +++ b/Lite/Scripting/Dom/WebIdlInterfaces.cs
 @@ -43,6 +43,11 @@ internal static class WebIdlInterfaces

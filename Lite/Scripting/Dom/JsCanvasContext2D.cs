@@ -78,6 +78,35 @@ public class JsCanvasContext2D
         _canvas.DrawRect((float)x, (float)y, (float)w, (float)h, paint);
     }
 
+    // ---- focus ring (REC §4.11.4 via the Canvas 2D Context CR Aug 2014) ----
+
+    /// <summary>The default focus-ring color recorded by the minimal drawSystemFocusRing
+    /// paint. The system focus ring's OS-chrome color/appearance is profile-excluded
+    /// (integrator scope ruling 2026-12-22), so the minimal version records a default
+    /// instead of fetching system colors — an arbitrary neutral default pending a
+    /// paint-path ruling (rulings-batch-15.md §1).</summary>
+    internal static readonly SKColor DefaultFocusRingColor = SKColors.Black;
+
+    /// <summary>drawSystemFocusRing (REC §4.11.4 via the Canvas 2D Context CR Aug 2014):
+    /// draws a focus ring around the given element. Integrator scope ruling 2026-12-22:
+    /// (a) the API surface — method exists, accepts args, doesn't throw — is 2014-target;
+    /// (b) the ring's color/appearance is OS-chrome and profile-excluded. Minimal version:
+    /// accepts the argument without throwing — including null/undefined, per the ruled
+    /// scope text — and paints nothing yet: the argument element's layout bounds are not
+    /// trivially available (LayoutNode geometry is layout-computed), so the best-effort
+    /// default-color ring is a documented no-op tracked as the paint-path follow-up in
+    /// rulings-batch-15.md §1. No WPT page asserts the method's presence
+    /// (historical.html's absence assertions are ruled post-target), so this is
+    /// obligation-driven engine work pinned by unit tests. drawCustomFocusRing's
+    /// existence is unruled and not implemented (rulings-batch-15.md §1.4).</summary>
+    public void drawSystemFocusRing(JsValue element)
+    {
+        // Scope (a): exists, accepts args, doesn't throw. Scope (b): appearance
+        // profile-excluded; the default color is recorded above; the paint follow-up
+        // (best-effort ring around the argument element's bounds) is tracked in
+        // rulings-batch-15.md §1.
+    }
+
     // ---- text ----
     public void fillText(string text, double x, double y, double? maxWidth = null)
     {
