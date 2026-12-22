@@ -48,24 +48,64 @@ goes green from it directly.
    wiring (same cadence as batch 2: "verified by the WPT entries once the patch requests
    land").
 
-## 2. Encoding residuals — survey pending
+## 2. Encoding residuals — survey census (run pending, rulings to follow)
 
-Scope per the program plan: `encoding/` residuals in S8 custody, excluding the
-shard-scheduled chunked legacy-mb decode families (integrator-scheduled, NOT lane work)
-and the pinned-deferred ISO-2022-JP half-width katakana table defect (rulings-batch-2.md —
-stays deferred). The decode floor is green (big5 3,000/3,000, euc-jp 1,000/1,000). The
-`*-encoder*` WPT pages gate on S2's URLUtils mixin + S6's JsUrl document-charset encoding
-(cross-lane, not S8 code). The residual survey (what included encoding/ entries still fail
-on S8-custody behavior vs cross-lane gates) runs before any encoding fix; this section
-will be filled with the per-family rulings before that code is written.
+Manifest census (2026-12-22, post-window manifest): 116 included/mixed `encoding/`
+paths. **34 legacy-mb `-decode` pages are the shard-scheduled chunked decode families —
+excluded from all S8 runs per the program rule** (the decode floor is green; only
+throughput remains, integrator-scheduled). **82 paths are S8 survey scope:**
 
-## 3. Media remainder — survey pending
+- **68 legacy-mb `-encode` pages** (euc-jp 10, iso-2022-jp 10, shift_jis 15, euc-kr 15,
+  big5 16, schinese 2): `-encode-form-*` exercise form submission through S5's
+  `FormEncoding.LabelResolver` seam — where S8's encoders (Big5, EUC-KR, Shift_JIS,
+  EUC-JP, ISO-2022-JP, GBK, gb18030 — all implemented and unit-pinned) plug in;
+  `-encode-href-*` exercise the URL serializer — the S2 URLUtils + S6 JsUrl
+  document-charset chain (cross-lane gate, as ruled for the schinese encoder pages).
+- **14 single pages**: `bom-handling.html`, `eof-shift_jis.html`, `eof-utf-8-one/two/
+  three.html`, `remove-only-one-bom.html`, `utf-32.html`, `utf-32-from-win1252.html`
+  (decoder BOM/EOF handling — S8 custody: `WhatwgLegacyDecoders.cs`),
+  `sniffing.html` (S8 custody: `EncodingSniffer.cs`), `replacement-encodings.any.js`,
+  `unsupported-encodings.any.js`, `unsupported-labels.window.js` (label resolution —
+  S8 custody: `EncodingLabels.cs` + decoders), `big5-encoder.html`,
+  `iso-2022-jp-encoder.html` (encoder pages — href-chain-gated, S8 encoders underneath).
 
-Scope: `html/semantics/embedded-content/media-elements` failures beyond the WebVTT
-text-track surface (batch 1) that trace to S8-custody capability (SimulatedMediaBackend
-only — no video decoder) vs cross-lane gates (autoplay policy / permissionsPolicy /
-simulateGesture / controlsList read as other lanes' surface in the post-window cluster
-run). The per-page custody survey runs before any media fix; this section will be filled
-with the per-family rulings before that code is written. Known standing constraint:
-`SimulatedMediaBackend` only, no video decoder — rendering-rule obligations that need real
-decode stay tracked as engine gaps, not silently absorbed.
+Survey method: `@file` list of the 82 paths, `--baseline C-pass.txt`, report
+`artifacts/s8-b4-encoding-survey.json`; per-family rulings (target / post-target /
+harness / engine / cross-lane gate) are filled from the run results **before** any
+encoding code is written. The pinned-deferred ISO-2022-JP half-width katakana table
+defect (rulings-batch-2.md) stays deferred and out of scope.
+
+## 3. Media remainder — family census from the post-fix cluster run (311 failures)
+
+Census of `artifacts/s8-b4-run.json` failures by custody (verified against the code:
+the HTMLMediaElement wrapper lives in **S2's** `Lite/Scripting/Dom/JsElement.cs`;
+S8 custody is the backend layer `Lite/Media/**` behind it — `IMediaBackend`:
+Duration/CurrentTime/Volume/Muted/Paused/Ended/ReadyState/CurrentFrame/Load/Play/Pause):
+
+- **Entry-point gates (cross-lane, S2/S3 apply the s8-b1-* diffs):** 128
+  `track/track-element`, 10 `interfaces/HTMLElement` (addTextTrack "not a function"),
+  6 `interfaces/TextTrack`, 5 `interfaces/TextTrackList`, 2 `interfaces/TrackEvent`,
+  and media-elements `historical.html`'s TextTrackCue-constructor subtest.
+- **S2 canvas-element diff gate (cross-lane):** 56 `the-canvas-element` failures
+  (toDataURL/toBlob "not a function", width/height reflection).
+- **S2/S6 URL-charset chain (cross-lane):** 2 schinese encoder pages.
+- **Permissions-policy surface (outside S8 custody):** all `autoplay-*` families
+  (`simulateGesture` undefined, `document.permissionsPolicy` undefined).
+- **Harness manual requirement (harness lane):** all `*-manual.html` (UNSUPPORTED
+  manual/window).
+- **S2 wrapper side (`JsElement.cs`, verified by grep):** `networkState_*`
+  (constants/values), `mime-types`/`canPlayType`, `error-codes/error.html` (`error`
+  property), `location-of-the-media-resource` (`currentSrc`), `audio_volume_check`
+  (volume setter validation), `controlsList.tentative`, event-order assertions.
+- **S8 backend side (`Lite/Media/**`, IMediaBackend semantics):** Load/Play/Pause
+  simulation — readyState progression, loadedmetadata/canplay firing from `Load`,
+  CurrentTime/seek semantics (`media_fragment_seek.html` expected 4 got 0),
+  Ended/loop behavior (`played-loop.html`, `audio_loop_base.html`), duration hint.
+  Several `event_*` timeouts may be wrapper orchestration rather than backend —
+  each family needs a joint wrapper+backend trace before any fix; no media code is
+  written until those traces rule per family.
+- **New reclassification candidate (flagged, not filed):** media-elements
+  `historical.html`'s "TextTrackCue constructor should not be supported" subtest
+  contradicts the 2014 REC, which HAS the constructor (§4.7.10.12.5, retained per W3C
+  Bug 21851) — a post-2014 VTTCue-era assertion. Candidate for the review-script
+  pattern with the integrator's go-ahead (manifest is shared custody); not filed yet.
