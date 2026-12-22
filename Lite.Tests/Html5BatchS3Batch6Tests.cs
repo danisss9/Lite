@@ -157,14 +157,24 @@ public static class Html5BatchS3Batch6Tests
     // ---- S6-P4: fetch(Request) blob-reference routing (shim half; native half is S6's) ----
 
     [Test]
-    public static void Fetch_RequestInputDegradesToTypeErrorRejection()
+    public static void Fetch_RequestInputRejectsAsyncNeverSyncThrow()
     {
+        // Supersedes the batch-6 interim pin (Fetch_RequestInputDegradesToTypeErrorRejection).
+        // That pin documented the PRE-completion state — its own comment: "When S6's batch-4
+        // native half lands, the same call routes through __getBlobRef/__nativeFetchWithBlob
+        // and succeeds". Batch 8 completed S6-P4 (rulings-batch-s3-8.md R1/R1b): the shim now
+        // recovers a Request's URL from the projected `url` member (Requests stringify as
+        // "[object Request]", so the old '[object Object]' gate never fired) and routes the
+        // captured blob through __getBlobRef + the 4th __nativeFetch argument. A data: Request
+        // therefore SUCCEEDS (pinned in Html5BatchS3Batch8Tests.Fetch_NonBlobRequestUnchanged);
+        // what this pin preserves is the original intent — a Request input whose URL genuinely
+        // fails still rejects ASYNCHRONOUSLY with a TypeError, never a synchronous throw.
         var engine = Parsed("<!doctype html><body></body></html>");
         Run(engine, """
             globalThis.__rej = 'pending';
             globalThis.__sync = 'no-sync-throw';
             try {
-              var req = new Request('data:text/plain,hi');
+              var req = new Request('http://www1.127.0.0.1:9/resource');
               fetch(req).then(null, function (e) {
                 globalThis.__rej = (e.constructor === TypeError) + '|' + e.name;
               });
@@ -174,11 +184,6 @@ public static class Html5BatchS3Batch6Tests
         engine.DrainTree();
         True(WaitFor(() => Eval(engine, "__rej") != "pending"), "rejection should be captured");
         engine.DrainTree();
-        // On main today JsRequest exposes no url/toString and S6's native BlobRef path
-        // has not landed, so a Request input degrades to a TypeError REJECTION (never a
-        // synchronous throw). When S6's batch-4 native half lands, the same call routes
-        // through __getBlobRef/__nativeFetchWithBlob and succeeds — S6 re-runs
-        // url-with-fetch.any.js against that commit (expected 16/16 there).
         Equal("no-sync-throw", Eval(engine, "__sync"));
         Equal("true|TypeError", Eval(engine, "__rej"));
     }

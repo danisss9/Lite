@@ -1334,7 +1334,26 @@ public class JsValueObject
 }
 
 internal sealed class JavaScriptException(JsValue error)
-    : QuickJsException(error.ToString(), null, error.Native?.Clone())
+    : QuickJsException(Message(error), null, error.Native?.Clone())
 {
     public JsValue Error => error;
+
+    // Rulings-batch-s3-8.md R2: JsErrors shape objects carry their own name/message, but
+    // error.ToString() reads a bracket form — "[object DOMException]" for Dom shapes
+    // (S2's df95f7cd chain fix added the toStringTag but DOMException.prototype carries
+    // no working toString) — the "[object Object]" projection defect. When the
+    // stringification is a bracket form, prefer the shape's own name/message
+    // ("Name: message", Error.prototype.toString semantics). Real Error objects,
+    // Native shapes ("TypeError: msg") and plain string errors keep their existing text.
+    private static string Message(JsValue error)
+    {
+        var text = error.ToString();
+        if (!text.StartsWith("[object ", StringComparison.Ordinal)) return text;
+        var message = error.Get("message");
+        if (!message.IsString()) return text;
+        var name = error.Get("name");
+        return name.IsString() && name.AsString().Length > 0
+            ? name.AsString() + ": " + message.AsString()
+            : message.AsString();
+    }
 }
