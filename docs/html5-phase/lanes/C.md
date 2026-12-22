@@ -467,3 +467,54 @@ engine has zero rendered-legend code; the 16 target reftests use explicit CSS an
 algorithm itself; implementing it risks the 26 currently-passing fieldset paths, and S1's UA
 half is deferred to the same joint batch. Follow-up patch requests to S1: list-type keyword
 coverage (`none`, li both-sets — REC-text verification caveat) and body/iframe margin hints.
+
+## 13. S7 batch 3 exit (21 December 2026) — complete 519-term slice measured on integrated main
+
+Verdicts and citations: [rulings-batch-s7-3.md](../rulings-batch-s7-3.md). Branch
+`vibe/you-are-s7-layout-rendering` at main `7a4d2583` (Integration Window 1 complete;
+this batch is measurement + routing only, no engine code changed).
+
+**Complete tree-derived slice measured** (`s7-rendering-terms-v2.txt`, 519 terms, 9 chunks
+via `s7-run-chunks.sh`, reports in `artifacts/s7-b3-complete/`): **435 tests — 251 pass /
+164 fail / 12 unsupported / 7 timeout / 1 empty**. Baseline held in all 9 chunks
+(0 regressed, 0 missing). **302-subset stable**: 0 diffs pre/post window and 0 diffs vs
+the same paths inside this complete run (299 common; 3 non-common = excluded hangers).
+**No new hangers** — all 9 chunks completed first-attempt; the 7 timeouts are the
+previously reviewed-budget pages.
+
+**136 newly-covered paths first-measured** (55 pass / 79 fail / 1 timeout / 1 empty).
+Highlights: `hidden-elements.html` dropped 11→4 fails (S1's UA `[hidden]` list fixed 7;
+remainder is exactly the post-target source/track+embed subtests); `hr.html` down to just
+the post-target `overflow` subtest (1/18); `setting-overflow-visible.html` 1/2 (control
+subtest only, consistent with the batch-1 ruling); `unicode-bidi-ua-rules.html` 130/130
+(post-target isolate + S2 exposure).
+
+**Routing of first-measurement fails**: S1-routable UA/hint families (font size 28/28,
+form-in-tables 10/10, tables hidden-attr 10/10, table-attribute 29/58, iframe-frameborder
+13/13, align 16/23, ascii-case-insensitive 3/3) → patch request to S1, extends their
+batch-15 queue; fieldset/legend CSSOM-geometry family (legend.html 19/56, legend-display
+36/80, fieldset-display 10/15, etc.) → **joint batch 16** with S1 (split confirmed:
+S1 UA sheet half, S7 BoxEngine.LayoutChildrenImpl + Drawer.DrawBorders; canary = 26
+passing fieldset paths); `pixel-length-attributes.html` TypeError (body of null) →
+harness/integrator; aspect-ratio family (img 38/41, video harness status 2, canvas 11/13)
+→ subtest-level routing before any S7 code, batch-4 candidate.
+
+**Coordination**: S1 confirmed R6 attribute-NS resolved both sides (no S7 change); S1
+batch 15 = my follow-up patch requests (li both-sets mapping + `none` keyword +
+body/iframe margin hints), commit hash incoming → I re-run the lists slice on landing.
+Joint batch 16 evidence window to be proposed by S1 after batch 15 commits.
+
+### 13.1 Addendum — aspect-ratio family subtest-level ruling (same day, read-only)
+
+The §3.5 "batch-4 candidate" routing is **superseded**: subtest-level read of all six
+family pages (source + measured subtest status) rules the **entire family post-target**
+for the HTML 5.0 REC — all 51 computed-style subtests fail on the CSS `aspect-ratio`
+property (Box Sizing L4, ~2020; engine returns `undefined`), the img ratio subtests test
+the post-2014 WHATWG "map to the aspect-ratio property" algorithm, picture/lazy pages add
+`srcset`/`<source width/height>`/`loading=lazy` (all post-REC), video timeouts wait on
+`loadeddata` (media pipeline). Passing subtests (canvas surface-size ×2, content-aspect-
+ratio) confirm target-era behavior already holds. **No S7 work, no S1 work, no batch-4
+slot; family closed.** Ruling detail in rulings-batch-s7-3.md §3.5. One residue
+observation (invalid-dimension-value ignoring, img `width=50%` → `"100px"`) noted for the
+integrator's pixel-length-attributes harness work; no clean target-era assertion
+extractable from this family.
