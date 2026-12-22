@@ -85,6 +85,17 @@ swallows the assignment). Browser-correct placement is on `Window.prototype`, wh
 global `var` shadows it. Same question as agenda 1: where do interface/window members
 live — own global vs prototype chain. Evidence and bisect in rulings-batch-s3-6.md §5.
 
+**Precedent now landed twice (update, batch S3-7):** S4 fixed their half in batch-16
+(commit `69b7c5fc` + docs `81b0201d` on `vibe/you-are-s4-window-navigation-history`):
+`closed` moved to `Window.prototype` via a static-ctor `JsEngine.OnCreated` subscription,
+with a var-shadowing pin. S3 applied the same pattern to the seven remaining same-class
+own getter-only globalThis accessors in S3 custody (`frames`, `innerWidth`, `innerHeight`,
+`scrollX`, `scrollY`, `pageXOffset`, `pageYOffset`) in rulings-batch-s3-7.md — same
+subscription vehicle, same pin pattern, both-ways pre-fix failure recorded. The
+prototype-placement recommendation below is therefore no longer a proposal: it is the
+landed pattern for Window interface attributes, and the review should generalize it
+(host-backed interface members generally) rather than re-decide it.
+
 ## What S3 will not do unilaterally
 
 No prototype-projection implementation, no wrapper-cache rekeying, no relocation of
