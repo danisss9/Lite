@@ -48838,7 +48838,7 @@
     {
       "path": "html/semantics/forms/form-submission-0/newline-normalization.html",
       "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 8/12 subtests fail — Constructing the entry list shouldn't perform newline normalization: \\n in the name (value is not iterable); Constructing the entry list shouldn't perform newline normalization: \\r in the name (value is not iterable); and 6 more. Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages."
+      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 8/12 subtests fail — Constructing the entry list shouldn't perform newline normalization: \\n in the name (value is not iterable); Constructing the entry list shouldn't perform newline normalization: \\r in the name (value is not iterable); and 6 more. Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages. Subtest-level note (S5 batch 6, 2026-12-22): 4 of 12 subtests (the filename variants using new DataTransfer() + items.add(File) + input.files=dt.files) are post-target — DataTransfer constructor and input.files setter postdate the 2014 REC. The 8 value/name subtests are 2014-target and pass."
     },
     {
       "path": "html/semantics/forms/form-submission-0/urlencoded2.window.js",
