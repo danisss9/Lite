@@ -64,3 +64,35 @@ the exact current behavior to rule against.
 - **S4**: test 1's storage-event gap is already on your radar; the mode shift
   there is a side effect, not a new defect.
 - **S3**: no action — exonerated by (2); available for joint bisect if wanted.
+
+---
+
+## Addendum — Window 3.5 re-verification and pre-window control (final)
+
+**The mode shift does not exist on main.** Three additional measurements:
+
+1. **S6's era revert applied alone** (JsUrl.cs from `b6be8616` checked out on
+   `2bbe6d0f`, rebuilt, re-run — `artifacts/s3-nwr-revert-verify.json`): identical
+   failure (tests 1+2 timeout, test 3 BroadcastChannel). The JsUrl opaque-path
+   throw was **not** the cause of anything on main — though the era revert itself
+   remains correct per the coordinator's ratification (post-target rule removed).
+2. **Window 3.5 main `21dc87ba`** (era revert + S6 data:/blob: fetch fixes +
+   fetch mode support + S2 draggable/title fixes all merged), rebuilt, re-run
+   (`artifacts/s3-nwr-postw35.json`): **identical failure persists**.
+3. **Pre-window control** (control worktree at `f4c48af1`, provisioned with the
+   wpt junction + manifest + native DLL, full build, run —
+   `artifacts/s3-nwr-control.json` in that worktree): **identical timeout**.
+   The test has timed out on every main revision tested — pre-Window-3,
+   post-Window-3, post-Window-3.5. S4's "fail pre-window → timeout post-window"
+   observation came from a different tree (their branch or an older main), not
+   from main.
+
+**Final conclusion**: no regression, no mode shift on main; the test has been
+broken (timeout) all along on main due to the known gaps — cross-context storage
+events (test 1), the noreferrer + named-target click-navigation path (test 2,
+mechanism still unidentified but pre-existing and stable), BroadcastChannel
+absence (test 3). All Window-3/3.5 suspects exonerated: S3's fetch shim and
+interop changes, S7's EnsureChildPageLayouts, S6's JsUrl opaque-path rule, S6's
+data:/blob: fetch fixes, S6's fetch mode support, S2's Window-3.5 fixes. The
+investigation is closed; any further work on this file is new-feature work
+(storage events, BroadcastChannel, noreferrer click path), not regression repair.
