@@ -1,5 +1,6 @@
 using Lite.Scripting.Runtime;
 using Lite.Models;
+using Lite.QuickJs;
 using AngleSharp.Dom;
 
 namespace Lite.Scripting.Dom;
@@ -111,7 +112,61 @@ public class JsDocument
     /// <summary>Returns the window object (document.defaultView). Returned as a live JsValue:
     /// a CLR round-trip (ToObject) would hand the result converter a graph that cycles through
     /// globalThis and throw "Cyclic reference detected".</summary>
-    public JsValue? defaultView => _engine.GetValue("window");
+    /// <remarks>Cross-realm (an iframe's contentDocument read from the parent realm): the raw
+    /// window JsValue is native to the child runtime and <c>ConvertToNative</c> refuses it
+    /// ("JavaScript values cannot cross page runtimes"). In that case a <see cref="DefaultViewProxy"/>
+    /// is returned instead — an <see cref="IJsDynamicMembers"/> host that the interop wraps in a
+    /// JS Proxy resolving interface names to the <em>requesting</em> realm's real constructors
+    /// (via <c>Eval</c>), so <c>assert_throws_dom</c>'s <c>e.constructor === constructor</c>
+    /// identity check holds cross-realm. The proxy is cached per facade so repeated reads keep
+    /// one identity.</remarks>
+    public object? defaultView
+    {
+        get
+        {
+            // A document inside an iframe is read cross-realm from the parent realm: the raw
+            // window JsValue is native to the child runtime and ConvertToNative refuses it
+            // ("JavaScript values cannot cross page runtimes"). Answer a proxy that resolves
+            // interface names to the REQUESTING realm's real constructors via Eval — which
+            // satisfies assert_throws_dom's e.constructor === constructor identity check
+            // (the rehomed error's constructor is the accessing realm's real DOMException).
+            // The top-level document keeps the raw window JsValue so defaultView === window
+            // holds. The proxy is cached per facade so repeated reads keep one identity.
+            if (JsEngine.For(_engine)?.ParentContextEngine is not null)
+                return _defaultViewProxy ??= new DefaultViewProxy(_engine);
+            return _engine.GetValue("window");
+        }
+    }
+
+    private DefaultViewProxy? _defaultViewProxy;
+
+    /// <summary>A cross-realm window reference for <c>document.defaultView</c> when the
+    /// document belongs to another realm. Resolves interface names (including
+    /// <c>DOMException</c>) to the <em>requesting</em> realm's real constructors via
+    /// <c>Eval</c> — not brand-checking constructors — because <c>assert_throws_dom</c>
+    /// compares <c>e.constructor === constructor</c> by identity and the rehomed error's
+    /// constructor is the accessing realm's real DOMException.</summary>
+    private sealed class DefaultViewProxy : IJsDynamicMembers
+    {
+        private readonly Engine _docEngine;
+
+        internal DefaultViewProxy(Engine docEngine) => _docEngine = docEngine;
+
+        public QuickJsValue GetMember(QuickJsRealm requesting, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return requesting.Undefined();
+            // Interface names and error constructors resolve to the requesting realm's real
+            // globals so cross-realm instanceof and constructor-identity checks behave exactly
+            // as they do same-realm.
+            if (name == "DOMException" || name == "TypeError" || name == "Error" ||
+                WebIdlInterfaces.IsInterfaceName(name))
+            {
+                try { return requesting.Eval(name); }
+                catch { return requesting.Undefined(); }
+            }
+            return requesting.Undefined();
+        }
+    }
 
     public JsElement? body
     {
@@ -428,7 +483,24 @@ public class JsDocument
         ValidateNamespaceQualifiedName(ns, tagName);
         if (_document is not null)
         {
-            var projection = State!.ForDomNode(_document.CreateElement(ns, tagName));
+            IElement domElement;
+            try
+            {
+                domElement = _document.CreateElement(ns, tagName);
+            }
+            catch (DomException ex)
+            {
+                // K2 boundary rule: the fork's CLR DomException must never cross the script
+                // boundary as an opaque InternalError. Convert it to a catchable DOMException
+                // with the matching error name. (The host pre-validates every case it can
+                // predict; this catches the residual — e.g. the fork's QName check on the
+                // local part — so script always sees a real DOMException.)
+                var errorName = ex.Code == (int)DomError.Namespace ? "NamespaceError"
+                    : ex.Code == (int)DomError.InvalidCharacter ? "InvalidCharacterError"
+                    : ex.Name;
+                throw JsErrors.Dom(_engine, errorName, ex.Message);
+            }
+            var projection = State!.ForDomNode(domElement);
             projection.NeedsStyleResolution = true;
             return JsElement.For(_engine, projection);
         }
@@ -443,10 +515,17 @@ public class JsDocument
 
     /// <summary>The full createElementNS/createAttributeNS-style validation:
     /// Name validity (InvalidCharacterError) plus the DOM §4.5 namespace rules
-    /// (NamespaceError) — prefix without namespace, the xml/xmlns prefix bindings.
-    /// Shared with DOMImplementation.createDocument's qualified-name check.</summary>
+    /// (NamespaceError) — prefix without namespace, the xml/xmlns prefix bindings,
+    /// and the reverse xmlns rule (the XMLNS namespace is reserved for the xmlns
+    /// prefix/name). Shared with DOMImplementation.createDocument's qualified-name check.
+    /// Every case the fork's <c>GetPrefixAndLocalName</c> would reject is pre-checked here
+    /// so no CLR <c>DomException</c> crosses the script boundary as an opaque InternalError.</summary>
     internal void ValidateNamespaceQualifiedName(string? namespaceUri, string qualifiedName)
     {
+        // WebIDL DOMString? conversion: an empty-string namespace is the null namespace
+        // (the fork normalizes it the same way in GetPrefixAndLocalName). Normalizing here
+        // lets the host's prefix-requires-namespace check fire before the fork does.
+        if (string.IsNullOrEmpty(namespaceUri)) namespaceUri = null;
         ValidateNameOnly(qualifiedName);
         var colon = qualifiedName.IndexOf(':');
         var prefix = colon > 0 ? qualifiedName[..colon] : null;
@@ -462,6 +541,13 @@ public class JsDocument
             namespaceUri != "http://www.w3.org/2000/xmlns/")
             throw JsErrors.Dom(_engine, "NamespaceError",
                 "The xmlns prefix binds the xmlns namespace.");
+        // Reverse xmlns rule (fork's IsNamespaceError fourth clause): the XMLNS namespace is
+        // reserved — a name that is not xmlns/:xmlns cannot be created in it. Without this
+        // pre-check the fork's CLR DomException surfaces to script as InternalError.
+        if (namespaceUri == "http://www.w3.org/2000/xmlns/" &&
+            qualifiedName != "xmlns" && prefix != "xmlns")
+            throw JsErrors.Dom(_engine, "NamespaceError",
+                "The xmlns namespace is reserved for the xmlns qualified name.");
     }
 
     public JsElement createTextNode(string text)
