@@ -17,6 +17,30 @@ internal interface IJsDynamicMembers
     /// value cannot be shared, so an interface name answers a branding constructor and other
     /// globals answer primitives.</summary>
     QuickJsValue GetMember(QuickJsRealm requesting, string name);
+
+    /// <summary>Optional SET path for dynamic members (P-S4-2, S4 rulings-batch-12). Today
+    /// the dynamic-members JS Proxy has only a get trap, so <c>win.onload = fn</c> becomes
+    /// an expando on the accessing realm's wrapper that the target window never sees.
+    /// Returning false falls through to the default set (wrapper expando).</summary>
+    bool TrySetMember(QuickJsRealm requesting, string name, QuickJsValue value) => false;
+}
+
+/// <summary>A host object that carries a WebIDL <c>iterable&lt;&gt;</c> declaration. The interop
+/// projects <see cref="GetIteratorEntries"/> onto <c>Symbol.iterator</c> — on the interface
+/// prototype the wrapper is branded into, or as an own property of the wrapper when the host
+/// type has no interface name (see <see cref="Engine.EnsureIterable"/>) — so <c>[...host]</c>,
+/// <c>Array.from(host)</c> and <c>for…of</c> enumerate the entries WITHOUT the host type
+/// exposing an indexer. An indexer would make <c>host[0]</c> resolve to an entry, which the
+/// spec forbids (FormData has no indexed properties; <c>formData[0]</c> must be undefined).
+/// Entries are materialised when the iterator is created and each is converted by the ordinary
+/// host-value rules, so an entry that is itself a list (a <c>[name, value]</c> pair) reaches
+/// script as a JS array. Implement the interface explicitly: the binder never exposes
+/// <see cref="GetIteratorEntries"/> as a script-visible member, even for an implicit
+/// implementation.</summary>
+public interface IJsIterable
+{
+    /// <summary>The entries the iterator yields, in iteration order.</summary>
+    IEnumerable<object?> GetIteratorEntries();
 }
 
 /// <summary>The browser's managed boundary to a QuickJS realm.</summary>
@@ -129,14 +153,7 @@ public sealed class Engine : IDisposable
                     // a DOMException created in the child realm) materialize as a matching error in
                     // the calling realm instead of faulting the host boundary.
                     if (native.IsError)
-                    {
-                        using var nVal = native.Get("name");
-                        using var mVal = native.Get("message");
-                        var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
-                        var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
-                        var recreated = JsErrors.Dom(this, errName, errMsg).Error;
-                        return recreated.Native!.Clone();
-                    }
+                        return MaterializeErrorInThisRealm(native).Native!.Clone();
                     throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
                 }
                 return native.Clone();
@@ -151,6 +168,13 @@ public sealed class Engine : IDisposable
         if (value is char character) return _realm.String(character.ToString());
         if (value is byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal)
             return _realm.Number(System.Convert.ToDouble(value, CultureInfo.InvariantCulture));
+        // PR-S5-3 (S5 batch 1): a host DateTimeOffset/DateTime materializes as a real JS
+        // Date. No exposed host returns one today, so this is additive; it gives
+        // valueAsDate (and any future date-valued IDL attribute) the native conversion
+        // instead of a per-access eval or a JSON round-trip (ConvertObject stringifies
+        // a Date through toJSON, losing the object identity script expects).
+        if (value is DateTimeOffset dto) return NewDateNative(dto.ToUnixTimeMilliseconds());
+        if (value is DateTime dt) return NewDateNative(new DateTimeOffset(dt.ToUniversalTime()).ToUnixTimeMilliseconds());
         if (value is Type type) return BindConstructor(type);
         if (value is Delegate callback) return BindDelegate(callback);
         if (value is IDictionary dictionary)
@@ -533,13 +557,113 @@ public sealed class Engine : IDisposable
         if (interfaceName is null)
         {
             _branded.Add(value);
+            EnsureIterable(wrapped, value);
             return;
         }
         _brand ??= _realm.Eval("(o, n) => globalThis.__lite_brand ? (__lite_brand(o, n), true) : false");
         using var name = _realm.String(interfaceName);
         using var applied = _brand.Call(arguments: [wrapped, name]);
         if (applied.Kind == QuickJsKind.Boolean && applied.AsBoolean())
+        {
             _branded.Add(value);
+            EnsureIterable(wrapped, value);
+            EnsureIsTrustedAccessor(wrapped, value);
+        }
+    }
+
+    private QuickJsValue? _isTrustedReader;
+    private QuickJsValue? _isTrustedSharedGetter;
+    private QuickJsValue? _installIsTrusted;
+
+    /// <summary>Replaces the binder's per-instance <c>isTrusted</c> accessor on an event
+    /// wrapper with one whose get function is shared by every event in the realm. WebIDL
+    /// bindings expose an attribute through a single accessor function, and
+    /// dom/events/Event-isTrusted asserts two instances report the SAME get; the binder's
+    /// accessor is configurable, so it is replaced here. The attribute is readonly — the
+    /// shared descriptor carries no setter, and all trusted-flag writes are host-side.</summary>
+    private void EnsureIsTrustedAccessor(QuickJsValue wrapped, object value)
+    {
+        if (value is not Dom.JsEvent) return;
+        _isTrustedReader ??= _realm.HostFunction("__lite_isTrusted", 1, (_, args) =>
+            _realm.Bool(UnwrapHost(args[0]) is Dom.JsEvent e && e.isTrusted));
+        if (_isTrustedSharedGetter is null)
+        {
+            using var factory = _realm.Eval("(reader) => function () { return reader(this); }");
+            _isTrustedSharedGetter = factory.Call(arguments: [_isTrustedReader]).Clone();
+        }
+        _installIsTrusted ??= _realm.Eval("""
+            (wrapped, sharedGetter) => {
+              // set: undefined explicitly — defineProperty merges absent fields with the
+              // existing descriptor, and the binder's accessor carries a setter.
+              Object.defineProperty(wrapped, 'isTrusted', {
+                get: sharedGetter, set: undefined, enumerable: true, configurable: true,
+              });
+            }
+            """);
+        using var ignored = _installIsTrusted.Call(arguments: [wrapped, _isTrustedSharedGetter]);
+    }
+
+    private QuickJsValue? _iterateEntries;
+    private QuickJsValue? _installIterable;
+
+    /// <summary>Projects an <see cref="IJsIterable"/> host object's entries onto JavaScript's
+    /// iteration protocol: <c>Symbol.iterator</c> is installed on the interface prototype the
+    /// wrapper was just branded into, or as an own property of the wrapper when the host type
+    /// has no interface name. The shared host-object prototype never receives the method — only
+    /// a prototype carrying a string <c>Symbol.toStringTag</c> (an interface prototype) or the
+    /// wrapper itself may gain it, so an unbranded host cannot make every host object in the
+    /// realm answer <c>Symbol.iterator</c>. The receiver is unwrapped and checked at call time,
+    /// so calling the method with a foreign <c>this</c> raises a catchable TypeError. Indexed
+    /// collections keep their proxy's index-based iterator, which shadows any prototype
+    /// method; this path is for host objects WITHOUT an indexer.</summary>
+    private void EnsureIterable(QuickJsValue wrapped, object value)
+    {
+        if (value is not IJsIterable) return;
+        _iterateEntries ??= _realm.HostFunction("__lite_iterateEntries", 1, (_, args) =>
+        {
+            if (UnwrapHost(args[0]) is not IJsIterable iterable)
+                throw JsErrors.Native(this, "TypeError", "Illegal invocation");
+            // Materialised at [Symbol.iterator]() call time: a snapshot of the host's list,
+            // each entry converted by the ordinary host-value rules.
+            return ConvertToNative(iterable.GetIteratorEntries());
+        });
+        _installIterable ??= _realm.Eval("""
+            (wrapped, iterateEntries) => {
+              const proto = Object.getPrototypeOf(wrapped);
+              // An interface prototype carries a string Symbol.toStringTag; the shared
+              // host-object prototype does not, and must never gain Symbol.iterator.
+              const target = proto && typeof proto[Symbol.toStringTag] === 'string' ? proto : wrapped;
+              if (!Object.prototype.hasOwnProperty.call(target, Symbol.iterator)) {
+                Object.defineProperty(target, Symbol.iterator, {
+                  value: function () { return iterateEntries(this)[Symbol.iterator](); },
+                  writable: true, enumerable: false, configurable: true,
+                });
+              }
+            }
+            """);
+        using var ignored = _installIterable.Call(arguments: [wrapped, _iterateEntries]);
+    }
+
+    private QuickJsValue? _createDateFactory;
+
+    /// <summary>Materializes a JS <c>Date</c> for epoch milliseconds in this realm
+    /// (PR-S5-3, S5 batch 1). The factory is cached per realm; the caller owns the
+    /// returned value.</summary>
+    private QuickJsValue NewDateNative(double epochMilliseconds)
+    {
+        _createDateFactory ??= _realm.Eval("(ms) => new Date(ms)");
+        using var ms = _realm.Number(epochMilliseconds);
+        return _createDateFactory.Call(arguments: [ms]);
+    }
+
+    /// <summary>The script-facing form of <see cref="NewDateNative"/>: a <see cref="JsValue"/>
+    /// wrapping the realm's own Date instance, for host getters that return
+    /// <c>object?</c> (S5's <c>valueAsDate</c> getter replaces its per-access
+    /// <c>Evaluate("new Date(ms)")</c> with this).</summary>
+    internal JsValue CreateDate(double epochMilliseconds)
+    {
+        using var native = NewDateNative(epochMilliseconds);
+        return new JsValue(this, native.Clone());
     }
 
     private QuickJsValue BindDelegate(Delegate callback)
@@ -586,11 +710,27 @@ public sealed class Engine : IDisposable
         });
         // WebIDL interface constructors throw when called without new (the [Constructor]
         // shapes — Event, URL, MessageChannel, …) — only legacy constructors are callable.
+        // The trailing splice gives derived classes their prototype: a host constructor
+        // returns a foreign object, so JavaScript never applies new.target.prototype to
+        // it. When the derived prototype's chain already runs through the interface
+        // prototype the object was branded into (class Sub extends Event — the extends
+        // clause chains Sub.prototype to Event.prototype), splice it on top so
+        // instanceof Sub and Sub's own members work. A prototype that does NOT chain
+        // through the branded prototype must not displace the branding.
         _makeConstructor ??= _realm.Eval("""
             (factory => function (...args) {
               if (!new.target)
                 throw new TypeError("Failed to construct: Please use the 'new' operator to call the constructor.");
-              return factory(...args);
+              const obj = factory(...args);
+              if (obj && (typeof obj === 'object' || typeof obj === 'function') && new.target.prototype) {
+                const branded = Object.getPrototypeOf(obj);
+                if (branded && branded !== new.target.prototype) {
+                  let p = new.target.prototype, chains = false;
+                  while (p) { if (p === branded) { chains = true; break; } p = Object.getPrototypeOf(p); }
+                  if (chains) { try { Object.setPrototypeOf(obj, new.target.prototype); } catch (e) {} }
+                }
+              }
+              return obj;
             })
             """);
         // Ordinary JavaScript functions can be called and used with new; returning the host
@@ -620,16 +760,26 @@ public sealed class Engine : IDisposable
         if (perRealm.TryGetValue(realmKey, out var cached)) return cached.Clone();
         using var lookup = _realm.HostFunction("__member", 1, (_, args) =>
             dynamicMembers.GetMember(_realm, args.Length > 0 ? args[0].AsString() : ""));
+        using var setLookup = _realm.HostFunction("__memberSet", 2, (_, args) =>
+            args.Length > 1 && dynamicMembers.TrySetMember(_realm, args[0].AsString(), args[1])
+                ? _realm.Bool(true)
+                : _realm.Bool(false));
         _makeDynamicProxy ??= _realm.Eval("""
-            ((target, lookup) => new Proxy(target, {
+            ((target, lookup, setLookup) => new Proxy(target, {
               get(t, k, r) {
                 if (typeof k !== 'string') return Reflect.get(t, k, r);
                 if (k in t) return Reflect.get(t, k, r);
                 return lookup(k);
+              },
+              set(t, k, v, r) {
+                if (typeof k !== 'string') return Reflect.set(t, k, v, r);
+                if (k in t) return Reflect.set(t, k, v, r);
+                if (setLookup(k, v)) return true;
+                return Reflect.set(t, k, v, r);
               }
             }))
             """);
-        using var proxy = _makeDynamicProxy.Call(arguments: [wrapped, lookup]);
+        using var proxy = _makeDynamicProxy.Call(arguments: [wrapped, lookup, setLookup]);
         perRealm[realmKey] = proxy.Clone();
         return proxy.Clone();
     }
@@ -691,14 +841,48 @@ public sealed class Engine : IDisposable
     private Exception RehomeException(Exception ex)
     {
         if (ex is JavaScriptException jse && jse.Error.Native is { } native && !ReferenceEquals(jse.Error.Engine, this))
-        {
-            using var nVal = native.Get("name");
-            using var mVal = native.Get("message");
-            var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
-            var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
-            return JsErrors.Dom(this, errName, errMsg);
-        }
+            return new JavaScriptException(MaterializeErrorInThisRealm(native));
         return ex;
+    }
+
+    /// <summary>Materializes an error object built in another engine as a matching error in
+    /// this realm, preserving the source's own shape (PR-S5-6, S5 batch 2). The previous
+    /// rehome read only name/message and re-derived everything else through
+    /// <see cref="JsErrors.Dom"/>: that invented <c>code</c> from an incomplete name table
+    /// (SecurityError 18 → 0, DataCloneError 25 → 0) and relabeled native errors — a
+    /// TypeError crossing the hop came out DOMException-constructor'd with code=0
+    /// (measured pre-fix: name=TypeError|code=0|ctor=DOMException). Now the own
+    /// <c>code</c> is copied only when the source carries one, and the constructor is
+    /// re-resolved BY NAME in this realm (function values themselves cannot cross
+    /// runtimes). Own properties beyond name/message/code/constructor are still dropped.</summary>
+    private JsValue MaterializeErrorInThisRealm(QuickJsValue source)
+    {
+        using var nVal = source.Get("name");
+        using var mVal = source.Get("message");
+        var errName = nVal.Kind == QuickJsKind.String ? nVal.AsString() : "Error";
+        var errMsg = mVal.Kind == QuickJsKind.String ? mVal.AsString() : "";
+        var err = new JsObject(this);
+        err.Set("name", errName);
+        err.Set("message", errMsg);
+        using (var cVal = source.Get("code"))
+        {
+            if (cVal.Kind == QuickJsKind.Number)
+                err.Set("code", cVal.AsNumber());
+        }
+        using (var ctorVal = source.Get("constructor"))
+        {
+            if (ctorVal.Kind is QuickJsKind.Function or QuickJsKind.Object)
+            {
+                using var ctorName = ctorVal.Get("name");
+                if (ctorName.Kind == QuickJsKind.String)
+                {
+                    var resolved = GetValue(ctorName.AsString());
+                    if (resolved.IsObject())
+                        err.Set("constructor", resolved);
+                }
+            }
+        }
+        return JsValue.FromObject(this, err);
     }
 
     private QuickJsValue InvokeMethodGroup(MethodGroupSpec group, object target, QuickJsValue[] args)
@@ -831,6 +1015,11 @@ public sealed class Engine : IDisposable
         }
         var methodGroups = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => !m.IsSpecialName && m.DeclaringType != typeof(object))
+            // IJsIterable.GetIteratorEntries is the iterable-declaration seam, not a
+            // script-visible operation: even an implicit implementation must not be bound
+            // by name (an explicit implementation is private and never reaches this query).
+            .Where(m => !(m.Name == nameof(IJsIterable.GetIteratorEntries)
+                && typeof(IJsIterable).IsAssignableFrom(type)))
             .GroupBy(m => m.Name)
             .Select(g =>
             {

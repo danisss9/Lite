@@ -472,20 +472,23 @@ internal class JsEngine : IDisposable
         _engine.SetValue("ResizeObserver", typeof(Dom.JsResizeObserver));
         _engine.SetValue("IntersectionObserver", typeof(Dom.JsIntersectionObserver));
 
-        // Event / CustomEvent constructors (JsEvent is a superset of all event interfaces)
+        // Event constructors. Each global binds its own JsEvent subclass so the wrapper
+        // brands into the right interface prototype (instanceof, toStringTag) and the
+        // interface's IDL defaults apply (UIEvent.detail is 0, not null; UIEvent.view is
+        // Window?-checked). JsEvent remains the superset all subclasses derive from.
         _engine.SetValue("Event", typeof(JsEvent));
-        _engine.SetValue("CustomEvent", typeof(JsEvent));
-        _engine.SetValue("UIEvent", typeof(JsEvent));
-        _engine.SetValue("MouseEvent", typeof(JsEvent));
-        _engine.SetValue("KeyboardEvent", typeof(JsEvent));
-        _engine.SetValue("WheelEvent", typeof(JsEvent));
-        _engine.SetValue("PointerEvent", typeof(JsEvent));
+        _engine.SetValue("CustomEvent", typeof(JsCustomEvent));
+        _engine.SetValue("UIEvent", typeof(JsUiEvent));
+        _engine.SetValue("MouseEvent", typeof(JsMouseEvent));
+        _engine.SetValue("KeyboardEvent", typeof(JsKeyboardEvent));
+        _engine.SetValue("WheelEvent", typeof(JsWheelEvent));
+        _engine.SetValue("PointerEvent", typeof(JsPointerEvent));
         // The remaining UIEvent subinterfaces the reviewed clusters construct directly
         // (uievents/inputevent-constructor, Event-subclasses-init).
-        _engine.SetValue("InputEvent", typeof(JsEvent));
-        _engine.SetValue("FocusEvent", typeof(JsEvent));
-        _engine.SetValue("CompositionEvent", typeof(JsEvent));
-        _engine.SetValue("TextEvent", typeof(JsEvent));
+        _engine.SetValue("InputEvent", typeof(JsInputEvent));
+        _engine.SetValue("FocusEvent", typeof(JsFocusEvent));
+        _engine.SetValue("CompositionEvent", typeof(JsCompositionEvent));
+        _engine.SetValue("TextEvent", typeof(JsTextEvent));
 
         // EventTarget base interface — constructible (new EventTarget()) with its own listener list.
         _engine.SetValue("EventTarget", typeof(Dom.JsEventTarget));
@@ -584,6 +587,66 @@ internal class JsEngine : IDisposable
             }
             """, "lite/brand-globals.js");
 
+        // HTML §4.8.1: the Image named constructor. new Image(width?, height?) returns a
+        // DETACHED img element with the width/height content attributes set; Image.prototype
+        // IS HTMLImageElement.prototype, exposed as a non-writable, non-enumerable,
+        // non-configurable own property (html/semantics/embedded-content/the-img-element/
+        // Image-constructor.html asserts that exact descriptor). Defined after the bootstrap
+        // because it reads HTMLImageElement.prototype; the created element brands itself
+        // through the ordinary tag-based projection (img → HTMLImageElement), so
+        // Object.getPrototypeOf(new Image()) === HTMLImageElement.prototype holds without
+        // any extra wiring. The element binding itself is S2's custody; this is the global
+        // registration only.
+        _engine.SetValue("__lite_createImage", new Func<object?>(() => DocumentFacade?.createElement("img")));
+        _engine.Execute("""
+            globalThis.Image = (function (create) {
+              return function Image(width, height) {
+                const img = create();
+                if (width !== undefined) img.setAttribute('width', String(width));
+                if (height !== undefined) img.setAttribute('height', String(height));
+                return img;
+              };
+            })(globalThis.__lite_createImage);
+            delete globalThis.__lite_createImage;
+            Object.defineProperty(Image, 'prototype', {
+              value: HTMLImageElement.prototype,
+              writable: false, enumerable: false, configurable: false,
+            });
+            """, "lite/image-constructor.js");
+
+        // HTML §4.10.10 (the option element): the Option named constructor —
+        // new Option(text?, value?, defaultSelected?, selected?). PR-S5-1 (S5 batch 1):
+        // the constraints harness builds fixtures with new Option('test1', ''). Text
+        // appends a Text node when non-empty after String() conversion; value sets the
+        // content attribute whenever it is not undefined (an empty string still sets
+        // it); defaultSelected sets the selected content attribute (JS truthiness is
+        // WebIDL's ToBoolean). The created element brands through the tag projection
+        // (option → HTMLOptionElement), so instanceof and getPrototypeOf hold without
+        // extra wiring. Selectedness itself — the `selected` IDL attribute with its
+        // selectedness/dirtiness flags, which option-element-constructor.html asserts —
+        // is element state in JsElement.cs (S2 custody); patch request filed with this
+        // batch, those subtests stay red until it lands.
+        _engine.SetValue("__lite_createOption", new Func<object?>(() => DocumentFacade?.createElement("option")));
+        _engine.SetValue("__lite_createTextNode", new Func<string, object?>(text => DocumentFacade?.createTextNode(text)));
+        _engine.Execute("""
+            globalThis.Option = (function (create, createText) {
+              return function Option(text, value, defaultSelected, selected) {
+                const opt = create();
+                if (text !== undefined && String(text).length > 0)
+                  opt.appendChild(createText(String(text)));
+                if (value !== undefined) opt.setAttribute('value', String(value));
+                if (defaultSelected) opt.setAttribute('selected', '');
+                return opt;
+              };
+            })(globalThis.__lite_createOption, globalThis.__lite_createTextNode);
+            delete globalThis.__lite_createOption;
+            delete globalThis.__lite_createTextNode;
+            Object.defineProperty(Option, 'prototype', {
+              value: HTMLOptionElement.prototype,
+              writable: false, enumerable: false, configurable: false,
+            });
+            """, "lite/option-constructor.js");
+
         // HTML5 §7.3.3 named access on the Window object:
         // globalThis -> Window.prototype -> WindowProperties -> Object.prototype.
         // WindowProperties is an ordinary object (not a Proxy, because QuickJS's global
@@ -679,7 +742,10 @@ internal class JsEngine : IDisposable
             HTMLDialogElement: 'HTMLElement', HTMLKeygenElement: 'HTMLElement',
             HTMLFontElement: 'HTMLElement', HTMLHeadingElement: 'HTMLElement',
             HTMLDirectoryElement: 'HTMLElement',
-            Event: null, CustomEvent: 'Event', UIEvent: 'Event', MouseEvent: 'UIEvent',
+            // NB: no second `Event` key here — a duplicate would overwrite the first
+            // block's `Event: 'EventTarget'` (JS object literals keep the last value), and
+            // Event.prototype must chain to EventTarget.prototype (WebIDL hierarchy).
+            CustomEvent: 'Event', UIEvent: 'Event', MouseEvent: 'UIEvent',
             WheelEvent: 'MouseEvent', FocusEvent: 'UIEvent', InputEvent: 'UIEvent',
             KeyboardEvent: 'UIEvent', CompositionEvent: 'UIEvent', ProgressEvent: 'Event',
             MessageEvent: 'Event', ErrorEvent: 'Event', HashChangeEvent: 'Event',
@@ -693,6 +759,14 @@ internal class JsEngine : IDisposable
             NodeList: null, HTMLCollection: null, HTMLAllCollection: 'HTMLCollection',
             NamedNodeMap: null, DOMTokenList: null, DOMStringMap: null,
             TreeWalker: null, NodeIterator: null, NodeFilter: null, Range: null,
+            // PR-S5-4 (S5 batch 2): the Selection interface object. WebIDL gives Selection
+            // no [Constructor], so the bootstrap's illegal-constructor global is the
+            // spec-correct shape; the TypeMap row for JsSelection already exists, so this
+            // line is what activates wrapper branding (getSelection() instanceof Selection).
+            // Prototype-level member projection (Selection.prototype.deleteFromDocument
+            // etc.) is a program-wide mechanism absent for every host-backed interface —
+            // deferred, see rulings-batch-s3-5.md.
+            Selection: null,
             Window: null, Location: null, History: null, Storage: null, Navigator: null,
             Screen: null, DOMException: null, CSSStyleDeclaration: null, MediaError: null,
             ValidityState: null, FormData: null, Blob: null, File: 'Blob', FileList: null,
@@ -889,6 +963,17 @@ internal class JsEngine : IDisposable
           globalThis.getSelection = function () { return document.getSelection(); };
           globalThis.removeEventListener = function (t, fn, o) { return __jsWindow.removeEventListener(t, fn, o); };
           globalThis.dispatchEvent = function (e) { return __jsWindow.dispatchEvent(e); };
+          // REC ch. 11 §11.3.1 obsolete no-ops (PR-S2-2a, S2 batch 2): window.captureEvents
+          // / releaseEvents must be callable and return undefined (nothing.html asserts
+          // exactly that). The host methods are S4's JsWindow half (their batch 14); until
+          // it integrates, the forwarder degrades to the spec'd no-op rather than a
+          // missing function, and once it lands the call delegates to the host method.
+          globalThis.captureEvents = function () {
+            return typeof __jsWindow.captureEvents === 'function' ? __jsWindow.captureEvents() : undefined;
+          };
+          globalThis.releaseEvents = function () {
+            return typeof __jsWindow.releaseEvents === 'function' ? __jsWindow.releaseEvents() : undefined;
+          };
           // DOMException: name + spec error code, so assert_throws_dom (and page code) can
           // inspect e.name / e.code. Host DOM methods raise these via __lite_domException.
           if (typeof globalThis.DOMException !== 'function') {
@@ -1033,9 +1118,22 @@ internal class JsEngine : IDisposable
           globalThis.fetch = function (url, options) {
             return new Promise(function (resolve, reject) {
               __nativeFetch(String(url), options || null, function (r) {
-                if (r.error) { reject(new Error(r.error)); return; }
+                // Fetch §4.5: a network error rejects the fetch promise with a TypeError,
+                // not a plain Error (S6-P3; promise_rejects_js compares constructor+name).
+                if (r.error) { reject(new TypeError(r.error)); return; }
                 resolve({
                   ok: r.ok, status: r.status, statusText: r.statusText, url: String(url),
+                  // S6-P3: minimal Headers shape over the native result. The native
+                  // FetchResult carries contentType once S6's blob:/data: native batch
+                  // integrates; absent here the shape degrades to null/false reads.
+                  headers: {
+                    get: function (name) {
+                      return String(name).toLowerCase() === 'content-type' ? (r.contentType || null) : null;
+                    },
+                    has: function (name) {
+                      return String(name).toLowerCase() === 'content-type' && !!r.contentType;
+                    }
+                  },
                   text: function () { return Promise.resolve(r.body); },
                   json: function () { return Promise.resolve(JSON.parse(r.body)); }
                 });
@@ -1891,6 +1989,15 @@ internal class JsEngine : IDisposable
             if (n.TagName == "IFRAME" && n.ChildPage is { } cp) { yield return cp.Engine; continue; }
             foreach (var c in n.Children) stack.Push(c);
         }
+        // P-S4-1 (S4, rulings-batch-12): auxiliary browsing contexts (window.open popups)
+        // are top-level contexts, not iframe children, so this tree walk never reaches
+        // them and their task queues never drain (timers, queued load, postMessage
+        // delivery INTO the popup). The registry is S4 custody (AuxiliaryBrowsingContexts.cs,
+        // copied verbatim into this branch to satisfy the compile dependency — S4 remains
+        // its owner); the top-level-only enumerator avoids draining the same auxiliary
+        // once per group member.
+        foreach (var aux in Dom.AuxiliaryBrowsingContexts.OpenEnginesOfTopLevel(this))
+            yield return aux;
     }
 
     /// <summary>

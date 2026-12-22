@@ -55,6 +55,9 @@ internal static class EventDispatcher
         evt.isTrusted = trusted;
         evt.target = document;
         evt.Dispatching = true;
+        // composedPath() while travelling: document target, window above it (this
+        // dispatcher always walks the window entry — see the phases below).
+        evt.DispatchPath = new List<object?> { document, engine.RawEngine.GetValue("window") };
         var handled = false;
         try
         {
@@ -85,6 +88,7 @@ internal static class EventDispatcher
         finally
         {
             evt.Dispatching = false;
+            evt.DispatchPath = null;
             evt.eventPhase = 0;
             evt.currentTarget = null;
         }
@@ -145,6 +149,16 @@ internal static class EventDispatcher
         for (var p = targetNode.Parent; p != null; p = p.Parent)
             ancestors.Add(p);
         ancestors.Reverse(); // root-first
+
+        // DOM §2.9: the path is computed before dispatch starts and exposed through
+        // composedPath() while the dispatch flag is set — target-first order:
+        // target, parent, …, root, document, window.
+        var path = new List<object?> { evt.target };
+        for (var i = ancestors.Count - 1; i >= 0; i--)
+            path.Add(JsElement.For(engine.RawEngine, ancestors[i]));
+        if (pathDocumentValue is not null) path.Add(pathDocumentValue);
+        if (includeWindow) path.Add(engine.RawEngine.GetValue("window"));
+        evt.DispatchPath = path;
 
         // Phase 1: CAPTURING (window → document → root → parent)
         evt.eventPhase = 1;
@@ -214,6 +228,7 @@ internal static class EventDispatcher
 
         evt.eventPhase = 0;
         evt.Dispatching = false;
+        evt.DispatchPath = null;
         // The propagation flags describe the dispatch, not the event object: cancelBubble and
         // stop-immediate read false once the path completes (dom/events/Event-cancelBubble).
         evt.ResetPropagationFlags();
@@ -279,9 +294,17 @@ internal static class EventDispatcher
             }
             else if (handler.IsObject())
             {
+                // DOM §2.9 inner invoke: an object listener's handleEvent is Got at
+                // dispatch time (every dispatch), a throwing getter propagates its exact
+                // value, and a non-callable result — null, a number, or an absent
+                // property — raises a TypeError. The dispatcher's per-listener catch
+                // routes it to ReportListenerError, so it surfaces as an uncaught error
+                // (the window "error" event) exactly like a throwing listener.
                 var handleEvent = handler.AsObject().Get("handleEvent");
-                if (handleEvent.IsCallable())
-                    raw.Call(handleEvent, handler, evtVal);
+                if (!handleEvent.IsCallable())
+                    throw JsErrors.Native(raw, "TypeError",
+                        "The event listener's handleEvent property is not callable.");
+                raw.Call(handleEvent, handler, evtVal);
             }
         }
         finally
