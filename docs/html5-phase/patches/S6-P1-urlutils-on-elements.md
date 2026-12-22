@@ -1,8 +1,8 @@
 # Patch request S6-P1: URLUtils mixin on `a`/`area` elements
 
-**To:** Lane A (owner of `Lite/Scripting/Dom/JsElement.cs`)
+**To:** S2 (owner of `Lite/Scripting/Dom/JsElement.cs` in the 8-agent split)
 **From:** S6 (Network, fetch & URL)
-**Date:** 2026-12-18
+**Date:** 2026-12-18 (updated 2026-12-22 per integrator routing)
 **Ruling:** `docs/html5-phase/rulings-batch-s6-1.md` §2
 
 ## Failing assertion
