@@ -47,6 +47,15 @@ public class JsUrl
         if (cleaned.Length == 0 && @base is null)
             throw new InvalidOperationException($"Invalid URL: {url}");
 
+        // Empty input against a base with an opaque path (cannot-be-a-base-URL, e.g.
+        // about:blank, mailto:x@x.com) is a validation error per WHATWG URL §4.4.
+        // urltestdata.json: {"input": "", "base": null, "failure": true} — the a-element
+        // harness maps null base to about:blank, which has opaque path "blank".
+        // Contrast: {"input": "", "base": "non-spec:/..//p"} succeeds because the path
+        // starts with '/' (hierarchical, not opaque).
+        if (cleaned.Length == 0 && @base is not null && HasOpaquePath(StripTabAndNewline(@base)))
+            throw new InvalidOperationException($"Invalid URL: empty reference against opaque-path base { @base }");
+
         string resolved;
         if (@base is not null)
         {
@@ -68,6 +77,29 @@ public class JsUrl
     }
 
     /// <summary>
+    /// Whether a URL string has an opaque path (cannot-be-a-base-URL per WHATWG URL).
+    /// A URL has an opaque path when it uses a non-special scheme and the part after
+    /// the scheme colon does not start with "//" (authority) or "/" (hierarchical path).
+    /// Examples: about:blank (opaque), mailto:x@x.com (opaque), data:text/plain (opaque),
+    /// non-spec:/path (NOT opaque — starts with /), http://host/path (NOT opaque — special).
+    /// </summary>
+    private static bool HasOpaquePath(string url)
+    {
+        var colon = url.IndexOf(':');
+        if (colon <= 0) return false;
+        var scheme = url[..colon].ToLowerInvariant();
+        if (!IsValidScheme(scheme)) return false;
+        if (IsSpecialScheme(scheme)) return false;
+
+        var rest = url[(colon + 1)..];
+        // Authority form (//...) or hierarchical path (/[...]) — not opaque.
+        if (rest.StartsWith("//", StringComparison.Ordinal)) return false;
+        if (rest.StartsWith("/", StringComparison.Ordinal)) return false;
+        // Non-special scheme with a path that doesn't start with / — opaque.
+        return true;
+    }
+
+    /// <summary>
     /// Resolves a reference against a base URL. Handles the cases System.Uri cannot:
     /// fragment-only references against non-special bases, and non-special scheme
     /// references against any base (System.Uri would reject mailto: as a base).
@@ -75,6 +107,18 @@ public class JsUrl
     private static string? ResolveAgainstBase(string reference, string baseUrl)
     {
         var cleanedBase = StripTabAndNewline(baseUrl);
+
+        // Empty reference: inherit everything from the base except the fragment.
+        // (System.Uri's TryCreate rejects empty relative references, so this is
+        // handled directly. The opaque-path base case was already rejected in the
+        // constructor per WHATWG URL §4.4.)
+        // urltestdata.json: {"input": "", "base": "http://example.org/foo/bar",
+        //   "href": "http://example.org/foo/bar"} — fragment is dropped.
+        if (reference.Length == 0)
+        {
+            var hashIdx = cleanedBase.IndexOf('#');
+            return hashIdx >= 0 ? cleanedBase[..hashIdx] : cleanedBase;
+        }
 
         // Fragment-only: replace the base's fragment.
         if (reference.StartsWith("#", StringComparison.Ordinal))

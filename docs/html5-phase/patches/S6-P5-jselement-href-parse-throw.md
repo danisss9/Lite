@@ -3,62 +3,27 @@
 **From:** S6 (Network/fetch/URL)
 **To:** S2 (DOM/elements)
 **Date:** 2026-03-15
-**Status:** OPEN
+**Status:** CLOSED — DECLINED (spec-incorrect)
 
-## Problem
+## Resolution
 
-S2's URLUtils mixin in `JsElement.cs` (`HyperlinkUrl()` at ~line 262) catches ALL
-exceptions and returns null. The `href` setter just does `setAttribute("href", value)`
-without parsing. This causes ~2,100 WPT url/a-element* subtest failures.
+S2 correctly identified that this request was **spec-incorrect**. The 2014 W3C REC
+defines `href` as a **reflected content attribute**: the setter reflects the value
+to the content attribute, and the getter parses it. The setter does NOT parse-and-throw.
 
-## Evidence (post-JsUrl-fix measurement, commit 979b7e4a)
+S2's implementation (setter reflects, getter parses via `HyperlinkUrl()`) is correct
+per the 2014 REC. No changes needed from this request.
 
-All remaining a-element failures are at the element-mixin level, NOT in JsUrl:
+The remaining a-element failures are blocked on:
+1. **S4's DocumentState.BaseUrl dynamic update** (S2's patch request to S4) — without
+   it, `<base href="...">` changes don't propagate to `HyperlinkBaseUrl`, so ~698
+   file/exclude subtests can't resolve against the test-case base.
+2. **S2's `HyperlinkComponent` returning `""` instead of `":"`** for failed parses
+   (the WPT test checks `url.protocol === ':'` for failure cases).
 
-| Test | Failures | Root cause |
-|------|----------|------------|
-| `url/a-element.html?include=file` | 98/138 | `file://example:1/` accepted (should throw); `file:/example.com/` not resolved against base |
-| `url/a-element.html?include=javascript` | 4/14 | `javascript://:443` accepted (should throw); empty string accepted |
-| `url/a-element.html?include=mailto` | 5/15 | `<#x>` against `mailto:x@x.com` resolves to page URL instead of `mailto:x@x.com#x` |
-| `url/a-element.html?exclude=(file\|javascript\|mailto)` | 603/889 | `http:foo.com` against base returns "" instead of resolving; tab/space stripping not applied |
-| `url/a-element-origin.html` | 200/409 | origin computation wrong for non-special schemes; `http:foo.com` origin empty |
+## S6-side fix landed separately
 
-## Root cause analysis
-
-The WPT a-element tests set `a.href = "..."` and then read `a.href`, `a.protocol`,
-`a.host`, etc. The tests expect:
-
-1. **Setter parses and throws** on invalid URLs (e.g. `file://example:1/`,
-   `javascript://:443`, empty string without base)
-2. **Getter returns the serialized parsed URL**, not the raw attribute value
-3. **Relative URLs resolve against the document base URL** at parse time
-4. **Tab/newline/space stripping** per WHATWG URL §4.3
-
-S2's current implementation:
-- Setter: `setAttribute("href", value)` — no parsing, no validation, no throwing
-- Getter (`HyperlinkUrl()`): catches all exceptions, returns null on failure
-- No base-URL resolution at the element level
-
-## Requested change
-
-In `JsElement.cs` URLUtils mixin:
-
-1. **href setter**: Parse the value with `JsUrl`-equivalent logic. If parsing fails,
-   throw a `TypeError` (JS side). If it succeeds, store the *serialized* result.
-2. **href getter**: Return the serialized parsed URL (resolving relative URLs against
-   the document base). Do NOT catch-and-return-null — propagate the parse error.
-3. **Other URLUtils properties** (protocol, host, hostname, port, pathname, search,
-   hash, origin): Derive from the parsed URL, not from string manipulation of the
-   raw attribute.
-
-S6's `JsUrl.cs` (commit 979b7e4a) now has correct WHATWG parsing — tab/newline
-stripping, non-special authority parsing, opaque path normalization, base resolution.
-S2 should delegate to the same parsing logic rather than reimplementing.
-
-## Acceptance criteria
-
-- `url/a-element.html?include=file` drops from 98 failures to <20
-- `url/a-element.html?include=javascript` drops from 4 to 0
-- `url/a-element.html?include=mailto` drops from 5 to 0
-- `url/a-element-origin.html` drops from 200 to <50
-- No regressions in S2's existing element tests
+The empty-string-against-opaque-path-base case (`""` against `about:blank`) was fixed
+in S6's `JsUrl.cs` (this batch): `HasOpaquePath()` detection + throw in constructor.
+Verified by unit tests (`JsUrl_EmptyInputAgainstOpaquePathBaseThrows`). WPT impact
+blocked on item 1 above (base URL never becomes `about:blank` without S4's fix).

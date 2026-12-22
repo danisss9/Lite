@@ -131,10 +131,12 @@ public static class FetchSurfaceTests
             var after = r.headers.get('x-foo');
             var clone = r.clone();
             clone.headers.set('X-Foo', 'clone-only');
+            // Fetch §5.2 (2014 snapshot): text() returns a Promise, not a synchronous string.
+            var textIsPromise = typeof r.text().then === 'function';
             globalThis.__out = [same, after, r.headers.get('x-foo'), clone.headers.get('x-foo'),
-                                r.status === clone.status, r.text()].join('|');
+                                r.status === clone.status, textIsPromise].join('|');
             """, "__out");
-        Equal("true|quux|quux|clone-only|true|", (string?)result);
+        Equal("true|quux|quux|clone-only|true|true", (string?)result);
     }
 
     [Test]

@@ -167,6 +167,35 @@ public static class JsUrlParsingTests
         Equal("mailto:foo@example.com", u.href);
     }
 
+    [Test]
+    public static void JsUrl_EmptyInputAgainstOpaquePathBaseThrows()
+    {
+        // WHATWG URL §4.4: empty reference against a cannot-be-a-base-URL (opaque path)
+        // is a validation error. urltestdata.json: {"input": "", "base": null, "failure": true}
+        // — the a-element harness maps null base to about:blank (opaque path "blank").
+        Throws<InvalidOperationException>(() => new JsUrl("", "about:blank"));
+        Throws<InvalidOperationException>(() => new JsUrl("", "mailto:x@x.com"));
+        Throws<InvalidOperationException>(() => new JsUrl("", "data:text/plain"));
+    }
+
+    [Test]
+    public static void JsUrl_EmptyInputAgainstHierarchicalBaseResolves()
+    {
+        // Contrast: empty input against a hierarchical-path base succeeds.
+        // urltestdata.json: {"input": "", "base": "http://example.org/foo/bar",
+        //   "href": "http://example.org/foo/bar"} — fragment is dropped.
+        var u = new JsUrl("", "http://example.org/foo/bar");
+        Equal("http://example.org/foo/bar", u.href);
+
+        // Fragment is stripped from the base.
+        var u2 = new JsUrl("", "http://example.org/foo/bar#section");
+        Equal("http://example.org/foo/bar", u2.href);
+
+        // Query is preserved, fragment is stripped.
+        var u3 = new JsUrl("", "file:///test?test#test");
+        Equal("file:///test?test", u3.href);
+    }
+
     private static void Throws<T>(Action action) where T : Exception
     {
         try
