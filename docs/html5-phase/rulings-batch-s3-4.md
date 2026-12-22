@@ -108,8 +108,10 @@ order (S4 → S5 quick wins; S8 and P-S4-3 deferred with reasons below).
 - WPT: `Image-constructor.html` still 5/5 (regression check);
   `option-element-constructor.html` 3/11 (structural subtests pass; the 8
   selectedness subtests wait on PR-S3-6).
-- Canary: see below (filled after the run).
-- ES2020 supervisor: re-run after this batch (binding rule).
+- Canary (report `s3-canary-b4.json`): **155/155 passed, baseline 58/58 in-scope held,
+  0 regressed, 0 missing.**
+- ES2020 supervisor: re-run after this batch (binding rule) — result recorded in the
+  batch report to the coordinator.
 
 ## Flips / co-signs
 
