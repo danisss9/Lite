@@ -1184,32 +1184,69 @@ internal class JsEngine : IDisposable
                 // Fetch §4.5: a network error rejects the fetch promise with a TypeError,
                 // not a plain Error (S6-P3; promise_rejects_js compares constructor+name).
                 if (r.error) { reject(new TypeError(r.error)); return; }
-                resolve({
-                  ok: r.ok, status: r.status, statusText: r.statusText, url: String(url),
-                  // S6-P3: minimal Headers shape over the native result. The native
-                  // FetchResult carries contentType once S6's blob:/data: native batch
-                  // integrates; absent here the shape degrades to null/false reads.
-                  headers: {
-                    get: function (name) {
-                      return String(name).toLowerCase() === 'content-type' ? (r.contentType || null) : null;
+                // S6-P6 (rulings-batch-s3-9.md): consume the enriched FetchResult
+                // DEFENSIVELY — every field is read when present and degrades when
+                // absent, so this shim is correct both before and after S6's batch-5
+                // native half merges (Window 3).
+                function makeResponse() {
+                  var hdrs;
+                  try { hdrs = new Headers(r.headers || []); }
+                  catch (e) {
+                    // Defensive fallback: the pre-S6-P6 plain shape.
+                    hdrs = {
+                      get: function (name) {
+                        return String(name).toLowerCase() === 'content-type' ? (r.contentType || null) : null;
+                      },
+                      has: function (name) {
+                        return String(name).toLowerCase() === 'content-type' && !!r.contentType;
+                      }
+                    };
+                  }
+                  // The native contentType (blob:/data: URLs) must survive even when the
+                  // headers array does not carry it (pre-merge native, or native paths
+                  // that only set contentType). The plain-shape fallback has no append;
+                  // its get/has already answer contentType.
+                  if (r.contentType && hdrs.append && !(hdrs.has && hdrs.has('content-type'))) {
+                    try { hdrs.append('content-type', r.contentType); } catch (e) { }
+                  }
+                  var resp = {
+                    ok: r.ok, status: r.status, statusText: r.statusText,
+                    // response.url: the final URL, fragment stripped (Fetch §5.4) —
+                    // r.responseUrl post-merge, the extracted request URL pre-merge.
+                    url: String(r.responseUrl || urlStr).split('#')[0],
+                    type: r.responseType || 'basic',
+                    redirected: !!r.redirected,
+                    bodyUsed: false,
+                    headers: hdrs,
+                    text: function () { return readBody(function () { return r.body; }); },
+                    json: function () { return readBody(function () { return JSON.parse(r.body); }); },
+                    arrayBuffer: function () {
+                      return readBody(function () { return new TextEncoder().encode(r.body).buffer; });
                     },
-                    has: function (name) {
-                      return String(name).toLowerCase() === 'content-type' && !!r.contentType;
+                    blob: function () {
+                      return readBody(function () { return new Blob([r.body], { type: r.contentType || '' }); });
+                    },
+                    clone: function () {
+                      // Fetch §5.2: cloning a disturbed body throws.
+                      if (resp.bodyUsed) throw new TypeError('Cannot clone a disturbed response');
+                      return makeResponse();
                     }
-                  },
-                  text: function () { return Promise.resolve(r.body); },
-                  json: function () { return Promise.resolve(JSON.parse(r.body)); }
-                });
+                  };
+                  function readBody(fn) {
+                    if (resp.bodyUsed) return Promise.reject(new TypeError('Body has already been consumed'));
+                    resp.bodyUsed = true;
+                    try { return Promise.resolve(fn()); } catch (e) { return Promise.reject(e); }
+                  }
+                  return resp;
+                }
+                resolve(makeResponse());
               }
-              // S6-P4 (File API §6.6): a Request object carries its own blob reference;
-              // String(request) loses it, so a fetch(Request) after revokeObjectURL must
-              // route the reference to the native side. S6's native half (BlobRef capture
-              // + blob-aware entry point) is their custody and lands separately; until it
-              // does, this degrades to the string path (current behavior). Both exposure
-              // hooks S6 proposed are supported: a __blobRef hidden property or a
-              // __getBlobRef(request) global; and either a 4th __nativeFetch argument
-              // (extra args are ignored by the current 3-parameter binding) or a
-              // __nativeFetchWithBlob entry point.
+              // S6-P4 (File API §6.6, completed in batch 8): a Request object carries its
+              // own blob reference; String(request) loses it, so a fetch(Request) after
+              // revokeObjectURL routes the reference to the native side through the
+              // __getBlobRef registration and the 4th __nativeFetch argument (the binding
+              // bridges it; see the registration comment). __nativeFetchWithBlob is
+              // supported as an alternative entry point if S6 ever provides one.
               var blobRef = null, urlStr = String(url);
               if (url && typeof url === 'object') {
                 if (typeof __getBlobRef === 'function') blobRef = __getBlobRef(url);
