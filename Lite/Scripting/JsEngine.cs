@@ -583,6 +583,33 @@ internal class JsEngine : IDisposable
             }
             """, "lite/brand-globals.js");
 
+        // HTML §4.8.1: the Image named constructor. new Image(width?, height?) returns a
+        // DETACHED img element with the width/height content attributes set; Image.prototype
+        // IS HTMLImageElement.prototype, exposed as a non-writable, non-enumerable,
+        // non-configurable own property (html/semantics/embedded-content/the-img-element/
+        // Image-constructor.html asserts that exact descriptor). Defined after the bootstrap
+        // because it reads HTMLImageElement.prototype; the created element brands itself
+        // through the ordinary tag-based projection (img → HTMLImageElement), so
+        // Object.getPrototypeOf(new Image()) === HTMLImageElement.prototype holds without
+        // any extra wiring. The element binding itself is S2's custody; this is the global
+        // registration only.
+        _engine.SetValue("__lite_createImage", new Func<object?>(() => DocumentFacade?.createElement("img")));
+        _engine.Execute("""
+            globalThis.Image = (function (create) {
+              return function Image(width, height) {
+                const img = create();
+                if (width !== undefined) img.setAttribute('width', String(width));
+                if (height !== undefined) img.setAttribute('height', String(height));
+                return img;
+              };
+            })(globalThis.__lite_createImage);
+            delete globalThis.__lite_createImage;
+            Object.defineProperty(Image, 'prototype', {
+              value: HTMLImageElement.prototype,
+              writable: false, enumerable: false, configurable: false,
+            });
+            """, "lite/image-constructor.js");
+
         // HTML5 §7.3.3 named access on the Window object:
         // globalThis -> Window.prototype -> WindowProperties -> Object.prototype.
         // WindowProperties is an ordinary object (not a Proxy, because QuickJS's global
