@@ -149,3 +149,41 @@ behavior. `removeAttributeNS` had the identical bug and received the same fix.
 the qualified name; getAttributeNS matches the local name exactly (case-sensitive)».
 
 **Measured**: `case.html` 283/285 → **285/285**. Units: Dom 97/97, Attribute 41/41.
+
+---
+
+## Addendum (Integration Window 1): TAGNAME_CASE ruling accepted
+
+S1's batch-14 ruling (branch `vibe/you-are-s1-parser-fork`):
+
+- **HTML-ns half: POST-TARGET.** `createElementNS(HTMLNS,"SPAN") → localName "SPAN"`
+  is asserted by WPT since 2014-07-30 but contradicts the 2014-window DOM4
+  (WD 2014-07-10 / REC 2015-11-19 both carry the createElementNS ASCII-lowercasing
+  step for HTML-ns in HTML documents). Per §4.6 no-silent-absorption, these 2
+  subtests stay red by ruling. The fork's hardcoded-constant constructors already
+  produce the 2014-correct behavior for HTML-ns known tags.
+- **SVG/MathML half: was a real target defect.** Fixed by S1 as fork patch 022
+  (factories thread caller's `localName` through to constructors falling back to
+  `TagNames.*`). 2 fail→pass flips, zero regressions.
+
+**S2 accepts the post-target ruling on the HTML-ns half.** The original patch request
+(`s2-b1-s1-fork-tagname-casing.md`) is superseded by S1's narrower analysis.
+
+## Addendum: JsValue vs object? interop discovery (program-wide)
+
+**`object?` property types collapse BOTH JS null AND JS undefined to C# null** via
+`ToObject()` (QuickJsInterop.cs:1017). `JsValue` property type is required when the
+spec distinguishes null from undefined (e.g. plain DOMString: null→"null",
+undefined→"undefined"; vs [TreatNullAs=EmptyString]: null→"", undefined→"undefined").
+
+Affects every IDL member with [TreatNullAs] or [LegacyNullToEmptyString] annotations.
+S3 should audit the interop for this pattern. See rulings-batch-s2-2.md for the
+concrete fixes (JsElement.text, JsElement.htmlFor).
+
+## Addendum: obsoleteProps forwarding map discovery
+
+JS-side property-name forwarding exists in JsEngine.cs (~line 789, S3 custody):
+`obsoleteProps` defines prototype-level getters/setters forwarding JS names to
+C# host property names (e.g. `HTMLBodyElement: { bgColor: 'bodyBgColor' }`).
+This is how `document.body.bgColor` resolves despite the C# property being named
+`bodyBgColor`. Flagged for S3's interop audit.
