@@ -284,22 +284,39 @@ public class JsElement
     /// <summary>href: the attribute verbatim when set (per the REC the getter returns the
     /// serialisation of the URL, so it is absolute), the empty string when absent. An EMPTY
     /// attribute is still "set" — it resolves to the base URL — so presence, not length,
-    /// decides.</summary>
+    /// decides. S6-P5: on parse failure the getter returns the RAW attribute value (WPT
+    /// url/a-element failure cases assert href === input), not the empty string.
+    /// BASE (HTMLBaseElement.href §4.2.3) reflects the same attribute; its role in defining
+    /// the document base URL (DocumentState.BaseUrl update) is S4 custody.</summary>
     public string href
     {
         get
         {
+            if (Node.TagName == "BASE")
+            {
+                if (!Node.Attributes.ContainsKey("href")) return string.Empty;
+                var rawBase = getAttribute("href") ?? string.Empty;
+                try { return new JsUrl(rawBase, HyperlinkBaseUrl).href; }
+                catch { return rawBase; }
+            }
             if (!IsHyperlink || !Node.Attributes.ContainsKey("href")) return string.Empty;
-            return HyperlinkComponent(u => u.href);
+            var raw = getAttribute("href") ?? string.Empty;
+            return HyperlinkUrl() is { } url ? url.href : raw;
         }
-        set { if (IsHyperlink) setAttribute("href", value); }
+        set
+        {
+            if (Node.TagName == "BASE") { setAttribute("href", value); return; }
+            if (IsHyperlink) setAttribute("href", value);
+        }
     }
 
     public string origin => HyperlinkComponent(u => u.origin);
 
+    /// <summary>S6-P5: on parse failure, protocol returns ":" (empty scheme + colon) per
+    /// WPT url/a-element failure cases (url.protocol !== ':' → assert_unreached).</summary>
     public string protocol
     {
-        get => HyperlinkComponent(u => u.protocol);
+        get => HyperlinkUrl() is { } url ? url.protocol : ":";
         set => HyperlinkRewrite(u => u.protocol = value);
     }
 
