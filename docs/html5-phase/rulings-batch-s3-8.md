@@ -159,5 +159,7 @@ All runs on the batch tree, quiet during every run, all reports completed:True:
 - **Units**: batch-5 8/8, batch-6 10/10 (superseding pin), batch-7 5/5, batch-8 6/6,
   iterable 10/10, DomTests 37/37, WindowOpen 22/22, Iframe 22/22, FetchSurface 11/11,
   BlobUrlFetch 7/7, NetworkFailure 3/3, EventLoop 11/11, Sandbox 8/8.
-- **ES2020 supervisor**: re-run on the committed quiet tree after this batch — result
-  recorded in the follow-up docs commit (must stay green).
+- **ES2020 supervisor** (`scripts/run-es2020.py --require-ready`, report dir
+  `artifacts/es2020/20261222T201221Z-18216`): **green on the committed quiet tree**
+  (`cb4ed0fd`) — host exit 0, all eight test262 shards exit 0, readiness exit 0
+  (gating), process exit 0.
