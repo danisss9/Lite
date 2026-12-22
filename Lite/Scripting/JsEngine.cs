@@ -556,8 +556,25 @@ internal class JsEngine : IDisposable
         _engine.SetValue("sessionStorage", new JsStorage());
 
         // ---- fetch backing function ----
-        _engine.SetValue("__nativeFetch", new Action<string, JsValue, JsValue>(
-            (url, opts, cb) => JsFetch.Native(this, url, opts, cb)));
+        // S6-P4 (File API §6.6): the fetch shim reads a Request object's captured blob
+        // through __getBlobRef (JsRequest.BlobRef — captured at construction, carried by
+        // clone; internal, so the shim cannot see it without this registration). The 4th
+        // __nativeFetch argument carries that blob back: the native entry takes a URL
+        // string, so the blob is re-registered under a fresh unguessable URL and fetched
+        // through the existing native path — observable behavior identical to passing the
+        // reference directly (the fresh URL never reaches script; the fetch succeeds
+        // because the engine holds the blob, not because the revoked URL resolves).
+        // BRIDGE, temporary: drop it when S6's JsFetch.Native blob overload lands
+        // (patch request docs/html5-phase/patches/s3-b8-s6-native-blob-overload.md).
+        _engine.SetValue("__getBlobRef", new Func<JsValue, JsBlob?>(v =>
+            v.ToObject() is JsRequest req ? req.BlobRef : null));
+        _engine.SetValue("__nativeFetch", new Action<string, JsValue, JsValue, JsValue>(
+            (url, opts, cb, blobRef) =>
+            {
+                if (blobRef.ToObject() is JsBlob blob)
+                    url = BlobUrlRegistry.Create(blob);
+                JsFetch.Native(this, url, opts, cb);
+            }));
         _engine.SetValue("__createWorker", new Func<string, JsWorker>(url =>
         {
             var worker = new JsWorker(this, url);
@@ -1197,7 +1214,11 @@ internal class JsEngine : IDisposable
               if (url && typeof url === 'object') {
                 if (typeof __getBlobRef === 'function') blobRef = __getBlobRef(url);
                 else if (typeof url.__blobRef !== 'undefined') blobRef = url.__blobRef;
-                if (urlStr === '[object Object]') {
+                // A wrapped Request stringifies as "[object Request]" (its toStringTag),
+                // not "[object Object]" — any "[object ...]" read has lost the URL, so
+                // recover it from the projected `url` member (rulings-batch-s3-8.md R1b:
+                // the old '[object Object]'-only gate never fired for Requests).
+                if (urlStr.charAt(0) === '[') {
                   if (typeof url.url === 'string') urlStr = url.url;
                   else if (typeof url.Url === 'string') urlStr = url.Url;
                 }
