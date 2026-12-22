@@ -9,6 +9,12 @@ internal class JsWindow
     private readonly JsEngine _engine;
     private int _nextTimerId = 1;
 
+    // Rulings-batch-15: how this engine's parse-time load/pageshow dispatch behaves.
+    // Armed in the constructor from the pending-init record (auxiliary creation and
+    // navigation parses only); Inline everywhere else. Resets to Inline once a Defer has
+    // queued both events or a Suppress has dropped them, so the mode is one-shot per parse.
+    private LoadDispatchMode _loadMode = LoadDispatchMode.Inline;
+
     // Timers share ONE OS timer armed at the earliest deadline. Per-timer timers fired from
     // independent pool threads, so a 20 ms timer could enqueue its callback before a 10 ms one
     // that was merely delayed by load: the WPT window.onerror cases assert the 10 ms error ran
@@ -73,6 +79,12 @@ internal class JsWindow
             Object.defineProperty(globalThis, 'closed', { configurable: true, get: __closedGetter });
             delete globalThis.__closedGetter;
             """, "lite/window-closed.js");
+
+        // Rulings-batch-15 (S3 co-sign): how THIS engine's parse-time load/pageshow
+        // dispatch behaves. Armed from the pending-init record, which only exists around
+        // an auxiliary creation/navigation parse — every other engine reads Inline and
+        // keeps the historical in-line dispatch.
+        _loadMode = AuxiliaryBrowsingContexts.PendingLoadMode;
     }
 
     /// <summary>window.close() called from inside the context itself.</summary>
@@ -148,7 +160,11 @@ internal class JsWindow
         if (resolved is not null)
         {
             if (chosenRecord is not null)
-                NavigateAux(chosenRecord, resolved);
+                // Rulings-batch-15: navigating an existing auxiliary context is a task,
+                // not an in-line re-parse. Enqueued on the context's own engine queue
+                // (co-sign condition 3) with the record and URL carried explicitly
+                // (condition 1); NavigateAux re-reads record.Engine at run time.
+                chosenRecord.Engine.EnqueueMacrotask(() => NavigateAux(chosenRecord, resolved));
             else if (chosen!.ParentContextEngine is not null)
                 NavigateFrame(chosen, resolved, severOpener ? null : _engine);
             else
@@ -276,44 +292,49 @@ internal class JsWindow
         var (w, h) = _engine.ViewportSize;
         var session = _engine.DocumentState?.Session;
         var baseUrl = _engine.DocumentBaseUrl;
+        // Rulings-batch-15 (S3 co-sign): the initial about:blank is ALWAYS created
+        // synchronously — the context and its engine must exist when open() returns — but
+        // its load never dispatches in-line. For open('') the load is DEFERRED to an engine
+        // macrotask (fires after the opener's current script); for open(url) it is
+        // SUPPRESSED, because the queued navigation replaces the document first and
+        // dispatches the single load itself. The URL fetch now happens inside that
+        // navigation task; a failed fetch keeps the initial about:blank (NavigateAux's
+        // honest-failure path), replacing the old in-line fallback parse.
+        var isRealUrl = resolvedUrl is not null && resolvedUrl != "about:blank";
         // The context's name and opener must exist before its first script runs (scripts
         // execute during the parse), so they are armed through the registry's parse-time
         // init rather than set after the parse returns.
-        AuxiliaryBrowsingContexts.BeginInit(name, severOpener ? null : _engine);
+        AuxiliaryBrowsingContexts.BeginInit(name, severOpener ? null : _engine,
+            isRealUrl ? LoadDispatchMode.Suppress : LoadDispatchMode.Defer);
         Page page;
         try
         {
-            if (resolvedUrl is null || resolvedUrl == "about:blank")
-            {
-                page = Parser.ParseChildPage(BlankDocument, true, baseUrl, w, h, session);
-                page.IsInitialAboutBlank = true;
-                page.Engine.SetCurrentUrl("about:blank");
-            }
-            else
-            {
-                try { page = Parser.ParseChildPage(resolvedUrl, false, resolvedUrl, w, h, session); }
-                catch
-                {
-                    // A failed fetch still leaves a context with an error document; model it
-                    // as about:blank rather than failing the open (recorded degradation).
-                    page = Parser.ParseChildPage(BlankDocument, true, baseUrl, w, h, session);
-                    page.IsInitialAboutBlank = true;
-                    page.Engine.SetCurrentUrl("about:blank");
-                }
-            }
+            page = Parser.ParseChildPage(BlankDocument, true, baseUrl, w, h, session);
+            page.IsInitialAboutBlank = true;
+            page.Engine.SetCurrentUrl("about:blank");
         }
         finally { AuxiliaryBrowsingContexts.EndInit(); }
         var auxEngine = page.Engine;
         var record = AuxiliaryBrowsingContexts.Register(_engine, auxEngine, page, name, severOpener ? null : _engine);
         auxEngine.OnNavigate = req => NavigateAux(record, req.Url);
+        if (isRealUrl)
+            // The URL navigation is a macrotask on the auxiliary engine's own queue
+            // (co-sign condition 3), drained by the tree pump through P-S4-1. Explicit
+            // carry (condition 1): the closure captures the record and URL; NavigateAux
+            // re-reads record.Engine at run time — no ambient JsEngine.Instance reads.
+            auxEngine.EnqueueMacrotask(() => NavigateAux(record, resolvedUrl!));
         return record;
     }
 
     /// <summary>Navigates an auxiliary context to a new document: re-parses through the
-    /// child-page pipeline, re-points the record, and carries the browsing context name
-    /// and opener relationship across (HTML §5.2: window.name persists across
-    /// navigations). Proxies captured before the navigation keep pointing at the old
-    /// engine — the documented frame-document-identity residual.</summary>
+    /// child-page pipeline, re-points the record, and carries the browsing context name,
+    /// opener relationship, and stashed event-handler globals across (HTML §5.2: window.name
+    /// persists across navigations). Runs inside a macrotask on the context's engine —
+    /// either the queue CreateAuxiliary/open() enqueues (rulings-batch-15) or the engine's
+    /// own RequestNavigation deferral — so the parse's in-line load dispatch fires after
+    /// the requesting script. WindowProxies follow the record to the new engine
+    /// (JsWindowProxy.Target), which retires the old frame-document-identity residual for
+    /// auxiliary contexts.</summary>
     private void NavigateAux(AuxiliaryBrowsingContext record, string url)
     {
         var old = record.Engine;
@@ -324,8 +345,12 @@ internal class JsWindow
         catch { carriedName = record.Name; }
         // Name and opener are armed before the parse so the new document's scripts see
         // them (window.name persists across navigations; the opener relationship is
-        // preserved across a self-navigation — recorded approximation).
-        AuxiliaryBrowsingContexts.BeginInit(carriedName, record.Opener);
+        // preserved across a self-navigation — recorded approximation). Handler globals
+        // set through a WindowProxy are re-applied to the new engine at creation time
+        // (rulings-batch-15), before the parse's load dispatch. The load mode stays
+        // Inline: this re-parse already runs inside a macrotask.
+        AuxiliaryBrowsingContexts.BeginInit(carriedName, record.Opener,
+            handlerNames: record.HandlerNames, handlerSource: old, record: record);
         Page page;
         try
         {
@@ -498,7 +523,31 @@ internal class JsWindow
     }
 
     /// <summary>Fires a window event by name with a pre-built event object (e.g. a JsEvent).</summary>
-    internal void DispatchEvent(string type, JsValue evt) => DispatchInternal(type, evt);
+    /// <summary>Fires a window event by name with a pre-built event object (e.g. a JsEvent).
+    /// Rulings-batch-15 (S3 co-sign): the parser's load/pageshow dispatch — the only
+    /// callers of this overload with those type names are JsEngine.DispatchLoad — honors
+    /// the armed <see cref="LoadDispatchMode"/>: Defer re-queues the dispatch as an engine
+    /// macrotask (fires after the opener's current script), Suppress drops it (the initial
+    /// about:blank of an open(url) is replaced by the queued navigation, which dispatches
+    /// the single load itself). Script dispatchEvent, InvokePathListeners and all other
+    /// event types are unaffected.</summary>
+    internal void DispatchEvent(string type, JsValue evt)
+    {
+        if ((type == "load" || type == "pageshow") && _loadMode != LoadDispatchMode.Inline)
+        {
+            if (_loadMode == LoadDispatchMode.Suppress)
+            {
+                if (type == "pageshow") _loadMode = LoadDispatchMode.Inline;
+                return;
+            }
+            // Defer: queue in dispatch order (DispatchLoad sends load then pageshow, so
+            // the macrotask queue preserves it). The mode resets once pageshow is queued.
+            _engine.EnqueueMacrotask(() => DispatchInternal(type, evt));
+            if (type == "pageshow") _loadMode = LoadDispatchMode.Inline;
+            return;
+        }
+        DispatchInternal(type, evt);
+    }
 
     /// <summary>HTML postMessage on a window: a same-window post schedules a <c>message</c> event
     /// task on this window (browsers deliver it asynchronously — scripts use it for scheduling).
