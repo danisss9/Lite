@@ -472,6 +472,14 @@ internal class JsEngine : IDisposable
         _engine.SetValue("ResizeObserver", typeof(Dom.JsResizeObserver));
         _engine.SetValue("IntersectionObserver", typeof(Dom.JsIntersectionObserver));
 
+        // Canvas script global (S8, patch s8-b4-path2d-global): Path2D constructible host
+        // type — ruled 2014-target (Canvas 2D Context CR Aug 2014, REC §4.11.4 reference).
+        // The ImageData global constructor is ruled POST-TARGET (integrator §6 ruling
+        // 2026-12-22: the 2014 creation path is createImageData()) and is deliberately NOT
+        // registered — rulings-batch-s3-6.md R3 amendment. Branding (instanceof) awaits
+        // S2's s8-b2-webidl-typemap companion.
+        _engine.SetValue("Path2D", typeof(Media.JsPath2D));
+
         // Event constructors. Each global binds its own JsEvent subclass so the wrapper
         // brands into the right interface prototype (instanceof, toStringTag) and the
         // interface's IDL defaults apply (UIEvent.detail is 0, not null; UIEvent.view is
@@ -489,6 +497,13 @@ internal class JsEngine : IDisposable
         _engine.SetValue("FocusEvent", typeof(JsFocusEvent));
         _engine.SetValue("CompositionEvent", typeof(JsCompositionEvent));
         _engine.SetValue("TextEvent", typeof(JsTextEvent));
+
+        // Text track constructors (S8 batch 1, patch s8-b1-jsEngine-constructors): the REC's
+        // TextTrackCue(startTime, endTime, text) (§4.7.10.12.5) and TrackEvent(type, {track}).
+        // Wrapper branding awaits S2's s8-b1-webidl-typemap companion; TrackEvent
+        // script-constructibility carries S8's recorded uncertainty (rulings-batch-s3-6.md R2).
+        _engine.SetValue("TextTrackCue", typeof(Media.JsTextTrackCue));
+        _engine.SetValue("TrackEvent", typeof(Media.JsTrackEvent));
 
         // EventTarget base interface — constructible (new EventTarget()) with its own listener list.
         _engine.SetValue("EventTarget", typeof(Dom.JsEventTarget));
@@ -732,7 +747,13 @@ internal class JsEngine : IDisposable
             HTMLQuoteElement: 'HTMLElement', HTMLCanvasElement: 'HTMLElement',
             HTMLMediaElement: 'HTMLElement', HTMLAudioElement: 'HTMLMediaElement',
             HTMLVideoElement: 'HTMLMediaElement', HTMLSourceElement: 'HTMLElement',
-            HTMLTrackElement: 'HTMLElement', HTMLParamElement: 'HTMLElement',
+            HTMLTrackElement: 'HTMLElement',
+            // Text track interfaces (S8 batch 1, patch s8-b1-jsEngine-constructors): the script
+            // objects chain under EventTarget, TrackEvent under Event; TextTrackCueList is a
+            // plain interface (no EventTarget parent).
+            TextTrack: 'EventTarget', TextTrackList: 'EventTarget', TextTrackCue: 'EventTarget',
+            TextTrackCueList: null, TrackEvent: 'Event',
+            HTMLParamElement: 'HTMLElement',
             HTMLObjectElement: 'HTMLElement', HTMLEmbedElement: 'HTMLElement',
             HTMLAppletElement: 'HTMLElement', HTMLMarqueeElement: 'HTMLElement',
             HTMLDirElement: 'HTMLElement',
@@ -776,6 +797,15 @@ internal class JsEngine : IDisposable
             MessagePort: 'EventTarget', TextMetrics: null, DOMRect: null, DOMRectReadOnly: null,
             CanvasRenderingContext2D: null, MutationObserver: null, MutationRecord: null,
             ResizeObserver: null,
+            // Canvas script interfaces (S8 patches s8-b4-path2d-global + amended
+            // s8-b2-canvas-globals): Path2D's host-bound constructor is registered above and
+            // the ctors loop adopts it onto this prototype. ImageData keeps an interface row
+            // (prototype + illegal-constructor global): the INTERFACE is 2014-target
+            // (§4.11.4.2 — createImageData()/getImageData() return ImageData objects needing
+            // branding) while only the constructor global is post-target and stays
+            // unregistered (integrator §6 ruling 2026-12-22, refined per S2's
+            // rulings-batch-s2-3.md item 5; rulings-batch-s3-6.md R3 amendment).
+            ImageData: null, Path2D: null,
           };
           const statics = {
             Event: {
@@ -803,6 +833,8 @@ internal class JsEngine : IDisposable
               MEDIA_ERR_ABORTED: 1, MEDIA_ERR_NETWORK: 2, MEDIA_ERR_DECODE: 3,
               MEDIA_ERR_SRC_NOT_SUPPORTED: 4,
             },
+            // HTMLTrackElement readyState constants (S8 batch 1, §4.7.9).
+            HTMLTrackElement: { NONE: 0, LOADING: 1, LOADED: 2, ERROR: 3 },
           };
           const protos = Object.create(null);
           __run('protos', () => {
@@ -868,6 +900,14 @@ internal class JsEngine : IDisposable
           // forwarding to the tag-gated host properties on the element wrapper.
           (function () {
             var obsoleteProps = {
+              // HTMLCanvasElement width/height (S8 batch 2, patch s8-b2-canvas-globals
+              // amended 2026-12-22): the §4.11.4 numeric content-attribute reflection shares
+              // this forwarding mechanism (canvas is not an obsolete interface). The distinct
+              // host names are deliberate — a C# `width` member on the element wrapper would
+              // shadow the marquee/frameset width shims in this same map on those tags.
+              // Answers undefined until S2's s8-b2-canvas-element companion adds the
+              // canvasWidth/canvasHeight host properties.
+              HTMLCanvasElement: { width: 'canvasWidth', height: 'canvasHeight' },
               HTMLMarqueeElement: {
                 behavior: 'marqueeBehavior', bgColor: 'marqueeBgColor',
                 direction: 'marqueeDirection', height: 'marqueeHeight',
