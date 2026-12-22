@@ -8,8 +8,8 @@
     /// </summary>
     sealed class SvgDescElement : SvgElement, ISvgDescriptionElement
     {
-        public SvgDescElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.Desc, prefix, NodeFlags.HtmlTip | NodeFlags.Special | NodeFlags.Scoped)
+        public SvgDescElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.Desc, prefix, NodeFlags.HtmlTip | NodeFlags.Special | NodeFlags.Scoped)
         {
         }
     }

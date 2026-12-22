@@ -8,8 +8,8 @@
     /// </summary>
     sealed class MathAnnotationXmlElement : MathElement
     {
-        public MathAnnotationXmlElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.AnnotationXml, prefix, NodeFlags.Special | NodeFlags.Scoped)
+        public MathAnnotationXmlElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.AnnotationXml, prefix, NodeFlags.Special | NodeFlags.Scoped)
 	    {
 	    }
     }

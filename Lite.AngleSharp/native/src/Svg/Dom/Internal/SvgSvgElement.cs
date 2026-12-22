@@ -8,8 +8,8 @@
     /// </summary>
     sealed class SvgSvgElement : SvgElement, ISvgSvgElement
     {
-        public SvgSvgElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.Svg, prefix)
+        public SvgSvgElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.Svg, prefix)
         {
         }
     }

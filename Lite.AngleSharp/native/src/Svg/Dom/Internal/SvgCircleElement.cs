@@ -8,8 +8,8 @@
     /// </summary>
     sealed class SvgCircleElement : SvgElement, ISvgCircleElement
     {
-        public SvgCircleElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.Circle, prefix)
+        public SvgCircleElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.Circle, prefix)
         {
         }
     }

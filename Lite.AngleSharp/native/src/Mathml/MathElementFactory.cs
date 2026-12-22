@@ -10,16 +10,16 @@ namespace AngleSharp.Mathml
     /// </summary>
     sealed class MathElementFactory : IElementFactory<Document, MathElement>
     {
-        private delegate MathElement Creator(Document owner, String? prefix);
+        private delegate MathElement Creator(Document owner, String? prefix, String localName);
 
         private readonly Dictionary<String, Creator> creators = new(StringComparer.OrdinalIgnoreCase)
         {
-            { TagNames.Mn, (document, prefix) => new MathNumberElement(document, prefix) },
-            { TagNames.Mo, (document, prefix) => new MathOperatorElement(document, prefix) },
-            { TagNames.Mi, (document, prefix) => new MathIdentifierElement(document, prefix) },
-            { TagNames.Ms, (document, prefix) => new MathStringElement(document, prefix) },
-            { TagNames.Mtext, (document, prefix) => new MathTextElement(document, prefix) },
-            { TagNames.AnnotationXml, (document, prefix) => new MathAnnotationXmlElement(document, prefix) },
+            { TagNames.Mn, (document, prefix, name) => new MathNumberElement(document, prefix, name) },
+            { TagNames.Mo, (document, prefix, name) => new MathOperatorElement(document, prefix, name) },
+            { TagNames.Mi, (document, prefix, name) => new MathIdentifierElement(document, prefix, name) },
+            { TagNames.Ms, (document, prefix, name) => new MathStringElement(document, prefix, name) },
+            { TagNames.Mtext, (document, prefix, name) => new MathTextElement(document, prefix, name) },
+            { TagNames.AnnotationXml, (document, prefix, name) => new MathAnnotationXmlElement(document, prefix, name) },
         };
 
         internal static readonly MathElementFactory Instance = new();
@@ -36,7 +36,10 @@ namespace AngleSharp.Mathml
         {
             if (creators.TryGetValue(localName, out var creator))
             {
-                return creator.Invoke(document, prefix);
+                // Patch 022: pass the caller's spelling through — the dictionary match is
+                // case-insensitive but the element's localName must stay verbatim (DOM4: the
+                // lowercasing/uppercasing rules are HTML-namespace-only).
+                return creator.Invoke(document, prefix, localName);
             }
 
             return new MathElement(document, localName, prefix, flags);

@@ -8,8 +8,8 @@
     /// </summary>
     sealed class SvgTitleElement : SvgElement, ISvgTitleElement
     {
-        public SvgTitleElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.Title, prefix, NodeFlags.HtmlTip | NodeFlags.Special | NodeFlags.Scoped)
+        public SvgTitleElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.Title, prefix, NodeFlags.HtmlTip | NodeFlags.Special | NodeFlags.Scoped)
         {
         }
     }

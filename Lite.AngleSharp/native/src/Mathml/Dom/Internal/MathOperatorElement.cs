@@ -8,8 +8,8 @@
     /// </summary>
     sealed class MathOperatorElement : MathElement
     {
-        public MathOperatorElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.Mo, prefix, NodeFlags.Special | NodeFlags.MathTip | NodeFlags.Scoped)
+        public MathOperatorElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.Mo, prefix, NodeFlags.Special | NodeFlags.MathTip | NodeFlags.Scoped)
 	    {
 	    }
     }
