@@ -63,14 +63,21 @@ The three flags raised in §2/§3 were adjudicated by the integrator the same da
 the rulings and their application. Remaining open engine-work item tracked there:
 drawSystemFocusRing/drawCustomFocusRing existence (2014 obligation, not implemented).
 
-## 5. Evidence runs
+## 5. Evidence runs — COMPLETE, zero losses
 
-Post-window cluster baseline + canary are run on the final committed state of this record
-(results filled in the commit that follows the runs; see the batch record commit). First
-attempt (process-4967a6f8a56f-08e2ceb5fcf4dd784066004d) died mid-run with exit 127, no
-report written, no error text in its output, tree clean — consistent with external
-interference while 29 foreign dotnet processes were active post-window; re-run on the final
-state after the §6 adjudication commit.
+All runs on the final committed state (2fe59ad2), clean tree, `completed: True` in every
+report. First cluster attempt (process-4967a6f8a56f-08e2ceb5fcf4dd784066004d) died mid-run
+with exit 127, no report written, no error text in its output, tree clean — consistent with
+external interference while 29 foreign dotnet processes were active post-window; the re-run
+on the identical committed state completed cleanly, so no runner defect is indicated.
+
+| Run | Report | Result |
+| --- | --- | --- |
+| Cluster (schinese + media-elements + canvas) | `artifacts/s8-post-window-run.json` | exit 0, **44/355 reviewed passed; baseline 42/42 in-scope passing paths held (0 regressed, 0 missing)**. The 30-test drop from the pre-window 385 is exactly the reclassified entries now skipped by the runner (28 VTTCue + imagedata.html + 2d-getcontext-options.html) — the reclassifications take effect as designed. Remaining reds are the expected cross-lane gates (s8-b1-*/s8-b2-* entry-point diffs not yet applied by S2/S3; schinese encoder bytes pending the S2 URLUtils + S6 JsUrl document-charset chain). |
+| Canary | `artifacts/s8-post-window-canary.json` | exit 0, **155/155 passed; baseline 35/35 held (0 regressed, 0 missing)** — no recurrence of the batch-3 execution-timing/081.html load-flake. |
+
+Unit filters on the re-based tree (pre-run): WhatwgEncoder 17/17, Encoding 53/53, TextTrack
+26/26, Media 19/19, Canvas 24/24, CanvasScript 15/15; full solution build 0 errors.
 
 ## 6. Integrator adjudications (2026-12-22, second ruling message) — applied
 
