@@ -150,9 +150,11 @@ All runs on the batch tree (JsEngine.cs fix + pins + this doc), quiet during eve
 - **dom/events cluster** (`artifacts/s3-run-b7.json`, completed: True): **50/138 reviewed
   passed; baseline 30/30 held — 0 regressed, 0 missing**; per-path outcomes **identical to
   batch 6's final report** (`s3-run-final.json`, 138 paths, 0 diffs).
-- **ES2020 supervisor**: re-run on the committed quiet tree after this batch — result
-  recorded in the commit thread / session summary (must stay green; K1 scheduling untouched
-  by this change — the subscription only adds prototype accessors at engine creation).
+- **ES2020 supervisor** (`scripts/run-es2020.py --require-ready`, report dir
+  `artifacts/es2020/20261222T190353Z-25812`): **green on the committed quiet tree**
+  (`5524aeec`) — host exit 0, all eight test262 shards exit 0, readiness exit 0
+  (gating), every report `completed: True`. K1 scheduling untouched by this change
+  (the subscription only adds prototype accessors at engine creation).
 
 ## 5. Design-review cross-reference
 
