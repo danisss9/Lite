@@ -60,6 +60,13 @@ internal class JsWindow
         // global value.
         _engine.RawEngine.SetValue("opener", JsValue.Null);
         _engine.RawEngine.SetValue("close", new Action(CloseSelf));
+        // REC §11.3.1 obsolete no-ops (PR-S2-2a, rulings-batch-14): window.captureEvents/
+        // releaseEvents exist on every context and return undefined; the event argument,
+        // when given, is ignored. Registered here like close above — the window surface is
+        // globalThis (window === globalThis), not the CLR object, so JsWindow methods are
+        // only reachable as window.* through an explicit global registration.
+        _engine.RawEngine.SetValue("captureEvents", new Action<JsValue?>(e => captureEvents(e)));
+        _engine.RawEngine.SetValue("releaseEvents", new Action<JsValue?>(e => releaseEvents(e)));
         _engine.RawEngine.SetValue("__closedGetter", new Func<bool>(() =>
             AuxiliaryBrowsingContexts.RecordFor(_engine)?.Closed ?? false));
         _engine.RawEngine.Execute("""
@@ -544,6 +551,15 @@ internal class JsWindow
     }
 
     internal bool HasListener(string type) => _listeners.Any(l => l.EventType == type);
+
+    /// <summary>HTML 5.0 REC §11.3.1 obsolete no-op APIs (PR-S2-2a, rulings-batch-14):
+    /// <c>window.captureEvents()</c>/<c>window.releaseEvents()</c> exist on the Window
+    /// interface and return undefined; the event argument, when given, is ignored. The
+    /// document-level twins are S2's custody (JsDocument.cs).</summary>
+    public void captureEvents(JsValue? eventArg = null) { }
+
+    /// <summary>Same obsolete no-op as <see cref="captureEvents"/> (REC §11.3.1).</summary>
+    public void releaseEvents(JsValue? eventArg = null) { }
 
     public int setTimeout(JsValue fn, int delay = 0) => AddTimer(fn, Math.Max(0, delay), period: 0);
 
