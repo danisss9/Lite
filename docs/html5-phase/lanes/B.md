@@ -730,3 +730,19 @@ zero losses on open-close (9/33), windows (3/58), window-open (1/10), canary 155
 Units 25/25 WindowOpen + all neighbor groups green. Also in this batch range: P1 fix
 0c87a3f4 (dialog test counter collided with the batch-12 window.closed getter; Dom 101/101).
 Full record: `docs/html5-phase/rulings-batch-15.md`.
+
+### S4 batch 16 (2026-12-22) — P1 architectural fix: window.closed on Window.prototype
+
+S3's bisect (rulings-batch-s3-6.md §5) corrected the P1 diagnosis: the dialog failure
+was an engine deviation, not only a test bug — batch 12 registered `closed` as an own
+getter-only globalThis accessor, which a top-level `var closed` cannot shadow (browsers
+place it on Window.prototype, where var declarations shadow it). Fixed via a JsWindow
+static-ctor OnCreated subscription defining `closed` on Window.prototype (every engine
+fires OnCreated once; getter closes over its own engine). Audited all other S4
+batch-12/14 globals (opener/name/close/captureEvents/releaseEvents are writable own
+data properties — no silent-no-op class) and flagged the pre-existing same-class
+getter-only own globals in S3 custody (frames, innerWidth/innerHeight, scrollX/Y,
+pageX/YOffset — JsEngine.cs:382,1112-1117) for S3 to fix. Pin:
+Window_ClosedLivesOnPrototypeAndVarDeclarationShadows. Units 26/26 WindowOpen, Dom
+101/101; WPT open-close 9/33 identical pass set, canary 155/155 — zero losses.
+Record: `docs/html5-phase/rulings-batch-16.md`.
