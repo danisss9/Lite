@@ -96,17 +96,38 @@ engine has **zero rendered-legend code** (deferred feature, batch-2 ruling):
 
 - `pixel-length-attributes.html`: 85 pass / 84 fail with **TypeError (body of null)** —
   harness-side defect (testharness.js DOM access), not an engine layout failure. Route to
-  integrator/harness owner.
-- `video-aspect-ratio.html`: harness status 2 — media decoder dependency (not layout).
-- `img-aspect-ratio.html` 38/41: remainder includes `'Image' constructor` exposure (S2/P7)
-  — verify subtest-level before routing.
+  integrator/harness owner. (Coordinator confirmed investigating.)
+- Aspect-ratio pages initially listed here are ruled at subtest level in §3.5 —
+  **entire family post-target**, no harness or S2 routing needed.
 
-### 3.5 Media / canvas aspect-ratio family
+### 3.5 Aspect-ratio family — SUBTEST-LEVEL RULING COMPLETE: post-target (supersedes the
+initial "batch-4 candidate" routing below)
 
-`img-aspect-ratio`, `video-aspect-ratio`, `canvas-aspect-ratio` (11/13) — aspect-ratio
-from dimension attributes is layout-coupled (my custody) but gated on media decoder /
-canvas script surface (S8) and `Image` constructor (S2). Subtest-level routing required
-before any S7 code; tracked as batch-4 candidate.
+Subtest-level read of all six family pages (source read + measured subtest status from
+`s7-b3-complete/`), ruled against the HTML 5.0 REC (28 Oct 2014) target:
+
+| Page | Measured | Failing subtests | Ruling |
+|---|---|---|---|
+| `canvas-aspect-ratio.html` | 2 pass / 11 fail | All 11 = `getComputedStyle().aspectRatio` → `undefined` | **post-target** (CSS `aspect-ratio`, Box Sizing L4 ~2020) |
+| `img-aspect-ratio.html` | 3 pass / 38 fail | 30 computed-style (`aspectRatio` undefined) + 4 create-append ratio-inference + 4 loaded-image ratio | **post-target** (CSS property + modern "map to the aspect-ratio property (using dimension rules)" algorithm, WHATWG HTML post-2014 — the lazy test links the modern spec anchor directly) |
+| `video-aspect-ratio.html` | 1 pass / 10 fail / 1 timeout / 2 notrun | 10 computed-style + timeout waiting on `loadeddata` (media pipeline) + 2 cascade NOTRUN | **post-target** (CSS property + ratio inference); media-load dependency is S8's domain regardless |
+| `picture-aspect-ratio.html` | (in slice) | `<picture>`/`srcset` (HTML 5.1 era), `<source width/height>` (~2021), `contain:size` | **post-target** on three independent counts |
+| `img-aspect-ratio-lazy.html` | (in slice) | `loading="lazy"` (~2020) + modern mapping algorithm | **post-target** |
+| `content-aspect-ratio.html` | 1 pass | — (passes vacuously: `content:url()` on non-pseudo elements unsupported) | post-target feature, no action |
+
+**Passing subtests confirm target-era behavior already holds**: canvas "width/height
+attributes used as the surface size" ×2 PASS (dimension attributes → surface size + CSS
+box works), video `contain:size` PASS (vacuous), img guard PASS.
+
+**Residue observation (not S7 work)**: img `width=50%` subtest got `"100px"` where the
+modern test expects `"0px"` — invalid-dimension-value ignoring is target-era parsing, but
+the dedicated parsing test (`pixel-length-attributes.html`) is harness-broken and with the
+integrator (§3.4); the observable here is entangled with the post-target style block, so
+no clean target-era assertion can be extracted from this family. Canvas surface mapping is
+S8's domain and passing.
+
+**Conclusion: no S7 layout work, no S1 work, no batch-4 slot. Family closed as
+post-target.** (Initial routing in the paragraph below is retained for the record.)
 
 ## 4. Baseline & canary status
 

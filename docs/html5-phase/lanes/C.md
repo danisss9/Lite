@@ -503,3 +503,18 @@ harness/integrator; aspect-ratio family (img 38/41, video harness status 2, canv
 batch 15 = my follow-up patch requests (li both-sets mapping + `none` keyword +
 body/iframe margin hints), commit hash incoming → I re-run the lists slice on landing.
 Joint batch 16 evidence window to be proposed by S1 after batch 15 commits.
+
+### 13.1 Addendum — aspect-ratio family subtest-level ruling (same day, read-only)
+
+The §3.5 "batch-4 candidate" routing is **superseded**: subtest-level read of all six
+family pages (source + measured subtest status) rules the **entire family post-target**
+for the HTML 5.0 REC — all 51 computed-style subtests fail on the CSS `aspect-ratio`
+property (Box Sizing L4, ~2020; engine returns `undefined`), the img ratio subtests test
+the post-2014 WHATWG "map to the aspect-ratio property" algorithm, picture/lazy pages add
+`srcset`/`<source width/height>`/`loading=lazy` (all post-REC), video timeouts wait on
+`loadeddata` (media pipeline). Passing subtests (canvas surface-size ×2, content-aspect-
+ratio) confirm target-era behavior already holds. **No S7 work, no S1 work, no batch-4
+slot; family closed.** Ruling detail in rulings-batch-s7-3.md §3.5. One residue
+observation (invalid-dimension-value ignoring, img `width=50%` → `"100px"`) noted for the
+integrator's pixel-length-attributes harness work; no clean target-era assertion
+extractable from this family.
