@@ -120,3 +120,45 @@ Unit filters on the re-based tree (pre-run): WhatwgEncoder 17/17, Encoding 53/53
    REC §4.11.4 surface includes drawSystemFocusRing(element) with its focus-ring semantics;
    implementation needs an integrator-confirmed scope ruling before coding (the REC text
    ties it to system focus rings, which the Lite paint path may not model).
+
+## 7. Post-merge full-suite failures — root cause and custody split (2026-12-22)
+
+S1's post-window full unit run (and S8's reproduction on main 8a42293a + S8 branch:
+1504 passed / 10 failed) showed three S8-custody failures that pass in filtered runs and
+fail only in full-suite order — test-ordering state leakage, not broken tests:
+
+- `CanvasScriptTests.ImageData_WidthHeightConstructor` — got "[object Object]"
+- `CanvasScriptTests.ImageData_BufferConstructorRejectsNonObjects` — got "[object Object]"
+- `TextTrackTests.CueConstructor_RejectsNaNAndInfinities` — got "[object Object]"
+
+**Root cause (three cooperating halves):**
+1. **S3 test isolation**: four S3 batch-5 test files assign `JsEngine.Instance` directly
+   with no restore (e.g. `Html5BatchS3EventsTests.cs:23-28` `Parsed` helper) — earlier
+   tests leave the singleton pointing at a child-page engine.
+2. **S2 root cause**: `JsErrors.cs`'s scalar `Dom`/`Native` overloads consult that
+   singleton (lines ~27, ~59) — engine-less errors attach to the stale engine and
+   `.Message` projects the error object as "[object Object]". The file's own doc comment
+   on the engine-parameterized form states the singleton's realm may not be the right one.
+3. **S8 audit item**: `JsTextTrackCue`'s public ctor read `JsEngine.Instance` directly.
+
+**S8 half — implemented and committed** (custody files only): the ctor now captures its
+engine from its own `JsValue` arguments (approved JsImageData pattern; conversions
+replicate the binder exactly — `AsNumber`/`AsString`; arity unchanged so arity-only
+binding is unaffected; all test call sites compile via implicit operators); all S8
+singleton fallbacks removed (`RawEngine`, `DispatchLocal`, `getCueAsHTML`); S8 error call
+sites migrated to engine-parameterized forms via new `NativeError`/`DomError` helpers, so
+live-page errors attach to the correct realm engine. `JavaScriptException` is internal, so
+engine-less error construction must go through `JsErrors` — S8 cannot bypass half 2.
+
+**Patch requests filed**: `s8-b4-jsErrors-scalar-singleton.diff` → S2 (scalar overloads
+must not consult the singleton; 15 literal scalar call sites census'd for migration);
+`s8-b4-s3-test-singleton-restore.diff` → S3 (save/restore or drop the singleton
+assignments). The three tests above stay order-sensitive until those land — verified
+prediction, reported honestly rather than claimed green.
+
+**Other failures in the same run, triaged**: ~6 were S8-worktree provisioning gaps
+(test262/acid/html5lib vendor junctions missing — provisioned 2026-12-22, same mklink /J
+pattern as wpt; tree stayed clean); `DomTests.Dialog_ShowCloseAndReturnValue` and
+`WebIdlInterfaceTests.InterfaceObjects_ConstructibleAndIllegal` (position 2:
+`!(ev instanceof EventTarget)`) are outside S8 custody — flagged to the integrator for
+S2/S3 triage.

@@ -1,0 +1,79 @@
+# Patch request S8 -> S2 (JsErrors.cs custody): the scalar error overloads must not consult
+# the JsEngine.Instance singleton. ROOT CAUSE of the post-merge full-suite failures.
+#
+# Evidence (reproduced on main 8a42293a + S8 branch, full Lite.Tests run 2026-12-22:
+# 1504 passed / 10 failed; filtered runs of the same tests all pass):
+# - Lite.Tests/CanvasScriptTests.ImageData_WidthHeightConstructor
+#     Expected a message containing "zero" but got "[object Object]"
+# - Lite.Tests/CanvasScriptTests.ImageData_BufferConstructorRejectsNonObjects
+#     Expected a message containing "Uint8ClampedArray" but got "[object Object]"
+# - Lite.Tests/TextTrackTests.CueConstructor_RejectsNaNAndInfinities
+#     [object Object]
+# All three assert on the thrown exception's Message in engine-less unit-test context.
+# They pass in filtered runs (singleton null) and fail only in full-suite context
+# (singleton left set by an earlier test) — test-ordering state leakage, not broken tests.
+#
+# Root cause — Lite/Scripting/Dom/JsErrors.cs, the two scalar overloads consult the
+# process-wide singleton:
+#   internal static JavaScriptException Dom(string name, string message) =>
+#       JsEngine.Instance?.RawEngine is { } eng ? Dom(eng, name, message)
+#       : new JavaScriptException((JsValue)message);                    // ← line ~27
+#   internal static JavaScriptException Native(string ctorName, string message)
+#   {
+#       var eng = JsEngine.Instance?.RawEngine;                          // ← line ~59
+#       if (eng is null) return new JavaScriptException((JsValue)message);
+#       return Native(eng, ctorName, message);
+#   }
+# When any earlier test leaves JsEngine.Instance set (S3's batch-5 test helpers assign it
+# directly with no restore — see s8-b4-s3-test-singleton-restore.diff), every engine-less
+# error built through these overloads attaches to that stale engine, and the exception's
+# Message projection reads the error OBJECT, yielding "[object Object]" instead of the
+# message string. Your own doc comment on the engine-parameterized form states the design
+# intent this violates: "the singleton's realm may not be the realm the exception must
+# surface in (unit tests and nested page engines both build multi-engine processes)".
+#
+# Requested fix (design choice is yours; two options):
+# (A) Minimal and deterministic: the scalar overloads ALWAYS build the scalar exception
+#     (new JavaScriptException((JsValue)message)) and never consult the singleton; then
+#     migrate the 15 literal scalar call sites engine-wide to the engine-parameterized
+#     forms where the caller holds its page's engine (they mostly do — host objects bind
+#     their engine at construction). Call-site census (2026-12-22, main 8a42293a):
+#       Lite/Scripting/Dom/JsBase64.cs (4), JsEventTarget.cs (3), JsEvent.cs (2),
+#       JsElement.cs (2), Lite/Scripting/EventDispatcher.cs (1), JsNavigator.cs (1),
+#       JsFileReader.cs (1), JsDocument.cs (1).
+#     S8's custody is already migrated: our helpers prefer the engine-parameterized forms
+#     whenever the object holds its engine (JsTextTracks.cs NativeError/DomError,
+#     CanvasScriptTypes.cs DomError/TypeError), so live-page errors attach to the correct
+#     realm regardless of this patch.
+# (B) If live-page call sites without an engine reference must keep getting engine-attached
+#     errors, consult an AMBIENT engine that is scoped to the active engine callback
+#     (if the runtime tracks one) instead of the mutable process-wide singleton — the
+#     failure mode above then cannot recur from test ordering.
+# Either option greens the three tests above in any test order; (A) is smaller to verify.
+#
+# Note: JavaScriptException is internal (QuickJsInterop.cs:1336), so custody outside
+# Lite.Scripting cannot construct the scalar form directly — this fix must live in your
+# file. S8's singleton-audit half (JsTextTrackCue ctor captures its engine from its own
+# JsValue arguments; all S8 singleton fallbacks removed) is committed separately and does
+# not depend on this patch for live-page correctness, but the three unit tests above stay
+# order-sensitive until this lands.
+--- a/Lite/Scripting/Dom/JsErrors.cs
++++ b/Lite/Scripting/Dom/JsErrors.cs
+@@ -24,8 +24,10 @@ internal static class JsErrors
+     /// <summary>Builds (does not throw) a DOMException with the given <paramref name="name"/>.</summary>
+     internal static JavaScriptException Dom(string name, string message) =>
+-        JsEngine.Instance?.RawEngine is { } eng ? Dom(eng, name, message)
+-        : new JavaScriptException((JsValue)message);
++        // Option (A): never consult the process-wide singleton — engine-less callers get
++        // the scalar form deterministically, in any test order (patch s8-b4-jsErrors-scalar-singleton).
++        new JavaScriptException((JsValue)message);
+@@ -56,9 +58,9 @@ internal static class JsErrors
+     internal static JavaScriptException Native(string ctorName, string message)
+     {
+-        var eng = JsEngine.Instance?.RawEngine;
+-        if (eng is null) return new JavaScriptException((JsValue)message);
+-        return Native(eng, ctorName, message);
++        // Option (A): scalar form only; engine attachment is the caller's job via the
++        // engine-parameterized overload (patch s8-b4-jsErrors-scalar-singleton).
++        return new JavaScriptException((JsValue)message);
+     }

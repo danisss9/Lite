@@ -1,0 +1,56 @@
+# Patch request S8 -> S3 (Lite.Tests batch-5 test files custody): test helpers must not
+# leak the JsEngine.Instance singleton across tests. Test-isolation half of the post-merge
+# full-suite failures (root-cause half is s8-b4-jsErrors-scalar-singleton.diff -> S2).
+#
+# Evidence (full Lite.Tests run on main 8a42293a + S8 branch, 2026-12-22: 1504/10; the
+# three S8-custody failures pass in filtered runs and fail only in full-suite order):
+#   CanvasScriptTests.ImageData_WidthHeightConstructor            got "[object Object]"
+#   CanvasScriptTests.ImageData_BufferConstructorRejectsNonObjects got "[object Object]"
+#   TextTrackTests.CueConstructor_RejectsNaNAndInfinities          got "[object Object]"
+#
+# Leakage source — four S3 test files assign the process-wide singleton directly:
+#   Lite.Tests/Html5BatchS3Batch5Tests.cs
+#   Lite.Tests/Html5BatchS3EventsTests.cs     (helper at lines 23-28):
+#       private static JsEngine Parsed(string html)
+#       {
+#           var engine = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 800, 600).Engine!;
+#           JsEngine.Instance = engine;      // ← never restored; no finally, no cleanup
+#           return engine;
+#       }
+#   Lite.Tests/Html5BatchS3ImageTests.cs
+#   Lite.Tests/Html5BatchS3InteropPatchTests.cs
+# ParseChildPage itself saves/restores the singleton around child parses; these helpers
+# overwrite it afterwards and leave it pointing at a child-page engine that later tests
+# may dispose. Any subsequent engine-less error construction that consults the singleton
+# (JsErrors.cs scalar overloads — S2 custody) then attaches to the stale engine and
+# projects "[object Object]".
+#
+# Requested fix (mechanism is yours; requirements):
+# 1. Audit why each assignment exists. Now that host constructors capture their engine
+#    from their own JsValue arguments (S8's JsTextTrackCue ctor fix, committed
+#    2026-12-22; JsImageData already did), most readers of the singleton in test context
+#    may no longer need it — prefer not setting it at all.
+# 2. Where a test genuinely needs the singleton set, save/restore it around the test
+#    (capture the previous value, restore in finally / a cleanup hook), so no test leaves
+#    the singleton pointing at its own engine.
+# Verification: full Lite.Tests run should show the three tests above passing in any
+# order, together with S2's JsErrors scalar-overload fix (either half alone leaves the
+# other half's leakage path open).
+#
+# Illustrative before/after for the Events helper (adapt to each file's shape):
+--- a/Lite.Tests/Html5BatchS3EventsTests.cs
++++ b/Lite.Tests/Html5BatchS3EventsTests.cs
+@@ -20,11 +20,14 @@
+     private static JsEngine Parsed(string html)
+     {
+         var engine = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 800, 600).Engine!;
+-        JsEngine.Instance = engine;
++        // Do not leak the process-wide singleton across tests (patch
++        // s8-b4-s3-test-singleton-restore): save and restore around the test body, or
++        // drop the assignment entirely if nothing under test reads it anymore.
++        _previousInstance = JsEngine.Instance;
++        JsEngine.Instance = engine;
+         return engine;
+     }
++    private static JsEngine? _previousInstance;
++    // restore _previousInstance in the test cleanup path (finally / [Cleanup] hook)
