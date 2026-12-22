@@ -124,3 +124,51 @@ Post-fix **5/5**; pre-fix **1/5** (only the error-path preservation pin passed).
   concurrent Window-3 activity in the shared vendor space — not used as evidence.
 - **ES2020**: not re-run for this batch before the window; **re-run on the
   post-Window-3 merged tree** (quiet committed tree, matching DLLs).
+
+---
+
+## 5. Post-Window-3 verification addendum (main `2bbe6d0f`, all gates now run)
+
+- **Re-base**: ff to `2bbe6d0f` (branch fully contained), full build 0 errors.
+  All pins green on merged main: batch-5 8/8, batch-6 10/10, batch-7 5/5,
+  batch-8 6/6, **batch-9 5/5 post-merge** (the defensive consumption works with
+  S6's batch-5 native fields live), iterable 10/10, DomTests 37/37, WindowOpen
+  22/22, Iframe 22/22, FetchSurface 11/11, BlobUrlFetch 7/7, NetworkFailure 3/3,
+  EventLoop 11/11, Sandbox 8/8, plus merged-neighbor classes S7
+  Html5S74HintBorderChildLayout 6/6 and JsUrlParsing 21/21.
+- **S7 s7-4 custody exception reviewed** (commit `6e24272e`, JsEngine.cs
+  `EnsureChildPageLayouts`): additive private static helper + one call line + one
+  using; mirrors the paint path (PaintIframe), no ambient `JsEngine.Instance`
+  reads, touches none of S3's regions (bootstrap strings, OnCreated subscription,
+  fetch shim, prototype accessors, fetch registrations). **Accepted**; the
+  child-window innerWidth/innerHeight sync question is correctly flagged to S2 by
+  S7 rather than silently absorbed.
+- **Deferred gate 1 — dom/events cluster** (`artifacts/s3-run-postw3.json`,
+  completed:True): **51/138** (was 50/138 post-Window-2) — exactly **one** per-path
+  diff vs the post-Window-2 baseline: `dom/events/handler-count.html?document`
+  fail → pass (improvement from the Window-3 merges). **Zero regressions**,
+  baseline 30/30 held.
+- **Deferred gate 2 — fetch/api slice** (`artifacts/s3-fetchapi-postw3.json`,
+  completed:True): broad `^fetch/api/basic/|^fetch/api/cors/` = 51 files / 606
+  subtests, **98 passed**; vs the pre-merge named-files slice: **zero regressions**,
+  `response-url.sub.any.js` 3/4 → **4/4** (fragment strip + native responseUrl).
+  The ~80-subtest expectation was over-optimistic: the bulk of remaining reds are
+  harness gaps (Python-handler 404s, SSL, www1.127.0.0.1 DNS) and **native
+  population gaps in S6 custody** — routed via
+  `patches/s3-pw3-s6-fetchresult-population.md` (FromDataUri discards the MIME
+  type; FromBlobUrl sets no Content-Length; blob Content-Type defaulting; CORS
+  filtering). The shim half is done and verified; it lights up whatever the
+  native side populates.
+- **Deferred gate 3 — canary** (`artifacts/s3-canary-postw3.json`,
+  completed:True): **154/154, baseline 58/58 held, 0 regressed, 0 missing**. The
+  155→154 population delta is S5's DnD post-target reclassification removing
+  `html/editing/dnd/crashtests/DataTransfer-getData-RefCell-already-borrowed.html`
+  from the reviewed set — zero outcome changes across all shared files.
+- **url-with-fetch** (`artifacts/s3-urlwithfetch-postw3.json`): **16/16
+  preserved** post-merge.
+- **ES2020**: re-run on the committed quiet tree after this addendum — result
+  recorded in the follow-up commit.
+- **P-S4-3 position statement** written into `design-prototype-projection.md`
+  (indexed access + live length via the batch-7 read-time-getter pattern
+  recommended; window.open url-default is S4 custody; the WPT identity assertion
+  depends on the wrapper-identity agenda item).
