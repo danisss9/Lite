@@ -1248,7 +1248,7 @@ internal class JsEngine : IDisposable
               // __getBlobRef registration and the 4th __nativeFetch argument (the binding
               // bridges it; see the registration comment). __nativeFetchWithBlob is
               // supported as an alternative entry point if S6 ever provides one.
-              var blobRef = null, urlStr = String(url);
+              var blobRef = null, urlStr = String(url), fetchOpts = options;
               if (url && typeof url === 'object') {
                 if (typeof __getBlobRef === 'function') blobRef = __getBlobRef(url);
                 else if (typeof url.__blobRef !== 'undefined') blobRef = url.__blobRef;
@@ -1260,11 +1260,28 @@ internal class JsEngine : IDisposable
                   if (typeof url.url === 'string') urlStr = url.url;
                   else if (typeof url.Url === 'string') urlStr = url.Url;
                 }
+                // S6-P7 (rulings-batch-s3-10.md R1/R2): a Request object carries
+                // mode/credentials/method that the native side reads from options.
+                // Merge them in — explicit init options win (Fetch §4.3:
+                // fetch(request, init) overrides the request); the Request fills only
+                // the gaps. Default Requests carry the native defaults
+                // (cors/same-origin/GET), so plain fetch(request) is unchanged.
+                var reqMode = url.mode, reqCred = url.credentials, reqMethod = url.method;
+                if (typeof reqMode === 'string' || typeof reqCred === 'string' || typeof reqMethod === 'string') {
+                  var merged = {};
+                  if (fetchOpts && typeof fetchOpts === 'object') {
+                    for (var k in fetchOpts) merged[k] = fetchOpts[k];
+                  }
+                  if (merged.mode === undefined && typeof reqMode === 'string') merged.mode = reqMode;
+                  if (merged.credentials === undefined && typeof reqCred === 'string') merged.credentials = reqCred;
+                  if (merged.method === undefined && typeof reqMethod === 'string') merged.method = reqMethod;
+                  fetchOpts = merged;
+                }
               }
               if (blobRef && typeof __nativeFetchWithBlob === 'function') {
-                __nativeFetchWithBlob(urlStr, options || null, settle, blobRef);
+                __nativeFetchWithBlob(urlStr, fetchOpts || null, settle, blobRef);
               } else {
-                __nativeFetch(urlStr, options || null, settle, blobRef || undefined);
+                __nativeFetch(urlStr, fetchOpts || null, settle, blobRef || undefined);
               }
             });
           };
