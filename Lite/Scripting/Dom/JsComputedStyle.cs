@@ -29,6 +29,14 @@ public class JsComputedStyle
             var value = _node.TryResolveStyle("clear", out var c) ? c : _node.Style.GetPropertyValueSafe("clear");
             return string.IsNullOrEmpty(value) ? "none" : value;
         }
+        if (property == "unicode-bidi")
+        {
+            // CSS 2.1 §17.6.1: initial value is 'normal'. The UA stylesheet rules for
+            // bdo/bdi (unicode-bidi: bidi-override/isolate) are S1/S7 custody — without
+            // them the computed value is always the initial value.
+            var value = _node.TryResolveStyle("unicode-bidi", out var ub) ? ub : _node.Style.GetPropertyValueSafe("unicode-bidi");
+            return string.IsNullOrEmpty(value) ? "normal" : value;
+        }
         // Resolved/used values for layout properties come from the computed box (CSSOM returns
         // used values for these — e.g. an auto margin resolves to its used pixel length).
         switch (property)
@@ -96,6 +104,7 @@ public class JsComputedStyle
     public string opacity => getPropertyValue("opacity");
     public string zIndex => getPropertyValue("z-index");
     public string cursor => getPropertyValue("cursor");
+    public string unicodeBidi => getPropertyValue("unicode-bidi");
     public string boxShadow => getPropertyValue("box-shadow");
     public string borderRadius => getPropertyValue("border-radius");
     public string transform => getPropertyValue("transform");
