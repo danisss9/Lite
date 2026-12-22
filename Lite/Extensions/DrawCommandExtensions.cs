@@ -2549,18 +2549,26 @@ public static class StyleExtensions
         // resolving em/rem against the element's own font-size.
         // NOTE: this deliberately reads node.Style directly rather than going through
         // TryResolveStyle — making it honour StyleOverrides globally has been tried and breaks
-        // Acid2, which relies on the current pseudo/anonymous-box border behaviour. An INLINE
-        // STYLE MUTATION (element.style.borderWidth = …) is different: it is an author
-        // declaration (§6.4.3) whose key lands in StyleOverrides UNMARKED — the cascade and the
-        // presentational-hint pass stamp their own writes into CascadeAppliedProps /
-        // HintAppliedProps, and JsStyle.Set clears the marking. Honouring only unmarked keys
-        // keeps every cascade/hint border read on node.Style (Acid2 has no script) while the
-        // border-collapse-dynamic families see the scripted width change.
+        // Acid2, which relies on the current pseudo/anonymous-box border behaviour. Two override
+        // channels ARE honoured here. An INLINE STYLE MUTATION (element.style.borderWidth = …) is
+        // an author declaration (§6.4.3) whose key lands in StyleOverrides UNMARKED (JsStyle.Set
+        // clears the marking). A PRESENTATIONAL HINT (REC §14.3) is an author-level declaration
+        // too: the hint pass stamps its writes into HintAppliedProps, and the hinted used value
+        // must be visible in layout geometry, paint and getComputedStyle's used reads
+        // (JsComputedStyle reads Box.Border) — rulings-batch-s1-15.md R6/R7 (frameborder=0 →
+        // border-*-width 0px must beat the UA 2px inset rule) and the hr size → width ÷ 2 hint
+        // (Parser.cs §14.3.12). Only CASCADE-marked keys (CascadeAppliedProps) stay on
+        // node.Style: honouring those is what broke Acid2's pseudo/anonymous boxes. Hint keys
+        // are honoured for REAL elements only (S1's patch-request proposal,
+        // patches/s1-b15-s7-border-box-hint-visibility.md): pseudo/anonymous ('#') boxes keep
+        // the pre-batch behaviour exactly, so the Acid2 constraint cannot fire — verified with
+        // --suite acid + AcidPrereqTests (rulings-batch-s7-4.md P1).
         // 'ex' is the element's own font's x-height (Ahem: 0.8em, border-top-width-083's 6ex).
         using var font = CssUnits.ForFont(node);
+        var hintKey = node.HintAppliedProps.Contains(propertyName);
         var overridden = node.StyleOverrides.TryGetValue(propertyName, out var inline) &&
                          !node.CascadeAppliedProps.Contains(propertyName) &&
-                         !node.HintAppliedProps.Contains(propertyName);
+                         (!hintKey || !node.TagName.StartsWith("#"));
         if (overridden)
         {
             // Same conversions the node.Style path below applies, on the inline text.

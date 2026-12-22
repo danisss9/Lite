@@ -5,6 +5,7 @@ using AngleSharp.Dom;
 using AngleSharp.Css.Dom;
 using Lite.QuickJs;
 using Lite.Scripting.Runtime;
+using Lite.Extensions;
 using Lite.Layout;
 using Lite.Models;
 using Lite.Network;
@@ -1716,11 +1717,40 @@ internal class JsEngine : IDisposable
             if (LiveParserMode)
                 Parser.RefreshLiveProjection(this);
             Lite.Layout.BoxEngine.Layout(_root, _jsWindow.innerWidth, _jsWindow.innerHeight);
+            EnsureChildPageLayouts(_root);
         }
         catch (Exception ex) { Console.WriteLine($"[layout-on-demand] {ex.Message}"); }
         finally { _layingOut = false; }
     }
     private bool _layingOut;
+
+    /// <summary>
+    /// Lays out nested browsing contexts the way the paint path does (PaintIframe →
+    /// DrawToBitmap → BoxEngine.Layout at the frame's content-box size, Drawer.cs). Headless
+    /// use (tests, the conformance harness) has no paint, so without this recursion a
+    /// script-time geometry/computed-style read — which triggers EnsureLayout through the
+    /// static JsEngine.Instance (JsWindow.getComputedStyle) — never lays out child roots and
+    /// sees zero boxes (rulings-batch-s7-4.md P2; S1's batch-15 finding). Mirrors PaintIframe
+    /// exactly: minimum 1×1, ViewportHeight synced, display:none subtrees skipped (paint never
+    /// lays those out either), recursion into nested frames. Deliberately does NOT call the
+    /// child engine's own EnsureLayout — that would lay out at the parse-time
+    /// innerWidth/innerHeight, not the frame's actual content box. Script-visible
+    /// innerWidth/innerHeight sync for child windows is a separate question (flagged to S2).
+    /// </summary>
+    private static void EnsureChildPageLayouts(LayoutNode node)
+    {
+        if (node.GetDisplay() == DisplayType.None) return; // mirror PaintNode's early return
+        foreach (var child in node.Children)
+            EnsureChildPageLayouts(child);
+        if (node.ChildPage is not { } page)
+            return;
+        var content = node.Box.ContentBox;
+        int cw = Math.Max(1, (int)Math.Round(content.Width));
+        int ch = Math.Max(1, (int)Math.Round(content.Height));
+        page.Viewport.ViewportHeight = ch;
+        Lite.Layout.BoxEngine.Layout(page.Root, cw, ch);
+        EnsureChildPageLayouts(page.Root);
+    }
 
     /// <summary>The document's origin (scheme://host:port), or "null" for non-hierarchical
     /// schemes (about:, data:). Used as the <c>origin</c> on cross-context message events.</summary>
