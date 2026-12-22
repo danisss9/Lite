@@ -1,3 +1,4 @@
+using Lite.QuickJs;
 using Lite.Scripting.Runtime;
 
 namespace Lite.Scripting.Dom;
@@ -14,12 +15,20 @@ namespace Lite.Scripting.Dom;
 internal static class JsErrors
 {
     // WebIDL error-name → legacy DOMException code (https://webidl.spec.whatwg.org/#dfn-error-names-table).
+    // Complete legacy table (codes 1-25); newer error names (EncodingError, NotAllowedError, etc.)
+    // correctly default to code 0 via GetValueOrDefault. PR-S3-7: SecurityError (18) and
+    // DataCloneError (25) were missing, causing same-realm throws to report code=0.
     private static readonly Dictionary<string, int> DomCodes = new()
     {
-        ["IndexSizeError"] = 1, ["HierarchyRequestError"] = 3, ["WrongDocumentError"] = 4,
-        ["InvalidCharacterError"] = 5, ["NoModificationAllowedError"] = 7, ["NotFoundError"] = 8,
-        ["NotSupportedError"] = 9, ["InvalidStateError"] = 11, ["SyntaxError"] = 12,
-        ["NamespaceError"] = 14, ["InvalidNodeTypeError"] = 24,
+        ["IndexSizeError"] = 1, ["DOMStringSizeError"] = 2, ["HierarchyRequestError"] = 3,
+        ["WrongDocumentError"] = 4, ["InvalidCharacterError"] = 5, ["NoDataAllowedError"] = 6,
+        ["NoModificationAllowedError"] = 7, ["NotFoundError"] = 8, ["NotSupportedError"] = 9,
+        ["InUseAttributeError"] = 10, ["InvalidStateError"] = 11, ["SyntaxError"] = 12,
+        ["InvalidModificationError"] = 13, ["NamespaceError"] = 14, ["InvalidAccessError"] = 15,
+        ["ValidationError"] = 16, ["TypeMismatchError"] = 17, ["SecurityError"] = 18,
+        ["NetworkError"] = 19, ["AbortError"] = 20, ["URLMismatchError"] = 21,
+        ["QuotaExceededError"] = 22, ["TimeoutError"] = 23, ["InvalidNodeTypeError"] = 24,
+        ["DataCloneError"] = 25,
     };
 
     /// <summary>Builds (does not throw) a DOMException with the given <paramref name="name"/>.</summary>
@@ -37,7 +46,15 @@ internal static class JsErrors
         Set(err, "message", message);
         Set(err, "code", JsNumber.Create(DomCodes.GetValueOrDefault(name)));
         var ctor = engine.GetValue("DOMException");
-        if (ctor.IsObject()) Set(err, "constructor", ctor);
+        if (ctor.IsObject())
+        {
+            Set(err, "constructor", ctor);
+            // Chain the error object to DOMException.prototype so String(err) reads
+            // "Name: message" (real DOMException behavior) instead of "[object Object]"
+            // (Object.prototype.toString). S1's unit-failure analysis traced 3 of 5
+            // post-merge failures to this projection gap.
+            SetPrototypeOf(engine, err, ctor);
+        }
         return new JavaScriptException(JsValue.FromObject(engine, err));
     }
 
@@ -50,8 +67,26 @@ internal static class JsErrors
         Set(err, "name", ctorName);
         Set(err, "message", message);
         var ctor = engine.GetValue(ctorName);
-        if (ctor.IsObject()) Set(err, "constructor", ctor);
+        if (ctor.IsObject())
+        {
+            Set(err, "constructor", ctor);
+            SetPrototypeOf(engine, err, ctor);
+        }
         return new JavaScriptException(JsValue.FromObject(engine, err));
+    }
+
+    /// <summary>Sets the prototype of a JsObject to the constructor's prototype, so
+    /// prototype methods (toString, etc.) resolve through the interface chain.
+    /// Uses Object.setPrototypeOf via eval since the interop exposes no direct API.</summary>
+    private static void SetPrototypeOf(Engine engine, JsObject obj, JsValue ctor)
+    {
+        if (ctor.Native is not { } ctorNative) return;
+        using var proto = ctorNative.Get("prototype");
+        if (proto.Kind != QuickJsKind.Object) return;
+        using var setProto = engine.Realm.Eval(
+            "(o, p) => { try { Object.setPrototypeOf(o, p); } catch {} return o; }");
+        using var native = engine.ConvertToNative(obj);
+        setProto.Call(arguments: [native, proto]);
     }
 
     internal static JavaScriptException Native(string ctorName, string message)
