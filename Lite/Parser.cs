@@ -815,6 +815,15 @@ internal static partial class Parser
         /// Without the early wiring the child's first live script sees `parent === window`.</summary>
         internal JsEngine? PendingParentEngine;
         internal LayoutNode? PendingFrameNode;
+        /// <summary>REC §14.3 pixel-length hints propagated from the hosting frame element
+        /// (rulings-batch-s1-15.md R4, corrected target): an iframe's marginwidth/marginheight
+        /// map to the CHILD document body's margin properties — WPT pixel-length-attributes.html
+        /// sets the attribute on the frame element and asserts computed style on
+        /// contentDocument.body — with the child body's OWN attribute hints winning (WPT
+        /// iframe-body-margin-attributes.html). Carried on the child's own ParseState
+        /// (ParseChildPage saves/restores Current around the child parse), so nested or
+        /// sibling child parses cannot leak into each other or into the parent document.</summary>
+        internal string? FrameMarginWidth, FrameMarginHeight;
         /// <summary>Inline script sources the live write's sync flush already executed (WPT
         /// document-write/script_002: a written script runs before the writing script's next
         /// statement). When the tokenizer later tree-builds the written element and HandleScript
@@ -1325,12 +1334,22 @@ internal static partial class Parser
     /// position while the parse runs, with document.write splicing the live token stream.</param>
     internal static Page ParseChildPage(string content, bool isSrcdoc, string baseUrl, int viewportWidth, int viewportHeight,
         BrowserSession? session = null, JsEngine? parentEngine = null, LayoutNode? frameNode = null,
-        HashSet<string>? sandboxFlags = null, bool liveScripts = true)
+        HashSet<string>? sandboxFlags = null, bool liveScripts = true, IElement? frameElement = null)
     {
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
         var useLiveScripts = liveScripts && Environment.GetEnvironmentVariable("LITE_LIVE_SCRIPTS") != "0";
         Current = new ParseState { Session = session ?? savedContext.Session, LiveParserScripts = useLiveScripts };
+        // R4: stash the hosting frame's margin attributes so the child body's Traverse applies
+        // them as propagated presentational hints (lower precedence than the child body's own).
+        // The Traverse-time call sites pass frameElement explicitly: a LayoutNode's DomNode is
+        // only bound at capture-complete, after the iframe child parse has already run.
+        var hostingFrame = frameElement ?? frameNode?.DomNode as IElement;
+        if (hostingFrame is not null)
+        {
+            Current.FrameMarginWidth = hostingFrame.GetAttribute("marginwidth");
+            Current.FrameMarginHeight = hostingFrame.GetAttribute("marginheight");
+        }
         if (useLiveScripts && parentEngine is not null && frameNode is not null)
         {
             Current.PendingParentEngine = parentEngine;
@@ -2093,18 +2112,20 @@ internal static partial class Parser
                     var childSandbox = ParseSandboxFlags(element.GetAttribute("sandbox"), Current.InheritedSandbox);
                     if (srcdoc is not null)
                         node.ChildPage = ParseChildPage(srcdoc, isSrcdoc: true, baseForChild, cw, ch,
-                            sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                            sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node,
+                            frameElement: element);
                     else if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
                     {
                         var childUrl = ResolveUrl(src) ?? src;
                         node.ChildPage = ParseChildPage(childUrl, isSrcdoc: false, childUrl, cw, ch,
-                            sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                            sandboxFlags: childSandbox, parentEngine: Current.ParsePhaseEngine, frameNode: node,
+                            frameElement: element);
                     }
                     else
                     {
                         node.ChildPage = ParseChildPage("<!doctype html><html><head></head><body></body></html>",
                             isSrcdoc: true, baseForChild, cw, ch, sandboxFlags: childSandbox,
-                            parentEngine: Current.ParsePhaseEngine, frameNode: node);
+                            parentEngine: Current.ParsePhaseEngine, frameNode: node, frameElement: element);
                         node.ChildPage.IsInitialAboutBlank = true;
                         node.ChildPage.Engine.SetCurrentUrl("about:blank");
                     }
@@ -2345,6 +2366,28 @@ internal static partial class Parser
                     System.Globalization.CultureInfo.InvariantCulture, out var n) || n < 0) return null;
             return raw.EndsWith('%') ? $"{digits}%" : $"{digits}px";
         }
+        // REC §14.3 maps-to-the-pixel-length-property parsing (rulings-batch-s1-15.md R5): the
+        // numeric PREFIX is the value — optional whitespace, optional sign, ASCII digits; any
+        // fraction is truncated and any suffix (%, units, garbage) is ignored. Negative nonzero
+        // is invalid (null); "-0"/"+0"/"0" yield "0px"; no digits at all yields null. ASCII
+        // digits only, ordinal — no Unicode digit folding. Used for the pixel-length-mapped
+        // attribute family (marginwidth/marginheight/side margins, replaced border); NOT for
+        // dimension-mapped attributes (table/img width-height), where percentages are legal.
+        static string? PixelLength(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var s = raw.Trim();
+            var i = 0;
+            var negative = false;
+            if (i < s.Length && (s[i] == '+' || s[i] == '-')) { negative = s[i] == '-'; i++; }
+            var start = i;
+            while (i < s.Length && s[i] >= '0' && s[i] <= '9') i++;
+            if (i == start) return null; // no digits — invalid (caller decides: no hint or zero)
+            if (!long.TryParse(s.Substring(start, i - start), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var n)) return null;
+            if (negative && n != 0) return null;
+            return n.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
+        }
         string? Attr(string name) => element.GetAttribute(name);
 
         if (tag is "TABLE" or "TD" or "TH" or "COL" or "COLGROUP" or "HR")
@@ -2360,6 +2403,41 @@ internal static partial class Parser
             // needs history state the headless harness does not model, so the unvisited color
             // wins (a:visited styling is outside the headless scope).
             if (Attr("link") is { Length: > 0 } link) Hint("__link-color", link.Trim());
+        }
+        // REC §14.3 maps-to-the-pixel-length-property (rulings-batch-s1-15.md R4/R5, corrected
+        // target): the marginwidth/marginheight family, on BODY only. The hosting iframe's
+        // marginwidth/marginheight propagate to THIS body FIRST (lower precedence — WPT
+        // pixel-length-attributes.html sets the attribute on the iframe element and asserts
+        // computed style on contentDocument.body), then the body's own side-specific margins,
+        // then its own marginwidth/marginheight — each later Hint() overwrites the channel
+        // value, so the child body's own attributes win (WPT iframe-body-margin-attributes.
+        // html) and marginwidth wins over side-specific on the same element (same test,
+        // main-body case). The iframe element itself is NOT hinted (WPT iframe-marginwidth-
+        // marginheight.html pins the child body carries no mirrored attributes; no test pins
+        // iframe-element margins). PixelLength parsing: numeric prefix, fraction truncated,
+        // % /unit suffix ignored, negative nonzero invalid.
+        if (tag == "BODY")
+        {
+            if (Current.FrameMarginWidth is { } fmw && PixelLength(fmw) is { } fmwPx)
+            {
+                Hint("margin-left", fmwPx); Hint("margin-right", fmwPx);
+            }
+            if (Current.FrameMarginHeight is { } fmh && PixelLength(fmh) is { } fmhPx)
+            {
+                Hint("margin-top", fmhPx); Hint("margin-bottom", fmhPx);
+            }
+            if (PixelLength(Attr("leftmargin")) is { } lm) Hint("margin-left", lm);
+            if (PixelLength(Attr("rightmargin")) is { } rm) Hint("margin-right", rm);
+            if (PixelLength(Attr("topmargin")) is { } tm) Hint("margin-top", tm);
+            if (PixelLength(Attr("bottommargin")) is { } bm) Hint("margin-bottom", bm);
+            if (PixelLength(Attr("marginwidth")) is { } mw)
+            {
+                Hint("margin-left", mw); Hint("margin-right", mw);
+            }
+            if (PixelLength(Attr("marginheight")) is { } mh)
+            {
+                Hint("margin-top", mh); Hint("margin-bottom", mh);
+            }
         }
 
         var align = Attr("align")?.Trim().ToLowerInvariant();
@@ -2395,30 +2473,33 @@ internal static partial class Parser
             }
         }
 
-        // REC §14.3.8: list type hints. ol/li take case-SIGNIFICANT single-character keywords
-        // (1/a/A/i/I); ul/li take disc/circle/square matched ASCII case-insensitively. The
-        // comparison lowercases both sides ordinally — never OrdinalIgnoreCase or
-        // ToUpperInvariant, both of which fold U+017F (ſ) to s and would accept the non-ASCII
-        // spelling that WPT lists-presentational-hints-ascii-case-insensitive pins as invalid.
+        // REC §14.3.8: list type hints. ol takes case-SIGNIFICANT single-character keywords
+        // (1/a/A/i/I) only; ul takes disc/circle/square/none matched ASCII case-insensitively;
+        // li takes BOTH sets PARENT-INDEPENDENTLY (WPT li-type-supported.html/-ref.html pin all
+        // nine keywords mapping identically inside <ol>, inside <ul>, and bare — rulings-batch-
+        // s1-15.md R1/R2/R3). The comparison lowercases both sides ordinally — never
+        // OrdinalIgnoreCase or ToUpperInvariant, both of which fold U+017F (ſ) to s and would
+        // accept the non-ASCII spelling that WPT lists-presentational-hints-ascii-case-
+        // insensitive pins as invalid. li tries the ol-set exact-case FIRST so "A"→upper-alpha
+        // and "a"→lower-alpha stay distinct, then the ul-set lowercased.
         if (tag is "UL" or "OL" or "LI" && Attr("type") is { Length: > 0 } typeAttr)
         {
             var t = typeAttr.Trim();
             string? mapped = null;
-            // The fork's IElement.TagName answers lowercase (S2's TAGNAME_CASE patch request),
-            // so normalize through TagOf before comparing.
-            var parentList = element.ParentElement is { } parentEl ? TagOf(parentEl) : null;
-            var olSet = tag == "OL" || (tag == "LI" && parentList == "OL");
-            var ulSet = tag == "UL" || (tag == "LI" && parentList != "OL");
-            if (olSet)
+            if (tag is "OL" or "LI")
                 mapped = t switch
                 {
                     "1" => "decimal", "a" => "lower-alpha", "A" => "upper-alpha",
                     "i" => "lower-roman", "I" => "upper-roman", _ => null
                 };
-            if (mapped is null && ulSet)
+            if (mapped is null && tag is "UL" or "LI")
             {
                 var lower = t.ToLowerInvariant();
-                mapped = lower switch { "disc" => "disc", "circle" => "circle", "square" => "square", _ => null };
+                mapped = lower switch
+                {
+                    "disc" => "disc", "circle" => "circle", "square" => "square", "none" => "none",
+                    _ => null
+                };
             }
             if (mapped is not null) Hint("list-style-type", mapped);
         }
@@ -2508,13 +2589,19 @@ internal static partial class Parser
         // left/right, vertical-align for top/middle/bottom (img, input, object, embed, iframe).
         if (tag is "IMG" or "INPUT" or "OBJECT" or "EMBED" or "IFRAME")
         {
-            if (Attr("border") is { Length: > 0 } borderAttr &&
-                int.TryParse(borderAttr.Trim(), System.Globalization.NumberStyles.Integer,
-                    System.Globalization.CultureInfo.InvariantCulture, out var borderPx) && borderPx >= 0)
+            // Pixel-length parsing per rulings-batch-s1-15.md R5/R6: numeric prefix, fraction
+            // truncated, % /unit suffix ignored ("200.25"→200px, "200%"→200px, "200in"→200px —
+            // WPT pixel-length-attributes.html valid_values). ==0 keeps the batch-13 0px width
+            // behavior; invalid (negative nonzero / no digits) → no hint. The border-style
+            // solid leg is DEFERRED (ruling sheet R6 amendment): no vendored WPT test pins
+            // border-attribute → border-style, and border-style reads the style channel
+            // (JsComputedStyle special-cases only the widths to Box), so the leg would be
+            // visible now without evidence; it rides with the joint S1+S7 border-visibility
+            // item (patch request s1-b15-s7-border-box-hint-visibility.md).
+            if (Attr("border") is { Length: > 0 } borderAttr && PixelLength(borderAttr) is { } borderPx)
             {
-                var w = borderPx.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
-                Hint("border-top-width", w); Hint("border-right-width", w);
-                Hint("border-bottom-width", w); Hint("border-left-width", w);
+                Hint("border-top-width", borderPx); Hint("border-right-width", borderPx);
+                Hint("border-bottom-width", borderPx); Hint("border-left-width", borderPx);
             }
             if (Attr("align")?.Trim().ToLowerInvariant() is { } repAlign)
             {
