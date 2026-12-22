@@ -352,6 +352,29 @@ public class JsDocument
     public JsHtmlCollection links => new(() => _document is null ? Array.Empty<JsElement>() :
         _document.QuerySelectorAll("a,area").Where(e => e.HasAttribute("href")).Select(Wrap).ToArray());
 
+    // ---- obsolete Document IDL (HTML 5.0 REC ch. 11) ----
+    /// <summary>document.applets (REC ch. 11): an HTMLCollection of applet elements and
+    /// object elements representing Java applets. Lite has no Java plugin, so the collection
+    /// is always empty — but it must exist and be an HTMLCollection (document-applets).</summary>
+    public JsHtmlCollection applets => new(() => Array.Empty<JsElement>());
+
+    /// <summary>document.anchors (REC ch. 11): a, area elements with a name attribute.</summary>
+    public JsHtmlCollection anchors => new(() => _document is null ? Array.Empty<JsElement>() :
+        _document.QuerySelectorAll("a[name],area[name]").Select(Wrap).ToArray());
+
+    /// <summary>document.embeds / document.plugins (REC ch. 11): embed elements.</summary>
+    public JsHtmlCollection embeds => getElementsByTagName("embed");
+    public JsHtmlCollection plugins => getElementsByTagName("embed");
+
+    /// <summary>document.clear (REC ch. 11): legacy no-op — must exist and return undefined.</summary>
+    public void clear() { }
+
+    /// <summary>document.captureEvents (REC ch. 11): legacy no-op ( Netscape 4 event capture).</summary>
+    public void captureEvents() { }
+
+    /// <summary>document.releaseEvents (REC ch. 11): legacy no-op.</summary>
+    public void releaseEvents() { }
+
     /// <summary>The document's style sheets (CSSOM): rule mutation through a rule's style
     /// refreshes the engine's rule view and recascades the document.</summary>
     public JsStyleSheetList styleSheets => new(_engine, () =>
@@ -1423,18 +1446,20 @@ public class JsDocument
     // body element's presentational content attribute (text/bgcolor/link/vlink/alink),
     // empty default. document-color-01..04 exercise the set/get round trips and the
     // body-attribute mirror; removing the body makes the getters read "".
+    // Instance methods over _root (not JsEngine.DocumentFacade.RootNode): a document
+    // created via createHTMLDocument or an iframe has its own projection root, and the
+    // color IDL must read/write THAT document's body — not the main document's
+    // (document-color-01's createHTMLDocument/frameset cases check for cross-document leaks).
 
-    private static string BodyColor(JsEngine? eng, string attribute)
+    private string BodyColor(string attribute)
     {
-        var body = eng?.DocumentFacade?.RootNode;
-        var bodyNode = FindFirstColorNode(body, "BODY");
+        var bodyNode = FindFirstColorNode(_root, "BODY") ?? FindFirstColorNode(_root, "FRAMESET");
         return bodyNode is null ? "" : bodyNode.Attributes.GetValueOrDefault(attribute, "");
     }
 
-    private static void SetBodyColor(JsEngine? eng, string attribute, string value)
+    private void SetBodyColor(string attribute, string value)
     {
-        var body = eng?.DocumentFacade?.RootNode;
-        var bodyNode = FindFirstColorNode(body, "BODY");
+        var bodyNode = FindFirstColorNode(_root, "BODY") ?? FindFirstColorNode(_root, "FRAMESET");
         // The color IDL attributes are [LegacyNullToEmptyString]: null stores the empty
         // attribute value, not a null dictionary entry (document-color-02).
         if (bodyNode is not null) bodyNode.Attributes[attribute] = value ?? "";
@@ -1456,62 +1481,66 @@ public class JsDocument
 
     private string FgColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "text");
-        set => SetBodyColor(JsEngine.For(_engine), "text", value);
+        get => BodyColor("text");
+        set => SetBodyColor("text", value);
     }
 
     private string BgColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "bgcolor");
-        set => SetBodyColor(JsEngine.For(_engine), "bgcolor", value);
+        get => BodyColor("bgcolor");
+        set => SetBodyColor("bgcolor", value);
     }
 
     private string LinkColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "link");
-        set => SetBodyColor(JsEngine.For(_engine), "link", value);
+        get => BodyColor("link");
+        set => SetBodyColor("link", value);
     }
 
     private string VLinkColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "vlink");
-        set => SetBodyColor(JsEngine.For(_engine), "vlink", value);
+        get => BodyColor("vlink");
+        set => SetBodyColor("vlink", value);
     }
 
     private string ALinkColorValue
     {
-        get => BodyColor(JsEngine.For(_engine), "alink");
-        set => SetBodyColor(JsEngine.For(_engine), "alink", value);
+        get => BodyColor("alink");
+        set => SetBodyColor("alink", value);
     }
 
-    public string fgColor
+    // The color IDL attributes are [LegacyNullToEmptyString] (REC ch. 11): setting null
+    // stores the empty string, not "null". The property type is object so the interop's
+    // ConvertArgument(typeof(object)) routes JS null/undefined to C# null via ToObject()
+    // instead of DOMString-converting to the literal "null"/"undefined" strings.
+    public object fgColor
     {
         get => FgColorValue;
-        set => FgColorValue = value;
+        set => FgColorValue = value?.ToString() ?? "";
     }
 
-    public string bgColor
+    public object bgColor
     {
         get => BgColorValue;
-        set => BgColorValue = value;
+        set => BgColorValue = value?.ToString() ?? "";
     }
 
-    public string linkColor
+    public object linkColor
     {
         get => LinkColorValue;
-        set => LinkColorValue = value;
+        set => LinkColorValue = value?.ToString() ?? "";
     }
 
-    public string vlinkColor
+    public object vlinkColor
     {
         get => VLinkColorValue;
-        set => VLinkColorValue = value;
+        set => VLinkColorValue = value?.ToString() ?? "";
     }
 
-    public string alinkColor
+    public object alinkColor
     {
         get => ALinkColorValue;
-        set => ALinkColorValue = value;
+        set => ALinkColorValue = value?.ToString() ?? "";
     }
 
     public string compatMode => _document?.CompatMode ?? "CSS1Compat";
@@ -1585,6 +1614,31 @@ public class JsDocument
             throw JsErrors.Dom(_engine, "NotFoundError", "The node to be removed is not a child of this document.");
         document.RemoveChild(dom);
         return childElement;
+    }
+
+    /// <summary>document.replaceChild(newNode, oldNode): document-level replacement (DOM §4.4).
+    /// Enforces the same document-level hierarchy constraints as appendChild/insertBefore:
+    /// one document element, one doctype, and only element/doctype/PI/comment children.</summary>
+    public JsElement replaceChild(JsElement newNode, JsElement oldNode)
+    {
+        if (_document is not { } document || newNode.Node.DomNode is not { } newDom)
+            throw JsErrors.Dom(_engine, "HierarchyRequestError", "The node cannot be inserted into this document.");
+        if (oldNode.Node.DomNode is not { } oldDom || !ReferenceEquals(oldDom.Parent, document))
+            throw JsErrors.Dom(_engine, "NotFoundError", "The node to be replaced is not a child of this document.");
+        switch (newDom)
+        {
+            case IDocumentType when document.Doctype is not null && !ReferenceEquals(document.Doctype, oldDom):
+                throw JsErrors.Dom(_engine, "HierarchyRequestError", "This document already has a doctype.");
+            case IElement when document.DocumentElement is not null &&
+                !ReferenceEquals(document.DocumentElement, oldDom):
+                throw JsErrors.Dom(_engine, "HierarchyRequestError", "This document already has a document element.");
+            case IElement or IDocumentType or IProcessingInstruction or IComment:
+                document.ReplaceChild(newDom, oldDom);
+                break;
+            default:
+                throw JsErrors.Dom(_engine, "HierarchyRequestError", "This node cannot be a child of a document.");
+        }
+        return oldNode;
     }
 
     /// <summary>The document element's wrapper: the authoritative document's element when the

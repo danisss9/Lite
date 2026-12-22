@@ -388,15 +388,18 @@ public class JsElement
     /// <summary>HTMLScriptElement.text (and the legacy alias other elements rarely use): the
     /// element's text content. HTMLBodyElement.text is the obsolete IDL reflection of the body's
     /// text content attribute (HTML §15.3.2), not the body's text content. Loader scripts built
-    /// with createElement('script') set .text before insertion; the insertion hook reads it back
-    /// through the same storage.</summary>
-    public string text
+    /// <summary>HTMLBodyElement.text (obsolete IDL, [TreatNullAs=EmptyString]): null stores
+    /// "", undefined stores "undefined". On other elements text is a textContent alias with
+    /// plain DOMString conversion (null→"null", undefined→"undefined"). Using JsValue as the
+    /// property type lets the setter distinguish JS null from JS undefined — object? would
+    /// collapse both to C# null via ToObject().</summary>
+    public JsValue text
     {
         get => Node.TagName == "BODY" ? BodyColorAttr("text") : textContent;
         set
         {
-            if (Node.TagName == "BODY") { SetBodyColorAttr("text", value); return; }
-            textContent = value;
+            if (Node.TagName == "BODY") { SetBodyColorAttr("text", value.IsNull() ? "" : value.AsString()); return; }
+            textContent = value.AsString();
         }
     }
 
@@ -1069,21 +1072,29 @@ public class JsElement
     private bool IsHtmlNamespaced => DomNode is null || namespaceURI == JsHtmlCollection.HtmlNamespace;
 
     /// <summary>Reflects the <c>for</c> content attribute. &lt;output&gt; exposes it as a
-    /// DOMTokenList (HTMLOutputElement.htmlFor) and &lt;label&gt; as a string
-    /// (HTMLLabelElement.htmlFor); the property does not exist on other elements
-    /// (dom/lists/DOMTokenList-coverage-for-attributes).</summary>
-    public object? htmlFor
+    /// DOMTokenList (HTMLOutputElement.htmlFor) and &lt;label&gt;/&lt;script&gt; as a string
+    /// (HTMLLabelElement.htmlFor, obsolete HTMLScriptElement.htmlFor); the property does not
+    /// exist on other elements (dom/lists/DOMTokenList-coverage-for-attributes).
+    /// JsValue type so the setter distinguishes JS null ("null") from undefined ("undefined")
+    /// per plain DOMString conversion — object? collapses both to C# null.</summary>
+    public JsValue htmlFor
     {
         get
         {
             // SCRIPT's htmlFor (obsolete IDL) reflects the for content attribute.
             if (Node.TagName == "SCRIPT") return ReflectString("for");
             if (Node.TagName == "OUTPUT" && IsHtmlNamespaced)
-                return new JsClassList(Node, "for");
+                return JsValue.FromObject(_engine, new JsClassList(Node, "for"));
             if (Node.TagName == "LABEL") return Node.Attributes.GetValueOrDefault("for", string.Empty);
-            return JsValue.UndefinedMarker;
+            return JsValue.Undefined;
         }
-        set => Node.Attributes["for"] = value?.ToString() ?? string.Empty;
+        set
+        {
+            // Plain DOMString conversion (SCRIPT/LABEL): null→"null", undefined→"undefined".
+            // OUTPUT's DOMTokenList setter accepts a string of space-separated tokens.
+            var str = value.IsNull() ? "null" : value.IsUndefined() ? "undefined" : value.AsString();
+            Node.Attributes["for"] = str;
+        }
     }
 
     /// <summary>HTMLOutputElement.defaultValue — the value used on form reset (backed by an internal
