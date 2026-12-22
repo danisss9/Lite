@@ -1,0 +1,21 @@
+--- a/Lite/Scripting/JsEngine.cs
++++ b/Lite/Scripting/JsEngine.cs
+@@ -1877,6 +1877,12 @@
+     internal IEnumerable<JsEngine> NestedEngines()
+     {
+         var stack = new Stack<LayoutNode>();
+         stack.Push(_root);
+         while (stack.Count > 0)
+         {
+             var n = stack.Pop();
+             if (n.TagName == "IFRAME" && n.ChildPage is { } cp) { yield return cp.Engine; continue; }
+             foreach (var c in n.Children) stack.Push(c);
+         }
++        // P-S4-1 (S4, rulings-batch-12): auxiliary browsing contexts (window.open popups)
++        // are top-level contexts, not iframe children, so this tree walk never reaches
++        // them and their task queues never drain (timers, queued load, postMessage
++        // delivery INTO the popup). The registry is S4 custody; the top-level-only
++        // enumerator avoids draining the same auxiliary once per group member.
++        foreach (var aux in Dom.AuxiliaryBrowsingContexts.OpenEnginesOfTopLevel(this))
++            yield return aux;
+     }

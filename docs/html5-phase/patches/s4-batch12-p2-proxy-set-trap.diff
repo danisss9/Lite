@@ -1,0 +1,50 @@
+--- a/Lite/Scripting/QuickJsInterop.cs
++++ b/Lite/Scripting/QuickJsInterop.cs
+@@ -14,6 +14,11 @@
+ internal interface IJsDynamicMembers
+ {
+     QuickJsValue GetMember(QuickJsRealm requesting, string name);
++    // P-S4-2 (S4, rulings-batch-12): optional SET path for dynamic members. Today the
++    // dynamic-members JS Proxy has only a get trap, so `win.onload = fn` becomes an
++    // expando on the accessing realm's wrapper that the target window never sees
++    // (measured by probe on 290630a5). Returning false falls through to the default set.
++    bool TrySetMember(QuickJsRealm requesting, string name, QuickJsValue value) => false;
+ }
+@@ -625,12 +630,20 @@
+-        using var lookup = _realm.HostFunction("__member", 1, (_, args) =>
+-            dynamicMembers.GetMember(_realm, args.Length > 0 ? args[0].AsString() : ""));
++        using var lookup = _realm.HostFunction("__member", 1, (_, args) =>
++            dynamicMembers.GetMember(_realm, args.Length > 0 ? args[0].AsString() : ""));
++        using var setLookup = _realm.HostFunction("__memberSet", 2, (_, args) =>
++            args.Length > 1 && dynamicMembers.TrySetMember(_realm, args[0].AsString(), args[1])
++                ? _realm.Bool(true)
++                : _realm.Bool(false));
+         _makeDynamicProxy ??= _realm.Eval("""
+-            ((target, lookup) => new Proxy(target, {
++            ((target, lookup, setLookup) => new Proxy(target, {
+               get(t, k, r) {
+                 if (typeof k !== 'string') return Reflect.get(t, k, r);
+                 if (k in t) return Reflect.get(t, k, r);
+                 return lookup(k);
++              },
++              set(t, k, v, r) {
++                if (typeof k !== 'string') return Reflect.set(t, k, v, r);
++                if (k in t) return Reflect.set(t, k, v, r);
++                if (setLookup(k, v)) return true;
++                return Reflect.set(t, k, v, r);
+               }
+             }))
+             """);
+-        using var proxy = _makeDynamicProxy.Call(arguments: [wrapped, lookup]);
++        using var proxy = _makeDynamicProxy.Call(arguments: [wrapped, lookup, setLookup]);
+
+Ruling paragraph: a WindowProxy's event-handler IDL attributes (onload, onmessage, …)
+are set through the proxy by every multi-window WPT page (`win.onload = …` in
+creating_browsing_context_test_01, `w.onmessage = …` in the opener tests). On the base
+tree the set lands as an expando on the accessing realm's wrapper — the target window's
+own `on{type}` global (which DispatchLoad/InvokeWindowOnProperty read) stays undefined,
+so the handler never fires. The set trap above routes undeclared names to an optional
+IJsDynamicMembers.TrySetMember; S4's JsWindowProxy implements it by marshalling the
+handler into the target realm and setting the target's `on{type}` global, which is
+exactly where the engine's own dispatch reads it. Declared members keep the existing
+Reflect.set path (the CLR setter), so nothing already working changes shape.
