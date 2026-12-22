@@ -725,6 +725,280 @@ public class JsElement
         }
     }
 
+    // ---- input-element-specific IDL surface (S5 one-batch custody grant) ----
+
+    /// <summary>HTMLInputElement.valueAsDate (HTML §4.10.5.5): a Date object for the
+    /// date/month/week/time/datetime-local states, null for all other states. Setting
+    /// converts the Date's epoch milliseconds back through the state's string format;
+    /// setting null clears the value. Throws InvalidStateError for non-date states.</summary>
+    public object? valueAsDate
+    {
+        get
+        {
+            if (Node.TagName != "INPUT") return null;
+            var type = InputType;
+            if (type is not ("date" or "month" or "week" or "time" or "datetime-local"))
+                return null;
+            var raw = value as string ?? "";
+            if (raw.Length == 0) return null;
+            var ms = type switch
+            {
+                "date" => EpochMs(raw, "yyyy-MM-dd", null),
+                "month" => raw.Length == 7 ? EpochMs(raw + "-01", "yyyy-MM-dd", null) : double.NaN,
+                "week" => WeekMs(raw),
+                "time" => TimeMs(raw),
+                "datetime-local" => DateTimeMs(raw),
+                _ => double.NaN,
+            };
+            if (double.IsNaN(ms)) return null;
+            // JS Date interop: materialize new Date(ms) in the realm.
+            return _engine.Evaluate($"new Date({ms.ToString(System.Globalization.CultureInfo.InvariantCulture)})").ToObject();
+        }
+        set
+        {
+            var type = InputType;
+            if (Node.TagName != "INPUT" || type is not ("date" or "month" or "week" or "time" or "datetime-local"))
+                throw JsErrors.Dom(_engine, "InvalidStateError", "The input element's type does not support Date values.");
+            if (value is null)
+            {
+                this.value = "";
+                return;
+            }
+            // Read the JS Date's epoch milliseconds via getTime().
+            double ms;
+            if (value is JsValue jv && jv.IsObject())
+            {
+                var getTime = jv.Get("getTime");
+                if (getTime.IsCallable())
+                    ms = _engine.Invoke(getTime, jv).AsNumber();
+                else if (jv.IsNumber())
+                    ms = jv.AsNumber();
+                else
+                    throw JsErrors.Native(_engine, "TypeError", "The value provided is not a Date.");
+            }
+            else if (value is double d) ms = d;
+            else if (value is int i) ms = i;
+            else if (value is long l) ms = l;
+            else throw JsErrors.Native(_engine, "TypeError", "The value provided is not a Date.");
+
+            if (double.IsNaN(ms) || double.IsInfinity(ms))
+                throw JsErrors.Native(_engine, "TypeError", "The value provided is not a finite Date.");
+
+            var dt = DateTimeOffset.FromUnixTimeMilliseconds((long)ms).UtcDateTime;
+            this.value = type switch
+            {
+                "date" => dt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                "month" => dt.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture),
+                "week" => $"{System.Globalization.ISOWeek.GetYear(dt):D4}-W{System.Globalization.ISOWeek.GetWeekOfYear(dt):D2}",
+                "time" => dt.TimeOfDay.Milliseconds != 0
+                    ? new DateTime(1970, 1, 1).Add(dt.TimeOfDay).ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)
+                    : new DateTime(1970, 1, 1).Add(dt.TimeOfDay).ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                "datetime-local" => dt.ToString("yyyy-MM-ddTHH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture).TrimEnd('0').TrimEnd('.'),
+                _ => "",
+            };
+        }
+    }
+
+    /// <summary>HTMLInputElement.stepUp(n)/stepDown(n) (HTML §4.10.5.5): increments or
+    /// decrements the value by n× the step, clamped to min/max. Throws InvalidStateError
+    /// for states that do not support stepping.</summary>
+    public void stepUp(int n = 1) => StepBy(n);
+    public void stepDown(int n = 1) => StepBy(-n);
+
+    private void StepBy(int direction)
+    {
+        var type = InputType;
+        if (Node.TagName != "INPUT" || type is not ("number" or "range" or "date" or "month" or "week" or "time" or "datetime-local"))
+            throw JsErrors.Dom(_engine, "InvalidStateError", "The input element's type does not support stepping.");
+
+        double scale, defaultStep;
+        switch (type)
+        {
+            case "number": case "range": scale = 1; defaultStep = 1; break;
+            case "date": scale = 86400000; defaultStep = 1; break;
+            case "month": scale = 1; defaultStep = 1; break;
+            case "week": scale = 604800000; defaultStep = 1; break;
+            case "time": scale = 1000; defaultStep = 60; break;
+            case "datetime-local": scale = 1000; defaultStep = 60; break;
+            default: return;
+        }
+
+        var stepRaw = Node.Attributes.GetValueOrDefault("step", "");
+        double step;
+        if (stepRaw.Length == 0) step = defaultStep;
+        else if (stepRaw.Equals("any", StringComparison.OrdinalIgnoreCase))
+            throw JsErrors.Dom(_engine, "InvalidStateError", "The step attribute is 'any'.");
+        else if (!double.TryParse(stepRaw, System.Globalization.NumberStyles.Float,
+                 System.Globalization.CultureInfo.InvariantCulture, out step) || step <= 0)
+            step = defaultStep;
+
+        var current = valueAsNumber;
+        double cur = current is double d ? d : double.NaN;
+        if (double.IsNaN(cur)) cur = 0;
+
+        var next = cur + direction * step * scale;
+
+        // Clamp to min/max when they parse.
+        var minRaw = Node.Attributes.GetValueOrDefault("min", "");
+        var maxRaw = Node.Attributes.GetValueOrDefault("max", "");
+        if (minRaw.Length > 0 && double.TryParse(minRaw, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var minVal) && type is "number" or "range")
+            next = Math.Max(next, minVal);
+        if (maxRaw.Length > 0 && double.TryParse(maxRaw, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var maxVal) && type is "number" or "range")
+            next = Math.Min(next, maxVal);
+
+        valueAsNumber = next;
+    }
+
+    /// <summary>HTMLInputElement.select() (HTML §4.10.5.6): selects all text in the control.
+    /// No-op for states that do not support selection.</summary>
+    public void select()
+    {
+        if (Node.TagName != "INPUT" && Node.TagName != "TEXTAREA") return;
+        var type = InputType;
+        if (Node.TagName == "INPUT" && type is not ("text" or "search" or "tel" or "url" or "password"))
+            return;
+        var len = (value as string ?? "").Length;
+        FormState.SetSelection(Node.NodeKey, 0, len, "none");
+    }
+
+    /// <summary>HTMLInputElement.selectionStart (HTML §4.10.5.6): the start of the current
+    /// selection, or null for states that do not support selection.</summary>
+    public object? selectionStart
+    {
+        get => SupportsSelection() ? FormState.GetSelection(Node.NodeKey).Start : null;
+        set
+        {
+            if (!SupportsSelection())
+                throw JsErrors.Dom(_engine, "InvalidStateError", "The input element's type does not support selection.");
+            var (s, e, dir) = FormState.GetSelection(Node.NodeKey);
+            FormState.SetSelection(Node.NodeKey, Convert.ToInt32(value), e, dir);
+        }
+    }
+
+    /// <summary>HTMLInputElement.selectionEnd: the end of the current selection.</summary>
+    public object? selectionEnd
+    {
+        get => SupportsSelection() ? FormState.GetSelection(Node.NodeKey).End : null;
+        set
+        {
+            if (!SupportsSelection())
+                throw JsErrors.Dom(_engine, "InvalidStateError", "The input element's type does not support selection.");
+            var (s, e, dir) = FormState.GetSelection(Node.NodeKey);
+            FormState.SetSelection(Node.NodeKey, s, Convert.ToInt32(value), dir);
+        }
+    }
+
+    /// <summary>HTMLInputElement.selectionDirection: "forward"/"backward"/"none".</summary>
+    public object? selectionDirection
+    {
+        get => SupportsSelection() ? FormState.GetSelection(Node.NodeKey).Direction : null;
+        set
+        {
+            if (!SupportsSelection())
+                throw JsErrors.Dom(_engine, "InvalidStateError", "The input element's type does not support selection.");
+            var (s, e, _) = FormState.GetSelection(Node.NodeKey);
+            FormState.SetSelection(Node.NodeKey, s, e, ToStr(value));
+        }
+    }
+
+    /// <summary>HTMLInputElement.setSelectionRange(start, end, direction).</summary>
+    public void setSelectionRange(int start, int end, string direction = "none")
+    {
+        if (!SupportsSelection())
+            throw JsErrors.Dom(_engine, "InvalidStateError", "The input element's type does not support selection.");
+        FormState.SetSelection(Node.NodeKey, start, end, direction);
+    }
+
+    private bool SupportsSelection()
+    {
+        if (Node.TagName == "TEXTAREA") return true;
+        if (Node.TagName != "INPUT") return false;
+        return InputType is "text" or "search" or "tel" or "url" or "password";
+    }
+
+    /// <summary>HTMLInputElement.placeholder (HTML §4.10.5.2): reflects the placeholder
+    /// content attribute.</summary>
+    public string placeholder
+    {
+        get => Node.Attributes.GetValueOrDefault("placeholder", "");
+        set => Node.Attributes["placeholder"] = value;
+    }
+
+    /// <summary>HTMLInputElement.list (HTML §4.10.5.3): the datalist element whose id
+    /// matches the list content attribute, or null.</summary>
+    public JsElement? list
+    {
+        get
+        {
+            if (Node.TagName != "INPUT") return null;
+            var listId = Node.Attributes.GetValueOrDefault("list", "");
+            if (listId.Length == 0) return null;
+            var root = Node;
+            while (root.Parent is not null) root = root.Parent;
+            foreach (var n in DescendantsOf(root))
+                if (n.TagName == "DATALIST" && n.Attributes.GetValueOrDefault("id", "") == listId)
+                    return For(_engine, n);
+            return null;
+        }
+    }
+
+    /// <summary>HTMLInputElement.step (HTML §4.10.5.4): reflects the step content attribute.</summary>
+    public string step
+    {
+        get => Node.Attributes.GetValueOrDefault("step", "");
+        set => Node.Attributes["step"] = ToStr(value);
+    }
+
+    /// <summary>HTMLInputElement.readOnly / HTMLTextAreaElement.readOnly: reflects the
+    /// readonly content attribute. Only applies to INPUT and TEXTAREA per §4.10.5.2 —
+    /// on other elements the IDL attribute does not exist, so the setter is a no-op and
+    /// the getter returns false.</summary>
+    public bool readOnly
+    {
+        get => (Node.TagName == "INPUT" || Node.TagName == "TEXTAREA") &&
+            Node.Attributes.ContainsKey("readonly");
+        set
+        {
+            if (Node.TagName != "INPUT" && Node.TagName != "TEXTAREA") return;
+            if (value) Node.Attributes["readonly"] = ""; else Node.Attributes.Remove("readonly");
+        }
+    }
+
+    /// <summary>HTMLInputElement.multiple: reflects the multiple content attribute.</summary>
+    public bool multiple
+    {
+        get => Node.Attributes.ContainsKey("multiple");
+        set { if (value) Node.Attributes["multiple"] = ""; else Node.Attributes.Remove("multiple"); }
+    }
+
+    /// <summary>HTMLInputElement.pattern: reflects the pattern content attribute.</summary>
+    public string pattern
+    {
+        get => Node.Attributes.GetValueOrDefault("pattern", "");
+        set => Node.Attributes["pattern"] = value;
+    }
+
+    /// <summary>HTMLInputElement.required: reflects the required content attribute.</summary>
+    public bool required
+    {
+        get => Node.Attributes.ContainsKey("required");
+        set { if (value) Node.Attributes["required"] = ""; else Node.Attributes.Remove("required"); }
+    }
+
+    private static IEnumerable<LayoutNode> DescendantsOf(LayoutNode root)
+    {
+        var stack = new Stack<LayoutNode>();
+        for (int i = root.Children.Count - 1; i >= 0; i--) stack.Push(root.Children[i]);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            yield return n;
+            for (int i = n.Children.Count - 1; i >= 0; i--) stack.Push(n.Children[i]);
+        }
+    }
+
     private static double EpochMs(string value, string format, string? suffix)
     {
         if (!DateTime.TryParseExact(value, format, System.Globalization.CultureInfo.InvariantCulture,
@@ -811,10 +1085,12 @@ public class JsElement
                 return value.Replace("\r", "").Replace("\n", "").Trim();
             case "email":
             {
+                // §4.10.5.1.5 value sanitization: strip newlines, then (non-multiple) strip
+                // leading/trailing whitespace. The @ check is a validity concern (typeMismatch),
+                // not sanitization — an invalid email still reads back as its raw value.
                 var cleaned = value.Replace("\r", "").Replace("\n", "");
                 if (Node.Attributes.ContainsKey("multiple")) return cleaned;
-                cleaned = cleaned.Trim();
-                return cleaned.Contains('@') ? cleaned : "";
+                return cleaned.Trim();
             }
             case "number":
             {
@@ -860,29 +1136,15 @@ public class JsElement
         }
     }
 
-    private static bool IsValidDate(string value) =>
-        DateTime.TryParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out _);
+    private static bool IsValidDate(string value) => FormValidation.IsValidDateStr(value);
 
-    private static bool IsValidMonth(string value) =>
-        value.Length == 7 && DateTime.TryParseExact(value + "-01", "yyyy-MM-dd",
-            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
+    private static bool IsValidMonth(string value) => FormValidation.IsValidMonthStr(value);
 
-    private static bool IsValidWeek(string value)
-    {
-        if (value.Length != 8 || value[4] != '-' || value[5] != 'W') return false;
-        return int.TryParse(value[..4], out var year) && int.TryParse(value[6..], out var week) &&
-            week >= 1 && week <= System.Globalization.ISOWeek.GetWeeksInYear(year);
-    }
+    private static bool IsValidWeek(string value) => FormValidation.IsValidWeekStr(value);
 
-    private static bool IsValidTime(string value) =>
-        System.Text.RegularExpressions.Regex.IsMatch(value, @"^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.\d{1,3})?)?$");
+    private static bool IsValidTime(string value) => FormValidation.IsValidTimeStr(value);
 
-    private static bool IsValidDateTimeLocal(string value)
-    {
-        var t = value.IndexOf('T');
-        return t > 0 && IsValidDate(value[..t]) && IsValidTime(value[(t + 1)..]);
-    }
+    private static bool IsValidDateTimeLocal(string value) => FormValidation.IsValidDateTimeLocalStr(value);
 
     // ---- progress / meter (HTMLProgressElement, HTMLMeterElement) ----
 
@@ -1607,8 +1869,65 @@ public class JsElement
 
     public bool willValidate => FormValidation.IsCandidate(Node);
     public ValidityState validity => FormValidation.GetValidity(Node);
-    public bool checkValidity() => !willValidate || validity.valid;
+
+    /// <summary>checkValidity() (HTML §4.10.21.3): returns true when the control is valid;
+    /// fires a cancelable invalid event at the control when it is not. For a form element,
+    /// checks all submittable controls and fires invalid at each invalid one.</summary>
+    public bool checkValidity()
+    {
+        if (Node.TagName == "FORM") return FormCheckValidity(fireInvalid: true);
+        if (!willValidate) return true;
+        var v = validity;
+        if (v.valid) return true;
+        FireInvalidEvent();
+        return false;
+    }
+
+    /// <summary>reportValidity() (HTML §4.10.21.3): like checkValidity() plus UI report
+    /// (the UI half is a no-op in a headless engine).</summary>
     public bool reportValidity() => checkValidity();
+
+    private bool FormCheckValidity(bool fireInvalid)
+    {
+        bool allValid = true;
+        foreach (var ctrl in FormDescendants(Node))
+        {
+            if (ctrl.TagName is not ("INPUT" or "SELECT" or "TEXTAREA" or "BUTTON")) continue;
+            if (!FormValidation.IsCandidate(ctrl)) continue;
+            var v = FormValidation.GetValidity(ctrl);
+            if (v.valid) continue;
+            allValid = false;
+            if (fireInvalid && JsEngine.For(_engine) is { } eng)
+            {
+                var evt = new JsEvent();
+                evt.Init("invalid", false, true);
+                evt.target = For(_engine, ctrl);
+                EventDispatcher.DispatchEvent(ctrl, evt, eng);
+            }
+        }
+        return allValid;
+    }
+
+    private void FireInvalidEvent()
+    {
+        if (JsEngine.For(_engine) is not { } eng) return;
+        var evt = new JsEvent();
+        evt.Init("invalid", false, true); // invalid does not bubble, but is cancelable
+        evt.target = For(_engine, Node);
+        EventDispatcher.DispatchEvent(Node, evt, eng);
+    }
+
+    private static IEnumerable<LayoutNode> FormDescendants(LayoutNode root)
+    {
+        var stack = new Stack<LayoutNode>();
+        for (int i = root.Children.Count - 1; i >= 0; i--) stack.Push(root.Children[i]);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            yield return n;
+            for (int i = n.Children.Count - 1; i >= 0; i--) stack.Push(n.Children[i]);
+        }
+    }
 
     /// <summary>The control's validation message (custom message or a built-in one; empty if valid).</summary>
     public string validationMessage => FormValidation.GetValidationMessage(Node);
@@ -3478,6 +3797,45 @@ public class JsElement
         var evt = new JsEvent();
         evt.Init("click", true, true);
         dispatchEvent(evt);
+
+        // Activation behavior for input elements (§4.10.5.3): runs as the default action
+        // AFTER the click event dispatch. If the event was canceled (preventDefault), the
+        // activation behavior does not run — the checkbox/radio state is left unchanged.
+        if (evt.defaultPrevented) return;
+        if (Node.TagName == "INPUT" && !Node.Attributes.ContainsKey("disabled"))
+        {
+            var type = InputType;
+            if (type == "checkbox")
+            {
+                if (FormState.CheckedBoxes.Contains(Node.NodeKey))
+                    FormState.CheckedBoxes.Remove(Node.NodeKey);
+                else
+                    FormState.CheckedBoxes.Add(Node.NodeKey);
+            }
+            else if (type == "radio")
+            {
+                // Uncheck every other radio in the same group (same name + same form owner),
+                // discovered dynamically so removal/insertion is reflected immediately.
+                var name = Node.Attributes.GetValueOrDefault("name", "");
+                if (name.Length > 0)
+                {
+                    var formOwner = FormValidation.FindFormOwner(Node);
+                    var root = Node;
+                    while (root.Parent is not null) root = root.Parent;
+                    foreach (var n in DescendantsOf(root))
+                    {
+                        if (n.TagName != "INPUT" || ReferenceEquals(n, Node)) continue;
+                        if (!string.Equals(n.Attributes.GetValueOrDefault("type", "text"), "radio",
+                                StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!string.Equals(n.Attributes.GetValueOrDefault("name", ""), name,
+                                StringComparison.Ordinal)) continue;
+                        if (!ReferenceEquals(FormValidation.FindFormOwner(n), formOwner)) continue;
+                        FormState.CheckedBoxes.Remove(n.NodeKey);
+                    }
+                }
+                FormState.CheckedBoxes.Add(Node.NodeKey);
+            }
+        }
     }
 
     // ---- querySelector on element / DocumentFragment (ParentNode) ----
