@@ -567,3 +567,33 @@ S1's R8 ruling on the img `width=50%` residue accepted (not a defect).
 (child cases should flip with P2), iframe-marginwidth-marginheight (window[0].document
 TypeError = S2/S3). Then joint batch-16 window with S1 (fieldset/legend + parked iframe
 half riding along; canary = 26 passing fieldset paths + banked slice). Reset at Window 3.
+
+## 15. Post-Window-3 joint verification on integrated main `2bbe6d0f` (23 December 2026)
+
+Re-based losslessly (s7-4 + S1 batch-15 both ancestors). Provisioning re-verified
+(vendor/wpt + vendor/acid junctions, manifest, DLL stamp 7bb1d2BF…). Chain: build 0
+errors → complete 519-term slice (9/9 chunks first-attempt) → joint slices → css21 52/52
+→ canary 4/4. Reports: `artifacts/s7-w3-*.log/json`, slice in `s7-w3-complete/`.
+
+**Verified flips (fail→pass):** li-type-supported(+xhtml), ul-type-supported(+xhtml)
+(S1 batch-15 list keywords; ol held pass); **iframe-body-margin-attributes 3/3 PASS
+incl. both child cases** — P2 (EnsureLayout ChildPage recursion) + S1's marginwidth
+propagation hints confirmed on the integrated identity (child cases previously read 0px
+headless). Bonus: iframe-scrolling-attribute(-values) pass.
+
+**REGRESSION (pass→fail, 2 banked paths, S1 custody):** body-margin-3a/3b (C-pass.txt
+:418-419). WPT pins `<body rightmargin=100 bottommargin=100>` with all margins at 8px —
+rightmargin/bottommargin on body must be IGNORED; S1's R4 hint block mapped them anyway
+(got 100px). Baseline system caught it: one chunk reported "31/33 held (2 regressed)".
+Ruling flip per §4.6 on WPT evidence: rightmargin/bottommargin hints are NOT target
+behavior. Patch request to S1: remove those two mappings, keep leftmargin/topmargin/
+marginwidth/marginheight; suggested folding into the batch-16 landing. P1/P2 not
+implicated (margin reads, no borders/iframes).
+
+**Unchanged as predicted:** iframe-marginwidth-marginheight fails on "cannot read
+property 'document' of undefined" (window[0] projection — S2/S3 custody).
+iframe-frameborder before-state recorded for batch 16 (13 subtests, border-style ""
+vs expected "inset" — parked UA rule not landed).
+
+Slice totals: 435 paths, 7 diffs vs pre-window (5 flips + 2 regressions), 255 pass /
+161 fail / 12 unsupported / 6 timeout / 1 empty.
