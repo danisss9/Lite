@@ -1622,14 +1622,42 @@ public class JsElement
     {
         get
         {
+            // designMode="on" makes the entire document editable unless an ancestor
+            // explicitly sets contenteditable="false" (HTML §7.5.3, WPT
+            // contenteditable-false-in-design-mode.html).
+            var doc = JsEngine.For(_engine)?.DocumentFacade;
+            bool designMode = doc?.IsDesignMode ?? false;
+
             for (var node = (LayoutNode?)Node; node != null; node = node.Parent)
             {
                 var raw = node.Attributes.GetValueOrDefault("contenteditable");
                 if (raw == "true" || raw == "plaintext-only") return true;
                 if (raw == "false") return false;
             }
-            return false;
+            return designMode;
         }
+    }
+
+    /// <summary>spellcheck (HTML §7.5.2): enumerated attribute with keywords "true"/"false",
+    /// ASCII case-insensitive. The IDL getter returns the resolved checking-enabled state:
+    /// the element's own attribute value if valid, else the nearest ancestor's, else the
+    /// default (true). Non-ASCII lookalikes (e.g. "falſe" with U+017F) are invalid and
+    /// fall through to the ancestor chain (WPT spellcheck-enumerated-ascii-case-insensitive).
+    /// The setter reflects "true"/"false" to the content attribute.</summary>
+    public bool spellcheck
+    {
+        get
+        {
+            for (var node = (LayoutNode?)Node; node != null; node = node.Parent)
+            {
+                if (!node.Attributes.TryGetValue("spellcheck", out var raw)) continue;
+                if (raw.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
+                if (raw.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
+                // Invalid value (including non-ASCII lookalikes): fall through to ancestor.
+            }
+            return true; // default: spellcheck enabled
+        }
+        set => Node.Attributes["spellcheck"] = value ? "true" : "false";
     }
 
     // ---- obsolete-element reflection (HTML §15.3.1, the elements-obsolete matrix) ----
