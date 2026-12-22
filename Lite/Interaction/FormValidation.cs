@@ -100,17 +100,24 @@ internal static class FormValidation
         // the flag records that the author set a message, not that validation ran).
         state.customError = !string.IsNullOrEmpty(CustomMessage(node));
 
-        // Validity flags are computed from the control's state regardless of whether the
-        // control is barred from constraint validation — EXCEPT valueMissing, which the WPT
-        // constraints cluster explicitly asserts as false on disabled/readonly variants
-        // (expectedImmutable: false in the valueMissing test data, absent from every other
-        // flag's test data). The datalist-ancestor bar does NOT suppress valueMissing (the
-        // cluster asserts valueMissing=true for a required empty textarea inside a datalist).
+        // valueMissing gating on barred status is TYPE-SPECIFIC per the WPT test data:
+        // text-type inputs carry expectedImmutable: false (suppressed when disabled/
+        // readonly); checkbox/radio/select carry no override (valueMissing computed
+        // regardless — radio valueMissing is a GROUP-level property, and the WPT
+        // radio-valueMissing.html asserts valueMissing=true for a disabled required
+        // radio whose group has no checked member). The datalist-ancestor bar never
+        // suppresses valueMissing (asserted for textarea inside datalist).
         bool barred = IsHardBarred(node);
         var tag = node.TagName;
         var type = node.Attributes.GetValueOrDefault("type",
             tag == "BUTTON" ? "submit" : "text").Trim().ToLowerInvariant();
         bool required = node.Attributes.ContainsKey("required");
+
+        // Text-type inputs suppress valueMissing when barred; checkable/selectable
+        // controls compute it from their state regardless.
+        bool suppressForBarred = tag == "INPUT" && type is not ("checkbox" or "radio")
+            || tag == "TEXTAREA";
+        bool vmBarred = barred && suppressForBarred;
 
         // ---- valueMissing ----
         if (tag == "INPUT" && type is "checkbox" or "radio")
@@ -118,24 +125,24 @@ internal static class FormValidation
             // Radio group: valueMissing if any member of the group is required and none checked.
             if (type == "radio")
             {
-                state.valueMissing = !barred && RadioGroupValueMissing(node);
+                state.valueMissing = RadioGroupValueMissing(node);
             }
             else
             {
-                state.valueMissing = !barred && required && !FormState.IsChecked(node.NodeKey, node.Attributes.ContainsKey("checked"));
+                state.valueMissing = required && !FormState.IsChecked(node.NodeKey, node.Attributes.ContainsKey("checked"));
             }
             return state;
         }
 
         if (tag == "SELECT")
         {
-            state.valueMissing = !barred && required && SelectValue(node).Length == 0;
+            state.valueMissing = required && SelectValue(node).Length == 0;
             return state;
         }
 
         var value = FormState.GetTextValue(node.NodeKey, DefaultValue(node)) ?? "";
         value = SanitizeForType(value, type, node);
-        state.valueMissing = !barred && required && value.Length == 0;
+        state.valueMissing = !vmBarred && required && value.Length == 0;
 
         if (value.Length > 0)
         {

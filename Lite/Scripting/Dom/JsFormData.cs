@@ -9,9 +9,17 @@ namespace Lite.Scripting.Dom;
 /// string-valued, so a <see cref="JsFile"/>-valued entry (XHR2 §5.1's File branch) is not yet
 /// representable — recorded as a patch request rather than faked.
 /// </summary>
-public class JsFormData
+public class JsFormData : IJsIterable
 {
     private readonly List<KeyValuePair<string, string>> _entries = [];
+
+    /// <summary>
+    /// WebIDL <c>iterable&lt;USVString, USVString&gt;</c> projection (XHR2 §5.1). Each entry
+    /// reaches script as a <c>[name, value]</c> JS array via the ordinary host-value rules.
+    /// Implemented explicitly: the binder never exposes <c>GetIteratorEntries</c> script-side.
+    /// </summary>
+    IEnumerable<object?> IJsIterable.GetIteratorEntries() =>
+        _entries.Select(p => (object?)new[] { p.Key, p.Value });
 
     public JsFormData() { }
 
@@ -61,7 +69,11 @@ public class JsFormData
 
     public void forEach(JsValue callback)
     {
-        var engine = JsEngine.Instance?.RawEngine;
+        // Page-scoped engine lookup: the callback JsValue carries its realm's Engine.
+        // Using JsEngine.Instance here would bind to whichever page ran last — an error
+        // built on the wrong runtime degrades to plain Error at the host boundary
+        // (S3's PR-S5-6 diagnosis). The callback's own Engine is always the right realm.
+        var engine = callback.Engine ?? JsEngine.Instance?.RawEngine;
         if (engine is null) return;
         foreach (var p in _entries.ToList())
             engine.Invoke(callback, p.Value, p.Key, this);

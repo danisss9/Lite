@@ -1379,6 +1379,31 @@ public class JsDocument
         }
     }
 
+    /// <summary>designMode (HTML §7.5.3): "on" when the document is in design mode,
+    /// "off" otherwise. The setter accepts "on"/"off" case-insensitively; any other
+    /// value is ignored. Design mode makes the entire document editable — the
+    /// isContentEditable inference must consult this flag (contenteditable region,
+    /// S5 batch 3 renewed grant). The editing behavior itself (text insertion on
+    /// keypress) requires testdriver keyboard input — S4 infrastructure.</summary>
+    public string designMode
+    {
+        get => _designMode ? "on" : "off";
+        set
+        {
+            if (string.Equals(value, "on", StringComparison.OrdinalIgnoreCase))
+                _designMode = true;
+            else if (string.Equals(value, "off", StringComparison.OrdinalIgnoreCase))
+                _designMode = false;
+            // Other values are ignored per spec.
+        }
+    }
+
+    private bool _designMode;
+
+    /// <summary>Whether this document is in design mode (internal accessor for
+    /// isContentEditable inference).</summary>
+    internal bool IsDesignMode => _designMode;
+
     private static string TitleText(LayoutNode titleElement) => titleElement.Text +
         string.Concat(titleElement.Children.Where(c => c.TagName == "#text").Select(c => c.Text));
 
