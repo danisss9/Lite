@@ -181,3 +181,17 @@ UA-sheet/presentational-hint gaps in one file.
 4. `docs/html5-phase/eight-agent-plan.md` exists only in the parent checkout
    (`C:/Repos/Lite`), uncommitted — every agent worktree lacks it. Whoever owns the program
    documents should commit it.
+
+---
+
+**Addendum (22 December 2026, batch 2 — see [rulings-batch-7b.md](rulings-batch-7b.md) §4):**
+this document's cluster slice (`s7-rendering-terms.txt`, 338 terms from a manifest walk) missed
+188 vendor-tree pages, mostly testharness-kind (`hidden-elements.html`, `hr.html`,
+`setting-overflow-visible.html`, `unicode-bidi-ua-rules.html`, `dimension-attributes.html`, the
+obsolete `document-*` pages, `resets.html`, …). Several §4 citations above (hidden-elements
+11/20, unicode-bidi 130/130, the document-* fails, resets 376 pass) came from the killed
+prefix-filter run's partial output, not from the banked `s7-run-final.json`; both coincidentally
+report 302 paths. The baseline claim (160/160 held) and every flip attribution (figure,
+table-bordercolor-001, hr/size, input-align-right-1/2) are inside the 302 and were re-verified
+in batch 2. The complete 519-term slice (`s7-rendering-terms-v2.txt`, tree-derived) is batch
+3's measurement, with the 181 newly-covered paths labeled first-measurement pending.

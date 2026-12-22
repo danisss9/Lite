@@ -436,3 +436,34 @@ losses. No `LayoutNode` projection change — S2 has nothing to re-project.
 computed-style exposure, S2 obsolete Document IDL, integrator `test-timeouts.txt` entries for
 the two hanging `lists-styles*.html` pages. The largest single lever on the cluster is the
 S1 pair (~20 of the 95 fails in one file).
+
+## 12. S7 batch 2 exit (22 December 2026) — S1 style side verified, inheritance refresh, OffsetLeft ruled
+
+Verdicts and citations: [rulings-batch-7b.md](../rulings-batch-7b.md). Branch
+`vibe/you-are-s7-layout-rendering` at `ec0a6d01` + this batch's code edits.
+
+**S1's batch-13 style side cherry-picked (`ec0a6d01`) and re-verified, not trusted**: the exact
+5 flips S1 claimed (figure, table-bordercolor-001, hr/size, input-align-right-1/2), 0
+regressions, 12/12 pins, baseline 160/160 held. **Override-channel inheritance refresh landed**
+(`LayoutNode.InheritedChannelProps` + `StyleResolver` refresh logic — S1's batch-13 §2 handoff):
+`<ul type=circle><li>` now inherits the hinted circle instead of keeping the pre-hint UA disc;
+flips ol-type-supported ×2 (banked slice) + lists-presentational-hints-ascii-case-insensitive
+(lists slice), units green, zero lost passes. **DomTests.OffsetLeft ruled a test
+order-dependency** (S3's flag): the test relied on earlier classes' persistent Ahem
+registration; it now registers Ahem itself and passes in isolation — the engine geometry was
+correct all along (50,0,d with Ahem). Test-only edit in shared custody, flagged.
+
+**Banked 302-path slice: 196 pass** (189 → 194 +S1 → 196 +this batch), baseline 160/160 held
+across all chunks, css21 52/52, media canary 4/4, uievents 18/73 path-identical.
+
+**Coverage correction**: the batch-1 slice missed 188 tree pages (mostly testharness kind);
+several batch-1 citations came from a killed run's partial output. Addendum added to
+rulings-batch-7.md; the complete 519-term tree-derived slice is batch 3's measurement with the
+retry-chunk runner (`s7-run-chunks.sh`) — long runs are being killed externally on this machine
+(exit 127, no crash record).
+
+**Rendered-legend family root-caused and deferred to joint batch 3** (rulings-batch-7b §6): the
+engine has zero rendered-legend code; the 16 target reftests use explicit CSS and test the
+algorithm itself; implementing it risks the 26 currently-passing fieldset paths, and S1's UA
+half is deferred to the same joint batch. Follow-up patch requests to S1: list-type keyword
+coverage (`none`, li both-sets — REC-text verification caveat) and body/iframe margin hints.
