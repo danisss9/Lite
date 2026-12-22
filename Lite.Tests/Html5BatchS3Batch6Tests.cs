@@ -154,6 +154,35 @@ public static class Html5BatchS3Batch6Tests
 
     // ---- s8-b2: canvas script globals ----
 
+    // ---- S6-P4: fetch(Request) blob-reference routing (shim half; native half is S6's) ----
+
+    [Test]
+    public static void Fetch_RequestInputDegradesToTypeErrorRejection()
+    {
+        var engine = Parsed("<!doctype html><body></body></html>");
+        Run(engine, """
+            globalThis.__rej = 'pending';
+            globalThis.__sync = 'no-sync-throw';
+            try {
+              var req = new Request('data:text/plain,hi');
+              fetch(req).then(null, function (e) {
+                globalThis.__rej = (e.constructor === TypeError) + '|' + e.name;
+              });
+            } catch (e) { globalThis.__sync = 'sync-throw:' + e.name; }
+            """);
+        True(WaitFor(() => engine.HasPendingTasks), "fetch should enqueue its callback");
+        engine.DrainTree();
+        True(WaitFor(() => Eval(engine, "__rej") != "pending"), "rejection should be captured");
+        engine.DrainTree();
+        // On main today JsRequest exposes no url/toString and S6's native BlobRef path
+        // has not landed, so a Request input degrades to a TypeError REJECTION (never a
+        // synchronous throw). When S6's batch-4 native half lands, the same call routes
+        // through __getBlobRef/__nativeFetchWithBlob and succeeds — S6 re-runs
+        // url-with-fetch.any.js against that commit (expected 16/16 there).
+        Equal("no-sync-throw", Eval(engine, "__sync"));
+        Equal("true|TypeError", Eval(engine, "__rej"));
+    }
+
     // ---- s8-b2/b4 amendment, refined: ImageData INTERFACE is 2014-target, constructor is not ----
 
     [Test]

@@ -1157,7 +1157,7 @@ internal class JsEngine : IDisposable
           Object.defineProperty(globalThis, 'pageYOffset', { get: __scrollY, configurable: true });
           globalThis.fetch = function (url, options) {
             return new Promise(function (resolve, reject) {
-              __nativeFetch(String(url), options || null, function (r) {
+              function settle(r) {
                 // Fetch §4.5: a network error rejects the fetch promise with a TypeError,
                 // not a plain Error (S6-P3; promise_rejects_js compares constructor+name).
                 if (r.error) { reject(new TypeError(r.error)); return; }
@@ -1177,7 +1177,30 @@ internal class JsEngine : IDisposable
                   text: function () { return Promise.resolve(r.body); },
                   json: function () { return Promise.resolve(JSON.parse(r.body)); }
                 });
-              });
+              }
+              // S6-P4 (File API §6.6): a Request object carries its own blob reference;
+              // String(request) loses it, so a fetch(Request) after revokeObjectURL must
+              // route the reference to the native side. S6's native half (BlobRef capture
+              // + blob-aware entry point) is their custody and lands separately; until it
+              // does, this degrades to the string path (current behavior). Both exposure
+              // hooks S6 proposed are supported: a __blobRef hidden property or a
+              // __getBlobRef(request) global; and either a 4th __nativeFetch argument
+              // (extra args are ignored by the current 3-parameter binding) or a
+              // __nativeFetchWithBlob entry point.
+              var blobRef = null, urlStr = String(url);
+              if (url && typeof url === 'object') {
+                if (typeof __getBlobRef === 'function') blobRef = __getBlobRef(url);
+                else if (typeof url.__blobRef !== 'undefined') blobRef = url.__blobRef;
+                if (urlStr === '[object Object]') {
+                  if (typeof url.url === 'string') urlStr = url.url;
+                  else if (typeof url.Url === 'string') urlStr = url.Url;
+                }
+              }
+              if (blobRef && typeof __nativeFetchWithBlob === 'function') {
+                __nativeFetchWithBlob(urlStr, options || null, settle, blobRef);
+              } else {
+                __nativeFetch(urlStr, options || null, settle, blobRef || undefined);
+              }
             });
           };
           // Structured clone (HTML §8.3): the flat-descriptor serializer runs in the source

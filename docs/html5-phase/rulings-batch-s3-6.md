@@ -110,21 +110,54 @@ pass 1/1, `TrackEvent/constructor.html` 1/2 (red subtest fails on
 `video.addTextTrack` not a function — S2's pending jsElement-texttracks companion).
 Canary on amended binaries: 155/155, baseline 58/58 held, 0 regressed.
 
+### R4 — S6-P4: fetch shim Request.BlobRef routing (shim half applied defensively)
+
+S6's `url-with-fetch.any.js` re-run stands at 14/16 on their tree; the remaining
+subtests need the shim to route a Request object's blob reference (File API §6.6:
+a Request takes a reference to the blob when it receives a blob: URL, so
+`fetch(request)` succeeds after `revokeObjectURL`). **Ruling: target** — reviewed-queue
+File API behavior (S6's rulings-batch-s6-3.md §2); the shim half is S3 custody.
+
+**Dependency:** S6's native half (JsRequest.BlobRef capture + blob-aware entry point +
+JS exposure hook) is uncommitted on their worktree — verified absent on main
+(`JsRequest` there exposes only ctors + `clone()`; no `url`, no `toString`, no
+`BlobRef`). The shim half was therefore applied **defensively**: it supports both
+exposure hooks S6 proposed (`__blobRef` hidden property or `__getBlobRef(request)`
+global) and both native entry shapes (4th `__nativeFetch` argument — extra args are
+ignored by the current 3-parameter binding — or a `__nativeFetchWithBlob` entry
+point), extracts the URL from `request.url`/`request.Url` when `String(request)`
+yields "[object Object]", and degrades to the exact pre-S6-P4 string path when no
+native hook exists.
+
+**Measured on main + shim half** (`s3-urlwithfetch-s6p4.json`): url-with-fetch.any.js
+**13/16** — the 3 reds are all native-side: the 2 Request-BlobRef subtests (S6-P4) plus
+"Revoke blob URL after calling fetch" (fetch-call-time blob capture, also in S6's
+batch-4 native work). Pin `Fetch_RequestInputDegradesToTypeErrorRejection` holds the
+degraded contract (Request input → TypeError rejection, never a synchronous throw);
+batch-5 fetch pins 8/8 confirm the S6-P3 behavior is preserved through the rewrite.
+**S6 action:** land the native half (any of the supported hooks) and re-run
+`^FileAPI/url/url-with-fetch.any.js` — expected 16/16 then.
+
 ## 2. Application (edits, all in JsEngine.cs unless noted)
 
 1. b1 SetValue: `TextTrackCue`/`TrackEvent` after the TextEvent registration.
 2. b1 parents: five text-track rows splitting the HTMLTrackElement line.
 3. b1 statics: `HTMLTrackElement` readyState constants after MediaError.
-4. b2 SetValue: `ImageData`/`Path2D` after IntersectionObserver.
-5. b2 parents: `ImageData: null, Path2D: null` at the table end.
+4. b4 SetValue: `Path2D` only after IntersectionObserver (ImageData constructor
+   absent per the §6 ruling — see R3 correction record).
+5. parents: `ImageData: null, Path2D: null` at the table end (ImageData row kept
+   per the refined interface/constructor split — R3).
 6. b2 obsoleteProps: `HTMLCanvasElement` width/height forwarder as first entry.
+7. S6-P4: fetch shim rewritten with a `settle` helper + defensive Request/blob-ref
+   routing (R4).
 
-## 3. Verification (final, amended binaries)
+## 3. Verification (final, amended binaries + S6-P4 shim half)
 
 - Build `dotnet build Lite.sln -c Release -m:2`: 0 errors.
-- Pins `Html5BatchS3Batch6Tests`: **9/9** (pre-fix 0/8 measured on the merged tree by
-  reverting JsEngine.cs only — ReferenceError on every global; the ImageData pin was
-  then re-shaped twice by the ruling corrections above).
+- Pins `Html5BatchS3Batch6Tests`: **10/10** (incl. the S6-P4 degraded-path pin;
+  pre-fix 0/8 measured on the merged tree by reverting JsEngine.cs only —
+  ReferenceError on every global; the ImageData pin was re-shaped twice by the
+  ruling corrections above).
 - Regression: `Html5BatchS3Batch5Tests` 8/8 on merged tree and on amended binaries.
 - Units: EventLoop 11, Events 22, QuickJsBridge 20, S3Events 14, InteropPatch 8,
   DomAuthority 37, Iterable 10, Image 3, FormDataEntryList 4, FetchSurface 11 — all
@@ -137,6 +170,8 @@ Canary on amended binaries: 155/155, baseline 58/58 held, 0 regressed.
 - S6-P3 headers half end-to-end: blob: fetch returns `text/plain|true|null` through
   the shim headers (S6's native contentType merged in Window 1) — pin
   `Fetch_BlobUrlExposesContentTypeThroughShimHeaders`.
+- url-with-fetch.any.js on main + S6-P4 shim half: **13/16**
+  (`s3-urlwithfetch-s6p4.json`); the 3 reds are native-side (S6 batch-4) — see R4.
 - dom/events cluster rerun on final binaries: see §6.
 - ES2020 supervisor: re-run on the quiet committed tree after commit; result in the
   batch report to the coordinator.

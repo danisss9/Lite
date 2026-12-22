@@ -246,3 +246,18 @@ All named files are manifest-`included` (inventory review 2026-11-05).
 - **P1 dialog regression:** root-caused to S4's batch-14 `window.closed` own
   globalThis accessor (bisect + probe evidence in rulings-batch-s3-6.md §5); routed to
   S4 by the integrator with the Window.prototype recommendation.
+
+### S6-P4 status (batch 6, R4 in rulings-batch-s3-6.md)
+
+- **Shim half APPLIED** (commit pending with batch 6): defensive Request/blob-ref
+  routing supporting both exposure hooks S6 proposed (`__blobRef` property or
+  `__getBlobRef` global) and both native entry shapes (4th `__nativeFetch` arg or
+  `__nativeFetchWithBlob`). Degrades to the exact pre-S6-P4 string path until S6's
+  native half lands. Pin: `Fetch_RequestInputDegradesToTypeErrorRejection`.
+- **Measured on main + shim half:** url-with-fetch.any.js 13/16; the 3 reds are all
+  native-side (2 Request-BlobRef + 1 fetch-call-time blob capture — all in S6's
+  uncommitted batch-4). **S6 action:** land the native half (any supported hook) and
+  re-run `^FileAPI/url/url-with-fetch.any.js` — expected 16/16.
+- **Era note:** S6 independently ruled FormDataEvent/SubmitEvent post-target
+  (SubmitEvent 2019, FormDataEvent 2020) — same conclusion as S3's ruling; manifest
+  reclassification proceeds per the integrator.
