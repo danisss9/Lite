@@ -3926,21 +3926,41 @@ public class JsElement
     public JsValue? ondrop { get => GetOnProperty("ondrop"); set => SetOnProperty("ondrop", value); }
     public JsValue? ondragend { get => GetOnProperty("ondragend"); set => SetOnProperty("ondragend", value); }
 
-    /// <summary>PR-S5-13: HTMLElement.draggable — enumerated IDL attribute (HTML 5.0 §7.7.2).
-    /// Keywords "true"/"false"; missing value default is "auto" (user-agent decision: true
-    /// for img and a-with-href, false otherwise). The IDL getter returns the computed
-    /// draggable state; the setter sets the content attribute to "true"/"false".</summary>
+    /// <summary>PR-S5-13/S5-15: HTMLElement.draggable — enumerated IDL attribute
+    /// (HTML 5.0 §7.7.2). Keywords "true"/"false"; "auto" is both a keyword and the
+    /// invalid value default. The auto state maps to IDL true for img and a-with-href
+    /// (default-draggable elements), false otherwise. Fixed per PR-S5-15: invalid/auto
+    /// values on img/a were returning false instead of the auto-state default.</summary>
     public bool draggable
     {
         get
         {
             var attr = Node.Attributes.GetValueOrDefault("draggable");
             if (attr is not null)
-                return string.Equals(attr, "true", StringComparison.OrdinalIgnoreCase);
-            // auto state: img and a-with-href are draggable by default
+            {
+                if (string.Equals(attr, "true", StringComparison.OrdinalIgnoreCase)) return true;
+                if (string.Equals(attr, "false", StringComparison.OrdinalIgnoreCase)) return false;
+                // "auto" keyword or any invalid value → auto state (fall through)
+            }
+            // auto state (absent, "auto", or invalid value): img and a-with-href are
+            // default-draggable per HTML 5.0 §7.7.2
             return Node.TagName == "IMG" || (Node.TagName == "A" && Node.Attributes.ContainsKey("href"));
         }
         set => setAttribute("draggable", value ? "true" : "false");
+    }
+
+    /// <summary>PR-S5-15(c): HTMLElement.title — reflects the title content attribute
+    /// (HTML 5.0 §7.5.1). Was entirely absent from JsElement, so el.title read undefined
+    /// on all elements (draggable_attribute.html asserts title reflection on many tags).</summary>
+    public string title
+    {
+        get => Node.Attributes.GetValueOrDefault("title", string.Empty);
+        set
+        {
+            var old = Node.Attributes.GetValueOrDefault("title");
+            Node.Attributes["title"] = value;
+            OnAttributeChanged(Node, "title", old);
+        }
     }
 
     internal JsValue? GetOnProperty(string name) =>
