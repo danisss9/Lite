@@ -408,3 +408,31 @@ for — that filter is precisely why the slice does not move while the defect is
 3. Encoding: the encoders are observable but the bytes are Lane A's (UTF-8 escapes), and the
    `*-encode-form*` family never settles its submission navigation. GBK/gb18030 remain the two
    encoder families unimplemented in custody; ISO-2022-JP's half-width katakana stays pinned.
+
+## 11. S7 batch 1 exit (22 December 2026) — HB7 rendering & obsolete triage
+
+Verdicts and citations: [rulings-batch-7.md](../rulings-batch-7.md). Branch
+`vibe/you-are-s7-layout-rendering`, base `main` at `290630a5` plus the cherry-picked batch-4
+commits (`2b75b95c` fix, `1bf82242` docs — P9 was already landed on `vibe/encoding-hb1-floor`
+and had never reached `main`; the eight-agent brief predates that landing).
+
+**The cluster is measured, not drained.** 338 manifest paths under `html/rendering/` +
+`html/obsolete/` (two hanging pages excluded, see rulings §3): **189/302 pass, baseline
+160/160 held, 0 regressed, 0 missing** against `C-pass.txt`. Of the 95 fails, the family
+verdicts route roughly 20 to post-target reclassification, ~20 to S1 (UA sheet +
+`ApplyPresentationalHints` in `Lite/Parser.cs`), ~6 to S2 (computed-style exposure and the
+REC ch. 11 obsolete Document IDL), 18 to harness (manual/print/reviewed timeouts), and the
+remaining ~45 to S7-or-joint families that are measured and routed but **not root-caused** —
+they are the next batch's fix list (rulings §4.5), fieldset/legend (17 paths, joint with S1)
+first.
+
+**Verification on `1bf82242`**: units all green (HitRegion 11, MarginBox 5, Layout 152, Box
+127 …); `css21` **52/52**; the six-fixture media canary **4/4**; `^uievents/` before/after the
+registration fix **18/73 → 18/73, path-level identical** (S4's `RegionClaimsPoint` guard is
+now defence-in-depth and can be re-evaluated at S4's discretion); cluster baseline zero
+losses. No `LayoutNode` projection change — S2 has nothing to re-project.
+
+**Five patch requests opened** (rulings §6): S1 UA sheet, S1 presentational hints, S2
+computed-style exposure, S2 obsolete Document IDL, integrator `test-timeouts.txt` entries for
+the two hanging `lists-styles*.html` pages. The largest single lever on the cluster is the
+S1 pair (~20 of the 95 fails in one file).
