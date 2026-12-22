@@ -40,6 +40,7 @@ internal static class JsFetch
     {
         var method = "GET";
         var credentials = "same-origin";
+        var mode = "cors";
         string? requestBody = null;
         if (options.IsObject())
         {
@@ -50,6 +51,8 @@ internal static class JsFetch
             if (b.IsString()) requestBody = b.AsString();
             var c = obj.Get("credentials");
             if (c.IsString()) credentials = c.AsString();
+            var mo = obj.Get("mode");
+            if (mo.IsString()) mode = mo.AsString();
         }
 
         var baseUrl = engine.DocumentBaseUrl;
@@ -64,7 +67,7 @@ internal static class JsFetch
         System.Threading.Tasks.Task.Run(() =>
         {
             var result = preResolved ?? Execute(url, method, requestBody, baseUrl, engine.DocumentState.Session,
-                engine.DocumentState.Address, credentials);
+                engine.DocumentState.Address, credentials, mode);
             // Hop back to the UI thread before touching QuickJS.
             engine.EnqueueMacrotask(() =>
             {
@@ -75,7 +78,7 @@ internal static class JsFetch
     }
 
     private static FetchResult Execute(string url, string method, string? body, string? baseUrl,
-        Lite.Network.BrowserSession? session, string documentUrl, string credentials)
+        Lite.Network.BrowserSession? session, string documentUrl, string credentials, string mode = "cors")
     {
         try
         {
@@ -106,6 +109,25 @@ internal static class JsFetch
             session ??= new Lite.Network.BrowserSession();
             var sendCookies = credentials == "include" || credentials != "omit" && !crossOrigin;
             using var response = (sendCookies ? session.Client : session.NoCookieClient).Send(request);
+
+            // Fetch §6.1: no-cors mode cross-origin returns an opaque response —
+            // status 0, empty body, filtered headers. The request still completes
+            // (the resource is fetched) but script cannot read the response.
+            if (crossOrigin && mode == "no-cors")
+            {
+                return new FetchResult
+                {
+                    ok = false,
+                    status = 0,
+                    statusText = "",
+                    body = "",
+                    responseType = "opaque",
+                    responseUrl = resolved,
+                    redirected = false,
+                    headers = [],
+                };
+            }
+
             if (crossOrigin)
             {
                 var origin = source.GetLeftPart(UriPartial.Authority);

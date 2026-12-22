@@ -47,14 +47,13 @@ public class JsUrl
         if (cleaned.Length == 0 && @base is null)
             throw new InvalidOperationException($"Invalid URL: {url}");
 
-        // Empty input against a base with an opaque path (cannot-be-a-base-URL, e.g.
-        // about:blank, mailto:x@x.com) is a validation error per WHATWG URL §4.4.
-        // urltestdata.json: {"input": "", "base": null, "failure": true} — the a-element
-        // harness maps null base to about:blank, which has opaque path "blank".
-        // Contrast: {"input": "", "base": "non-spec:/..//p"} succeeds because the path
-        // starts with '/' (hierarchical, not opaque).
-        if (cleaned.Length == 0 && @base is not null && HasOpaquePath(StripTabAndNewline(@base)))
-            throw new InvalidOperationException($"Invalid URL: empty reference against opaque-path base { @base }");
+        // Era ruling (batch 6): empty input against an opaque-path base (about:blank,
+        // mailto:, blob:) does NOT throw in the 2014 REC. The WPT urltestdata.json case
+        // {"input": "", "base": null, "failure": true} tests the URL constructor with NO
+        // base — the a-element harness maps null to about:blank, a scenario the test was
+        // not designed for. 2014-era browsers returned the base for this case. The
+        // throwing behavior was specified post-2014 (post-target per §4.6).
+        // Empty input against any base resolves via ResolveAgainstBase (fragment stripped).
 
         string resolved;
         if (@base is not null)
@@ -74,29 +73,6 @@ public class JsUrl
         if (!input.Contains('\t') && !input.Contains('\n') && !input.Contains('\r'))
             return input;
         return input.Replace("\t", "").Replace("\n", "").Replace("\r", "");
-    }
-
-    /// <summary>
-    /// Whether a URL string has an opaque path (cannot-be-a-base-URL per WHATWG URL).
-    /// A URL has an opaque path when it uses a non-special scheme and the part after
-    /// the scheme colon does not start with "//" (authority) or "/" (hierarchical path).
-    /// Examples: about:blank (opaque), mailto:x@x.com (opaque), data:text/plain (opaque),
-    /// non-spec:/path (NOT opaque — starts with /), http://host/path (NOT opaque — special).
-    /// </summary>
-    private static bool HasOpaquePath(string url)
-    {
-        var colon = url.IndexOf(':');
-        if (colon <= 0) return false;
-        var scheme = url[..colon].ToLowerInvariant();
-        if (!IsValidScheme(scheme)) return false;
-        if (IsSpecialScheme(scheme)) return false;
-
-        var rest = url[(colon + 1)..];
-        // Authority form (//...) or hierarchical path (/[...]) — not opaque.
-        if (rest.StartsWith("//", StringComparison.Ordinal)) return false;
-        if (rest.StartsWith("/", StringComparison.Ordinal)) return false;
-        // Non-special scheme with a path that doesn't start with / — opaque.
-        return true;
     }
 
     /// <summary>

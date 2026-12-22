@@ -168,14 +168,18 @@ public static class JsUrlParsingTests
     }
 
     [Test]
-    public static void JsUrl_EmptyInputAgainstOpaquePathBaseThrows()
+    public static void JsUrl_EmptyInputAgainstOpaquePathBaseResolves()
     {
-        // WHATWG URL §4.4: empty reference against a cannot-be-a-base-URL (opaque path)
-        // is a validation error. urltestdata.json: {"input": "", "base": null, "failure": true}
-        // — the a-element harness maps null base to about:blank (opaque path "blank").
-        Throws<InvalidOperationException>(() => new JsUrl("", "about:blank"));
-        Throws<InvalidOperationException>(() => new JsUrl("", "mailto:x@x.com"));
-        Throws<InvalidOperationException>(() => new JsUrl("", "data:text/plain"));
+        // Era ruling (batch 6): POST-TARGET behavior reverted. The 2014 REC does not
+        // require empty input against an opaque-path base to throw. 2014-era browsers
+        // returned the base (fragment stripped). The WPT urltestdata.json failure case
+        // tests the URL constructor with NO base, not the a-element about:blank mapping.
+        // Reclassified post-target per §4.6 — this test asserts the 2014-era behavior.
+        var u = new JsUrl("", "about:blank");
+        Equal("about:blank", u.href);
+
+        var u2 = new JsUrl("", "mailto:x@x.com");
+        Equal("mailto:x@x.com", u2.href);
     }
 
     [Test]
