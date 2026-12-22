@@ -72,7 +72,13 @@ logic. Additionally:
   success and error paths.
 
 **Measured**: `FileAPI/url/url-with-xhr.any.js` — **14/14 subtests pass** (up from 0).
-`FileAPI/url/url-with-fetch.any.js` — native side done; shim patch S6-P3 filed.
+`FileAPI/url/url-with-fetch.any.js` — 3/16 subtests pass; the 13 failures are all
+`Error` vs `TypeError` in the JS shim (patch S6-P3). `url-in-tags.window.js` — 1/3
+(window.open returns null for blob: URLs — navigation-level, not S6 custody).
+`url-format.any.js` — blocked on `new File(...)` (custody ruling pending).
+Window/navigation-based tests (`url-charset`, `url-reload`, `unicode-origin`) need
+`window.open(blobUrl)` — Parser.cs/BrowserWindow.cs territory. Cross-global tests
+need multi-engine registry semantics.
 
 ### 2.3 Patch request S6-P3 (to S1, JsEngine.cs)
 
