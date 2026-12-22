@@ -169,8 +169,10 @@ S3 half was needed — corrected after the probe.
   function"). The 3 document-level subtests (`document.clear`,
   `document.captureEvents`, `document.releaseEvents`) still fail on this tree —
   S2's JsDocument.cs half is on S2's branch (merge dependency, their custody).
-- ES2020 supervisor: re-run after this batch lands (binding rule); result
-  recorded in the batch report to the coordinator.
+- ES2020 supervisor (`run-es2020.py --require-ready`): **GREEN** — report
+  `20261222T153746Z-24764` on the quiet committed tree (`92cce7ff`), host 20/20
+  `completed: True`, all 8 test262 shards exit 0, readiness exit 0 (gating),
+  runtime files unchanged.
 
 ## 3. §4.6 co-sign response — S4 rulings-batch-13 §R3 (win.onload deferral proposal)
 
