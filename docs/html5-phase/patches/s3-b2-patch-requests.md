@@ -6,6 +6,15 @@ one batch in writing; the requester (S3) re-runs its cluster against the owner's
 before closing. S3 can produce ready-to-apply diffs against the owner's branch on request —
 the descriptions below are precise to method level so they can also be applied directly.
 
+**Owner routing (coordinator question, 22 Dec):** PR-S3-1 → **S2 primarily** (`JsElement.SetOnProperty`
+is the registration point; `JsWindow.cs` listener store is lane B/S4-adjacent — S2 coordinates
+with them; S3's `JsEngine.cs` needs no edit for this one). PR-S3-2 → **S2 + lane C (LayoutNode.cs)
+jointly**, with S3 landing the `JsEvent.preventDefault`/dispatcher seam in the same batch.
+PR-S3-3 → **lane B / S4** (`JsWindow.DispatchInternal`). PR-S3-4 → **S5 primarily**
+(`Interaction/` input-activation side) **with S2** (`JsElement.click()` IDL side) — S5 leads,
+S2 co-signs. PR-S3-5 → **S2** (`JsElement.cs` on* surface). PR-S5-2 (ValidityState TypeMap,
+filed by S5) → **S2** (`WebIdlInterfaces.cs`), not S3.
+
 Evidence base for all: `--suite html5 --filter "^dom/events/"` on `290630a5`+S3-b1/b2,
 report `Lite.Conformance/artifacts/s3-run.json` (pre-fix) and `s3-run-b2.json` (post-fix).
 All named files are manifest-`included` (inventory review 2026-11-05).
@@ -104,3 +113,23 @@ All named files are manifest-`included` (inventory review 2026-11-05).
   `extends EventTarget` instanceof + own members.
 - Realm-shared `isTrusted` getter — `Event-isTrusted.any.js` now passes.
 - Wheel deltas as WebIDL doubles (float could not round-trip 3.1).
+
+---
+
+## PR-S3-6 — option `selected` IDL attribute with selectedness/dirtiness (filed from S3 batch 4)
+
+- **File (owner):** `Lite/Scripting/Dom/JsElement.cs` + the element-state store — **S2**
+  (S5 co-interested: select-element work needs the same machinery).
+- **Clause:** HTML §4.10.10 (the option element) — `selected` IDL attribute, selectedness,
+  dirtiness; the Option named constructor's selectedness steps.
+- **Change:** add the `selected` IDL attribute to option elements backed by a per-element
+  selectedness flag and a dirtiness flag: content-attribute changes sync selectedness
+  while not dirty; the IDL setter sets selectedness AND dirtiness; the Option constructor
+  (S3 batch 4, landed) sets selectedness directly WITHOUT dirtying — which is why
+  `new Option('t','v',true).selected` reads false while the attribute is present, and why
+  later setAttribute/removeAttribute still update `.selected`
+  (option-element-constructor.html tests 4, 5, 8, 9, 10).
+- **Evidence:** `html/semantics/forms/the-option-element/option-element-constructor.html`
+  — 8/11 subtests fail post-S3-batch-4, every one on `option.selected` reads
+  ("expected false got undefined" — the attribute does not exist yet). Measured on
+  `bd6d1a94` + batch 4.
