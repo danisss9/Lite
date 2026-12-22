@@ -789,3 +789,44 @@ on S2's branch `vibe/s2-batch4-s6p5`. Both halves compose; S2 re-measures `^url/
 their merge. Response: `patches/s4-b18-s2-base-url-response.md` (also notes
 `document.baseURI` still needs S2's IDL binding). Record:
 `docs/html5-phase/rulings-batch-18.md`.
+
+### S4 post-Window-3 (main 2bbe6d0f) — baseline re-run + batch 19/20 rulings
+
+Re-based (fast-forward; branch merged clean as ab766746). **Baselines on merged main:
+canary 154/154** (list dropped one S5-reclassified post-target dnd test; zero flips on
+the rest), **open-close 9/33 and windows 3/58 zero flips** (one fail→timeout observation
+on noreferrer-window-name, already failing pre-window, flagged for S3), **focus 15→18/55
+(+3, 0 regressions: focus-01/02 via S2 actioning the batch-17 document-on* patch
+request, composing with S4's keypress dispatch; focus-tabindex-default-value via S2
+actioning PR-S5-8)**, **url 4→8/38 (+4 whole tests, 0 regressions; include=file subtest
+failures 88→57, exclude 410→319) — the S4 BaseUrl half + S2 href-setter half compose on
+main, confirming the Window 3 headline from the S4 side.** Units 9/9 TestDriverTests.
+
+**Batch 19 (joint session history for frames) — evidence ruling, no engine code**
+(rulings-batch-19.md): the-history-interface pushState/replaceState family largely
+passes today; joint-session-history-iframe-state and remove-iframe PASS on isolated
+lists; only-fully-active fails by timeout. Rulings: (R1) joint history requires
+per-context document states inside each entry — a naive shared flat list would regress
+the currently-passing iframe-state test (parent history.state would read the child's
+pushed entry); (R2) only-fully-active's timeout is dominated by missing frame link
+navigation — child engines have no OnNavigate subscriber (JsElement activation calls the
+child engine's RequestNavigation, a no-op macrotask); (R3) child-engine
+creation/adoption/wiring lives in Parser.cs (S1) and JsEngine.cs (S3), so the feature
+cannot be completed within S4 custody alone. **Patch requests filed**: PR-S4-19a →
+S1/S3 (subscribe child-frame OnNavigate to a frame-navigation handler; S4 offers the
+generalized JsWindow.NavigateFrame), PR-S4-19b → S1/S3 (child parses adopt the joint
+SessionHistory with a context key; S4 offers the additive per-context Entry model).
+Sequencing: 19a → 19b + S4 model → traversal-across-contexts, each with the zero-loss
+gate.
+
+**Batch 20 (PR-S5-14 synthetic drag) — scope ruling, no engine code**
+(rulings-batch-20.md + patches/s4-b20-s5-pr-s5-14-response.md): concur with S5's target
+ruling (2014 REC DataTransfer/DragEvent have no script constructor; testdriver synthetic
+input is the only era-valid path). Evidence: drag machinery is near-zero on main (only
+JsEngine.cs:783 / JsDocument.cs:651 name-map entries). S4 accepts the BrowserWindow drag
+state machine + TestDriverBridge ops; the feature needs four custodies agreed first —
+S3 (DragEvent dataTransfer member, JsEvent.cs), new-file custody ruling for the
+DataTransfer/DragEvent facades (S4 proposes owning them with S3 review), harness owner
+(shim drag action), S2 (PR-S5-13 draggable IDL). Sequencing proposal in R4; S4 will not
+implement post-target constructors or dispatch drag events without a UA-created
+DataTransfer.
