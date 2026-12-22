@@ -259,20 +259,6 @@ internal static class WhatwgEncoders
     private static readonly Lazy<int[]> Gb18030Ranges = new(() => WhatwgLegacyDecoders.LoadTable("gb18030ranges.bin.gz"));
     private static readonly Lazy<Dictionary<int, int>> Gb18030Reverse = new(() => ReverseFirstPointer(Gb18030Index.Value));
 
-    /// <summary>The Encoding Standard §10.2.2's asymmetric encoder table (GB18030-2005
-    /// compatibility): these PUA code points take fixed byte pairs before the index lookup,
-    /// because the current index maps those byte pairs to the GB18030-2022 code points
-    /// (U+FE10…U+FE19, U+9FB4…U+9FBB) instead.</summary>
-    private static readonly Dictionary<int, (byte First, byte Second)> Gb18030SideTable = new()
-    {
-        [0xE78D] = (0xA6, 0xD9), [0xE78E] = (0xA6, 0xDA), [0xE78F] = (0xA6, 0xDB),
-        [0xE790] = (0xA6, 0xDC), [0xE791] = (0xA6, 0xDD), [0xE792] = (0xA6, 0xDE),
-        [0xE793] = (0xA6, 0xDF), [0xE794] = (0xA6, 0xEC), [0xE795] = (0xA6, 0xED),
-        [0xE796] = (0xA6, 0xF3), [0xE81E] = (0xFE, 0x59), [0xE826] = (0xFE, 0x61),
-        [0xE82B] = (0xFE, 0x66), [0xE82C] = (0xFE, 0x67), [0xE832] = (0xFE, 0x6D),
-        [0xE843] = (0xFE, 0x7E), [0xE854] = (0xFE, 0x90), [0xE864] = (0xFE, 0xA0),
-    };
-
     /// <summary>Index inversion for the schinese encoders: code point → the <em>first</em>
     /// pointer that decodes to it, which is the standard's generic "index pointer for
     /// codePoint" rule (§6). Unlike <see cref="Reverse"/> (last pointer, the Big5/jis
@@ -289,13 +275,15 @@ internal static class WhatwgEncoders
         return map;
     }
 
-    /// <summary>The standard's "index gb18030 ranges pointer for codePoint" (§6): U+E7C7 takes
-    /// pointer 7457; otherwise the last range in file order whose code point is ≤ the target,
-    /// and the pointer is that range's pointer plus the code-point delta. The ranges table is
-    /// stored as flat (pointer, code point) pairs.</summary>
+    /// <summary>The standard's "index gb18030 ranges pointer for codePoint" (§6): the last
+    /// range in file order whose code point is ≤ the target, and the pointer is that range's
+    /// pointer plus the code-point delta. The ranges table is stored as flat (pointer, code
+    /// point) pairs. (The current spec's U+E7C7 → 7457 special case is deliberately absent:
+    /// under the 2014-era index this build targets — REC §8.2.2's encoding dependency snapshot
+    /// of 2014-09-15 — U+E7C7 is an ordinary index entry at pointer 7533, so the index lookup
+    /// answers it before the ranges path is ever reached; see rulings-batch-14.md §6.)</summary>
     private static int Gb18030RangesPointer(int codePoint)
     {
-        if (codePoint == 0xE7C7) return 7457;
         var ranges = Gb18030Ranges.Value;
         var offsetCp = -1;
         var offsetPointer = 0;
@@ -311,10 +299,16 @@ internal static class WhatwgEncoders
 
     /// <summary>The Encoding Standard §10.2.2 gb18030 encoder handler, with §10.1.2's GBK
     /// variant (is GBK): ASCII passes through; U+E5E5 is an error (the index maps 0xA3 0xA0 to
-    /// U+3000, so it cannot roundtrip); is GBK maps U+20AC to 0x80; the asymmetric side table
-    /// answers its PUA code points; the first index pointer gives the two-byte form; is GBK
-    /// errors on anything unmapped; otherwise the ranges pointer gives the four-byte form.
-    /// Unrepresentable code points take the html error mode like every encoder here.</summary>
+    /// U+3000, so it cannot roundtrip); is GBK maps U+20AC to 0x80; the first index pointer
+    /// gives the two-byte form; is GBK errors on anything unmapped; otherwise the ranges
+    /// pointer gives the four-byte form. Unrepresentable code points take the html error mode
+    /// like every encoder here.
+    ///
+    /// Era note (rulings-batch-14.md §6): the table is the 2014-09-15 snapshot of index
+    /// gb18030 (the REC §8.2.2 dependency pin), whose GB18030-2005 mappings differ from the
+    /// current index at exactly 19 pointers. The current spec's asymmetric PUA side table is
+    /// deliberately absent: under the 2014 index those code points are ordinary index entries
+    /// and the lookup answers them with the same bytes (verified redundant before removal).</summary>
     private static byte[] EncodeGb18030(string value, bool isGbk)
     {
         var index = Gb18030Reverse.Value;
@@ -324,12 +318,6 @@ internal static class WhatwgEncoders
             if (cp <= 0x7F) { output.Add((byte)cp); continue; }
             if (cp == 0xE5E5) { AppendError(output, cp); continue; }
             if (isGbk && cp == 0x20AC) { output.Add(0x80); continue; }
-            if (Gb18030SideTable.TryGetValue(cp, out var pair))
-            {
-                output.Add(pair.First);
-                output.Add(pair.Second);
-                continue;
-            }
             if (index.TryGetValue(cp, out var pointer))
             {
                 var leading = pointer / 190 + 0x81;
