@@ -50,8 +50,12 @@ internal static class WebIdlInterfaces
         [typeof(Media.JsTextTrackList)] = "TextTrackList",
         [typeof(Media.JsTextTrackCue)] = "TextTrackCue",
         [typeof(Media.JsTextTrackCueList)] = "TextTrackCueList",
-        // Canvas script wrappers (S8 batch 2, patch s8-b2-webidl-typemap): branding for the
+        // Canvas script wrappers (S8 batch 2, patch s8-b2-webidl-typemap): branding for
         // host-constructed ImageData/Path2D objects (instanceof, String(obj) toStringTag).
+        // ImageData the INTERFACE is 2014-target (§4.11.4.2: createImageData/getImageData
+        // return ImageData objects needing branding); only the global CONSTRUCTOR is
+        // post-target (coordinator ruling) — the KnownInterfaces entry is omitted so
+        // cross-realm proxies do not resolve 'ImageData' as a constructor.
         [typeof(Media.JsImageData)] = "ImageData",
         [typeof(Media.JsPath2D)] = "Path2D",
         [typeof(JsBoundingClientRect)] = "DOMRect",
@@ -157,7 +161,10 @@ internal static class WebIdlInterfaces
                     // Text track interfaces (S8 batch 1) — branded wrappers no tag name reaches.
                     "TextTrack", "TextTrackList", "TextTrackCue", "TextTrackCueList", "TrackEvent",
                     // Canvas script interfaces (S8 batch 2) — branded wrappers no tag reaches.
-                    "ImageData", "Path2D",
+                    // ImageData omitted: its global constructor is post-target (coordinator
+                    // ruling); the TypeMap row above still brands createImageData/getImageData
+                    // results. Path2D stays (2014-target).
+                    "Path2D",
                     // Error constructors a cross-realm defaultView proxy resolves in the
                     // accessing realm (assert_throws_dom reads doc.defaultView.DOMException).
                     "DOMException", "TypeError", "Error",
