@@ -18,6 +18,9 @@ internal static class JsFetch
         public string statusText { get; set; } = "";
         public string body { get; set; } = "";
         public string? error { get; set; }
+        /// <summary>The response's Content-Type — set for blob: and data: URLs so the
+        /// JS shim can expose it through response.headers (patch request S6-P3).</summary>
+        public string contentType { get; set; } = "";
     }
 
     /// <summary>JS signature: __nativeFetch(url, options, callback).</summary>
@@ -58,6 +61,14 @@ internal static class JsFetch
         {
             if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
                 return FromDataUri(url);
+
+            // File API §6.6: blob: URLs resolve from the in-process registry. Only GET is
+            // supported; a fragment is stripped before lookup (fetch-tests.js: "with a
+            // fragment should succeed"); query strings and extra path segments fail because
+            // the registry key is the exact serialized URL (fetch-tests.js: "appending a
+            // query string / path should cause fetch to fail").
+            if (url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                return FromBlobUrl(url, method);
 
             var resolved = ResolveUrl(url, baseUrl);
             var target = new Uri(resolved);
@@ -102,6 +113,34 @@ internal static class JsFetch
         if (!Lite.Network.DataUri.TryDecodeText(dataUri, out var text, out _))
             return new FetchResult { error = "malformed data URI" };
         return new FetchResult { ok = true, status = 200, statusText = "OK", body = text };
+    }
+
+    /// <summary>
+    /// Resolves a blob: URL from the in-process registry (File API §6.6). Only GET is
+    /// supported — every other method is a network error (fetch-tests.js iterates HEAD,
+    /// POST, DELETE, OPTIONS, PUT, CUSTOM and expects each to fail). The fragment is
+    /// stripped before lookup; the registry key is the exact serialized URL, so a query
+    /// string or extra path segment misses and fails.
+    /// </summary>
+    private static FetchResult FromBlobUrl(string url, string method)
+    {
+        if (!method.Equals("GET", StringComparison.OrdinalIgnoreCase))
+            return new FetchResult { ok = false, status = 0, error = $"Method {method} not allowed for blob: URL" };
+
+        var fragmentIdx = url.IndexOf('#');
+        var lookupUrl = fragmentIdx >= 0 ? url[..fragmentIdx] : url;
+
+        if (!BlobUrlRegistry.TryResolve(lookupUrl, out var blob) || blob is null)
+            return new FetchResult { ok = false, status = 0, error = "Blob URL not found or has been revoked" };
+
+        return new FetchResult
+        {
+            ok = true,
+            status = 200,
+            statusText = "OK",
+            body = blob.text(),
+            contentType = string.IsNullOrEmpty(blob.type) ? "application/octet-stream" : blob.type,
+        };
     }
 
     private static string ResolveUrl(string src, string? baseUrl) =>
