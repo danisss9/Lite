@@ -1,0 +1,140 @@
+# Patch request S8 batch 2 -> S2 (JsElement.cs custody): the canvas element-facing entry
+# points. Ruling: TARGET — HTML 5.0 (REC 28 Oct 2014) §4.11.4 defines HTMLCanvasElement with
+# getContext(contextId, arguments...), toDataURL and toBlob, and states "The width and height
+# IDL attributes must reflect the respective content attributes of the same name, with the same
+# defaults" (quote via MS-HTML5 2.1.96, which cites [HTML5:2014] §4.11.4); §4.11.4.2 "Serializing
+# bitmaps to a file" defines the type fallback and the quality rule — "The second argument, if
+# it is a number in the range 0.0 to 1.0 inclusive, must be treated as the desired quality
+# level. If it is not a number or is outside that range, the user agent must use its default
+# value" (MS-HTML5 2.1.97). The failing assertions are WPT
+# html/semantics/embedded-content/the-canvas-element/: toDataURL.* and toBlob.* ("not a
+# function"), size.attributes.style.html (canvas.width reads undefined), 2d-getcontext-options
+# .html (options dictionary never converted), imagedata.html/historical.html (globals absent —
+# see the S3/S2 companion diffs). context.arguments.missing.html currently PASSES and must
+# stay passing: the first getContext parameter remains required, so a zero-argument call still
+# raises TypeError. The capability itself is implemented in S8 custody (Lite/Media/Canvas/**,
+# JsCanvasContext2D's settings ctor parameter and internal Bitmap); this diff is only the
+# element-facing wiring, because JsElement is not partial and no S8-custody code runs at page
+# init. The width/height reflection uses distinct host names (canvasWidth/canvasHeight) that
+# the S3 patch's prototype shim forwards to — a C# `width` member would shadow the
+# marquee/frameset width shims on those tags. Known limits, flagged for the owner: (1) if the
+# width/height attributes change after the context was created, the backing bitmap is not reset
+# (needs an attribute-change hook — follow-on); (2) toBlob's Blob is string-backed (JsBlob's
+# File API model), bytes ride as Latin-1 — byte-exact .size needs a binary-backed Blob from the
+# File API owner; (3) P10's getClientRects-for-non-rendered item is NOT in this diff: a live
+# probe shows the engine does not map the `hidden` attribute to display:none (computed display
+# of <canvas hidden> reads ""), so that item is blocked on a style-engine presentational
+# mapping and is routed separately (rulings-batch-13.md). Verified before generating: with
+# these edits applied, 10 live-engine tests passed covering toDataURL prefixes/zero-size/
+# fallbacks/quality/extra-args, toBlob async+null+type+setter-between-calls, width/height
+# read+write reflection, getContext options read-order on creation AND cache hit plus cache
+# identity, and the missing-argument TypeError. Applies against main at 290630a5; compile-
+# verified against that tree PLUS the S8 batch-2 custody types (merge dependency: this diff
+# references Media.CanvasSerialization/CanvasScriptTypes and JsCanvasContext2D's new members,
+# which exist only on S8's branch — S8 merges first per the integrator's adjusted order).
+--- a/Lite/Scripting/Dom/JsElement.cs
++++ b/Lite/Scripting/Dom/JsElement.cs
+@@ -3557,22 +3557,99 @@ public class JsElement
+ 
+     // ---- canvas ----
+     private JsCanvasContext2D? _canvasCtx;
+-    public object? getContext(string contextType)
++
++    /// <summary>Current canvas bitmap dimensions from the content attributes (defaults 300×150,
++    /// HTML 5.0 §4.11.4). Read fresh on every call: the attributes can change after a context
++    /// exists, and serialization must see the current values (WPT toBlob.null sets width/height
++    /// between calls).</summary>
++    private (int W, int H) CanvasDimensions()
++    {
++        var w = int.TryParse(Node.Attributes.GetValueOrDefault("width", "300"), out var wv) ? wv : 300;
++        var h = int.TryParse(Node.Attributes.GetValueOrDefault("height", "150"), out var hv) ? hv : 150;
++        return (w, h);
++    }
++
++    public object? getContext(string contextType, JsValue? options = null)
+     {
+         if (Node.TagName != "CANVAS") return null;
+         if (contextType == "2d")
+         {
++            // WebIDL dictionary conversion runs on EVERY call, including cache hits — WPT
++            // 2d-getcontext-options asserts the member read order on creation and on caching.
++            var settings = Media.CanvasScriptTypes.ReadContextOptions(options);
+             if (_canvasCtx == null)
+             {
+-                var w = int.TryParse(Node.Attributes.GetValueOrDefault("width", "300"), out var wv) ? wv : 300;
+-                var h = int.TryParse(Node.Attributes.GetValueOrDefault("height", "150"), out var hv) ? hv : 150;
+-                _canvasCtx = new JsCanvasContext2D(Node, w, h);
++                var (w, h) = CanvasDimensions();
++                _canvasCtx = new JsCanvasContext2D(Node, w, h, settings);
+             }
+             return _canvasCtx;
+         }
+         return null;
+     }
+ 
++    /// <summary>HTMLCanvasElement.toDataURL(type, quality) (§4.11.4.2). quality is WebIDL `any`:
++    /// only a number in [0,1] is honored, anything else uses the default. A zero dimension
++    /// serializes as exactly "data:,"; an unsupported type falls back to image/png. Known limit:
++    /// if the width/height attributes changed after the context was created, the backing bitmap
++    /// is not yet reset (the attribute-change hook is a follow-on), so the serialized pixels can
++    /// be stale while the dimensions are current.</summary>
++    public string toDataURL(string? type = null, JsValue? quality = null)
++    {
++        if (Node.TagName != "CANVAS") return "data:,";
++        var (w, h) = CanvasDimensions();
++        return Media.CanvasSerialization.ToDataUrl(_canvasCtx?.Bitmap, w, h, type,
++            Media.CanvasScriptTypes.QualityFromJsValue(quality));
++    }
++
++    /// <summary>HTMLCanvasElement.toBlob(callback, type, quality) (§4.11.4.2): the callback runs
++    /// asynchronously (queued macrotask — WPT toBlob.null asserts it is not called synchronously)
++    /// with a Blob of the serialized bitmap, or null when a dimension is zero. Known limit: JsBlob
++    /// is string-backed (File API model), so the bytes ride as a Latin-1 string — content is
++    /// lossless as text but a byte-exact .size needs a binary-backed Blob from the File API owner.</summary>
++    public void toBlob(JsValue callback, string? type = null, JsValue? quality = null)
++    {
++        if (Node.TagName != "CANVAS") return;
++        if (callback.IsNull() || callback.IsUndefined()) return; // FileCallback? — null delivers nothing
++        if (JsEngine.For(_engine) is not { } eng) return;
++        var (w, h) = CanvasDimensions();
++        var bytes = Media.CanvasSerialization.Encode(_canvasCtx?.Bitmap, w, h, type,
++            Media.CanvasScriptTypes.QualityFromJsValue(quality));
++        var mime = Media.CanvasSerialization.MimeForType(type);
++        eng.EnqueueMacrotask(() =>
++        {
++            JsValue arg = bytes is null
++                ? JsValue.Null
++                : JsValue.FromObject(eng.RawEngine, new JsBlob(ToLatin1(bytes), mime));
++            eng.RawEngine.Invoke(callback, arg);
++        });
++    }
++
++    private static string ToLatin1(byte[] bytes)
++    {
++        var chars = new char[bytes.Length];
++        for (var i = 0; i < bytes.Length; i++) chars[i] = (char)bytes[i];
++        return new string(chars);
++    }
++
++    /// <summary>HTMLCanvasElement.width — the numeric reflection of the width content attribute
++    /// (§4.11.4: "The width and height IDL attributes must reflect the respective content
++    /// attributes of the same name, with the same defaults"). CANVAS-gated host property; the
++    /// JS prototype shim in the S3 patch (s8-b2-canvas-globals) forwards
++    /// HTMLCanvasElement.prototype.width here. The distinct host name is deliberate: a C#
++    /// `width` member would shadow the marquee/frameset prototype shims on other tags.</summary>
++    public long canvasWidth
++    {
++        get => Node.TagName == "CANVAS" ? CanvasDimensions().W : 0;
++        set { if (Node.TagName == "CANVAS") SetReflectedString("width", value.ToString()); }
++    }
++
++    /// <summary>HTMLCanvasElement.height — see canvasWidth.</summary>
++    public long canvasHeight
++    {
++        get => Node.TagName == "CANVAS" ? CanvasDimensions().H : 0;
++        set { if (Node.TagName == "CANVAS") SetReflectedString("height", value.ToString()); }
++    }
++
+     // ---- geometry (Phase 7) ----
+     // Querying geometry forces layout so the boxes reflect the current DOM/styles
+     // (matches browser forced-reflow; required for headless geometry reads).
