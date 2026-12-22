@@ -984,7 +984,15 @@ public class JsRange
             if (ReferenceEquals(node, EndNodeField))
             {
                 var text = node.Text ?? "";
-                if (node.TagName == "#text") sbLayout.Append(text[..Math.Min(EndOffsetField, text.Length)]);
+                if (node.TagName == "#text")
+                {
+                    // PR-S5-5: when start and end are the same text node, the range covers
+                    // [StartOffsetField, EndOffsetField) — not [0, EndOffsetField). The old
+                    // code read from index 0, so (text,1)-(text,3) on "hello" returned "hel"
+                    // instead of "el".
+                    var startIdx = ReferenceEquals(node, StartNodeField) ? StartOffsetField : 0;
+                    sbLayout.Append(text[Math.Min(startIdx, text.Length)..Math.Min(EndOffsetField, text.Length)]);
+                }
                 else for (var i = 0; i < Math.Min(EndOffsetField, node.Children.Count); i++) Walk(node.Children[i]);
                 endReached = true;
                 return;
