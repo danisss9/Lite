@@ -707,3 +707,11 @@ half lands. Full record: `docs/html5-phase/rulings-batch-13.md`. Three outcomes:
 Verification: units 23/23 WindowOpen + 8/8 S3 interop + 8/8 Sandbox (combined tree);
 canary 155/155 outcome-identical to batch-12 post-fix; open-close 8/33 and windows 3/58
 with **0 baseline losses**; no pass→fail transitions vs batch-12 post-fix.
+
+### S4 batch 14 (2026-12-22) — PR-S2-2a window.captureEvents/releaseEvents
+
+No-op obsolete window methods (REC §11.3.1) registered in the JsWindow constructor
+alongside `close` (the window surface is globalThis, so registration is explicit).
+nothing.html: window.captureEvents + window.releaseEvents subtests flip to pass;
+the 3 document.* subtests wait on S2's document-level half (S2 branch, integration
+window). Record: `docs/html5-phase/rulings-batch-14.md`.
