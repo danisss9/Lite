@@ -133,3 +133,61 @@ All named files are manifest-`included` (inventory review 2026-11-05).
   — 8/11 subtests fail post-S3-batch-4, every one on `option.selected` reads
   ("expected false got undefined" — the attribute does not exist yet). Measured on
   `bd6d1a94` + batch 4.
+
+---
+
+## Batch 5 additions (rulings-batch-s3-5.md)
+
+### PR-S3-7 — complete the DOMException code table (JsErrors.cs — owner per lane plan, NOT S3)
+
+- **File (owner):** `Lite/Scripting/Dom/JsErrors.cs` (`DomCodes` dictionary) — not in
+  S3's custody list; routed via the integrator.
+- **Clause:** WebIDL error-names table (legacy DOMException codes).
+- **Change:** `DomCodes` lists only 12 names; the WebIDL table has ~25 with non-zero
+  codes. Same-realm throws of unlisted names get `code=0`: measured throw sites include
+  `SecurityError` ×4 (should be 18) and `DataCloneError` ×1 (should be 25), plus
+  `TypeError` ×8 routed through the Dom factory (should be native TypeErrors with no
+  code — caller-side misuse of the Dom factory, JsDocument.cs:158/174/186 et al.).
+  `assert_throws_dom("SECURITY_ERR", …)` reads `code === 18` and fails on 0.
+- **Evidence:** grep of JsErrors.Dom call sites on `vibe/you-are-s3-script-engine-events`
+  batch 5; same-realm shape preservation proven in rulings-batch-s3-5.md §R4.
+
+### Design item — prototype-level member projection for host-backed interfaces (program-wide)
+
+- **Raised from:** PR-S5-4 investigation (rulings-batch-s3-5.md §R3). Empirically,
+  `Range.prototype.collapse`, `Node.prototype.appendChild`,
+  `Event.prototype.preventDefault` are all `undefined` — interface prototypes carry no
+  members; wrapper instances carry them as own properties. idlharness-style assertions
+  (`Selection.prototype.deleteFromDocument.length`, descriptor reads, illegal-invocation
+  brand checks) cannot pass for any host-backed interface until a projection mechanism
+  exists (forwarders on the interface prototype, or per-class prototype wiring).
+- **Why deferred:** whole-family behavior change (descriptor reads engine-wide) — needs
+  §4.6 co-signs, an architect decision, and a full baseline run. Not a per-interface
+  registration. S5's `selection/idlharness.window.js` additionally depends on their
+  rewritten JsSelection.cs (their branch).
+
+### Answers to batch-5 requesters
+
+- **S6 (S6-P3):** applied in S3 batch 5 — TypeError rejections active now; the headers
+  shape is in place and reads null/false until S6's native `contentType` field
+  integrates (merge dependency, their branch). S6 re-runs
+  `^FileAPI/url/url-with-fetch.any.js` against the S3 batch-5 commit per §4.1 step 3.
+- **S5 (PR-S5-4):** registration half applied (Selection global + branding). The
+  prototype-member half is the program-wide design item above — idlharness stays red
+  until it lands. **S5 (PR-S5-6):** same-realm propagation verified intact on S3's
+  tree (code=5 survives atob/document.contains paths); the cross-realm rehome was
+  lossy and is now hardened (S3 batch 5). If selection tests still see `code`
+  undefined, audit JsSelection/getSelection wiring for `JsEngine.Instance` singleton
+  reads (program-wide audit item) — an error built on another runtime degrades to a
+  plain Error at the host boundary, which reads exactly as code-undefined.
+- **S2 (PR-S2-2a):** S3 half applied in batch 5 — window globals are NOT auto-projected
+  (empirical probe: `close`/`focus`/`captureEvents` all undefined on globalThis; each
+  window method needs an explicit HostShim forwarder or SetValue registration in
+  JsEngine.cs, S3 custody). Added defensive `globalThis.captureEvents`/`releaseEvents`
+  forwarders: callable no-ops returning undefined today (nothing.html's assertion),
+  delegating to S4's JsWindow host methods once their batch-14 half integrates.
+  Pin: `Window_CaptureReleaseEventsAreCallableNoOps`. **S2 (PR-S2-2b):** joint review with S4
+  pending (DocumentState.cs is S4 custody; the JsEngine.RegisterFacade /
+  DocumentFacade static paths are S3's half — scheduled with the singleton audit).
+  **S2 (PR-S2-2c):** [JsName] attribute — acknowledged, low priority, scheduled with
+  the interop audits.
