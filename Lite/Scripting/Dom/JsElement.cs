@@ -284,22 +284,39 @@ public class JsElement
     /// <summary>href: the attribute verbatim when set (per the REC the getter returns the
     /// serialisation of the URL, so it is absolute), the empty string when absent. An EMPTY
     /// attribute is still "set" — it resolves to the base URL — so presence, not length,
-    /// decides.</summary>
+    /// decides. S6-P5: on parse failure the getter returns the RAW attribute value (WPT
+    /// url/a-element failure cases assert href === input), not the empty string.
+    /// BASE (HTMLBaseElement.href §4.2.3) reflects the same attribute; its role in defining
+    /// the document base URL (DocumentState.BaseUrl update) is S4 custody.</summary>
     public string href
     {
         get
         {
+            if (Node.TagName == "BASE")
+            {
+                if (!Node.Attributes.ContainsKey("href")) return string.Empty;
+                var rawBase = getAttribute("href") ?? string.Empty;
+                try { return new JsUrl(rawBase, HyperlinkBaseUrl).href; }
+                catch { return rawBase; }
+            }
             if (!IsHyperlink || !Node.Attributes.ContainsKey("href")) return string.Empty;
-            return HyperlinkComponent(u => u.href);
+            var raw = getAttribute("href") ?? string.Empty;
+            return HyperlinkUrl() is { } url ? url.href : raw;
         }
-        set { if (IsHyperlink) setAttribute("href", value); }
+        set
+        {
+            if (Node.TagName == "BASE") { setAttribute("href", value); return; }
+            if (IsHyperlink) setAttribute("href", value);
+        }
     }
 
     public string origin => HyperlinkComponent(u => u.origin);
 
+    /// <summary>S6-P5: on parse failure, protocol returns ":" (empty scheme + colon) per
+    /// WPT url/a-element failure cases (url.protocol !== ':' → assert_unreached).</summary>
     public string protocol
     {
-        get => HyperlinkComponent(u => u.protocol);
+        get => HyperlinkUrl() is { } url ? url.protocol : ":";
         set => HyperlinkRewrite(u => u.protocol = value);
     }
 
@@ -2752,9 +2769,33 @@ public class JsElement
         }
     }
 
+    /// <summary>PR-S5-8: natively focusable elements (HTML 5.0 §7.4.2) return tabIndex 0
+    /// when no tabindex content attribute is present; non-focusable elements return -1.
+    /// Elements with tabindex="N" return N regardless of native focusability.</summary>
+    private bool IsNativelyFocusable
+    {
+        get
+        {
+            if (Node.Attributes.ContainsKey("tabindex")) return true;
+            if (Node.Attributes.ContainsKey("contenteditable")) return true;
+            return Node.TagName switch
+            {
+                "A" or "AREA" => Node.Attributes.ContainsKey("href"),
+                "INPUT" => !string.Equals(Node.Attributes.GetValueOrDefault("type"), "hidden", StringComparison.OrdinalIgnoreCase),
+                "SELECT" or "TEXTAREA" or "BUTTON" or "IFRAME" or "OBJECT" => true,
+                "AUDIO" or "VIDEO" => Node.Attributes.ContainsKey("controls"),
+                _ => false,
+            };
+        }
+    }
+
     public int tabIndex
     {
-        get => int.TryParse(Node.Attributes.GetValueOrDefault("tabindex"), out var value) ? value : -1;
+        get
+        {
+            if (int.TryParse(Node.Attributes.GetValueOrDefault("tabindex"), out var value)) return value;
+            return IsNativelyFocusable ? 0 : -1;
+        }
         set => setAttribute("tabindex", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
@@ -3876,6 +3917,31 @@ public class JsElement
     public JsValue? onbeforeunload { get => GetOnProperty("onbeforeunload"); set => SetOnProperty("onbeforeunload", value); }
     public JsValue? onundo { get => GetOnProperty("onundo"); set => SetOnProperty("onundo", value); }
     public JsValue? onredo { get => GetOnProperty("onredo"); set => SetOnProperty("onredo", value); }
+    // PR-S5-13: drag-and-drop event handler IDL attributes (HTML 5.0 §7.7)
+    public JsValue? ondragstart { get => GetOnProperty("ondragstart"); set => SetOnProperty("ondragstart", value); }
+    public JsValue? ondrag { get => GetOnProperty("ondrag"); set => SetOnProperty("ondrag", value); }
+    public JsValue? ondragenter { get => GetOnProperty("ondragenter"); set => SetOnProperty("ondragenter", value); }
+    public JsValue? ondragleave { get => GetOnProperty("ondragleave"); set => SetOnProperty("ondragleave", value); }
+    public JsValue? ondragover { get => GetOnProperty("ondragover"); set => SetOnProperty("ondragover", value); }
+    public JsValue? ondrop { get => GetOnProperty("ondrop"); set => SetOnProperty("ondrop", value); }
+    public JsValue? ondragend { get => GetOnProperty("ondragend"); set => SetOnProperty("ondragend", value); }
+
+    /// <summary>PR-S5-13: HTMLElement.draggable — enumerated IDL attribute (HTML 5.0 §7.7.2).
+    /// Keywords "true"/"false"; missing value default is "auto" (user-agent decision: true
+    /// for img and a-with-href, false otherwise). The IDL getter returns the computed
+    /// draggable state; the setter sets the content attribute to "true"/"false".</summary>
+    public bool draggable
+    {
+        get
+        {
+            var attr = Node.Attributes.GetValueOrDefault("draggable");
+            if (attr is not null)
+                return string.Equals(attr, "true", StringComparison.OrdinalIgnoreCase);
+            // auto state: img and a-with-href are draggable by default
+            return Node.TagName == "IMG" || (Node.TagName == "A" && Node.Attributes.ContainsKey("href"));
+        }
+        set => setAttribute("draggable", value ? "true" : "false");
+    }
 
     internal JsValue? GetOnProperty(string name) =>
         Node.OnProperties?.TryGetValue(name, out var handler) == true ? handler : null;

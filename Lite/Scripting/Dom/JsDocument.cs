@@ -164,7 +164,21 @@ public class JsDocument
                 try { return requesting.Eval(name); }
                 catch { return requesting.Undefined(); }
             }
-            return requesting.Undefined();
+            // S1 batch-15 Gap 1: function/property names (getComputedStyle, etc.) must
+            // marshal from the child window into the requesting realm. The child window's
+            // raw JsValue cannot cross runtimes directly, so we go through the child
+            // JsEngine's window proxy marshaling (JsWindowProxy.MarshalAcrossRealms).
+            var childJs = JsEngine.For(_docEngine);
+            var parentJs = childJs?.ParentContextEngine;
+            if (childJs is null || parentJs is null) return requesting.Undefined();
+            try
+            {
+                var value = childJs.RawEngine.GetValue(name);
+                if (value.IsUndefined()) return requesting.Undefined();
+                return JsWindowProxy.MarshalAcrossRealms(
+                    value, childJs.RawEngine, parentJs.RawEngine, requesting, name);
+            }
+            catch { return requesting.Undefined(); }
         }
     }
 
@@ -197,6 +211,17 @@ public class JsDocument
     public JsElement? activeElement =>
         JsEngine.For(_engine)?.DocumentState.ActiveElement is { } active
             ? JsElement.For(_engine, active) : body;
+
+    /// <summary>PR-S5-9: document.hasFocus() (HTML 5.0 §7.4.1). Returns true when the
+    /// document or any element within it has focus. In this headless model the document
+    /// has focus when an active element is set, or when the window is the foreground
+    /// window (S4's BrowserWindow half tracks the window-level state; the document-level
+    /// IDL binding reads DocumentState.ActiveElement as the primary signal).</summary>
+    public bool hasFocus()
+    {
+        var state = JsEngine.For(_engine)?.DocumentState;
+        return state?.ActiveElement is not null;
+    }
 
     // ---- hit testing (CSSOM View §4) ----
 
@@ -734,6 +759,66 @@ public class JsDocument
         if (handler is null || handler.IsUndefined() || handler.IsNull()) return;
         _listeners.RemoveAll(l => l.EventType == type && Equals(l.Handler, handler) && l.Capture == capture);
     }
+
+    // ---- document-level on* IDL event handler attributes (HTML 5.0 §8.1.5.2) ----
+    // S4 patch request: focus-01.html and related tests read document.onfocus etc.
+    // Same semantics as JsElement's on* surface: assignment replaces the previous
+    // handler for the same event type; null/undefined/empty-string removes it.
+    private readonly Dictionary<string, JsValue> _onProperties = [];
+
+    private JsValue? GetOnProperty(string name) =>
+        _onProperties.TryGetValue(name, out var handler) ? handler : null;
+
+    private void SetOnProperty(string name, JsValue? value)
+    {
+        if (_onProperties.Remove(name, out var previous) && previous is not null)
+            _listeners.RemoveAll(e => ReferenceEquals(e.Handler, previous));
+        if (value is null || value.IsUndefined() || value.IsNull()
+            || (value.IsString() && value.AsString().Length == 0)) return;
+        var handler = value;
+        if (value.IsString())
+            handler = _engine.Evaluate("(function (event) {\n" + value.AsString() + "\n})");
+        _onProperties[name] = handler;
+        _listeners.Add(new EventListenerEntry(name[2..], handler, null, Capture: false));
+    }
+
+    public JsValue? onfocus { get => GetOnProperty("onfocus"); set => SetOnProperty("onfocus", value); }
+    public JsValue? onblur { get => GetOnProperty("onblur"); set => SetOnProperty("onblur", value); }
+    public JsValue? onfocusin { get => GetOnProperty("onfocusin"); set => SetOnProperty("onfocusin", value); }
+    public JsValue? onfocusout { get => GetOnProperty("onfocusout"); set => SetOnProperty("onfocusout", value); }
+    public JsValue? onload { get => GetOnProperty("onload"); set => SetOnProperty("onload", value); }
+    public JsValue? onerror { get => GetOnProperty("onerror"); set => SetOnProperty("onerror", value); }
+    public JsValue? onclick { get => GetOnProperty("onclick"); set => SetOnProperty("onclick", value); }
+    public JsValue? ondblclick { get => GetOnProperty("ondblclick"); set => SetOnProperty("ondblclick", value); }
+    public JsValue? onmousedown { get => GetOnProperty("onmousedown"); set => SetOnProperty("onmousedown", value); }
+    public JsValue? onmouseup { get => GetOnProperty("onmouseup"); set => SetOnProperty("onmouseup", value); }
+    public JsValue? onmouseover { get => GetOnProperty("onmouseover"); set => SetOnProperty("onmouseover", value); }
+    public JsValue? onmouseout { get => GetOnProperty("onmouseout"); set => SetOnProperty("onmouseout", value); }
+    public JsValue? onmousemove { get => GetOnProperty("onmousemove"); set => SetOnProperty("onmousemove", value); }
+    public JsValue? onkeydown { get => GetOnProperty("onkeydown"); set => SetOnProperty("onkeydown", value); }
+    public JsValue? onkeyup { get => GetOnProperty("onkeyup"); set => SetOnProperty("onkeyup", value); }
+    public JsValue? onkeypress { get => GetOnProperty("onkeypress"); set => SetOnProperty("onkeypress", value); }
+    public JsValue? onchange { get => GetOnProperty("onchange"); set => SetOnProperty("onchange", value); }
+    public JsValue? oninput { get => GetOnProperty("oninput"); set => SetOnProperty("oninput", value); }
+    public JsValue? onsubmit { get => GetOnProperty("onsubmit"); set => SetOnProperty("onsubmit", value); }
+    public JsValue? onreset { get => GetOnProperty("onreset"); set => SetOnProperty("onreset", value); }
+    public JsValue? onselect { get => GetOnProperty("onselect"); set => SetOnProperty("onselect", value); }
+    public JsValue? onscroll { get => GetOnProperty("onscroll"); set => SetOnProperty("onscroll", value); }
+    public JsValue? onresize { get => GetOnProperty("onresize"); set => SetOnProperty("onresize", value); }
+    public JsValue? oncontextmenu { get => GetOnProperty("oncontextmenu"); set => SetOnProperty("oncontextmenu", value); }
+    public JsValue? onwheel { get => GetOnProperty("onwheel"); set => SetOnProperty("onwheel", value); }
+    public JsValue? onabort { get => GetOnProperty("onabort"); set => SetOnProperty("onabort", value); }
+    public JsValue? onbeforeunload { get => GetOnProperty("onbeforeunload"); set => SetOnProperty("onbeforeunload", value); }
+    public JsValue? onundo { get => GetOnProperty("onundo"); set => SetOnProperty("onundo", value); }
+    public JsValue? onredo { get => GetOnProperty("onredo"); set => SetOnProperty("onredo", value); }
+    // PR-S5-13: drag-and-drop handlers on Document (HTML 5.0 §7.7)
+    public JsValue? ondragstart { get => GetOnProperty("ondragstart"); set => SetOnProperty("ondragstart", value); }
+    public JsValue? ondrag { get => GetOnProperty("ondrag"); set => SetOnProperty("ondrag", value); }
+    public JsValue? ondragenter { get => GetOnProperty("ondragenter"); set => SetOnProperty("ondragenter", value); }
+    public JsValue? ondragleave { get => GetOnProperty("ondragleave"); set => SetOnProperty("ondragleave", value); }
+    public JsValue? ondragover { get => GetOnProperty("ondragover"); set => SetOnProperty("ondragover", value); }
+    public JsValue? ondrop { get => GetOnProperty("ondrop"); set => SetOnProperty("ondrop", value); }
+    public JsValue? ondragend { get => GetOnProperty("ondragend"); set => SetOnProperty("ondragend", value); }
 
     public bool dispatchEvent(JsEvent? evt = null)
     {
