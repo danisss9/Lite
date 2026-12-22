@@ -40,6 +40,7 @@ internal static class JsFetch
     {
         var method = "GET";
         var credentials = "same-origin";
+        var mode = "cors";
         string? requestBody = null;
         if (options.IsObject())
         {
@@ -50,6 +51,8 @@ internal static class JsFetch
             if (b.IsString()) requestBody = b.AsString();
             var c = obj.Get("credentials");
             if (c.IsString()) credentials = c.AsString();
+            var mo = obj.Get("mode");
+            if (mo.IsString()) mode = mo.AsString();
         }
 
         var baseUrl = engine.DocumentBaseUrl;
@@ -64,7 +67,7 @@ internal static class JsFetch
         System.Threading.Tasks.Task.Run(() =>
         {
             var result = preResolved ?? Execute(url, method, requestBody, baseUrl, engine.DocumentState.Session,
-                engine.DocumentState.Address, credentials);
+                engine.DocumentState.Address, credentials, mode);
             // Hop back to the UI thread before touching QuickJS.
             engine.EnqueueMacrotask(() =>
             {
@@ -75,12 +78,12 @@ internal static class JsFetch
     }
 
     private static FetchResult Execute(string url, string method, string? body, string? baseUrl,
-        Lite.Network.BrowserSession? session, string documentUrl, string credentials)
+        Lite.Network.BrowserSession? session, string documentUrl, string credentials, string mode = "cors")
     {
         try
         {
             if (url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                return FromDataUri(url);
+                return FromDataUri(url, method);
 
             // File API §6.6: blob: URLs resolve from the in-process registry. Only GET is
             // supported; a fragment is stripped before lookup (fetch-tests.js: "with a
@@ -106,6 +109,25 @@ internal static class JsFetch
             session ??= new Lite.Network.BrowserSession();
             var sendCookies = credentials == "include" || credentials != "omit" && !crossOrigin;
             using var response = (sendCookies ? session.Client : session.NoCookieClient).Send(request);
+
+            // Fetch §6.1: no-cors mode cross-origin returns an opaque response —
+            // status 0, empty body, filtered headers. The request still completes
+            // (the resource is fetched) but script cannot read the response.
+            if (crossOrigin && mode == "no-cors")
+            {
+                return new FetchResult
+                {
+                    ok = false,
+                    status = 0,
+                    statusText = "",
+                    body = "",
+                    responseType = "opaque",
+                    responseUrl = resolved,
+                    redirected = false,
+                    headers = [],
+                };
+            }
+
             if (crossOrigin)
             {
                 var origin = source.GetLeftPart(UriPartial.Authority);
@@ -125,9 +147,9 @@ internal static class JsFetch
             var headerPairs = new List<string[]>();
             foreach (var h in response.Headers)
                 foreach (var v in h.Value)
-                    headerPairs.Add([h.Key, v]);
+                    headerPairs.Add(new[] { h.Key, v });
             if (response.Content.Headers.ContentType is not null)
-                headerPairs.Add(["content-type", response.Content.Headers.ContentType.ToString()]);
+                headerPairs.Add(new[] { "content-type", response.Content.Headers.ContentType.ToString() });
 
             return new FetchResult
             {
@@ -148,14 +170,18 @@ internal static class JsFetch
         }
     }
 
-    private static FetchResult FromDataUri(string dataUri)
+    private static FetchResult FromDataUri(string dataUri, string method = "GET")
     {
-        if (!Lite.Network.DataUri.TryDecodeText(dataUri, out var text, out _))
+        if (!Lite.Network.DataUri.TryDecodeText(dataUri, out var text, out var mediaType))
             return new FetchResult { error = "malformed data URI" };
+        // Fetch §4.5: HEAD responses have a null body — the payload is not returned.
+        if (method.Equals("HEAD", StringComparison.OrdinalIgnoreCase)) text = "";
         return new FetchResult
         {
             ok = true, status = 200, statusText = "OK", body = text,
             responseType = "basic", responseUrl = dataUri,
+            contentType = mediaType,
+            headers = new[] { new[] { "content-type", mediaType } },
         };
     }
 
@@ -177,16 +203,28 @@ internal static class JsFetch
         if (!BlobUrlRegistry.TryResolve(lookupUrl, out var blob) || blob is null)
             return new FetchResult { ok = false, status = 0, error = "Blob URL not found or has been revoked" };
 
+        var contentType = blob.type;
+        var contentLength = blob.size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // File API §6.6: blob: responses always carry Content-Type (the blob's type,
+        // possibly empty) and Content-Length. scheme-blob.sub.any.js asserts
+        // headers.get("Content-Type") === "" for type-less blobs — the header must
+        // be present with an empty value, not absent (which would return null).
+        var headers = new List<string[]>
+        {
+            new[] { "content-type", contentType },
+            new[] { "content-length", contentLength },
+        };
+
         return new FetchResult
         {
             ok = true,
             status = 200,
             statusText = "OK",
             body = blob.text(),
-            contentType = string.IsNullOrEmpty(blob.type) ? "application/octet-stream" : blob.type,
+            contentType = contentType,
             responseType = "basic",
             responseUrl = url,
-            headers = [["content-type", string.IsNullOrEmpty(blob.type) ? "application/octet-stream" : blob.type]],
+            headers = headers.ToArray(),
         };
     }
 

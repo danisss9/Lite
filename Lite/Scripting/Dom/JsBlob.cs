@@ -144,6 +144,21 @@ public class JsBlob
     /// <summary>Blob.text() — the spec returns a promise; callers only consume the value.</summary>
     public string text() => _content;
 
+    /// <summary>File API §5.2: slice(start, end, contentType) returns a new Blob
+    /// containing the specified byte range. Negative indices are relative to the
+    /// blob's size. The contentType is normalized per §5.1 (invalid → empty).</summary>
+    public JsBlob slice(double start = 0, double end = double.NaN, string? contentType = null)
+    {
+        var size = _bytes.Length;
+        var relativeStart = start < 0 ? Math.Max(size + start, 0) : Math.Min(start, size);
+        var relativeEnd = double.IsNaN(end) ? size
+            : end < 0 ? Math.Max(size + end, 0) : Math.Min(end, size);
+        var span = Math.Max((int)relativeEnd - (int)relativeStart, 0);
+        var sliced = new byte[span];
+        Array.Copy(_bytes, (int)relativeStart, sliced, 0, span);
+        return new JsBlob(sliced, NormalizeType(contentType ?? ""));
+    }
+
     internal string Content => _content;
 
     /// <summary>The blob's raw bytes — what FileReader reads and what size reports.</summary>
@@ -154,10 +169,20 @@ public class JsBlob
         if (options is null || !options.IsObject()) return "";
         var raw = options.AsObject().Get("type").AsString() ?? "";
         // ASCII case-insensitive media type; strip trailing parameter-free whitespace only.
-        return raw.Trim().ToLowerInvariant();
+        return NormalizeType(raw);
     }
 
-    private static string NormalizeType(string type) => type.Trim().ToLowerInvariant();
+    private static string NormalizeType(string type)
+    {
+        var trimmed = type.Trim().ToLowerInvariant();
+        // File API §5.1: if the type is not a valid MIME type (no "/" separator,
+        // or empty parts around the "/"), it is set to the empty string.
+        // scheme-blob.sub.any.js: new Blob([], {type: "invalid"}) → Content-Type "".
+        if (trimmed.Length == 0) return "";
+        var slash = trimmed.IndexOf('/');
+        if (slash <= 0 || slash == trimmed.Length - 1) return "";
+        return trimmed;
+    }
 }
 
 /// <summary>Blob URL store backing URL.createObjectURL/revokeObjectURL. URLs are process-wide

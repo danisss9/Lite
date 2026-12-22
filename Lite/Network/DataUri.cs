@@ -6,11 +6,13 @@ internal static class DataUri
     public static bool IsDataUri(string url) =>
         url.StartsWith("data:", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Decodes a data: URI to its text payload. Returns false if malformed.</summary>
+    /// <summary>Decodes a data: URI to its text payload. Returns false if malformed.
+    /// Default media type per RFC 2397 §3: text/plain;charset=US-ASCII when no
+    /// media type is specified. An explicit media type is used verbatim.</summary>
     public static bool TryDecodeText(string dataUri, out string text, out string mediaType)
     {
         text = "";
-        mediaType = "text/plain";
+        mediaType = "text/plain;charset=US-ASCII";
         if (!IsDataUri(dataUri)) return false;
 
         var comma = dataUri.IndexOf(',');
@@ -21,8 +23,10 @@ internal static class DataUri
         if (meta.Length > 0)
         {
             var semi = meta.IndexOf(';');
-            mediaType = semi < 0 ? meta : meta[..semi];
-            if (mediaType.Length == 0) mediaType = "text/plain";
+            var explicitType = semi < 0 ? meta : meta[..semi];
+            // Only override the default when an explicit non-empty media type is given.
+            // "data:;base64,..." has empty type → keep the RFC 2397 default.
+            if (explicitType.Length > 0) mediaType = explicitType;
         }
 
         text = meta.Contains("base64", StringComparison.OrdinalIgnoreCase)
