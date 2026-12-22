@@ -53,6 +53,33 @@ internal class JsWindow
     // listeners (plus the on{type} property) in bubble.
     private readonly List<EventListenerEntry> _listeners = [];
 
+    static JsWindow()
+    {
+        // Rulings-batch-16 (P1 architectural fix, S3 bisect of the dialog regression):
+        // `closed` is a Window interface attribute, so it belongs on Window.prototype —
+        // NOT as an own globalThis accessor. An own getter-only accessor cannot be
+        // shadowed by a top-level `var closed` declaration (the sloppy-mode assignment
+        // silently no-ops and reads keep returning the getter — the DomTests dialog P1);
+        // a prototype accessor is shadowed by global var/function declarations exactly as
+        // in real browsers. OnCreated fires after the engine bootstrap has created
+        // Window.prototype and before any page script runs; every engine is created
+        // through JsEngine.Create, which fires it exactly once. The getter closes over
+        // its own engine (explicit carry, no ambient reads).
+        JsEngine.OnCreated += engine =>
+        {
+            try
+            {
+                engine.RawEngine.SetValue("__closedGetter", new Func<bool>(() =>
+                    AuxiliaryBrowsingContexts.RecordFor(engine)?.Closed ?? false));
+                engine.RawEngine.Execute("""
+                    Object.defineProperty(Window.prototype, 'closed', { configurable: true, get: __closedGetter });
+                    delete globalThis.__closedGetter;
+                    """, "lite/window-closed.js");
+            }
+            catch { /* a globals failure must not break engine creation */ }
+        };
+    }
+
     public JsWindow(JsEngine engine, int viewportWidth = 800, int viewportHeight = 600)
     {
         _engine = engine;
@@ -73,12 +100,6 @@ internal class JsWindow
         // only reachable as window.* through an explicit global registration.
         _engine.RawEngine.SetValue("captureEvents", new Action<JsValue?>(e => captureEvents(e)));
         _engine.RawEngine.SetValue("releaseEvents", new Action<JsValue?>(e => releaseEvents(e)));
-        _engine.RawEngine.SetValue("__closedGetter", new Func<bool>(() =>
-            AuxiliaryBrowsingContexts.RecordFor(_engine)?.Closed ?? false));
-        _engine.RawEngine.Execute("""
-            Object.defineProperty(globalThis, 'closed', { configurable: true, get: __closedGetter });
-            delete globalThis.__closedGetter;
-            """, "lite/window-closed.js");
 
         // Rulings-batch-15 (S3 co-sign): how THIS engine's parse-time load/pageshow
         // dispatch behaves. Armed from the pending-init record, which only exists around
