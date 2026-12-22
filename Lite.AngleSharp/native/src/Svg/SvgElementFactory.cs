@@ -10,16 +10,16 @@ namespace AngleSharp.Svg
     /// </summary>
     sealed class SvgElementFactory : IElementFactory<Document, SvgElement>
     {
-        private delegate SvgElement Creator(Document owner, String? prefix);
+        private delegate SvgElement Creator(Document owner, String? prefix, String localName);
 
         private readonly Dictionary<String, Creator> creators = new(StringComparer.OrdinalIgnoreCase)
         {
-            { TagNames.Svg, (document, prefix) => new SvgSvgElement(document, prefix) },
-            { TagNames.Circle, (document, prefix) => new SvgCircleElement(document, prefix) },
-            { TagNames.Desc, (document, prefix) => new SvgDescElement(document, prefix) },
-            { TagNames.ForeignObject, (document, prefix) => new SvgForeignObjectElement(document, prefix) },
-            { TagNames.Title, (document, prefix) => new SvgTitleElement(document, prefix) },
-            { TagNames.Style, (document, prefix) => new SvgStyleElement(document, prefix) },
+            { TagNames.Svg, (document, prefix, name) => new SvgSvgElement(document, prefix, name) },
+            { TagNames.Circle, (document, prefix, name) => new SvgCircleElement(document, prefix, name) },
+            { TagNames.Desc, (document, prefix, name) => new SvgDescElement(document, prefix, name) },
+            { TagNames.ForeignObject, (document, prefix, name) => new SvgForeignObjectElement(document, prefix, name) },
+            { TagNames.Title, (document, prefix, name) => new SvgTitleElement(document, prefix, name) },
+            { TagNames.Style, (document, prefix, name) => new SvgStyleElement(document, prefix, name) },
         };
 
         internal static readonly SvgElementFactory Instance = new();
@@ -36,7 +36,10 @@ namespace AngleSharp.Svg
         {
             if (creators.TryGetValue(localName, out var creator))
             {
-                return creator.Invoke(document, prefix);
+                // Patch 022: pass the caller's spelling through — the dictionary match is
+                // case-insensitive but the element's localName must stay verbatim (DOM4: the
+                // lowercasing/uppercasing rules are HTML-namespace-only).
+                return creator.Invoke(document, prefix, localName);
             }
 
             return new SvgElement(document, localName, prefix, flags);

@@ -8,8 +8,8 @@
     /// </summary>
     sealed class MathTextElement : MathElement
     {
-        public MathTextElement(Document owner, String? prefix = null)
-            : base(owner, TagNames.Mtext, prefix, NodeFlags.MathTip | NodeFlags.Special | NodeFlags.Scoped)
+        public MathTextElement(Document owner, String? prefix = null, String? localName = null)
+            : base(owner, localName ?? TagNames.Mtext, prefix, NodeFlags.MathTip | NodeFlags.Special | NodeFlags.Scoped)
 	    {
 	    }
     }
