@@ -715,3 +715,34 @@ alongside `close` (the window surface is globalThis, so registration is explicit
 nothing.html: window.captureEvents + window.releaseEvents subtests flip to pass;
 the 3 document.* subtests wait on S2's document-level half (S2 branch, integration
 window). Record: `docs/html5-phase/rulings-batch-14.md`.
+
+### S4 batch 15 (2026-12-22, post-Window-1 main 7a4d2583) — win.onload macrotask deferral
+
+S3 co-signed (4 conditions) + integrator approved the rulings-batch-13 §R3 proposal.
+Implemented in S4 custody only: LoadDispatchMode (Inline/Defer/Suppress) armed through
+the pending-init seam and honored in JsWindow.DispatchEvent; open('') defers its load to
+an engine macrotask, open(url) suppresses the initial about:blank load and queues the
+navigation as an aux-engine macrotask; handler names stashed on the aux record are
+re-applied to the new engine at OnCreated; the record is re-pointed at creation time;
+WindowProxies follow the record (aux frame-document-identity residual retired).
+**Result: creating_browsing_context_test_01 flips fail(2/4, 60s timeout) → pass(4/4);
+zero losses on open-close (9/33), windows (3/58), window-open (1/10), canary 155/155.**
+Units 25/25 WindowOpen + all neighbor groups green. Also in this batch range: P1 fix
+0c87a3f4 (dialog test counter collided with the batch-12 window.closed getter; Dom 101/101).
+Full record: `docs/html5-phase/rulings-batch-15.md`.
+
+### S4 batch 16 (2026-12-22) — P1 architectural fix: window.closed on Window.prototype
+
+S3's bisect (rulings-batch-s3-6.md §5) corrected the P1 diagnosis: the dialog failure
+was an engine deviation, not only a test bug — batch 12 registered `closed` as an own
+getter-only globalThis accessor, which a top-level `var closed` cannot shadow (browsers
+place it on Window.prototype, where var declarations shadow it). Fixed via a JsWindow
+static-ctor OnCreated subscription defining `closed` on Window.prototype (every engine
+fires OnCreated once; getter closes over its own engine). Audited all other S4
+batch-12/14 globals (opener/name/close/captureEvents/releaseEvents are writable own
+data properties — no silent-no-op class) and flagged the pre-existing same-class
+getter-only own globals in S3 custody (frames, innerWidth/innerHeight, scrollX/Y,
+pageX/YOffset — JsEngine.cs:382,1112-1117) for S3 to fix. Pin:
+Window_ClosedLivesOnPrototypeAndVarDeclarationShadows. Units 26/26 WindowOpen, Dom
+101/101; WPT open-close 9/33 identical pass set, canary 155/155 — zero losses.
+Record: `docs/html5-phase/rulings-batch-16.md`.

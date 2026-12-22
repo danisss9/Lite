@@ -351,8 +351,14 @@ public static class DomTests
             var open0 = dlg.open;
             dlg.show();
             var open1 = dlg.open;
-            var closed = 0;
-            dlg.addEventListener('close', function () { closed++; });
+            // P1 fix (rulings-batch-15 record): the counter was named `closed`, which
+            // collides with the spec-required window.closed live getter (HTML §6.1, added
+            // by S4 batch 12 b2933391 and merged in Integration Window 1) — a getter-only
+            // global, so `var closed = 0` / `closed++` silently no-oped in sloppy mode and
+            // the assert read the window getter instead of the counter. Renamed to
+            // closeCount; window.closed itself is correct behavior and stays.
+            var closeCount = 0;
+            dlg.addEventListener('close', function () { closeCount++; });
             dlg.close('accepted');
             var open2 = dlg.open;
             var rv = dlg.returnValue;");
@@ -361,7 +367,7 @@ public static class DomTests
         True(engine.RawEngine.GetValue("open1").ToObject() is true, "show() opens the dialog");
         True(engine.RawEngine.GetValue("open2").ToObject() is false, "close() closes the dialog");
         True((string?)engine.RawEngine.GetValue("rv").ToObject() == "accepted", "close(v) sets returnValue");
-        True(System.Convert.ToInt32(engine.RawEngine.GetValue("closed").ToObject()) == 1, "close() fires a close event");
+        True(System.Convert.ToInt32(engine.RawEngine.GetValue("closeCount").ToObject()) == 1, "close() fires a close event");
     }
 
     [Test]

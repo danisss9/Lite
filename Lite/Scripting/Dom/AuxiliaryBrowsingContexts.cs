@@ -3,6 +3,16 @@ using Lite.Scripting.Runtime;
 
 namespace Lite.Scripting.Dom;
 
+/// <summary>How a freshly parsed auxiliary document's load/pageshow dispatch behaves
+/// (rulings-batch-15, S3 co-sign conditions on the win.onload deferral). <see cref="Inline"/>
+/// fires during the parse — the behavior of every non-auxiliary parse, unchanged.
+/// <see cref="Defer"/> re-queues the dispatch as an engine macrotask (open(''): the load
+/// must fire after the opener's current script finishes). <see cref="Suppress"/> drops it
+/// (open(url): the initial about:blank is replaced by the queued navigation before its
+/// load would run, so it must not dispatch at all — the navigation dispatches the single
+/// load itself).</summary>
+internal enum LoadDispatchMode { Inline, Defer, Suppress }
+
 /// <summary>
 /// One auxiliary browsing context (HTML §5.2): a top-level context created by
 /// <c>window.open</c>. The record belongs to the opener's unit of related browsing
@@ -29,6 +39,14 @@ internal sealed class AuxiliaryBrowsingContext
     /// contexts only exist through window.open, so this is always true here; iframe and
     /// top-level contexts are not script-closable and never carry a record.</summary>
     internal bool ScriptClosable => true;
+
+    /// <summary>Event-handler global names (onload, …) set through a WindowProxy since the
+    /// context's creation. NavigateAux re-applies them to the next document's engine at
+    /// creation time (through the pending-init seam, before any script and before the
+    /// parse's load dispatch) so a handler set after window.open(url) but before the
+    /// navigation task runs still fires for the navigated document's load —
+    /// creating_browsing_context_test_01 subtest 1. Rulings-batch-15, S4 custody.</summary>
+    internal List<string> HandlerNames { get; } = [];
 }
 
 /// <summary>
@@ -69,6 +87,10 @@ internal static class AuxiliaryBrowsingContexts
     {
         internal string Name = "";
         internal JsEngine? Opener;
+        internal LoadDispatchMode LoadMode = LoadDispatchMode.Inline;
+        internal List<string>? HandlerNames;
+        internal JsEngine? HandlerSource;
+        internal AuxiliaryBrowsingContext? Record;
     }
     [ThreadStatic] private static PendingInit? _pending;
 
@@ -89,18 +111,70 @@ internal static class AuxiliaryBrowsingContexts
                 engine.RawEngine.SetValue("opener", pending.Opener is { } opener
                     ? engine.GetWindowProxy(opener)
                     : JsValue.Null);
+                // Rulings-batch-15: re-apply stashed event-handler globals onto the new
+                // document's engine BEFORE any script runs and before the parse's load
+                // dispatch, so a handler set after window.open(url) fires for the
+                // navigated document's load.
+                if (pending.HandlerNames is { Count: > 0 } names && pending.HandlerSource is { } source)
+                    foreach (var handlerName in names)
+                        ReapplyHandler(source, engine, handlerName);
+                // Rulings-batch-15: re-point the record at the new engine NOW, at creation
+                // time — the parse's load dispatch fires at parse end, before NavigateAux's
+                // post-parse Rebind, and proxies resolving through the record must already
+                // read the navigated document inside that load handler. The post-parse
+                // Rebind stays (Page update; the key adds are guarded and idempotent).
+                if (pending.Record is { } record)
+                {
+                    record.Engine = engine;
+                    lock (_gate)
+                    {
+                        if (!_records.TryGetValue(engine, out _)) _records.Add(engine, record);
+                        if (!_groups.TryGetValue(engine, out _)) _groups.Add(engine, record.Group);
+                    }
+                }
             }
             catch { /* an init failure must not break engine creation */ }
         };
     }
 
-    /// <summary>Arms the parse-time globals for the context about to be parsed on this
-    /// thread: the browsing context name (empty leaves the default) and the opener
-    /// (null severs the relationship — noopener/noreferrer).</summary>
-    internal static void BeginInit(string name, JsEngine? opener)
+    /// <summary>Re-applies one stashed event-handler global from the previous document's
+    /// engine onto the new document's engine (rulings-batch-15). The old engine's global
+    /// holds a cross-realm wrapper around the originating realm's function; marshalling it
+    /// into the new realm re-wraps that wrapper, so the call chain still reaches the
+    /// original function. Cleared (null/undefined) and non-callable values are skipped.</summary>
+    private static void ReapplyHandler(JsEngine source, JsEngine target, string name)
     {
-        _pending = new PendingInit { Name = name, Opener = opener };
+        JsValue value;
+        try { value = source.RawEngine.GetValue(name); }
+        catch { return; }
+        if (value.IsNull() || value.IsUndefined() || !value.IsCallable()) return;
+        var marshaled = JsWindowProxy.MarshalAcrossRealms(value, source.RawEngine,
+            target.RawEngine, target.RawEngine.Realm, name);
+        try { target.RawEngine.SetValue(name, new JsValue(target.RawEngine, marshaled)); }
+        finally { marshaled.Dispose(); }
     }
+
+    /// <summary>Arms the parse-time globals for the context about to be parsed on this
+    /// thread: the browsing context name (empty leaves the default), the opener (null
+    /// severs the relationship — noopener/noreferrer), the load-dispatch mode for the
+    /// parse's load/pageshow (rulings-batch-15), and the event-handler globals to
+    /// re-apply onto the new engine (navigation carry).</summary>
+    internal static void BeginInit(string name, JsEngine? opener,
+        LoadDispatchMode loadMode = LoadDispatchMode.Inline,
+        List<string>? handlerNames = null, JsEngine? handlerSource = null,
+        AuxiliaryBrowsingContext? record = null)
+    {
+        _pending = new PendingInit
+        {
+            Name = name, Opener = opener, LoadMode = loadMode,
+            HandlerNames = handlerNames, HandlerSource = handlerSource, Record = record,
+        };
+    }
+
+    /// <summary>The load-dispatch mode armed for the engine currently being created on
+    /// this thread. Read by the JsWindow constructor, which runs inside engine creation —
+    /// before OnCreated consumes the pending record.</summary>
+    internal static LoadDispatchMode PendingLoadMode => _pending?.LoadMode ?? LoadDispatchMode.Inline;
 
     /// <summary>Clears an unconsumed pending record (the parse created no engine).</summary>
     internal static void EndInit() => _pending = null;
