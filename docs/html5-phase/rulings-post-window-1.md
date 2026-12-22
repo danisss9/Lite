@@ -162,3 +162,25 @@ pattern as wpt; tree stayed clean); `DomTests.Dialog_ShowCloseAndReturnValue` an
 `WebIdlInterfaceTests.InterfaceObjects_ConstructibleAndIllegal` (position 2:
 `!(ev instanceof EventTarget)`) are outside S8 custody — flagged to the integrator for
 S2/S3 triage.
+
+**Verification run (2026-12-22, on f3e13985/359c0990, clean tree):** full suite
+**1509 passed / 5 failed** — exactly S1's numbers. The ~5 vendor-junction failures from
+the first reproduction are gone (junctions provisioned); the S8 trio persists exactly as
+predicted (they await the S2/S3 halves — `JavaScriptException` is internal so S8 cannot
+bypass the scalar overloads); `DomTests.Dialog_ShowCloseAndReturnValue` and
+`WebIdlInterfaceTests.InterfaceObjects_ConstructibleAndIllegal` remain outside S8
+custody. My half changed no other outcome (1509 passed = S1's passing count).
+
+**Cluster re-measure on the same state** (`artifacts/s8-b4-run.json`, completed: True):
+**44/355 reviewed passed; baseline 42/42 held (0 regressed, 0 missing)** — zero outcome
+diffs vs the post-window run (0 newly failing, 0 newly passing), so the singleton fix is
+WPT-neutral in S8 scope. **hidden→display:none re-measure**: S1's UA-sheet fix (5272f9bd)
+was already in the post-window run's base (7a4d2583); the only hidden/display path in S8
+cluster scope is `media-elements/ready-states/autoplay-hidden.optional.html`, which fails
+on an autoplay-policy **timeout** (`.optional`; it toggles `video.hidden` and asserts
+`video.paused` — no getComputedStyle usage). No S8-scope case reads computed display ""
+for a hidden element, so no S2 JsComputedStyle patch request is filed from this scope;
+specific blocked paths can be re-measured on request. Observation for the harness lane:
+the mixed-inventory schinese pages still execute post-target subtests (gbk 48/49,
+gb18030 253/254 failed counts include them) — if the intent was execution-level skipping,
+the runner does not do that yet.
