@@ -2404,18 +2404,22 @@ internal static partial class Parser
             // wins (a:visited styling is outside the headless scope).
             if (Attr("link") is { Length: > 0 } link) Hint("__link-color", link.Trim());
         }
-        // REC §14.3 maps-to-the-pixel-length-property (rulings-batch-s1-15.md R4/R5, corrected
-        // target): the marginwidth/marginheight family, on BODY only. The hosting iframe's
-        // marginwidth/marginheight propagate to THIS body FIRST (lower precedence — WPT
-        // pixel-length-attributes.html sets the attribute on the iframe element and asserts
-        // computed style on contentDocument.body), then the body's own side-specific margins,
-        // then its own marginwidth/marginheight — each later Hint() overwrites the channel
-        // value, so the child body's own attributes win (WPT iframe-body-margin-attributes.
-        // html) and marginwidth wins over side-specific on the same element (same test,
-        // main-body case). The iframe element itself is NOT hinted (WPT iframe-marginwidth-
-        // marginheight.html pins the child body carries no mirrored attributes; no test pins
-        // iframe-element margins). PixelLength parsing: numeric prefix, fraction truncated,
-        // % /unit suffix ignored, negative nonzero invalid.
+        // REC §14.3 maps-to-the-pixel-length-property (rulings-batch-s1-15.md R4/R5 corrected
+        // target + R13 addendum 2026-12-23): the marginwidth/marginheight family, on BODY only.
+        // The hosting iframe's marginwidth/marginheight propagate to THIS body FIRST (lower
+        // precedence — WPT pixel-length-attributes.html sets the attribute on the iframe element
+        // and asserts computed style on contentDocument.body), then the body's own
+        // leftmargin/topmargin, then its own marginwidth/marginheight — each later Hint()
+        // overwrites the channel value, so the child body's own attributes win (WPT
+        // iframe-body-margin-attributes.html, body-margin-1k/1l, 2k/2l) and marginwidth wins
+        // over side-specific on the same element (WPT body-margin-1i/1j, 2i/2j, and
+        // iframe-body-margin-attributes main-body case). R13 side-specific semantics (WPT
+        // body-margin-1-ref/2-ref + 3a/3b, whatwg/html#11879): leftmargin applies to BOTH
+        // horizontal sides, topmargin to BOTH vertical sides; rightmargin/bottommargin are
+        // IGNORED (no hint) in standards and quirks mode. The iframe element itself is NOT
+        // hinted (WPT iframe-marginwidth-marginheight.html pins the child body carries no
+        // mirrored attributes; no test pins iframe-element margins). PixelLength parsing:
+        // numeric prefix, fraction truncated, % /unit suffix ignored, negative nonzero invalid.
         if (tag == "BODY")
         {
             if (Current.FrameMarginWidth is { } fmw && PixelLength(fmw) is { } fmwPx)
@@ -2426,10 +2430,15 @@ internal static partial class Parser
             {
                 Hint("margin-top", fmhPx); Hint("margin-bottom", fmhPx);
             }
-            if (PixelLength(Attr("leftmargin")) is { } lm) Hint("margin-left", lm);
-            if (PixelLength(Attr("rightmargin")) is { } rm) Hint("margin-right", rm);
-            if (PixelLength(Attr("topmargin")) is { } tm) Hint("margin-top", tm);
-            if (PixelLength(Attr("bottommargin")) is { } bm) Hint("margin-bottom", bm);
+            // R13: leftmargin/topmargin apply to BOTH sides; rightmargin/bottommargin ignored.
+            if (PixelLength(Attr("leftmargin")) is { } lm)
+            {
+                Hint("margin-left", lm); Hint("margin-right", lm);
+            }
+            if (PixelLength(Attr("topmargin")) is { } tm)
+            {
+                Hint("margin-top", tm); Hint("margin-bottom", tm);
+            }
             if (PixelLength(Attr("marginwidth")) is { } mw)
             {
                 Hint("margin-left", mw); Hint("margin-right", mw);

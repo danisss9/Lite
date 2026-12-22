@@ -124,15 +124,39 @@ public static class Html5Batch15DimensionListHintTests
         Equal("30px", Hint(body, "margin-bottom"));
     }
 
+    // R13 addendum (2026-12-23): leftmargin/topmargin apply to BOTH sides; rightmargin/
+    // bottommargin are IGNORED (WPT body-margin-1-ref/2-ref + 1c/1d + 2c/2d + 3a/3b;
+    // whatwg/html#11879). Both-ways: presence AND absence asserted.
+
     [Test]
-    public static void MarginHints_SideSpecificAloneApply()
+    public static void MarginHints_LeftmarginTopmarginApplyToBothSides()
     {
-        var page = Parse("<body leftmargin=11 rightmargin=12 topmargin=13 bottommargin=14>x</body>");
+        // WPT body-margin-1c/1d: <body leftmargin='100'> matches a ref with
+        // margin-left:100px AND margin-right:100px. Same for topmargin vertically (2-ref).
+        var p1 = Parse("<body leftmargin=11 topmargin=13>x</body>");
+        var b1 = FindTag(p1.Root, "BODY");
+        Equal("11px", Hint(b1, "margin-left"));
+        Equal("11px", Hint(b1, "margin-right")); // both sides
+        Equal("13px", Hint(b1, "margin-top"));
+        Equal("13px", Hint(b1, "margin-bottom")); // both sides
+        // rightmargin present alongside leftmargin: ignored, leftmargin still covers both sides.
+        var p2 = Parse("<body leftmargin=11 rightmargin=12>x</body>");
+        var b2 = FindTag(p2.Root, "BODY");
+        Equal("11px", Hint(b2, "margin-left"));
+        Equal("11px", Hint(b2, "margin-right")); // NOT 12px — rightmargin ignored (3a/3b)
+    }
+
+    [Test]
+    public static void MarginHints_RightmarginBottommarginIgnored()
+    {
+        // WPT body-margin-3a (standards) + 3b (quirks): <body rightmargin=100 bottommargin=100>
+        // asserts all four computed margins at the 8px UA default — no hint at all.
+        var page = Parse("<body rightmargin=12 bottommargin=14>x</body>");
         var body = FindTag(page.Root, "BODY");
-        Equal("11px", Hint(body, "margin-left"));
-        Equal("12px", Hint(body, "margin-right"));
-        Equal("13px", Hint(body, "margin-top"));
-        Equal("14px", Hint(body, "margin-bottom"));
+        True(!HasHint(body, "margin-left"), "rightmargin/bottommargin must not hint margin-left");
+        True(!HasHint(body, "margin-right"), "rightmargin must not hint margin-right");
+        True(!HasHint(body, "margin-top"), "rightmargin/bottommargin must not hint margin-top");
+        True(!HasHint(body, "margin-bottom"), "bottommargin must not hint margin-bottom");
     }
 
     [Test]
@@ -201,13 +225,12 @@ public static class Html5Batch15DimensionListHintTests
     [Test]
     public static void MarginHints_OwnSideSpecificBeatsPropagatedMarginwidth()
     {
-        // Unpinned mix (recorded ruling, sheet R4 amendment): the child body's own
-        // side-specific hint beats the propagated marginwidth on the same side; the
-        // propagated value stands on the other side.
+        // WPT body-margin-1k/1l: the child body's own leftmargin beats the iframe's propagated
+        // marginwidth ON BOTH SIDES (R13 addendum — corrects the batch-15 "unpinned mix" note).
         var page = Parse("<iframe marginwidth=10 srcdoc=\"<body leftmargin=20>x</body>\"></iframe>");
         var childBody = ChildBodyOf(page.Root);
         Equal("20px", Hint(childBody, "margin-left"));
-        Equal("10px", Hint(childBody, "margin-right"));
+        Equal("20px", Hint(childBody, "margin-right")); // own leftmargin covers both sides
     }
 
     [Test]
