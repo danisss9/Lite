@@ -701,3 +701,74 @@ pattern instead of `JsErrors.Dom`'s plain-object approach.
 
 Until these are decided, S5 will continue filing patch requests rather than
 implementing workarounds that would need to be reverted.
+
+---
+
+## S3 position statement — P-S4-3 (window[0] indexed access + window.open url-default)
+
+**For the joint §4.6 review with prototype-projection.** Prepared post-Window-3
+(2026-12-22); not implemented — needs the co-sign.
+
+### Current behavior (measured on merged main `2bbe6d0f`)
+
+- `window[0]` on the global reads **undefined** — no indexed access exists anywhere
+  on the globalThis → Window.prototype → WindowProperties chain. The index-keyed
+  child-context data DOES exist: `GetFrameProxies` (JsEngine.cs) builds an
+  index+name keyed dictionary projected through `window.frames` (batch-7 prototype
+  accessor), so `window.frames[0]` works today.
+- `window.length` is a **static** HostShim fallback data property (`= 0`,
+  lite shim "window === self" block) — not live, not the child-context count.
+- Named access works: `window[name]` resolves through the WindowProperties object
+  (`__lite_addWindowName` / `ResolveNamedWindowProperty`) — iframe `name` →
+  WindowProxy, element id/name → element or HtmlCollection.
+- `window.open(undefined, "foo")`: S4's JsWindow.open machinery (merged Window 2/3)
+  handles named lookup of existing contexts; the url-parameter **default**
+  (undefined → about:blank) is the half that needs verification against
+  `window-open-defaults.window.js`.
+
+### Desired behavior (HTML REC §7.3.3, 2014)
+
+- Window supports **indexed properties**: `window[i]` returns the i-th child
+  browsing context's WindowProxy; `window.length` is the live child-context count.
+- `window.open(undefined, name)` defaults the url to about:blank and reuses the
+  named existing context — WPT `html/browsers/the-window-object/window-open-defaults.window.js`
+  asserts `window[0] === window.open(undefined, "foo")` inside the frame's onload.
+  Also gated: `length-attribute.window.js` (live length).
+
+### Proposed approach (decision requested)
+
+1. **Indexed access lives on the WindowProperties layer, not as own globals** —
+   extend the existing named-access object (`lite/window-properties.js`) with
+   index-keyed configurable accessors synced from the same child-context enumeration
+   `GetFrameProxies` uses, OR read-time getters. Two landed patterns compete here:
+   the batch-7 prototype-accessor pattern (OnCreated subscription, read-time
+   getters closing over the engine) and the named-access sync-on-mutation layer.
+   **S3 recommendation: read-time getters on Window.prototype via the batch-7
+   OnCreated pattern** for indices and `length` — child-context enumeration is
+   cheap (few iframes), always live (no sync-point bugs like the named layer's
+   parse-ordering gap S4 documented in rulings-batch-s4-12.md), and consistent
+   with where `frames` now lives. The named-access layer stays as-is.
+2. **`window.length`** becomes a live prototype accessor (same subscription),
+   replacing the static HostShim fallback — same collision-class fix as batch 7
+   (a static own data property is not the silent-no-op class, but a live accessor
+   is the spec shape).
+3. **`window.open(undefined, name)` url-default** is **S4 custody** (JsWindow.open);
+   S3's half is only indexed access + length. The identity assertion
+   (`window[0] === window.open(...)`) additionally depends on **wrapper identity**
+   — the same WindowProxy object must be returned by both paths — which is agenda
+   item 1 of this review (unified node/context-keyed cache). Without that decision,
+   the WPT identity assertion may fail even with correct indexed access.
+4. **Timing** (why this needs the joint review, not a solo batch): indexed
+   accessors must see child contexts created mid-parse (K1 live iframes) — the
+   read-time getter design avoids sync-point questions entirely; a sync-on-mutation
+   design would need the parse-ordering rules S4 already hit for named lookup.
+
+### Asked of the review
+
+- Co-sign the read-time-getter placement (Window.prototype via OnCreated) for
+  indices + length, vs extending the WindowProperties sync layer.
+- Confirm the wrapper-identity decision (agenda item 1) covers WindowProxy identity
+  across `window[i]`, `window.frames[i]`, `window.open(...)` and named lookup —
+  the WPT assertion compares them with `===`.
+- S4 to confirm the url-default half of `window.open(undefined, name)` on their
+  side; S3 will pin `window[0]`/`length` both-ways once placed.
