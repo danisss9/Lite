@@ -30,6 +30,7 @@ internal static partial class Parser
 
     private const string UserAgentStylesheet = """
         div, section, article, header, footer, main, nav, aside, form, ul, ol, li, fieldset, figure, figcaption, address, details, summary, dialog { display: block; }
+        figure { margin-top: 1em; margin-bottom: 1em; margin-left: 40px; margin-right: 40px; }
         label { display: inline; }
         center { display: block; text-align: center; }
         center table { margin-left: auto; margin-right: auto; }
@@ -59,7 +60,7 @@ internal static partial class Parser
         code, kbd, samp, var, tt { font-family: monospace; }
         pre { display: block; font-family: monospace; white-space: pre; margin-top: 1em; margin-bottom: 1em; }
         blockquote { display: block; margin-top: 1em; margin-bottom: 1em; margin-left: 40px; margin-right: 40px; }
-        hr { display: block; border-top-width: 1px; border-top-color: gray; margin-top: 0.5em; margin-bottom: 0.5em; }
+        hr { display: block; color: gray; border-top-color: gray; border-right-color: gray; border-bottom-color: gray; border-left-color: gray; border-top-style: inset; border-right-style: inset; border-bottom-style: inset; border-left-style: inset; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; margin-top: 0.5em; margin-bottom: 0.5em; margin-left: auto; margin-right: auto; }
         br { display: inline; }
         nobr { white-space: nowrap; }
         nobr wbr { white-space: normal; }
@@ -96,6 +97,8 @@ internal static partial class Parser
         q::before { content: open-quote; }
         q::after { content: close-quote; }
         head, script, style, noscript, meta, link, title, base { display: none; }
+        area, basefont, noembed, noframes, param, rp, source, template, track { display: none; }
+        [hidden] { display: none; }
         """;
 
     // Tags that should not appear in the layout tree.
@@ -2315,8 +2318,14 @@ internal static partial class Parser
         void Hint(string property, string value)
         {
             // §6.4.4: the hint is an author rule of specificity 0 — only author (and user
-            // !important) declarations override it, never an inherited or UA/user value.
-            if (!node.StyleOverrides.ContainsKey(property) && !PresentationalHintIsOverridden(element, property, hintRules))
+            // !important) declarations override it, never an inherited or UA/user value. The
+            // override channel may already hold a UA-sheet value stamped by
+            // ExtractMatchedCssProperties (which runs earlier in Traverse for the properties
+            // AngleSharp.Css does not cascade), so the guard is the author-declaration check
+            // alone — ContainsKey would let a UA value block its own presentational hint
+            // (rulings-batch-13.md: list type vs the UA 'ol { list-style-type: decimal }',
+            // hr noshade vs the UA inset rule).
+            if (!PresentationalHintIsOverridden(element, property, hintRules))
             {
                 node.StyleOverrides[property] = value;
                 node.HintAppliedProps.Add(property);
@@ -2368,8 +2377,152 @@ internal static partial class Parser
         }
         // HTML §3.2.6.4: dir="auto" resolves directionality from the first strong directional
         // character (AL/R → rtl; L or none → ltr), rather than inheriting an ancestor's direction.
-        if (Attr("dir")?.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase) == true)
-            Hint("direction", ResolveAutoDirection(element.TextContent));
+        // REC §14.3.5: dir=ltr/rtl map to 'direction' as presentational hints (ASCII
+        // case-insensitive attribute value).
+        if (Attr("dir")?.Trim() is { } dirAttr)
+        {
+            if (dirAttr.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                Hint("direction", ResolveAutoDirection(element.TextContent));
+            else
+            {
+                var lower = dirAttr.ToLowerInvariant();
+                if (lower is "ltr" or "rtl") Hint("direction", lower);
+            }
+        }
+
+        // REC §14.3.8: list type hints. ol/li take case-SIGNIFICANT single-character keywords
+        // (1/a/A/i/I); ul/li take disc/circle/square matched ASCII case-insensitively. The
+        // comparison lowercases both sides ordinally — never OrdinalIgnoreCase or
+        // ToUpperInvariant, both of which fold U+017F (ſ) to s and would accept the non-ASCII
+        // spelling that WPT lists-presentational-hints-ascii-case-insensitive pins as invalid.
+        if (tag is "UL" or "OL" or "LI" && Attr("type") is { Length: > 0 } typeAttr)
+        {
+            var t = typeAttr.Trim();
+            string? mapped = null;
+            // The fork's IElement.TagName answers lowercase (S2's TAGNAME_CASE patch request),
+            // so normalize through TagOf before comparing.
+            var parentList = element.ParentElement is { } parentEl ? TagOf(parentEl) : null;
+            var olSet = tag == "OL" || (tag == "LI" && parentList == "OL");
+            var ulSet = tag == "UL" || (tag == "LI" && parentList != "OL");
+            if (olSet)
+                mapped = t switch
+                {
+                    "1" => "decimal", "a" => "lower-alpha", "A" => "upper-alpha",
+                    "i" => "lower-roman", "I" => "upper-roman", _ => null
+                };
+            if (mapped is null && ulSet)
+            {
+                var lower = t.ToLowerInvariant();
+                mapped = lower switch { "disc" => "disc", "circle" => "circle", "square" => "square", _ => null };
+            }
+            if (mapped is not null) Hint("list-style-type", mapped);
+        }
+
+        // REC §14.3.4: br clear hint (all → both).
+        if (tag == "BR" && Attr("clear") is { Length: > 0 } clearAttr)
+        {
+            var mapped = clearAttr.Trim().ToLowerInvariant() switch
+            {
+                "left" => "left", "right" => "right", "all" => "both", "none" => "none", _ => null
+            };
+            if (mapped is not null) Hint("clear", mapped);
+        }
+
+        // REC §14.3.12: hr presentational hints. color → border-*-color (and 'color', which the
+        // UA rule's gray otherwise supplies); noshade → border-style solid; size → border widths
+        // (parsed value ÷ 2) when color/noshade is present, else border-bottom-width 0 for size=1
+        // or height (value − 2)px for size > 1. align → auto-margin centering / edge flush.
+        if (tag == "HR")
+        {
+            var hasColorOrNoshade = element.HasAttribute("color") || element.HasAttribute("noshade");
+            if (Attr("color") is { Length: > 0 } hrColor)
+            {
+                var c = hrColor.Trim();
+                Hint("color", c);
+                Hint("border-top-color", c); Hint("border-right-color", c);
+                Hint("border-bottom-color", c); Hint("border-left-color", c);
+            }
+            if (element.HasAttribute("noshade"))
+            {
+                Hint("border-top-style", "solid"); Hint("border-right-style", "solid");
+                Hint("border-bottom-style", "solid"); Hint("border-left-style", "solid");
+            }
+            if (Attr("size") is { Length: > 0 } sizeAttr &&
+                int.TryParse(sizeAttr.Trim(), System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var size) && size >= 0)
+            {
+                if (hasColorOrNoshade)
+                {
+                    var half = (size / 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
+                    Hint("border-top-width", half); Hint("border-right-width", half);
+                    Hint("border-bottom-width", half); Hint("border-left-width", half);
+                }
+                else if (size == 1) Hint("border-bottom-width", "0px");
+                else if (size > 1)
+                    Hint("height", (size - 2).ToString(System.Globalization.CultureInfo.InvariantCulture) + "px");
+            }
+            if (Attr("align")?.Trim().ToLowerInvariant() is { } hrAlign)
+            {
+                if (hrAlign == "center") { Hint("margin-left", "auto"); Hint("margin-right", "auto"); }
+                else if (hrAlign == "left") { Hint("margin-left", "0px"); Hint("margin-right", "auto"); }
+                else if (hrAlign == "right") { Hint("margin-left", "auto"); Hint("margin-right", "0px"); }
+            }
+        }
+
+        // REC §14.3.9: table bordercolor hint (border widths come from the border attribute —
+        // see the table-border reftests; cell borders are paint scope).
+        if (tag == "TABLE" && Attr("bordercolor") is { Length: > 0 } borderColor)
+        {
+            var c = borderColor.Trim();
+            Hint("border-top-color", c); Hint("border-right-color", c);
+            Hint("border-bottom-color", c); Hint("border-left-color", c);
+        }
+
+        // REC §14.3.9: table border hint — a present, positively-parsing value sets the table's
+        // own border widths; a present value that fails to parse as a non-negative integer
+        // defaults to 1px; border=0 (or negative) sets no width. Cell borders driven by the
+        // table's border attribute are ancestor-dependent hints — paint scope (S7), see
+        // rulings-batch-13.md §2.
+        if (tag == "TABLE" && element.HasAttribute("border"))
+        {
+            var raw = Attr("border")?.Trim();
+            var px = 1;
+            if (!string.IsNullOrEmpty(raw) &&
+                int.TryParse(raw, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                px = parsed;
+            if (px > 0)
+            {
+                var w = px.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
+                Hint("border-top-width", w); Hint("border-right-width", w);
+                Hint("border-bottom-width", w); Hint("border-left-width", w);
+            }
+        }
+
+        // REC §14.4: replaced-element hints. border → border widths; align → float for
+        // left/right, vertical-align for top/middle/bottom (img, input, object, embed, iframe).
+        if (tag is "IMG" or "INPUT" or "OBJECT" or "EMBED" or "IFRAME")
+        {
+            if (Attr("border") is { Length: > 0 } borderAttr &&
+                int.TryParse(borderAttr.Trim(), System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out var borderPx) && borderPx >= 0)
+            {
+                var w = borderPx.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
+                Hint("border-top-width", w); Hint("border-right-width", w);
+                Hint("border-bottom-width", w); Hint("border-left-width", w);
+            }
+            if (Attr("align")?.Trim().ToLowerInvariant() is { } repAlign)
+            {
+                switch (repAlign)
+                {
+                    case "left": Hint("float", "left"); break;
+                    case "right": Hint("float", "right"); break;
+                    case "top": Hint("vertical-align", "top"); break;
+                    case "middle": Hint("vertical-align", "middle"); break;
+                    case "bottom": Hint("vertical-align", "bottom"); break;
+                }
+            }
+        }
     }
 
     private static void RefreshAutoDirectionAncestors(IElement element, DocumentState owner)
