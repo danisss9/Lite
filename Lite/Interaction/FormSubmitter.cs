@@ -21,10 +21,33 @@ internal readonly record struct FormSubmission(string Url, string Method, string
 internal static class FormSubmitter
 {
     /// <summary>Runs the form submission event, if requested, and returns the navigation that
-    /// both native interaction and DOM form methods must send.</summary>
+    /// both native interaction and DOM form methods must send. Interactive validation
+    /// (§4.10.22.3 step 4): unless the form or submitter has novalidate, invalid candidate
+    /// controls fire invalid and abort the submission.</summary>
     internal static NavigationRequest? PrepareNavigation(LayoutNode form, JsEngine engine,
         bool fireSubmitEvent, LayoutNode? submitter = null)
     {
+        // Interactive validation: form novalidate or submitter formnovalidate skips it.
+        var noValidate = form.Attributes.ContainsKey("novalidate") ||
+            (submitter is not null && submitter.Attributes.ContainsKey("formnovalidate"));
+        if (!noValidate)
+        {
+            bool allValid = true;
+            foreach (var ctrl in Descendants(form))
+            {
+                if (ctrl.TagName is not ("INPUT" or "SELECT" or "TEXTAREA" or "BUTTON")) continue;
+                if (!FormValidation.IsCandidate(ctrl)) continue;
+                var v = FormValidation.GetValidity(ctrl);
+                if (v.valid) continue;
+                allValid = false;
+                var invalid = new JsEvent();
+                invalid.Init("invalid", false, true);
+                invalid.target = JsElement.For(engine.RawEngine, ctrl);
+                EventDispatcher.DispatchEvent(ctrl, invalid, engine);
+            }
+            if (!allValid) return null;
+        }
+
         if (fireSubmitEvent)
         {
             var evt = new JsEvent();

@@ -25,6 +25,26 @@ internal static class FormState
     /// <summary>Tracks the currently open select dropdown NodeKey, if any.</summary>
     public static Guid? OpenDropdown { get; set; }
 
+    /// <summary>Controls whose value was changed by user interaction (the "dirty value
+    /// flag", HTML §4.10.5.2). tooLong/tooShort only apply when this flag is set.</summary>
+    private static readonly HashSet<Guid> _dirty = [];
+
+    public static bool IsDirty(Guid key) => _dirty.Contains(key);
+
+    public static void SetDirty(Guid key) => _dirty.Add(key);
+
+    public static void ClearDirty(Guid key) => _dirty.Remove(key);
+
+    // ---- text selection state (HTML §4.10.5.6) ----
+
+    private static readonly Dictionary<Guid, (int Start, int End, string Direction)> _selections = [];
+
+    public static (int Start, int End, string Direction) GetSelection(Guid key) =>
+        _selections.TryGetValue(key, out var sel) ? sel : (0, 0, "none");
+
+    public static void SetSelection(Guid key, int start, int end, string direction) =>
+        _selections[key] = (start, end, direction);
+
     private static readonly HashSet<Guid> _initialized = [];
 
     public static string GetTextValue(Guid key, string? defaultValue)

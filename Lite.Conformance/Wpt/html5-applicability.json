@@ -38474,18 +38474,18 @@
     },
     {
       "path": "html/semantics/forms/the-input-element/show-picker-disabled-readonly.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 44/44 subtests fail — input[type=button] showPicker() throws when disabled (assert_throws_dom: function \"() => { input.showPicker(); }\" threw object \"TypeError: not a function\" that is not a DOMException InvalidStateError: property \"cod); input[type=checkbox] showPicker() throws when disabled (assert_throws_dom: function \"() => { input.showPicker(); }\" threw object \"TypeError: not a function\" that is not a DOMException InvalidStateError: property \"cod); and 42 more. Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-input-element/show-picker-does-not-focus.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 22/22 subtests fail — input[type=button].showPicker() does not focus the element (promise_test: Unhandled rejection with value: object \"TypeError: not a function\"); input[type=checkbox].showPicker() does not focus the element (promise_test: Unhandled rejection with value: object \"TypeError: not a function\"); and 20 more. Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-input-element/show-picker-user-gesture.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 63/63 subtests fail — input[type=button] showPicker() requires a user gesture (assert_throws_dom: function \"() => { input.showPicker(); }\" threw object \"TypeError: not a function\" that is not a DOMException NotAllowedError: property \"code\"); input[type=button] showPicker() does not throw when user activation is active (promise_test: Unhandled rejection with value: object \"TypeError: not a function\"); and 61 more. Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-input-element/type-change-in-keypress-listener.html",
@@ -39039,33 +39039,33 @@
     },
     {
       "path": "html/semantics/forms/the-select-element/show-picker-being-cv-hidden.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — select showPicker() throws when content-visibility hidden (assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"ReferenceError: 'select' is not defined\" that is not a DOMException NotSupportedError). Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-select-element/show-picker-being-rendered.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — select showPicker() throws when not being rendered (assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"ReferenceError: 'select' is not defined\" that is not a DOMException NotSupportedError). Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-select-element/show-picker-disabled.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — select showPicker() throws when disabled (assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"ReferenceError: 'select' is not defined\" that is not a DOMException InvalidStateError). Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-select-element/show-picker-multiple.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — select showPicker() does not throw when called on a <select multiple> (promise_test: Unhandled rejection with value: object \"ReferenceError: 'select' is not defined\"). Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-select-element/show-picker-size.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 1/1 subtests fail — select showPicker() does not throw when called on a <select size=\"4\"> (promise_test: Unhandled rejection with value: object \"ReferenceError: 'select' is not defined\"). Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-select-element/show-picker-user-gesture.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-03 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the landed testdriver input automation (Milestone 3); 2/2 subtests fail — select showPicker() requires a user gesture (assert_throws_dom: function \"() => { select.showPicker(); }\" threw object \"TypeError: not a function\" that is not a DOMException NotAllowedError: property \"code); select showPicker() does not throw when user activation is active. (promise_test: Unhandled rejection with value: object \"TypeError: not a function\"). Engine gap: engine behavior owned by the Milestone 4 queue."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): showPicker() was added to the HTML Standard in 2022 (whatwg/html#5893); the 2014 REC §4.10.5 has no such method. Later-than-target behavior — not a 2014 obligation."
     },
     {
       "path": "html/semantics/forms/the-textarea-element/change-to-empty-value.html",
@@ -47309,8 +47309,8 @@
     },
     {
       "path": "html/semantics/forms/constraints/infinite_backtracking.tentative.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Infinite backtracking pattern terminates (assert_array_equals: lengths differ, expected array [Element node <input id=\"badinput\" type=\"text\" value=\"12345678901234567...] length 1, got object \"[object No). Engine gap: form semantics — owned by the Milestone 4 forms and DOM authority packages."
+      "classification": "post-target",
+      "reason": "Reviewed 2026-12-28 (S5 batch 1, post-target): .tentative suffix — WPT certifies the assertions do not match any agreed specification. There is nothing to conform to (three-lane plan §2.3 .tentative rule)."
     },
     {
       "path": "html/semantics/forms/constraints/radio-group-valueMissing.html",
