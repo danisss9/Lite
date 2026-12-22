@@ -1,60 +1,39 @@
-# Patch request S8 batch 2 -> S3 (JsEngine.cs custody): register the canvas script globals and
-# the HTMLCanvasElement width/height prototype forwarding. Ruling: TARGET — WPT
-# the-canvas-element/imagedata.html asserts `new ImageData(...)` exists with its validation
-# (7/7 subtests currently fail with "'ImageData' is not defined"), and historical.html requires
-# `new Path2D()` in its setup plus `String(path2d)` reading "[object Path2D]" before any
-# assertion runs (the branding needs both the parents-map entry and the WebIdlInterfaces TypeMap
-# entry in the companion S2 diff). The SetValue registrations run before
-# InstallInterfaceObjects, so the bootstrap's ctors loop adopts the host constructors onto the
-# new interface prototypes (the same pattern as Blob/URL/MutationObserver). The
-# HTMLCanvasElement shim entry forwards prototype width/height to the canvasWidth/canvasHeight
-# host properties that the S2 patch (s8-b2-canvas-element) adds to JsElement — without that
-# companion the shim answers undefined, so APPLY ORDER is: S8 branch merges first, then S2
-# applies s8-b2-canvas-element + s8-b2-webidl-typemap, then S3 applies this diff. Verified
-# before generating: with all three diffs' edits applied, live-engine tests passed for
-# `new ImageData(2,3)` (width/height/data.length/instanceof Uint8ClampedArray/instanceof
-# ImageData/String(d) == "[object ImageData]"), the imagedata validation error names
-# (IndexSizeError/InvalidStateError surfacing with .name intact), `new Path2D()` branding and
-# instanceof, historical.html's absence assertions ('width' in ctx, 'Path' in window,
-# 'resolution' in new ImageData(1,1), 'addPathByStrokingPath' in path2d — all absent), and
-# canvas.width/height reading 50/30 as numbers with the setter reflecting to the content
-# attribute. Applies against main at 290630a5; compile-verified against that tree PLUS the S8
-# batch-2 custody types (merge dependency: references Media.JsImageData/Media.JsPath2D, which
-# exist only on S8's branch).
+# Patch request S8 batch 2 -> S3 (JsEngine.cs custody), AMENDED 2026-12-22 post-§6-ruling:
+# HTMLCanvasElement width/height prototype forwarding ONLY.
+#
+# Amendment history (integrator §6 structural ruling, 2026-12-22, post-Integration-Window-1):
+# - The ImageData global constructor registration is RULED POST-TARGET ("ImageData constructor
+#   postdates the 2014 REC; 2014 creation path is createImageData()") and is REMOVED from this
+#   diff. The JsImageData backing type stays in S8 custody (it backs createImageData).
+#   Manifest: the-canvas-element/imagedata.html reclassified post-target (S8-B4-IDC).
+# - The Path2D global registration is UNRULED (no verified 2014-era evidence either way;
+#   MS-HTML5 documents no Path2D page and absence of a page is not absence from the REC) and
+#   is split out into docs/html5-phase/patches/s8-b4-path2d-global-HOLD.diff — DO NOT apply
+#   that file until the integrator rules on Path2D's era status.
+# - The original diff's TARGET justification (imagedata.html 7/7 + historical.html setup) is
+#   void: imagedata.html is now post-target entry-level and historical.html is mixed with only
+#   its "ImageData support for resolution" subtest ruled post-target (S8-B4-IDC).
+#
+# What remains here is unambiguously 2014-target: REC §4.11.4 — "The width and height IDL
+# attributes must reflect the respective content attributes of the same name" (defaults
+# 300x150) and the bitmap-dimensions rule. The shim entry forwards prototype width/height to
+# the canvasWidth/canvasHeight host properties that the S2 patch (s8-b2-canvas-element) adds
+# to JsElement — without that companion the shim answers undefined, so APPLY ORDER is: S8
+# branch merges first, then S2 applies s8-b2-canvas-element + s8-b2-webidl-typemap, then S3
+# applies this diff. WPT: the-canvas-element/size.attributes.style.html (canvas.width === 50
+# got undefined). Line numbers are approximate (written against main 290630a5; re-verify
+# context on current main 7a4d2583) — apply by context.
 --- a/Lite/Scripting/JsEngine.cs
 +++ b/Lite/Scripting/JsEngine.cs
-@@ -468,6 +468,12 @@ internal class JsEngine : IDisposable
-         _engine.SetValue("ResizeObserver", typeof(Dom.JsResizeObserver));
-         _engine.SetValue("IntersectionObserver", typeof(Dom.JsIntersectionObserver));
- 
-+        // Canvas script globals (S8 batch 2, patch s8-b2-canvas-globals): ImageData and Path2D
-+        // are constructible host types (WPT imagedata.html / historical.html). Registered before
-+        // InstallInterfaceObjects so the bootstrap adopts them onto their interface prototypes.
-+        _engine.SetValue("ImageData", typeof(Media.JsImageData));
-+        _engine.SetValue("Path2D", typeof(Media.JsPath2D));
-+
-         // Event / CustomEvent constructors (JsEvent is a superset of all event interfaces)
-         _engine.SetValue("Event", typeof(JsEvent));
-         _engine.SetValue("CustomEvent", typeof(JsEvent));
-@@ -697,6 +703,9 @@ internal class JsEngine : IDisposable
-             MessagePort: 'EventTarget', TextMetrics: null, DOMRect: null, DOMRectReadOnly: null,
-             CanvasRenderingContext2D: null, MutationObserver: null, MutationRecord: null,
-             ResizeObserver: null,
-+            // Canvas script interfaces (S8 batch 2, patch s8-b2-canvas-globals): host-bound
-+            // constructors registered above; the ctors loop adopts them onto these prototypes.
-+            ImageData: null, Path2D: null,
-           };
-           const statics = {
-             Event: {
-@@ -788,6 +797,12 @@ internal class JsEngine : IDisposable
+@@ -788,6 +788,12 @@ internal class JsEngine : IDisposable
            // forwarding to the tag-gated host properties on the element wrapper.
            (function () {
              var obsoleteProps = {
-+              // HTMLCanvasElement width/height (S8 batch 2, patch s8-b2-canvas-globals): the
-+              // §4.11.4 numeric content-attribute reflection shares this forwarding mechanism
-+              // (canvas is not an obsolete interface). The distinct host names are deliberate —
-+              // a C# `width` member on the element wrapper would shadow the marquee/frameset
-+              // width shims in this same map on those tags.
++              // HTMLCanvasElement width/height (S8 batch 2, patch s8-b2-canvas-globals
++              // amended 2026-12-22): the §4.11.4 numeric content-attribute reflection shares
++              // this forwarding mechanism (canvas is not an obsolete interface). The distinct
++              // host names are deliberate — a C# `width` member on the element wrapper would
++              // shadow the marquee/frameset width shims in this same map on those tags.
 +              HTMLCanvasElement: { width: 'canvasWidth', height: 'canvasHeight' },
                HTMLMarqueeElement: {
                  behavior: 'marqueeBehavior', bgColor: 'marqueeBgColor',

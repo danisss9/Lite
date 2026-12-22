@@ -48454,8 +48454,121 @@
     },
     {
       "path": "html/semantics/embedded-content/the-canvas-element/historical.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "mixed",
+      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); no subtests are reported (0 subtests reported). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package. Era split (2026-12-22 S8-B4-IDC, integrator §6 ruling item 2): 1 of 22 subtests are post-target — ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2). Post-target subtests: ImageData support for resolution. The other 21 subtests are historical-absence assertions the ruling did not adjudicate; they stay included with a pending-adjudication reason (flags: Path2D setup dependency — era status unruled, file currently reports 0 subtests because setup throws; drawSystemFocusRing/drawCustomFocusRing absence binds post-2014 removals; 'Path'/bitmaprenderer touch post-2014 surface — see docs/html5-phase/rulings-post-window-1.md).",
+      "assertionInventoryComplete": true,
+      "assertions": [
+        {
+          "name": "Canvas support for supportsContext",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Canvas support for probablySupportsContext",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for width",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for height",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Canvas support for setContext",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Canvas support for transferControlToProxy",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Window support for CanvasProxy",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Canvas support for commit",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D constructors",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Path2D support for addPathByStrokingPath",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Path2D support for addText",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Path2D support for addPathByStrokingText",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "ImageBitmapRenderingContext support for transferImageBitmap",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Window support for Path",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Canvas support for toDataURLHD",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "Canvas support for toBlobHD",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for createImageDataHD",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for getImageDataHD",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for putImageDataHD",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "ImageData support for resolution",
+          "classification": "post-target",
+          "reason": "ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2). The subtest constructs `new ImageData(1, 1)` to assert the absent 'resolution' member; on a 2014-target engine the ImageData global is not exposed, so the guard skips — but the entry as written binds the post-2014 constructor surface. Reclassified rather than absorbed (truth rules §4.6)"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for drawSystemFocusRing",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        },
+        {
+          "name": "CanvasRenderingContext2D support for drawCustomFocusRing",
+          "classification": "included",
+          "reason": "historical-absence assertion not adjudicated by the 2026-12-22 §6 ruling; retained as included pending integrator era adjudication (docs/html5-phase/rulings-post-window-1.md) so no coverage is silently dropped"
+        }
+      ]
     },
     {
       "path": "html/semantics/embedded-content/the-canvas-element/security.drawImage.image.redirect.html",
@@ -49844,8 +49957,8 @@
     },
     {
       "path": "html/semantics/embedded-content/the-canvas-element/imagedata.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 7/7 subtests fail — ImageData(w, h), width cannot be 0 (assert_throws_dom: function \"function() {\n        new ImageData(0, 1);\n    }\" threw object \"ReferenceError: 'ImageData' is not defined\" that is not a DOMExcepti); ImageData(w, h), height cannot be 0 (assert_throws_dom: function \"function() {\n        new ImageData(1, 0);\n    }\" threw object \"ReferenceError: 'ImageData' is not defined\" that is not a DOMExcepti); and 5 more. Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B4-IDC, integrator §6 ruling item 2): ImageData constructor postdates the 2014 REC; 2014 creation path is createImageData() (integrator §6 ruling 2026-12-22, item 2). All 7 subtests construct via `new ImageData(...)`: ImageData(w, h), width cannot be 0; ImageData(w, h), height cannot be 0; ImageData(w, h), exposed attributes check; ImageData(buffer, w), the buffer size must be a multiple of 4; ImageData(buffer, w), buffer size must be a multiple of the image width; ImageData(buffer, w, h), buffer.length == 4 * w * h must be true; ImageData(buffer, w, opt h), exposed attributes check. The JsImageData backing type is retained for createImageData() (ruling); the global constructor registration is not 2014-target surface — docs/html5-phase/patches/s8-b2-canvas-globals.diff is amended to drop it before S3 applies. Reclassified rather than absorbed (truth rules §4.6)."
     },
     {
       "path": "html/semantics/embedded-content/the-canvas-element/security.pattern.canvas.fillStyle.cross.html",
@@ -51204,8 +51317,8 @@
     },
     {
       "path": "html/semantics/embedded-content/the-canvas-element/2d-getcontext-options.html",
-      "classification": "included",
-      "reason": "Reviewed 2026-11-05 (inventory batch; included, reviewed-failing — feeds the Milestone 4 engine queue): executed under the M1 inventory-completion survey (single-origin ConformanceServer serving); 1/1 subtests fail — Options conversion for getContext(\"2d\") (assert_array_equals: order of operations (creation) lengths differ, expected array [\"alpha\", \"colorSpace\", \"colorSpace toString\", \"desynchronized\", \"willReadFre). Engine gap: embedded-content semantics (media, iframe, image loading) — owned by the Milestone 4 embedded-content package."
+      "classification": "post-target",
+      "reason": "Post-target (2026-12-22 S8-B4-GCO, integrator §6 ruling item 1): Canvas 2D Context dictionary member postdates the 2014 REC's referenced snapshot (integrator §6 ruling 2026-12-22, item 1; REC §4.11.4 references the 2014-era Canvas 2D Context specification). The file's single subtest asserts the five-member conversion order (alpha, colorSpace, \"colorSpace toString\", desynchronized, willReadFrequently) on both creation and caching; colorSpace, desynchronized and willReadFrequently were added to the Canvas 2D Context specification after 2014, so a 2014-target engine converting only the 2014-era options cannot satisfy the order assertions. The 2014-era getContext(\"2d\") with no options and the alpha option remain target: alpha:false creates an opaque backing store (Lite/Scripting/Dom/JsCanvasContext2D.cs, S8 batch 2) and is pinned in Lite.Tests/CanvasScriptTests.cs; no modern member is converted by the engine. Reclassified rather than absorbed (truth rules §4.6)."
     },
     {
       "path": "html/semantics/embedded-content/the-canvas-element/context.arguments.missing.html",
