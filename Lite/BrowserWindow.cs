@@ -36,6 +36,9 @@ public class BrowserWindow
 
     // Scrollbar drag state
     private bool _draggingScrollbar;
+    // Held-modifier state for the DOM-key-name input path (SendKey): the bridge delivers one
+    // key at a time with no modifier word, so chords like Shift+Tab are reconstructed here.
+    private bool _keyShift, _keyCtrl, _keyAlt, _keyMeta;
     private float _scrollbarGrabOffset; // Y offset within thumb where drag started
 
     // Range slider drag state
@@ -844,8 +847,18 @@ public class BrowserWindow
         if (_loading != null) return;
         if (_rootNode == null) return;
         var vk = ResolveVirtualKey(key);
-        var proceed = DispatchKeyEvent(down, vk != 0 ? MapVirtualKey(vk) : key, vk, vk != 0 ? MapVirtualKeyToCode(vk) : "", default);
-        if (down && vk == 0x09 && proceed) MoveFocus(backward: false);
+        // Track held modifiers so shifted chords (Shift+Tab) work and every subsequent key
+        // event carries the correct modifier flags.
+        switch (vk)
+        {
+            case 0x10: _keyShift = down; break;
+            case 0x11: _keyCtrl = down; break;
+            case 0x12: _keyAlt = down; break;
+            case 0x5B: _keyMeta = down; break;
+        }
+        var modifiers = new KeyModifiers(_keyCtrl, _keyShift, _keyAlt, _keyMeta);
+        var proceed = DispatchKeyEvent(down, vk != 0 ? MapVirtualKey(vk) : key, vk, vk != 0 ? MapVirtualKeyToCode(vk) : "", modifiers);
+        if (down && vk == 0x09 && proceed) MoveFocus(backward: _keyShift);
     }
 
     /// <summary>Sequential focus navigation (HTML §6.6.3): moves focus to the next (or
@@ -966,13 +979,38 @@ public class BrowserWindow
         evt.isTrusted = true; // user-agent-generated: native hosts and injected input alike
         evt.target = Scripting.Dom.JsElement.For(jsEngine.RawEngine, targetNode);
         EventDispatcher.DispatchEvent(targetNode, evt, jsEngine);
-        return !evt.defaultPrevented;
+        var proceed = !evt.defaultPrevented;
+        // UI Events §9.3.1: a character-producing key fires keypress after keydown and before
+        // text input — printable keys carry the character code, Enter carries 13.
+        if (down && (vk == 0x0D || (keyName.Length == 1 && !char.IsControl(keyName[0]))))
+        {
+            var press = new Scripting.Dom.JsEvent();
+            press.Init("keypress", true, true);
+            press.key = keyName;
+            var charCode = vk == 0x0D ? 13 : keyName[0];
+            press.charCode = charCode;
+            press.keyCode = charCode;
+            press.which = charCode;
+            press.ctrlKey = modifiers.Ctrl;
+            press.shiftKey = modifiers.Shift;
+            press.altKey = modifiers.Alt;
+            press.metaKey = modifiers.Meta;
+            press.isTrusted = true;
+            press.target = evt.target;
+            EventDispatcher.DispatchEvent(targetNode, press, jsEngine);
+            if (press.defaultPrevented) proceed = false;
+        }
+        return proceed;
     }
 
     /// <summary>A character was typed ('\b' for Backspace, '\r' for Enter).</summary>
     internal void OnChar(char c)
     {
         if (_loading != null) return;
+        // WebDriver key code points (U+E000–U+E05F) are key codes, not text: a driver script
+        // that sends a special key through send_keys makes the shim emit a char op for it,
+        // and inserting a private-use character would corrupt the focused control's value.
+        if (c is >= '\uE000' and <= '\uE05F') return;
         if (FormState.FocusedInput == null || _rootNode == null) return;
         if (c == '\b')
         {
@@ -1679,6 +1717,11 @@ public class BrowserWindow
         "ArrowDown" => 0x28,
         "Insert" => 0x2D,
         "Delete" => 0x2E,
+        "Cancel" => 0x03,
+        "Clear" => 0x0C,
+        "Help" => 0x2F,
+        "Meta" or "MetaLeft" or "MetaRight" => 0x5B,
+        "Separator" => 0x6C,
         "*" => 0x6A,
         "+" => 0x6B,
         ";" => 0xBA,
@@ -1692,6 +1735,45 @@ public class BrowserWindow
         "\\" => 0xDC,
         "]" => 0xDD,
         "'" => 0xDE,
+        // WebDriver key code points (U+E000–U+E05F), the numbering WPT tests use:
+        // E004=Tab, E008=Shift, E009=Control, E03D=Meta, E050–E053 right-side modifiers.
+        "\uE001" => 0x03, // Cancel
+        "\uE002" => 0x2F, // Help
+        "\uE003" => 0x08, // Backspace
+        "\uE004" => 0x09, // Tab
+        "\uE005" => 0x0C, // Clear
+        "\uE006" or "\uE007" => 0x0D, // Return / Enter
+        "\uE008" => 0x10, // Shift
+        "\uE009" => 0x11, // Control
+        "\uE00A" => 0x12, // Alt
+        "\uE00B" => 0x13, // Pause
+        "\uE00C" => 0x1B, // Escape
+        "\uE00D" => 0x20, // Space
+        "\uE00E" => 0x21, // PageUp
+        "\uE00F" => 0x22, // PageDown
+        "\uE010" => 0x23, // End
+        "\uE011" => 0x24, // Home
+        "\uE012" => 0x25, // ArrowLeft
+        "\uE013" => 0x26, // ArrowUp
+        "\uE014" => 0x27, // ArrowRight
+        "\uE015" => 0x28, // ArrowDown
+        "\uE016" => 0x2D, // Insert
+        "\uE017" => 0x2E, // Delete
+        "\uE018" => 0xBA, // Semicolon
+        "\uE019" => 0xBB, // Equals
+        "\uE024" => 0x6A, // NumpadMultiply
+        "\uE025" => 0x6B, // NumpadAdd
+        "\uE026" => 0x6C, // NumpadSeparator
+        "\uE027" => 0x6D, // NumpadSubtract
+        "\uE028" => 0x6E, // NumpadDecimal
+        "\uE029" => 0x6F, // NumpadDivide
+        "\uE03D" => 0x5B, // Meta
+        "\uE050" => 0x10, // ShiftRight
+        "\uE051" => 0x11, // ControlRight
+        "\uE052" => 0x12, // AltRight
+        "\uE053" => 0x5B, // MetaRight
+        _ when key.Length == 1 && key[0] is >= '\uE01A' and <= '\uE023' => 0x60 + (key[0] - '\uE01A'), // Numpad0–9
+        _ when key.Length == 1 && key[0] is >= '\uE031' and <= '\uE03C' => 0x70 + (key[0] - '\uE031'), // F1–F12
         _ when key.Length == 1 && AsciiChar.IsDigit(key[0]) => key[0],
         _ when key.Length == 1 && AsciiChar.IsLetter(key[0]) => char.ToUpperInvariant(key[0]),
         _ when key.Length >= 2 && key[0] == 'F' && int.TryParse(key[1..], out var fn) && fn is >= 1 and <= 12 => 0x70 + fn - 1,
@@ -1720,6 +1802,11 @@ public class BrowserWindow
         0x28 => "ArrowDown",
         0x2D => "Insert",
         0x2E => "Delete",
+        0x03 => "Cancel",
+        0x0C => "Clear",
+        0x2F => "Help",
+        0x5B => "Meta",
+        0x6C => "Separator",
         >= 0x30 and <= 0x39 => ((char)vk).ToString(),
         >= 0x41 and <= 0x5A => ((char)vk).ToString().ToLower(),
         >= 0x60 and <= 0x69 => (vk - 0x60).ToString(),
@@ -1765,6 +1852,11 @@ public class BrowserWindow
         0x28 => "ArrowDown",
         0x2D => "Insert",
         0x2E => "Delete",
+        0x03 => "Cancel",
+        0x0C => "Clear",
+        0x2F => "Help",
+        0x5B => "MetaLeft",
+        0x6C => "NumpadSeparator",
         >= 0x30 and <= 0x39 => "Digit" + (char)vk,
         >= 0x41 and <= 0x5A => "Key" + (char)vk,
         >= 0x60 and <= 0x69 => "Numpad" + (vk - 0x60),

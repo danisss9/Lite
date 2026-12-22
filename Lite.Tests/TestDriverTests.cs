@@ -85,4 +85,121 @@ public static class TestDriverTests
             """);
         Equal("yes", engine.RawEngine.GetValue("__hit").ToString());
     }
+
+    [Test]
+    public static void Keypress_FiresBetweenKeydownAndTextInput()
+    {
+        var engine = Load("<input id='t' value=''>");
+        engine.Execute("""
+            window.keys = [];
+            var t = document.getElementById('t');
+            t.addEventListener('keydown', function (e) { keys.push('down:' + e.key); });
+            t.addEventListener('keypress', function (e) { keys.push('press:' + e.key + ':' + e.charCode + ':' + e.isTrusted); });
+            t.addEventListener('input', function () { keys.push('input'); });
+            """);
+        ClickById(engine, "'t'");
+        Drive(engine, """{"op":"key","kind":"down","key":"h"}""");
+        Drive(engine, """{"op":"char","ch":104}""");
+        Drive(engine, """{"op":"key","kind":"up","key":"h"}""");
+        engine.DrainTree();
+        // UI Events §9.3.1 order: keydown → keypress (charCode = the character) → text input.
+        Equal("down:h,press:h:104:true,input", engine.RawEngine.Evaluate("keys.join(',')").ToString());
+    }
+
+    [Test]
+    public static void SendKeys_PuaTab_MovesFocusAndReportsTabKey()
+    {
+        var engine = Load("<button id='b1' style='width:60px;height:24px'>one</button><button id='b2' style='width:60px;height:24px'>two</button>");
+        engine.Execute("""
+            window.seen = [];
+            var b1 = document.getElementById('b1');
+            b1.addEventListener('keydown', function (e) { seen.push(e.key + ':' + e.keyCode + ':' + e.code); });
+            b1.focus();
+            """);
+        // WebDriver key code \uE004 (Tab) — must translate to key "Tab", keyCode 9, and run
+        // Tab's default action: sequential focus navigation.
+        Drive(engine, """{"op":"key","kind":"down","key":"\uE004"}""");
+        Drive(engine, """{"op":"key","kind":"up","key":"\uE004"}""");
+        engine.DrainTree();
+        Equal("b2|Tab:9:Tab", engine.RawEngine.Evaluate(
+            "document.activeElement.id + '|' + seen.join(',')").ToString());
+
+        // A cancelled keydown suppresses the default action — focus stays put.
+        engine.Execute("""
+            document.getElementById('b2').addEventListener('keydown', function (e) {
+              if (e.key === 'Tab') e.preventDefault();
+            });
+            """);
+        Drive(engine, """{"op":"key","kind":"down","key":"\uE004"}""");
+        Drive(engine, """{"op":"key","kind":"up","key":"\uE004"}""");
+        engine.DrainTree();
+        Equal("b2", engine.RawEngine.Evaluate("document.activeElement.id").ToString());
+    }
+
+    [Test]
+    public static void SendKeys_ShiftTab_MovesFocusBackward()
+    {
+        var engine = Load("<button id='b1' style='width:60px;height:24px'>one</button><button id='b2' style='width:60px;height:24px'>two</button><button id='b3' style='width:60px;height:24px'>three</button>");
+        engine.Execute("""
+            window.seen = [];
+            var b2 = document.getElementById('b2');
+            b2.addEventListener('keydown', function (e) { seen.push(e.key + ':' + e.shiftKey); });
+            b2.focus();
+            """);
+        Drive(engine, """{"op":"key","kind":"down","key":"\uE008"}"""); // Shift down
+        Drive(engine, """{"op":"key","kind":"down","key":"\uE004"}"""); // Tab down
+        Drive(engine, """{"op":"key","kind":"up","key":"\uE004"}""");
+        Drive(engine, """{"op":"key","kind":"up","key":"\uE008"}"""); // Shift up
+        engine.DrainTree();
+        // The bridge delivers one key at a time; held-modifier state makes Shift+Tab go back.
+        Equal("b1|Shift:true,Tab:true", engine.RawEngine.Evaluate(
+            "document.activeElement.id + '|' + seen.join(',')").ToString());
+    }
+
+    [Test]
+    public static void OnChar_RefusesWebDriverKeyCodes()
+    {
+        var engine = Load("<input id='t' value=''>");
+        engine.Execute("""
+            window.inputs = 0;
+            var t = document.getElementById('t');
+            t.addEventListener('input', function () { inputs++; });
+            t.focus();
+            """);
+        Drive(engine, """{"op":"char","ch":57348}"""); // \uE004 — a key code, not text
+        engine.DrainTree();
+        Equal("|0", engine.RawEngine.Evaluate(
+            "document.getElementById('t').value + '|' + inputs").ToString());
+        Drive(engine, """{"op":"char","ch":104}"""); // ordinary text still inserts
+        engine.DrainTree();
+        Equal("h|1", engine.RawEngine.Evaluate(
+            "document.getElementById('t').value + '|' + inputs").ToString());
+    }
+
+    [Test]
+    public static void DocumentState_WindowFocused_DefaultsTrue()
+    {
+        var engine = Load("<p>hi</p>");
+        True(engine.DocumentState.WindowFocused, "headless single window is always focused");
+    }
+
+    [Test]
+    public static void DocumentBaseUrl_FollowsDynamicBaseHref()
+    {
+        var engine = Load("<p>x</p>");
+        Equal("http://driver.test/", engine.DocumentBaseUrl);
+        // A dynamically inserted <base href> takes effect on the next read (HTML §4.2.3).
+        engine.Execute("""
+            window.__b = document.createElement('base');
+            __b.setAttribute('href', 'http://example.org/foo/');
+            document.head.appendChild(__b);
+            """);
+        Equal("http://example.org/foo/", engine.DocumentBaseUrl);
+        // A relative href resolves against the document address (the fallback base URL).
+        engine.Execute("__b.setAttribute('href', 'bar/');");
+        Equal("http://driver.test/bar/", engine.DocumentBaseUrl);
+        // Removing the element restores the construction-time base URL.
+        engine.Execute("document.head.removeChild(__b);");
+        Equal("http://driver.test/", engine.DocumentBaseUrl);
+    }
 }

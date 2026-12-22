@@ -13,11 +13,37 @@ internal sealed class DocumentState(IDocument? document, string address, string 
     internal IDocument? Document { get; } = document;
     internal Scripting.JsEngine? Engine { get; set; }
     internal LayoutNode? ActiveElement { get; set; }
+    /// <summary>Whether the window hosting this document is the focused window — the state
+    /// document.hasFocus() reports (HTML §7.4.1). Headless ruling: the conformance harness
+    /// runs a single window that is always focused, so this defaults true; a host with real
+    /// window-focus settability (or a test) sets it. Programmatic element focus does not
+    /// change it — browsers keep hasFocus() false on an unfocused window even when
+    /// activeElement is set.</summary>
+    internal bool WindowFocused { get; set; } = true;
     internal Parser.ParseState? ParserContext { get; init; }
     internal BrowserSession? Session { get; init; }
     internal string Address { get; } = address;
     internal string Url { get; set; } = address;
-    internal string BaseUrl { get; } = baseUrl;
+    /// <summary>The document base URL (HTML §4.2.3): the first &lt;base href&gt; in tree
+    /// order, parsed against the document address — the fallback base URL, which for srcdoc
+    /// documents carries the embedder's base. Computed on read so dynamic &lt;base&gt;
+    /// changes (attribute set, insertion, removal) are reflected without mutation hooks;
+    /// with no such element, or when the parse fails, the construction-time base URL (the
+    /// behavior base-less documents have always had) is returned. Resolving against
+    /// <see cref="Address"/> rather than the construction value matches the parser's own
+    /// parse-time resolution (Parser.ParseOpenedDocument) and avoids double-resolving a
+    /// relative parse-time href.</summary>
+    internal string BaseUrl => ResolveBaseUrl();
+
+    private readonly string _constructionBaseUrl = baseUrl;
+
+    private string ResolveBaseUrl()
+    {
+        var href = Document?.QuerySelector("base[href]")?.GetAttribute("href");
+        if (href is null) return _constructionBaseUrl;
+        return UrlUtils.Resolve(href, Address) ?? _constructionBaseUrl;
+    }
+
     /// <summary>The canonical Encoding Standard name of the encoding the document bytes were
     /// decoded with (document.characterSet/inputEncoding/charset).</summary>
     internal string Charset { get; init; } = EncodingNames.Utf8;
