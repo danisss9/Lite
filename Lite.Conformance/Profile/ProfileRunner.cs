@@ -223,7 +223,8 @@ internal static class ProfileRunner
         Console.WriteLine($"        releaseReady={releaseReady.ToString().ToLowerInvariant()} " +
                           $"(normative inventory complete={inventoryComplete.ToString().ToLowerInvariant()})");
         Console.WriteLine($"        report: {destination}");
-        Console.WriteLine($"        es2020ProfileReady={es2020Ready.ToString().ToLowerInvariant()} ({es2020.Blockers.Count} blockers)");
+        Console.WriteLine($"        es2020ProfileReady={es2020Ready.ToString().ToLowerInvariant()} ({es2020.Blockers.Concat(evidenceBlockers).Distinct().Count()} blockers)");
+        foreach (var blocker in evidenceBlockers.Distinct()) Console.WriteLine($"          {blocker}");
         if (requireEs2020Ready && !es2020Ready) return 1;
         Console.WriteLine($"        html5ProfileReady={htmlReady.ToString().ToLowerInvariant()} ({htmlBlockers.Count} blockers)");
         if (requireHtmlReady && !htmlReady)

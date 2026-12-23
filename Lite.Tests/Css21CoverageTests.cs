@@ -236,8 +236,17 @@ public static class Css21CoverageTests
     [Test]
     public static void Readiness_NeedsEveryShardTheCurrentInventoryAndHonestStatuses()
     {
+        if (!File.Exists(WptCatalog.ManifestPath)) return; // bare checkout: the catalog itself blocks
         // The official catalog is a build product: a fresh checkout has the suite but not the catalog.
-        if (!File.Exists(WptCatalog.ManifestPath) || OfficialCatalog.Ensure() is null) return;
+        // Every evidence report hashes that file, so one made here goes again: left behind, it
+        // changes the identity during this very run and the unit report counts as stale.
+        var absent = !File.Exists(OfficialCatalog.CatalogPath);
+        try { if (OfficialCatalog.Ensure() is not null) ReadinessNeedsHonestEvidence(); }
+        finally { if (absent) File.Delete(OfficialCatalog.CatalogPath); }
+    }
+
+    private static void ReadinessNeedsHonestEvidence()
+    {
         // Evidence as a complete, passing run would write it, and every obligation implemented.
         var requirements = Css21Inventory.Read(Css21Inventory.RequirementsFile);
         var obligations = requirements["requirements"]!.AsArray().OfType<JsonObject>().ToArray();
