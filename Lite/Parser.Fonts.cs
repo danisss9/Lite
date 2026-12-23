@@ -157,7 +157,7 @@ internal static partial class Parser
                 }
                 if (++i >= family.Length) return null;
                 var digits = 0;
-                while (digits < 6 && i + digits < family.Length && char.IsAsciiHexDigit(family[i + digits])) digits++;
+                while (digits < 6 && i + digits < family.Length && Uri.IsHexDigit(family[i + digits])) digits++;
                 if (digits == 0) { name.Append(family[i++]); continue; }
                 var code = Convert.ToInt32(family.Substring(i, digits), 16);
                 name.Append(System.Text.Rune.IsValid(code) && code != 0 ? new System.Text.Rune(code).ToString() : "\uFFFD");
