@@ -92,7 +92,7 @@ internal static class StyleResolver
     /// descendant, whatever their own font size, line-height-125). Copying the raw '1em' down
     /// the override channel re-resolved it against each descendant's font: a 50px child got
     /// 50px lines. Unitless numbers and keywords inherit as they are.</summary>
-    private static string ComputedForInheritance(LayoutNode node, string prop, string value)
+    internal static string ComputedForInheritance(LayoutNode node, string prop, string value)
     {
         var v = value.Trim();
         if (v.Length == 0 || !(v.EndsWith("em", StringComparison.OrdinalIgnoreCase) ||
@@ -272,7 +272,7 @@ internal static class StyleResolver
     /// engine-side rule (:lang/:link/dynamic) that wrote through the override channel. A
     /// declared 'inherit' inherits. Text and anonymous boxes never declare anything; a
     /// generated box declares what its pseudo-element rule stored on it.</summary>
-    private static bool DeclaresOwnValue(LayoutNode node, string prop)
+    internal static bool DeclaresOwnValue(LayoutNode node, string prop)
     {
         if (node.TagName == "#text" || node.TagName.StartsWith("#anon", StringComparison.Ordinal)) return false;
         if (node.TagName.StartsWith('#'))

@@ -178,25 +178,35 @@ internal static partial class Drawer
         var leftX = outer?.Contains("left") == true ? tableBox.Left : box.BorderBox.Left;
         var rightX = outer?.Contains("right") == true ? tableBox.Right : box.BorderBox.Right;
 
+        // §8.5.3: where two 'double' sides meet, the inner lines join each other at the inner
+        // corner instead of running through to the outer line (c5522-ibrdr-000).
+        static float Join((float width, BorderStyle style, SKColor color) side) =>
+            side.style == BorderStyle.Double && side.width >= 3f ? side.width - DoubleLine(side.width) : 0f;
         DrawBorderSide(canvas, leftX, topY + topE.width / 2,
                         rightX, topY + topE.width / 2,
-                        topE.width, topE.color, topE.style, leading: true, collapsed: collapsedModel);
+                        topE.width, topE.color, topE.style, leading: true, collapsed: collapsedModel, Join(leftE), Join(rightE));
         DrawBorderSide(canvas, rightX - rightE.width / 2, topY,
                         rightX - rightE.width / 2, bottomY,
-                        rightE.width, rightE.color, rightE.style, leading: false, collapsed: collapsedModel);
+                        rightE.width, rightE.color, rightE.style, leading: false, collapsed: collapsedModel, Join(topE), Join(bottomE));
         DrawBorderSide(canvas, leftX, bottomY - bottomE.width / 2,
                         rightX, bottomY - bottomE.width / 2,
-                        bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: collapsedModel);
+                        bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: collapsedModel, Join(leftE), Join(rightE));
         DrawBorderSide(canvas, leftX + leftE.width / 2, topY,
                         leftX + leftE.width / 2, bottomY,
-                        leftE.width, leftE.color, leftE.style, leading: true, collapsed: collapsedModel);
+                        leftE.width, leftE.color, leftE.style, leading: true, collapsed: collapsedModel, Join(topE), Join(bottomE));
     }
+
+    /// <summary>The thickness of each line of a 'double' border: a third of it, in whole rows.</summary>
+    private static int DoubleLine(float width) => Math.Max(1, Math.Max(3, (int)MathF.Round(width)) / 3);
 
     /// <param name="leading">The side is the box's top or left side (the 3D styles shade by side).</param>
     /// <param name="collapsed">The side is a border of the collapsing model (§17.6.3).</param>
+    /// <param name="innerStart">How far the inner line of a 'double' side stays from its start.</param>
+    /// <param name="innerEnd">How far the inner line of a 'double' side stays from its end.</param>
     private static void DrawBorderSide(SKCanvas canvas, float x1, float y1, float x2, float y2,
                                         float width, SKColor color, BorderStyle style,
-                                        bool leading = false, bool collapsed = false)
+                                        bool leading = false, bool collapsed = false,
+                                        float innerStart = 0f, float innerEnd = 0f)
     {
         if (width <= 0 || style == BorderStyle.None || style == BorderStyle.Hidden) return;
 
@@ -226,15 +236,19 @@ internal static partial class Drawer
             {
                 var left = Math.Min(x1, x2);
                 var right = Math.Max(x1, x2);
-                canvas.DrawRect(new SKRect(left, start, right, start + line), fill);
-                canvas.DrawRect(new SKRect(left, end - line, right, end), fill);
+                canvas.DrawRect(leading ? new SKRect(left, start, right, start + line)
+                    : new SKRect(left + innerStart, start, right - innerEnd, start + line), fill);
+                canvas.DrawRect(leading ? new SKRect(left + innerStart, end - line, right - innerEnd, end)
+                    : new SKRect(left, end - line, right, end), fill);
             }
             else
             {
                 var top = Math.Min(y1, y2);
                 var bottom = Math.Max(y1, y2);
-                canvas.DrawRect(new SKRect(start, top, start + line, bottom), fill);
-                canvas.DrawRect(new SKRect(end - line, top, end, bottom), fill);
+                canvas.DrawRect(leading ? new SKRect(start, top, start + line, bottom)
+                    : new SKRect(start, top + innerStart, start + line, bottom - innerEnd), fill);
+                canvas.DrawRect(leading ? new SKRect(end - line, top + innerStart, end, bottom - innerEnd)
+                    : new SKRect(end - line, top, end, bottom), fill);
             }
             return;
         }
@@ -301,7 +315,7 @@ internal static partial class Drawer
         canvas.DrawLine(x1, y1, x2, y2, paint);
     }
 
-    private static void ApplyBorderStyle(SKPaint paint, BorderStyle style)
+    private static void ApplyBorderStyle(SKPaint paint, BorderStyle style, float phase = 0f)
     {
         switch (style)
         {
@@ -312,10 +326,10 @@ internal static partial class Drawer
                 // and reads as no border at all when a reading samples the middle of a side
                 // (border-style-002/006, border-style-shorthand-001..004, the outline ring of
                 // outline-style-applies-to-008). A [w, w] cycle keeps the dots square.
-                paint.PathEffect = SKPathEffect.CreateDash([paint.StrokeWidth, paint.StrokeWidth], 0);
+                paint.PathEffect = SKPathEffect.CreateDash([paint.StrokeWidth, paint.StrokeWidth], phase);
                 break;
             case BorderStyle.Dashed:
-                paint.PathEffect = SKPathEffect.CreateDash([paint.StrokeWidth * 3, paint.StrokeWidth * 2], 0);
+                paint.PathEffect = SKPathEffect.CreateDash([paint.StrokeWidth * 3, paint.StrokeWidth * 2], phase);
                 break;
         }
     }
@@ -584,7 +598,13 @@ internal static partial class Drawer
             StrokeWidth = width,
             IsAntialias = true,
         };
-        ApplyBorderStyle(paint, style);
+        // The stroke's path runs half a width outside the box, so an odd width starts it between
+        // two pixels; the phase puts the dots back on whole ones instead of blurring their ends.
+        ApplyBorderStyle(paint, style, width / 2f);
         canvas.DrawRect(outlineRect, paint);
+        if (style is not (BorderStyle.Dotted or BorderStyle.Dashed)) return;
+        // The path starts in the middle of the first corner, which therefore gets its dot here.
+        using var corner = new SKPaint { Color = color, IsAntialias = true };
+        canvas.DrawRect(SKRect.Create(outlineRect.Left - width / 2f, outlineRect.Top - width / 2f, width, width), corner);
     }
 }

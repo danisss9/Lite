@@ -13,7 +13,7 @@ Results go to Css21/css21-reference-evidence.json, keyed by the sha256 of both f
 Lite.Tests refuses a reference without current evidence. A pair that differs in Edge needs a
 reviewed "explanation" (kept across runs while both hashes stand).
 
-    python scripts/css21-reference-evidence.py [--filter text] [--jobs 6] [--png dir] [--write]
+    python scripts/css21-reference-evidence.py [--filter text|@list-file] [--jobs 6] [--png dir] [--write]
 Needs: Edge, and the Python packages websocket-client, numpy and Pillow.
 """
 import argparse, base64, hashlib, io, json, os, re, subprocess, sys, tempfile, threading, time, urllib.request
@@ -145,9 +145,9 @@ class Tab:
 
     def scroll(self, to):
         if part := re.fullmatch(r'(page-)?y(\d+)', to):
-            self.js(f'scrollTo(0,{part[2]})' if part[1] else SCROLL_BOX % f'boxes[0].scrollTop={part[2]}')
+            self.js(f'scrollTo(0,{part[2]})' if part[1] else SCROLL_BOX % f'boxes[0]?.scrollTo(0,{part[2]})')
         elif to == 'nested-bottom':
-            self.js(SCROLL_BOX % 'boxes.at(-1).scrollTop=1e6')
+            self.js(SCROLL_BOX % 'boxes.at(-1)?.scrollTo(0,1e6)')
         elif to.startswith('page-'):
             self.js(f"scrollTo({'1e6' if 'right' in to else 0},{'1e6' if 'bottom' in to else 0})")
         else:
@@ -209,7 +209,11 @@ def main() -> int:
     cases = [c for c in json.loads(CONDITIONS.read_text(encoding='utf-8'))['cases']
              if (c.get('check') or {}).get('kind') == 'reference']
     paths = {c['path'] for c in cases}
-    cases = [c for c in cases if args.filter in c['path']]
+    if args.filter.startswith('@'):
+        wanted = set(Path(args.filter[1:]).read_text(encoding='utf-8').split())
+        cases = [c for c in cases if c['path'] in wanted]
+    else:
+        cases = [c for c in cases if args.filter in c['path']]
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{server.server_port}'
@@ -247,6 +251,11 @@ def main() -> int:
                     if name not in got:
                         raise RuntimeError(f'no {name} frame')
                     n, most = compare(got[name], want)
+                    if n:  # a window still resizing can repeat the page in one shot; a real difference repeats
+                        got = frames(tab, path, check, width, height)
+                        want = frames(tab, reference, {'scroll': check['scroll']} if name == 'final' and check.get('scrollReference')
+                                      else {}, width, height)['final']
+                        n, most = compare(got[name], want)
                     entry = {'path': path, 'frame': name if not sizes else f'{name}@{width}x{height}', 'reference': reference,
                              'pathSha256': sha(path), 'referenceSha256': sha(reference), 'diffPixels': n, 'maxDifference': most,
                              'brokenPixels': compare(bad['final'], want)[0]}

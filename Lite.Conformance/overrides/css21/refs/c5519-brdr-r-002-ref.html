@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c5519-brdr-r-002</title>
+<style>
+i { position: absolute; } body { color: blue; } ul { margin-right: 25%; } .threea, .threeb, .threec { position: relative; z-index: 0; } i { z-index: -1; } .threea, .threeb, .threec { padding-right: 3px; }
+</style>
+<body>
+<p>There should be a solid line to the right of the text below,
+  having three segments each of a different colour as indicated.</p>
+  <ul>
+   <li class="threea"><i style="top: 0; bottom: 0; right: 0; width: 3px; background: orange"></i>Orange orange...
+    <ul>
+     <li>...orange orange...
+     </li>
+     <li>...orange orange...
+     </li>
+     <li>...orange orange.
+     </li>
+    </ul>
+   </li>
+   <li class="threeb"><i style="top: 0; bottom: 0; right: 0; width: 3px; background: lime"></i>Lime.</li>
+   <li class="threec"><i style="top: 0; bottom: 0; right: 0; width: 3px; background: yellow"></i>Yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow yellow
+   yellow yellow yellow yellow yellow yellow yellow yellow.</li>
+  </ul>
+</body>

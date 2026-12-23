@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c5519-brdr-r-001</title>
+<style>
+i { position: absolute; } body { color: blue; } .test { font-size: 2em; } span, td { position: relative; text-align: right; } td { padding: 1px 3px 1px 1px; } span { padding-right: 2px; } table { border-collapse: separate; border-spacing: 6px; }
+</style>
+<body>
+<p>There should be a solid blue line to the right of every occurence of the word "<span class="test"><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>THERE ➙</span>".</p>
+  <table class="test">
+   <tr>
+    <td colspan="2"><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+     THERE ➙
+    </td>
+   </tr>
+   <tr>
+    <td><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+     THERE ➙
+    </td>
+    <td><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+     THERE ➘
+     <table>
+      <tr>
+       <td><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+        THERE ➙
+       </td>
+      </tr>
+     </table>
+    </td>
+   </tr>
+  </table>
+  <p>There should be 3 short lines and 2 long lines in total.</p>
+</body>

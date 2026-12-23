@@ -2431,6 +2431,9 @@ public static class StyleExtensions
         // whose 1.33em ascent+descent overflows a 1.2 line-height); name the serif face the
         // platform actually ships (PlatformFonts.Serif) as every browser does.
         if (name.Equals("serif", StringComparison.OrdinalIgnoreCase)) return Lite.Layout.PlatformFonts.Serif;
+        // Skia knows neither of these on Windows and answers with its default sans face.
+        if (name.Equals("cursive", StringComparison.OrdinalIgnoreCase)) return Lite.Layout.PlatformFonts.Cursive;
+        if (name.Equals("fantasy", StringComparison.OrdinalIgnoreCase)) return Lite.Layout.PlatformFonts.Fantasy;
         return s_genericFamilies.GetOrAdd(name, static generic =>
         {
             using var typeface = SKTypeface.FromFamilyName(generic.ToLowerInvariant());

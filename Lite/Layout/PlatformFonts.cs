@@ -31,6 +31,18 @@ internal static class PlatformFonts
         : OperatingSystem.IsMacOS() ? Resolve("Menlo", "Monaco")
         : Resolve("monospace", "DejaVu Sans Mono");
 
+    /// <summary>The family for the <c>cursive</c> generic keyword (§15.3.1.3), the face browsers use.</summary>
+    public static string Cursive { get; } =
+        OperatingSystem.IsWindows() ? Resolve("Comic Sans MS", "Segoe Script")
+        : OperatingSystem.IsMacOS() ? Resolve("Apple Chancery", "Snell Roundhand")
+        : Resolve("cursive", "DejaVu Sans");
+
+    /// <summary>The family for the <c>fantasy</c> generic keyword (§15.3.1.4), the face browsers use.</summary>
+    public static string Fantasy { get; } =
+        OperatingSystem.IsWindows() ? Resolve("Impact", "Segoe Print")
+        : OperatingSystem.IsMacOS() ? Resolve("Papyrus", "Impact")
+        : Resolve("fantasy", "DejaVu Sans");
+
     /// <summary>Families with broad symbol coverage, tried when the chosen font lacks a glyph.</summary>
     public static string[] SymbolFallbacks { get; } =
         OperatingSystem.IsWindows()

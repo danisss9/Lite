@@ -3104,7 +3104,7 @@ public class JsElement
         public void before(params JsValue[] items)
         {
             var nodes = ToInsertionNodes(items);
-            if (IsCharacterData || Node.Parent is null)
+            if (IsCharacterData || Node.Parent is null || IsLaidOutApart)
             {
                 InsertThroughDom(nodes, beforeSelf: true, removeSelf: false);
                 return;
@@ -3117,7 +3117,7 @@ public class JsElement
         public void after(params JsValue[] items)
         {
             var nodes = ToInsertionNodes(items);
-            if (IsCharacterData || Node.Parent is null)
+            if (IsCharacterData || Node.Parent is null || IsLaidOutApart)
             {
                 InsertThroughDom(nodes, beforeSelf: false, removeSelf: false);
                 return;
@@ -3130,7 +3130,7 @@ public class JsElement
         public void replaceWith(params JsValue[] items)
         {
             var nodes = ToInsertionNodes(items);
-            if (IsCharacterData || Node.Parent is null)
+            if (IsCharacterData || Node.Parent is null || IsLaidOutApart)
             {
                 InsertThroughDom(nodes, beforeSelf: false, removeSelf: true);
                 return;
@@ -3184,6 +3184,12 @@ public class JsElement
             }
             RunInsertedHooks(inserted);
         }
+
+        /// <summary>Whether layout moved this node's box out of its DOM parent's: a block hoisted out
+        /// of the inline it broke (§9.2.1.1), or a cell under an anonymous row. Its siblings in the
+        /// layout tree are then not its DOM siblings, so only the DOM can place an insertion.</summary>
+        private bool IsLaidOutApart =>
+            DomNode?.Parent is IElement domParent && !ReferenceEquals(Node.Parent?.DomNode, domParent);
 
         /// <summary>DOM-anchored fallback for relative insertions when the projection has no
         /// reliable tree position for this node: folded text and comment carriers hold content,

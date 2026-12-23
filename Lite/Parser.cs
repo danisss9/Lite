@@ -65,7 +65,7 @@ internal static partial class Parser
         nobr { white-space: nowrap; }
         nobr wbr { white-space: normal; }
         dl { display: block; margin-top: 1em; margin-bottom: 1em; }
-        dt { display: block; font-weight: bold; }
+        dt { display: block; }
         dd { display: block; margin-left: 40px; }
         ul, dir, menu { display: block; list-style-type: disc; margin-top: 1em; margin-bottom: 1em; margin-left: 0px; padding-left: 40px; }
         ol { list-style-type: decimal; margin-top: 1em; margin-bottom: 1em; margin-left: 0px; padding-left: 40px; }
@@ -1717,7 +1717,9 @@ internal static partial class Parser
         var preservesSpaces = ws is "pre" or "pre-wrap";
         var directText = hasMixedChildren
             ? ""   // text nodes become ordered #TEXT children below
-            : preservesSpaces || tag == "SCRIPT" ? directTextRaw : directTextRaw.Trim(CssWhiteSpace);
+            : preservesSpaces || tag == "SCRIPT" ? directTextRaw
+            // 'pre-line' keeps its newlines, at the ends of the text too (§16.6).
+            : ws is "pre-line" ? directTextRaw.Trim(' ', '\t') : directTextRaw.Trim(CssWhiteSpace);
 
         var href = tag == "A" ? element.GetAttribute("href") : null;
         var node = Current.ParsePhaseEngine?.DocumentState.FindBound(element) is { } existing

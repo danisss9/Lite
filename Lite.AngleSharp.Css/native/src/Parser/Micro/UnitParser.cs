@@ -213,7 +213,7 @@ namespace AngleSharp.Css.Parser
         /// </summary>
         public static ICssValue ParseFontSize(this StringSource source) =>
             source.ParseDistanceOrCalc() ??
-            source.ParseConstant(Map.FontSizes);
+            source.ParseStaticOrReset(Map.FontSizes);
 
         /// <summary>
         /// Parses a track breadth value.

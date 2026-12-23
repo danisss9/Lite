@@ -441,6 +441,16 @@ internal static class TextMeasure
     {
         if (string.IsNullOrEmpty(text)) return 0f;
         text = WithoutInvisibleMarks(text);
+        if (node is not null && text.IndexOf('\t') < 0 && Drawer.IsSmallCaps(node))
+        {
+            // §15.6: a lowercase letter takes the room of the small capital painted for it
+            // (Drawer.DrawTextSmallCaps), or the text after the run overlaps it.
+            using var small = SmallCapsFont(font);
+            var width = 0f;
+            foreach (var (run, lower) in SmallCapsRuns(text))
+                width += MeasureWithSpacing(run, lower ? small : font, letterSpacing, wordSpacing);
+            return width;
+        }
         if (letterSpacing == 0f && wordSpacing == 0f && text.IndexOf('\t') < 0)
             return MeasureRun(text, font, node);
 
@@ -683,6 +693,27 @@ internal static class TextMeasure
         return ascent + MathF.Floor((lineHeight - (ascent + descent)) / 2f);
     }
 
+    /// <summary>The runs small caps draw a text in (§15.6): capitals and everything else as they
+    /// are, lowercase letters as capitals of <see cref="SmallCapsFont"/>.</summary>
+    internal static IEnumerable<(string Run, bool Lower)> SmallCapsRuns(string text)
+    {
+        for (int start = 0, end; start < text.Length; start = end)
+        {
+            var lower = char.IsLower(text[start]);
+            for (end = start + 1; end < text.Length && char.IsLower(text[end]) == lower;) end++;
+            var run = text[start..end];
+            yield return (lower ? run.ToUpperInvariant() : run, lower);
+        }
+    }
+
+    /// <summary>The font synthesized small capitals are drawn in: 0.75 of the size, rasterized like
+    /// <paramref name="font"/>.</summary>
+    internal static SKFont SmallCapsFont(SKFont font) => new(font.Typeface, font.Size * 0.75f)
+    {
+        Edging = font.Edging, Subpixel = font.Subpixel, Hinting = font.Hinting, Embolden = font.Embolden,
+        LinearMetrics = font.LinearMetrics, BaselineSnap = font.BaselineSnap, ForceAutoHinting = font.ForceAutoHinting,
+    };
+
     /// <summary>
     /// Truncates text to fit within maxWidth, appending "…" if truncated.
     /// Returns the truncated string and its measured width.
@@ -724,7 +755,7 @@ internal static class TextMeasure
     {
         if (node is null) return MeasureRun(text, font, node);
         var (ls, ws) = SpacingOf(node);
-        return ls == 0f && ws == 0f
+        return ls == 0f && ws == 0f && !Drawer.IsSmallCaps(node)
             ? MeasureRun(text, font, node)
             : MeasureWithSpacing(text, font, ls, ws, node: node);
     }
@@ -786,6 +817,18 @@ internal static class TextMeasure
         return lines;
     }
 
+    /// <summary>The lines preserved newlines make of a block's text (§16.6). A newline that ends
+    /// the block ends its last line; no line box follows it (§9.4.2: a line box without text,
+    /// preserved white space or inline content does not exist), so "a\n" is one line. A text
+    /// control's value does show the empty line after its last newline.</summary>
+    private static string[] PreservedLines(string text, LayoutNode? node)
+    {
+        var lines = text.Split('\n');
+        return lines.Length > 1 && lines[^1].Length == 0 && node?.TagName is not (null or "TEXTAREA")
+            ? lines[..^1]
+            : lines;
+    }
+
     /// <summary>Preserve whitespace and newlines; optionally wrap long lines (pre / pre-wrap).</summary>
     private static List<TextLine> SplitPreserved(string text, SKFont font, bool wrap, float maxWidth = float.MaxValue,
         float lineHeight = -1f, LayoutNode? node = null)
@@ -796,8 +839,7 @@ internal static class TextMeasure
         if (lineHeight < 0f) lineHeight = font.Size * 1.4f;
         var ascent = ComputeAscent(font, lineHeight);
 
-        var rawLines = text.Split('\n');
-        foreach (var raw in rawLines)
+        foreach (var raw in PreservedLines(text, node))
         {
             var rawW = MeasureLaidOut(raw, font, node);
             if (!wrap || rawW <= maxWidth)
@@ -842,7 +884,7 @@ internal static class TextMeasure
     private static List<TextLine> SplitPreLine(string text, float maxWidth, SKFont font, float lineHeight, LayoutNode? node = null)
     {
         var lines = new List<TextLine>();
-        foreach (var rawLine in text.Split('\n'))
+        foreach (var rawLine in PreservedLines(text, node))
             lines.AddRange(WrapCollapsed(rawLine, maxWidth, font, lineHeight, node: node));
         return lines;
     }

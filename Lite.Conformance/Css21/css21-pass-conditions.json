@@ -9214,7 +9214,7 @@
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "note": "authored reference: the arrow glyph comes from a fallback font whose line is taller in Lite, so the fourth teal line still fits beside the blue blocks",
    "check": {
     "kind": "reference",
     "target": "css21/refs/c414-flt-001-ref.html"
@@ -9363,7 +9363,7 @@
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "note": "authored reference: every generic family named by the face Lite maps it to",
    "check": {
     "kind": "reference",
     "target": "css21/refs/c522-font-family-000-ref.html"
@@ -9819,12 +9819,16 @@
   {
    "path": "css/CSS2/css1/c5517-ibrdr-s-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The borders below should be as described:",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The borders below should be as described:\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5517-ibrdr-s-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5518-brdr-t-000.xht",
@@ -9859,62 +9863,86 @@
   {
    "path": "css/CSS2/css1/c5518-ibrdr-t-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5518-ibrdr-t-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5519-brdr-r-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This paragraph should have two blue lines on its right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This paragraph should have two blue lines on its right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dum\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-brdr-r-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5519-brdr-r-001.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid blue line to the right of every occurence of the word \" THERE ➙ \".",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid blue line to the right of every occurence of the word \" THERE ➙ \".\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-brdr-r-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5519-brdr-r-002.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid line to the right of the text below, having three segments each of a different colour as indicated.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid line to the right of the text below, having three segments each of a different colour as indicated.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-brdr-r-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5519-ibrdr-r-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-ibrdr-r-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5520-brdr-b-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This paragraph should have two blue lines directly under it.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This paragraph should have two blue lines directly under it.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5520-brdr-b-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5520-brdr-b-001.xht",
@@ -9934,232 +9962,324 @@
   {
    "path": "css/CSS2/css1/c5520-ibrdr-b-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5520-ibrdr-b-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5521-brdr-l-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇦ This paragraph should have two blue lines on its left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇦ This paragraph should have two blue lines on its left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dumm\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-brdr-l-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5521-brdr-l-001.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid blue line to the left of every occurence of the word \" ⇦THERE \".",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid blue line to the left of every occurence of the word \" ⇦THERE \".\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-brdr-l-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5521-brdr-l-002.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid line to the left of the text below, having three segments each of a different colour as indicated.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid line to the left of the text below, having three segments each of a different colour as indicated.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-brdr-l-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5521-ibrdr-l-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-ibrdr-l-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5522-brdr-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The borders should be as described.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The borders should be as described.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5522-brdr-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5522-brdr-002.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5522-brdr-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5522-ibrdr-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5522-ibrdr-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5523-width-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 50 pixels wide on the ruler.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 50 pixels wide on the ruler.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5523-width-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5523-width-001.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 50% wide on the ruler at the bottom.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 50% wide on the ruler at the bottom.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5523-width-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5523-width-002.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The blue text should not go past the 50% mark on the ruler below.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The blue text should not go past the 50% mark on the ruler below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5523-width-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5524-height-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 50 pixels high on the ruler.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 50 pixels high on the ruler.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5524-height-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5524-height-001.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 100 pixels high on the ruler.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 100 pixels high on the ruler.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5524-height-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5524-height-002.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The blue rectangle below should be exactly 200 pixels by 120 pixels on the ruler (and the aqua bars should stick out of the blue box, with no red present).",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The blue rectangle below should be exactly 200 pixels by 120 pixels on the ruler (and the aqua bars should stick out of the blue box, with no red present).\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5524-height-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-flt-l-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇦ This text should flow around the box on the left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇦ This text should flow around the box on the left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy tex\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-flt-l-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-flt-r-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This text should flow around the box on the right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This text should flow around the box on the right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy te\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-flt-r-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-fltblck-001.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This teal box should start inside the dark blue box and spill out onto the blue area below it.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This teal box should start inside the dark blue box and spill out onto the blue area below it.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltblck-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-fltcont-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "To the right of this teal box there should be a purple square, tightly squeezed in between the edge of the teal box and the outside edge of the blue block. ⇨",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"To the right of this teal box there should be a purple square, tightly squeezed in between the edge of the teal box and the outside edge of the blue block. ⇨\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: the same boxes at the pixel widths the percentages stand for, the background as an image element",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltcont-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-fltwidth-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇩ The following blue box should be exactly half the width of the viewport, on the left of the 50% ruler mark.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇩ The following blue box should be exactly half the width of the viewport, on the left of the 50% ruler mark.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: the blue box at the 392 pixels that half of the body is, the ruler as an image element",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltwidth-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-fltwidth-002.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇨ To the right, there should be a green square, roughly in the middle of the page horizontally.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇨ To the right, there should be a green square, roughly in the middle of the page horizontally.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltwidth-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5525-fltwrap-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇦ This blue box should be on the left.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇦ This blue box should be on the left.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltwrap-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5526-flthw-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a complete unbroken drawing of a yin-yang (☯) symbol below.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a complete unbroken drawing of a yin-yang (☯) symbol below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5526-flthw-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c5526c-display-000.xht",
    "suite": "css21-wpt",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This is a nonsensical document, but syntactically valid HTML 4.0. All 100%-conformant CSS1 agents should be able to render the document elements above this paragraph indistinguishably (to the pixel) from this reference rendering, (except font rasterization and form widgets). All discrepancies should be traceable to CSS1 implementation shortcomings. Please report any errors you find between the CSS and the reference rendering.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This is a nonsensical document, but syntactically valid HTML 4.0. All 100%-conformant CSS1 agents should be able to render the document elements above this para\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5526c-display-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c563-list-type-001.xht",
@@ -67260,7 +67380,7 @@
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "note": "authored reference: the arrow glyph comes from a fallback font whose line is taller in Lite, so the fourth teal line still fits beside the blue blocks",
    "check": {
     "kind": "reference",
     "target": "css21/refs/c414-flt-001-official-ref.html"
@@ -67545,7 +67665,7 @@
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "note": "authored reference: every generic family named by the face Lite maps it to",
    "check": {
     "kind": "reference",
     "target": "css21/refs/c522-font-family-000-ref.html"
@@ -69063,12 +69183,16 @@
   {
    "path": "css21-official/html4/c5517-ibrdr-s-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The borders below should be as described:",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The borders below should be as described:\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5517-ibrdr-s-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5518-brdr-t-000.htm",
@@ -69103,62 +69227,86 @@
   {
    "path": "css21-official/html4/c5518-ibrdr-t-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5518-ibrdr-t-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5519-brdr-r-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This paragraph should have two blue lines on its right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This paragraph should have two blue lines on its right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dum\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-brdr-r-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5519-brdr-r-001.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid blue line to the right of every occurence of the word \" THERE ➙ \".",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid blue line to the right of every occurence of the word \" THERE ➙ \".\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-brdr-r-001-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5519-brdr-r-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid line to the right of the text below, having three segments each of a different colour as indicated.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid line to the right of the text below, having three segments each of a different colour as indicated.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-brdr-r-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5519-ibrdr-r-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5519-ibrdr-r-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5520-brdr-b-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This paragraph should have two blue lines directly under it.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This paragraph should have two blue lines directly under it.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5520-brdr-b-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5520-brdr-b-001.htm",
@@ -69178,62 +69326,86 @@
   {
    "path": "css21-official/html4/c5520-ibrdr-b-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5520-ibrdr-b-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5521-brdr-l-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇦ This paragraph should have two blue lines on its left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇦ This paragraph should have two blue lines on its left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dumm\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-brdr-l-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5521-brdr-l-001.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid blue line to the left of every occurence of the word \" ⇦THERE \".",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid blue line to the left of every occurence of the word \" ⇦THERE \".\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-brdr-l-001-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5521-brdr-l-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a solid line to the left of the text below, having three segments each of a different colour as indicated.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a solid line to the left of the text below, having three segments each of a different colour as indicated.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-brdr-l-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5521-ibrdr-l-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5521-ibrdr-l-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5522-brdr-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The borders should be as described.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The borders should be as described.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5522-brdr-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5522-brdr-001.htm",
@@ -69246,102 +69418,142 @@
   {
    "path": "css21-official/html4/c5522-brdr-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5522-brdr-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5522-ibrdr-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": null,
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the case states its condition as page prose only (no \"passes if\" sentence and no assert meta) — it was authored for a person to read the rendered page against that prose; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5522-ibrdr-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5523-width-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 50 pixels wide on the ruler.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 50 pixels wide on the ruler.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5523-width-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5523-width-001.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 50% wide on the ruler at the bottom.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 50% wide on the ruler at the bottom.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5523-width-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5523-width-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The blue text should not go past the 50% mark on the ruler below.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The blue text should not go past the 50% mark on the ruler below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5523-width-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5524-height-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 50 pixels high on the ruler.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 50 pixels high on the ruler.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5524-height-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5524-height-001.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The square below should be exactly 100 pixels high on the ruler.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The square below should be exactly 100 pixels high on the ruler.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5524-height-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5524-height-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "The blue rectangle below should be exactly 200 pixels by 120 pixels on the ruler (and the aqua bars should stick out of the blue box, with no red present).",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"The blue rectangle below should be exactly 200 pixels by 120 pixels on the ruler (and the aqua bars should stick out of the blue box, with no red present).\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5524-height-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5525-flt-l-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇦ This text should flow around the box on the left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇦ This text should flow around the box on the left. dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy tex\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-flt-l-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5525-flt-r-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This text should flow around the box on the right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This text should flow around the box on the right. ⇨ dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy te\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-flt-r-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5525-fltblck-000.htm",
@@ -69354,22 +69566,30 @@
   {
    "path": "css21-official/html4/c5525-fltblck-001.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This teal box should start inside the dark blue box and spill out onto the blue area below it.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This teal box should start inside the dark blue box and spill out onto the blue area below it.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltblck-001-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5525-fltcont-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "To the right of this teal box there should be a purple square, tightly squeezed in between the edge of the teal box and the outside edge of the blue block. ⇨",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"To the right of this teal box there should be a purple square, tightly squeezed in between the edge of the teal box and the outside edge of the blue block. ⇨\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: the same boxes at the pixel widths the percentages stand for, the background as an image element",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltcont-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5525-fltinln-000.htm",
@@ -69403,12 +69623,23 @@
   {
    "path": "css21-official/html4/c5525-fltwidth-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇩ The following blue box should be exactly half the width of the viewport, on the left of the 50% ruler mark.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇩ The following blue box should be exactly half the width of the viewport, on the left of the 50% ruler mark.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: the blue box at the 392 pixels that half of the body is, the ruler as an image element",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltwidth-000-official-ref.html",
+    "frames": {
+     "before": "css21/refs/c5525-fltwidth-000-before-official-ref.html"
+    },
+    "scroll": {
+     "to": "page-y150"
+    },
+    "scrollReference": true
+   }
   },
   {
    "path": "css21-official/html4/c5525-fltwidth-001.htm",
@@ -69421,12 +69652,16 @@
   {
    "path": "css21-official/html4/c5525-fltwidth-002.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇨ To the right, there should be a green square, roughly in the middle of the page horizontally.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇨ To the right, there should be a green square, roughly in the middle of the page horizontally.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltwidth-002-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5525-fltwidth-003.htm",
@@ -69439,12 +69674,16 @@
   {
    "path": "css21-official/html4/c5525-fltwrap-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "⇦ This blue box should be on the left.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"⇦ This blue box should be on the left.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5525-fltwrap-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5526-fltclr-000.htm",
@@ -69457,22 +69696,30 @@
   {
    "path": "css21-official/html4/c5526-flthw-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "There should be a complete unbroken drawing of a yin-yang (☯) symbol below.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"There should be a complete unbroken drawing of a yin-yang (☯) symbol below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5526-flthw-000-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c5526c-display-000.htm",
    "suite": "css21-official",
-   "condition": "manual",
+   "condition": "visual",
    "sentence": "This is a nonsensical document, but syntactically valid HTML 4.0. All 100%-conformant CSS1 agents should be able to render the document elements above this paragraph indistinguishably (to the pixel) from this reference rendering, (except font rasterization and form widgets). All discrepancies should be traceable to CSS1 implementation shortcomings. Please report any errors you find between the CSS and the reference rendering.",
    "twin": null,
    "reviewed": true,
    "manualPending": true,
-   "note": "the stated condition (\"This is a nonsensical document, but syntactically valid HTML 4.0. All 100%-conformant CSS1 agents should be able to render the document elements above this para\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c5526c-display-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c561-list-displ-000.htm",

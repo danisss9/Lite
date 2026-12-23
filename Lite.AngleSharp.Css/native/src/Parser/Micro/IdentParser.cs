@@ -83,6 +83,19 @@ namespace AngleSharp.Css.Parser
         }
 
         /// <summary>
+        /// Lite patch 023: parses a keyword that keeps its name, even when the mapped value is a CSS
+        /// value of its own, and leaves the source where it was when there is none.
+        /// </summary>
+        public static ICssValue ParseStaticOrReset<T>(this StringSource source, IDictionary<String, T> values)
+        {
+            var pos = source.Index;
+            var value = source.ParseStatic(values);
+            if (value.HasValue) return value.Value;
+            source.BackTo(pos);
+            return null;
+        }
+
+        /// <summary>
         /// Parses a CSS static value from a given dictionary.
         /// </summary>
         public static CssConstantValue<T>? ParseStatic<T>(this StringSource source, IDictionary<String, T> values)

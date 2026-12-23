@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c5520-brdr-b-000</title>
+<style>
+i { position: absolute; } p { position: relative; color: blue; } .one { padding-bottom: 10px; } .two { padding-bottom: 1px; }
+</style>
+<body>
+<p class="one"><i style="left: 0; right: 0; bottom: 0; height: 3px; background: blue"></i><i style="left: 0; right: 0; bottom: 7px; height: 3px; background: blue"></i>
+   This paragraph should have two blue lines directly under it.
+  </p>
+  <p class="two"><i style="left: 0; right: 0; bottom: 0; height: 1px; background: blue"></i>
+   This paragraph should have a single thin blue line directly under it.
+  </p>
+</body>

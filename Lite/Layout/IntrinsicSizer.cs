@@ -552,7 +552,7 @@ internal static class IntrinsicSizer
     internal static float Advance(string text, SKFont font, LayoutNode node)
     {
         var (ls, ws) = TextMeasure.SpacingOf(node);
-        return ls == 0f && ws == 0f
+        return ls == 0f && ws == 0f && !Drawer.IsSmallCaps(node)
             ? TextMeasure.MeasureRun(text, font, node)
             : TextMeasure.MeasureWithSpacing(text, font, ls, ws, node: node);
     }

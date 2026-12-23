@@ -326,6 +326,8 @@ internal static partial class BoxEngine
         // groups a wrapper's edges and content per line below.
         var placedLine = new List<int>();
         var currentLine = 0;
+        // The width each justified line has to spare (§16.2), shared out when its items are emitted.
+        var justifySlack = new Dictionary<int, float>();
         var lineStart = 0;
 
         // Locals rather than the out parameters directly: C# forbids touching an 'out' parameter
@@ -528,6 +530,8 @@ internal static partial class BoxEngine
             {
                 if (lineSlack > 0f) dx = align == TextAlign.Center ? lineSlack / 2f : lineSlack;
             }
+            else if ((finalLine || lineEndsWithBreak ? lastLineAlign : lineAlign) == TextAlign.Justify && lineSlack > 0.01f)
+                justifySlack[currentLine] = lineSlack;
 
             for (var k = lineStart; k < placed.Count; k++)
             {
@@ -849,8 +853,8 @@ internal static partial class BoxEngine
                 if (Environment.GetEnvironmentVariable("LITE_TRACE_LINE") == "1")
                     File.AppendAllText("line-trace.txt",
                         $"  -> breakAllowed={BreakAllowedBefore(placed, lineStart, item)} glued={gluedToLineStart}\n");
-                if (!gluedToLineStart && SplitsPerLine(item, lineAlign) &&
-                    SplitToFit(item, bandRight - lineX, requireFit: true) is { } partial)
+                if (!gluedToLineStart && SplitsPerLine(item) &&
+                    SplitToFit(item, bandRight - lineX + (fitCollapsesLeading ? CollapsedLeadingSpaceWidth(item) : 0f), requireFit: true) is { } partial)
                 {
                     // The run's first words fit beside what the line already holds: they stay,
                     // and the rest starts the next line (c5502-imrgn-r-003's span begins with
@@ -1053,7 +1057,7 @@ internal static partial class BoxEngine
                 // a rect sized without that space, and the wrap's own line-start strip then ate
                 // the LEADING space of " d " — the abs-pos overlays of the white-space band drew
                 // their last word one space left of the text-run reference.
-                if (availW > 0 && fitWidth > availW + TextMeasure.WrapSlack && SplitsPerLine(item, lineAlign) &&
+                if (availW > 0 && fitWidth > availW + TextMeasure.WrapSlack && SplitsPerLine(item) &&
                     SplitToFit(item, availW) is { } fit)
                 {
                     // §9.4.2/§16.6: an overflowing run breaks at its last opportunity that fits;
@@ -1178,7 +1182,7 @@ internal static partial class BoxEngine
         var wrapperFragments = new Dictionary<LayoutNode, Dictionary<int, WrapperLineSegments>>();
         long emitSeq = 0;
         void EmitItem(InlineItem item, float relX, float relY, int lineIndex, bool trimLineEnd,
-            bool splitOnGap = false)
+            bool splitOnGap = false, float wordGap = 0f)
         {
             // §16.6.1: collapsible spaces at the END of a line are removed, so the inline boxes
             // around them do not reach over them: a span broken after 'xx ' painted its
@@ -1194,9 +1198,42 @@ internal static partial class BoxEngine
                 var trimmed = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, item.Node).Width;
                 folded = item with { Text = trimmedText, Width = trimmed, ContentW = trimmed, BidiRuns = SliceRuns(item, 0, trimmedText.Length) };
             }
+            if (wordGap != 0f && Stretches(folded))
+            {
+                var stretch = wordGap * CountSpaces(folded.Text!);
+                folded = folded with { WordGap = wordGap, Width = folded.Width + stretch, ContentW = folded.ContentW + stretch };
+            }
             ApplyInlineItem(folded, originX + relX, originY + relY, viewportWidth, viewportHeight);
             AccumulateWrapperFragment(wrapperFragments, folded, originX + relX, originY + relY, lineIndex, emitSeq++, splitOnGap);
         }
+        // §16.2 'justify': the spare width goes to the line's spaces, whichever inline box they are
+        // in, in visual order; everything after a stretched space moves along.
+        void EmitLine(List<(InlineItem item, float relX, float relY)> line, int lineNo, bool trimEnd, bool splitOnGap)
+        {
+            var gap = 0f;
+            var last = line.FindLastIndex(p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow
+                or InlineItemKind.Float or InlineItemKind.Strut or InlineItemKind.LineBreak));
+            if (justifySlack.TryGetValue(lineNo, out var slack) && !line.Any(static p => p.item.WrappedLines is { Count: > 1 }))
+            {
+                var spaces = 0;
+                for (var k = 0; k <= last; k++)
+                    if (Stretches(line[k].item))
+                        spaces += CountSpaces(k == last ? line[k].item.Text!.TrimEndCss() : line[k].item.Text!);
+                if (spaces > 0) gap = slack / spaces;
+            }
+            var moved = 0f;
+            for (var k = 0; k < line.Count; k++)
+            {
+                var (item, relX, relY) = line[k];
+                var atEnd = k == line.Count - 1;
+                EmitItem(item, relX + moved, relY, lineNo, trimEnd && atEnd, splitOnGap, gap);
+                if (gap != 0f && Stretches(item)) moved += gap * CountSpaces(k == last ? item.Text!.TrimEndCss() : item.Text!);
+            }
+        }
+        static bool Stretches(InlineItem item) => item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } &&
+            item.Node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap);
+        // The characters word spacing applies to (§16.4), which carry the gap when painted.
+        static int CountSpaces(string text) => text.Count(static c => c is ' ' or '\u00A0');
         if (wrappingBidi is not null)
         {
             // UAX #9 §3.4: line breaks were found on the logical stream; each committed line box
@@ -1213,25 +1250,21 @@ internal static partial class BoxEngine
                 var slice = placed.GetRange(a, b - a);
                 if (slice.Any(static s => s.item.WrappedLines is { Count: > 1 }))
                 {
-                    for (var k = a; k < b; k++)
-                        EmitItem(placed[k].item, placed[k].relX, placed[k].relY, lineNo,
-                            trimLineEnd: k + 1 >= placed.Count || placedLine[k + 1] != lineNo);
+                    EmitLine(slice, lineNo, trimEnd: true, splitOnGap: false);
                 }
                 else
                 {
-                    foreach (var (vItem, vRelX, vRelY) in ReorderLineForBidi(slice, slice[0].relX, container!))
-                        EmitItem(vItem, vRelX, vRelY, lineNo, trimLineEnd: false, splitOnGap: true);
+                    EmitLine(ReorderLineForBidi(slice, slice[0].relX, container!).ToList(), lineNo, trimEnd: false, splitOnGap: true);
                 }
                 a = b;
             }
         }
         else
         {
-            for (var pi = 0; pi < placed.Count; pi++)
+            for (int a = 0, b; a < placed.Count; a = b)
             {
-                var (item, relX, relY) = placed[pi];
-                EmitItem(item, relX, relY, placedLine[pi],
-                    trimLineEnd: pi + 1 >= placed.Count || placedLine[pi + 1] != placedLine[pi]);
+                for (b = a; b < placed.Count && placedLine[b] == placedLine[a];) b++;
+                EmitLine(placed.GetRange(a, b - a), placedLine[a], trimEnd: true, splitOnGap: false);
             }
         }
         FlushWrapperFragments(wrapperFragments);
@@ -1352,7 +1385,10 @@ internal static partial class BoxEngine
         if (MathF.Abs(lineRect.Height - lh) <= 0.5f)
         {
             var (ascent, descent) = ContentAreaMetrics(node);
-            var top = lineRect.Top + (lh - (ascent + descent)) / 2f;
+            // About the baseline the text sits on, not the middle of the line: an odd half-leading
+            // puts the baseline off the middle (TextMeasure.ComputeAscent).
+            using var lineFont = TextMeasure.CreateFont(node);
+            var top = lineRect.Top + (TextMeasure.HasNoEm(lineFont) ? lh / 2f : TextMeasure.ComputeAscent(lineFont, lh) - ascent);
             return new SKRect(lineRect.Left, top, lineRect.Right, top + ascent + descent);
         }
         // §10.6.1 / §10.8.1: under 'line-height: normal', a line that used fallback faces is
@@ -1365,7 +1401,7 @@ internal static partial class BoxEngine
             if (MathF.Abs(lineRect.Height - nh) <= 0.5f)
             {
                 var baseline = lineRect.Top + na;
-                var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
+                var (ascent, descent) = ContentAreaMetrics(node);
                 return new SKRect(lineRect.Left, baseline - ascent,
                                   lineRect.Right, baseline + descent);
             }
@@ -1383,7 +1419,7 @@ internal static partial class BoxEngine
         var box = node.Box.BorderBox;
         if (box.Width <= 0 || box.Height <= 0 || !box.Contains(x, y)) return false;
         if (node.InlineFragments is not { Count: > 1 } fragments) return true;
-        foreach (var (rect, _) in fragments)
+        foreach (var (rect, _, _) in fragments)
             if (rect.Contains(x, y)) return true;
         return false;
     }
@@ -1681,6 +1717,19 @@ internal static partial class BoxEngine
         return false;
     }
 
+    /// <summary>The width of the spaces a text item starts with. They collapse into the space
+    /// before them (§16.6.1) and must not count when its first words are fitted on the line
+    /// (c5519-ibrdr-r-000: the word after 'here: ' and a border wrapped one space too early).</summary>
+    private static float CollapsedLeadingSpaceWidth(InlineItem item)
+    {
+        var text = item.Text ?? "";
+        var spaces = text.Length - text.TrimStartCss().Length;
+        if (spaces == 0) return 0f;
+        using var font = TextMeasure.CreateFont(item.Node);
+        var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
+        return TextMeasure.MeasureSingleLine(text[..spaces], font, -1f, ls, wsp, item.Node).Width;
+    }
+
     private static bool BreakAllowedBefore(List<(InlineItem item, float relX, float relY)> placed, int lineStart, InlineItem next)
     {
         InlineItem? prev = null;
@@ -1867,20 +1916,17 @@ internal static partial class BoxEngine
     }
 
     /// <summary>Whether an overflowing text item breaks into one item per line (see
-    /// <see cref="SplitToFit"/>) rather than being re-measured as one wrapped block. Justified
-    /// text keeps the wrapped form: the painter spreads a justified line's gaps across the lines
-    /// of one item, and a one-line slice has no "last line" to leave ragged.</summary>
-    private static bool SplitsPerLine(InlineItem item, TextAlign lineAlign) =>
+    /// <see cref="SplitToFit"/>) rather than being re-measured as one wrapped block.</summary>
+    private static bool SplitsPerLine(InlineItem item) =>
         item.Kind == InlineItemKind.Text && WrapsLines(item.Node) &&
-        item.Node.GetWhiteSpace() == WhiteSpace.Normal &&
-        lineAlign != TextAlign.Justify && item.Node.GetTextAlign() != TextAlign.Justify;
+        item.Node.GetWhiteSpace() == WhiteSpace.Normal;
 
     /// <summary>CSS Text 3 §7.2 'text-align-last': how the last line of a block container's
     /// run, and a line ended by a forced break, is aligned. The property inherits; the vendored
     /// parser does not flag it inherited, so the nearest ancestor-or-self that sets a value other
     /// than 'auto' decides (a descendant re-declaring 'auto' cannot be told from no declaration).
-    /// 'auto' aligns the line by <paramref name="lineAlign"/>, the 'text-align' value — the
-    /// start-aligned last line of 'justify' text is the painter's, as before.</summary>
+    /// 'auto' aligns the line by <paramref name="lineAlign"/>, the 'text-align' value, except
+    /// that 'justify' leaves the line at the start edge (§16.2).</summary>
     internal static TextAlign LastLineAlign(LayoutNode node, TextAlign lineAlign)
     {
         for (var n = node; n is not null; n = n.Parent)
@@ -1898,10 +1944,13 @@ internal static partial class BoxEngine
                 "justify" => TextAlign.Justify,
                 "start" => rtl ? TextAlign.Right : TextAlign.Left,
                 "end" => rtl ? TextAlign.Left : TextAlign.Right,
-                _ => lineAlign,
+                _ => Auto(),
             };
         }
-        return lineAlign;
+        return Auto();
+
+        TextAlign Auto() => lineAlign != TextAlign.Justify ? lineAlign
+            : node.GetDirection() == "rtl" ? TextAlign.Right : TextAlign.Left;
     }
 
     /// <summary>Breaks a text item at its last opportunity whose text (trailing spaces
@@ -1973,9 +2022,17 @@ internal static partial class BoxEngine
     /// <summary>A text item laid out as ONE line. A re-measured item that wrapped carries
     /// <see cref="InlineItem.WrappedLines"/> only when floats gave it bands; its height (the sum
     /// of its lines) is what always tells.</summary>
-    private static bool IsSingleLineText(InlineItem item) =>
-        item.Kind == InlineItemKind.Text && item.WrappedLines is null &&
-        item.Height <= item.Node.GetLineHeight(item.Node.GetFontSize()) + 0.5f;
+    private static bool IsSingleLineText(InlineItem item)
+    {
+        if (item.Kind != InlineItemKind.Text || item.WrappedLines is not null) return false;
+        var lineHeight = item.Node.GetLineHeight(item.Node.GetFontSize());
+        if (item.Height <= lineHeight + 0.5f) return true;
+        // One line that used a fallback face is taller than the node's own line (§10.8.1): its
+        // trailing space was kept as if the text had wrapped (c5519-brdr-r-001's arrows).
+        if (!item.Node.IsNormalLineHeight() || item.Text is not { Length: > 0 } text) return false;
+        using var font = TextMeasure.CreateFont(item.Node);
+        return item.Height <= TextMeasure.NormalLineMetrics(text, font, lineHeight, item.Node).Height + 0.5f;
+    }
 
     /// <summary>Splits a single-line, wrapping text item after its LAST run of break spaces
     /// (the head keeps those spaces, which hang at the line end, §16.6.1). Null when the text
@@ -2997,7 +3054,9 @@ internal static partial class BoxEngine
             }
             if (item.Kind != InlineItemKind.Text || item.Text is not { Length: > 0 } text)
             {
-                previousEndsInSpace = false;
+                // §16.6.1: a collapsible space at the beginning of a line is removed, and a forced
+                // break begins one. Kept, an override scope carried it into the line (bidi-004a).
+                previousEndsInSpace = item.Kind == InlineItemKind.LineBreak;
                 result?.Add(item);
                 continue;
             }
@@ -3273,7 +3332,11 @@ internal static partial class BoxEngine
                     isFormControl = false;
                 }
 
-                var w = explicitW > 0 ? explicitW : node.TagName == "INPUT"
+                // §10.3.9: only 'auto' shrinks to fit; 'width: 0' is a used width like any other. (A
+                // percentage of a width not known yet still measures as 'auto'.)
+                var zeroW = explicitW == 0f && !isFormControl && !node.IsAutoWidth() &&
+                            (maxWidth > 0f || RawStyle(node, "width")?.Trim().EndsWith('%') != true);
+                var w = explicitW > 0 || zeroW ? explicitW : node.TagName == "INPUT"
                     ? FormLayout.IntrinsicWidth(node) ?? defaultW : defaultW;
                 w = Math.Max(node.GetMinWidth(maxWidth, fontSize),
                     Math.Min(w, node.GetMaxWidth(maxWidth, fontSize)));
@@ -3782,7 +3845,7 @@ internal static partial class BoxEngine
                         foreach (var (text, fx, fw, fh) in wrapped)
                         {
                             var fr = new SKRect(fx, y, fx + fw, y + fh);
-                            (node.InlineFragments).Add((fr, text));
+                            (node.InlineFragments).Add((fr, text, 0f));
                             union = union.IsEmpty ? fr : SKRect.Union(union, fr);
                             y += fh;
                         }
@@ -3800,7 +3863,7 @@ internal static partial class BoxEngine
                     // background and borders of every line above it.
                     if (item.Kind == InlineItemKind.Text)
                     {
-                        (node.InlineFragments ??= []).Add((rect, item.Text ?? ""));
+                        (node.InlineFragments ??= []).Add((rect, item.Text ?? "", item.WordGap));
                         if (node.InlineFragments.Count > 1) rect = SKRect.Union(node.Box.ContentBox, rect);
                     }
                     // The line already reserved this box's horizontal padding and border (§8.4),
@@ -3857,7 +3920,8 @@ internal static partial class BoxEngine
         bool TrailingEdge = false,
         IReadOnlyList<(string Text, float X, float Width, float Height)>? WrappedLines = null,
         bool SpacesCollapsed = false,
-        IReadOnlyList<BidiRun>? BidiRuns = null
+        IReadOnlyList<BidiRun>? BidiRuns = null,
+        float WordGap = 0f
     );
 
     /// <summary>One homogeneous level run of a text item in the per-line bidi mode:

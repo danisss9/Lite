@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c5522-brdr-002</title>
+<style>
+i { position: absolute; } body { color: blue; } td { position: relative; padding: 3px; } table { border-collapse: separate; border-spacing: 6px; }
+</style>
+<body>
+<table>
+   <tr>
+    <td colspan="2"><i style="left: 0; right: 0; top: 0; height: 2px; background: blue"></i><i style="left: 0; right: 0; bottom: 0; height: 2px; background: blue"></i><i style="top: 0; bottom: 0; left: 0; width: 2px; background: blue"></i><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+     There should be a blue border around this sentence.
+    </td>
+   </tr>
+   <tr>
+    <td><i style="left: 0; right: 0; top: 0; height: 2px; background: blue"></i><i style="left: 0; right: 0; bottom: 0; height: 2px; background: blue"></i><i style="top: 0; bottom: 0; left: 0; width: 2px; background: blue"></i><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+     There should be a blue border around this sentence.
+    </td>
+    <td><i style="left: 0; right: 0; top: 0; height: 2px; background: blue"></i><i style="left: 0; right: 0; bottom: 0; height: 2px; background: blue"></i><i style="top: 0; bottom: 0; left: 0; width: 2px; background: blue"></i><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+     <table>
+      <tr>
+       <td><i style="left: 0; right: 0; top: 0; height: 2px; background: blue"></i><i style="left: 0; right: 0; bottom: 0; height: 2px; background: blue"></i><i style="top: 0; bottom: 0; left: 0; width: 2px; background: blue"></i><i style="top: 0; bottom: 0; right: 0; width: 2px; background: blue"></i>
+        There should be <strong><em>two</em> blue borders</strong> around this sentence.
+       </td>
+      </tr>
+     </table>
+    </td>
+   </tr>
+  </table>
+</body>

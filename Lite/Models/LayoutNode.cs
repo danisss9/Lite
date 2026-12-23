@@ -181,11 +181,24 @@ public class LayoutNode
     /// recomputed once per <see cref="Interaction.PseudoClassState.Epoch"/>.</summary>
     internal Dictionary<string, string>? DynamicStyles()
     {
-        if (DynamicRules is not { Count: > 0 } rules) return null;
+        if (!Interaction.PseudoClassState.AnyDynamicRules) return null;
         var epoch = Interaction.PseudoClassState.Epoch;
         if (_dynamicEpoch == epoch) return _dynamicStyles;
+        // Marked first: resolving an inherited value reads this node's other properties.
+        (_dynamicEpoch, _dynamicStyles) = (epoch, null);
         Dictionary<string, string>? merged = null;
-        foreach (var rule in rules)
+        // §6.2: a value a dynamic rule gives an ancestor is inherited like any other, by the text
+        // and the descendants that specify none of their own. A block an inline was broken around
+        // (§9.2.1.1) inherits from that inline, not from the box it now sits in.
+        if ((SplitFrom ?? Parent)?.DynamicStyles() is { } inherited)
+        {
+            var from = (SplitFrom ?? Parent)!;
+            foreach (var (prop, value) in inherited)
+                if (Layout.PropertyTable.IsInherited(prop) && !Layout.StyleResolver.DeclaresOwnValue(this, prop))
+                    (merged ??= new(StringComparer.OrdinalIgnoreCase))[prop] =
+                        Layout.StyleResolver.ComputedForInheritance(from, prop, value);
+        }
+        foreach (var rule in DynamicRules ?? [])
         {
             bool matches;
             try { matches = rule.Element.Matches(rule.Selector); }
@@ -420,7 +433,8 @@ public class LayoutNode
     /// spans several lines has one box per line, so its background and borders paint on each —
     /// with a single Box only the last fragment was painted.
     /// </summary>
-    public List<(SKRect Rect, string Text)>? InlineFragments { get; set; }
+    /// <remarks>WordGap is what a justified line added to each of the fragment's spaces (§16.2).</remarks>
+    public List<(SKRect Rect, string Text, float WordGap)>? InlineFragments { get; set; }
     /// <summary>Per-line border-box fragments of a boxless inline wrapper (§8.4/§8.6): line
     /// layout assembles them from the wrapper's edge items and content rects — with the side
     /// masks §8.6 prescribes for a box split over lines — and the painter draws their borders.</summary>

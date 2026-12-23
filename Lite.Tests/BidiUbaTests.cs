@@ -229,7 +229,7 @@ div { direction: rtl; font-size: 28px; }
             float left = -1f;
             void Walk(LayoutNode n)
             {
-                foreach (var (rect, fragText) in n.InlineFragments ?? [])
+                foreach (var (rect, fragText, _) in n.InlineFragments ?? [])
                     if (fragText.Contains(text)) left = rect.Left;
                 foreach (var c in n.Children) Walk(c);
             }
@@ -358,7 +358,7 @@ div { direction: rtl; font-size: 28px; }
         var ordered = new List<(float Left, string Text)>();
         void Walk(LayoutNode n)
         {
-            foreach (var (rect, text) in n.InlineFragments ?? [])
+            foreach (var (rect, text, _) in n.InlineFragments ?? [])
                 ordered.Add((rect.Left, text));
             foreach (var c in n.Children) Walk(c);
         }
@@ -373,7 +373,7 @@ div { direction: rtl; font-size: 28px; }
         var ordered = new List<(float Left, string Text)>();
         void Walk(LayoutNode n)
         {
-            foreach (var (rect, text) in n.InlineFragments ?? [])
+            foreach (var (rect, text, _) in n.InlineFragments ?? [])
                 ordered.Add((rect.Left, text));
             foreach (var c in n.Children) Walk(c);
         }
@@ -436,7 +436,7 @@ div { direction: rtl; font-size: 28px; }
         var tops = new HashSet<float>();
         void Tops(LayoutNode n)
         {
-            foreach (var (rect, _) in n.InlineFragments ?? []) tops.Add(rect.Top);
+            foreach (var (rect, _, _) in n.InlineFragments ?? []) tops.Add(rect.Top);
             foreach (var c in n.Children) Tops(c);
         }
         Tops(div);

@@ -42,7 +42,7 @@ internal static class PseudoClassState
     /// <summary>Drops cached dynamic-rule matches (the DOM may have changed under them).</summary>
     public static void Invalidate() => Epoch++;
 
-    private static bool AnyDynamicRules => _dynamicRules > 0;
+    internal static bool AnyDynamicRules => _dynamicRules > 0;
 
     /// <summary>The DOM node a layout node renders; an inline piece renders its source's.</summary>
     private static INode? DomOf(LayoutNode node) => node.DomNode ?? node.SplitFrom?.DomNode;

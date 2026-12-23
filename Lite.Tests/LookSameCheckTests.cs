@@ -8,23 +8,11 @@ using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
 
-/// <summary>Batch 10 row 14 (user ruling 2026-12-21): the governed, path-scoped ruling allowance
-/// for bidi-border-collapse-003's look-same check (VisualChecks.TryBidiBorderCollapsePhaseAllowance).
-/// The investigation (session scratchpad bidi3-root-cause.md) proved the engine lays both tables
-/// out with identical float geometry and paints the collapsed borders identically; the failure is
-/// the UA-default serif's fractional normal line height (18.398438px at 16px) putting the two
-/// stacked tables at different fractional Y offsets, so the paint-time baseline snap
-/// (MathF.Round, whole device pixels as browsers place glyph runs) lands the two text baselines
-/// one device row apart relative to the tables' integer ink bounding boxes. Controls proved
-/// direction exonerated (identical RTL/RTL and LTR/LTR table pairs fail identically; the same
-/// page with Arial forced compares pixel-exact). The allowance accepts only when the band boxes
-/// match within EdgeTolerance, every non-text pixel is bit-exact, all text-line-box pixels align
-/// under one global vertical shift of at most one row, and the unshifted text-phase count stays
-/// within the text line boxes' own area — and it is scoped to exactly the two ruling-named paths.
-/// These pins prove it accepts the ruling render on both paths and fails closed on a sibling
-/// path, a border-color mutation, a background mutation, a geometry mutation beyond
-/// EdgeTolerance, and a text-content mutation.</summary>
-public static class BidiBorderCollapseAllowanceTests
+/// <summary>The look-same check on bidi-border-collapse-003: the two tables match pixel for
+/// pixel, and any repainted border, background, size or text fails. The case once needed a
+/// ruling allowance (batch 10 row 14) because the serif's fractional line height put the tables'
+/// baselines on different device rows; line metrics are whole pixels now.</summary>
+public static class LookSameCheckTests
 {
     private const string OfficialPath = "css21-official/html4/bidi-border-collapse-003.htm";
     private const string WptPath = "css/CSS2/tables/bidi-border-collapse-003.xht";
@@ -38,9 +26,9 @@ public static class BidiBorderCollapseAllowanceTests
         return dir ?? throw new InvalidOperationException("repo root not found");
     }
 
-    /// <summary>Renders the ruling page exactly as the suite does: the tracked vendor file, the
+    /// <summary>Renders the page exactly as the suite does: the tracked vendor file, the
     /// UA default font (the platform serif on this machine), 800x600.</summary>
-    private static (SKBitmap Bitmap, LayoutNode Root) RulingPage()
+    private static (SKBitmap Bitmap, LayoutNode Root) BorderCollapsePage()
     {
         var html = File.ReadAllText(Path.Combine(FindRepoRoot(), "Lite.Conformance", "vendor",
             "css21-official-20110323", "html4", "bidi-border-collapse-003.htm"));
@@ -56,7 +44,7 @@ public static class BidiBorderCollapseAllowanceTests
     {
         var top = VisualChecks.InstructionBottom(root, Sentence) ?? 0;
         var bands = VisualChecks.LookSameBands(VisualChecks.Components(bitmap, top, out _));
-        True(bands.Count == 2, $"the ruling render must cluster to two bands, got {bands.Count}");
+        True(bands.Count == 2, $"the page must cluster to two bands, got {bands.Count}");
         return VisualChecks.BandBox(bands[0]);
     }
 
@@ -77,39 +65,23 @@ public static class BidiBorderCollapseAllowanceTests
     }
 
     [Test]
-    public static void RulingAllowance_AcceptsTheRulingRenderOnBothNamedPaths()
+    public static void BorderCollapsePage_PassesWithoutAnAllowance()
     {
-        var (bitmap, root) = RulingPage();
+        var (bitmap, root) = BorderCollapsePage();
         using (bitmap)
         {
             var official = Judge(bitmap, root, OfficialPath);
-            True(official.Passed, $"official route must pass under the ruling: {official.Cat} {official.Detail}");
-            Contains("accepted under ruling", official.Detail);
+            True(official.Passed, $"official route: {official.Cat} {official.Detail}");
             var wpt = Judge(bitmap, root, WptPath);
-            True(wpt.Passed, $"wpt route must pass under the ruling: {wpt.Cat} {wpt.Detail}");
-            Contains("accepted under ruling", wpt.Detail);
+            True(wpt.Passed, $"wpt route: {wpt.Cat} {wpt.Detail}");
+            True(!wpt.Detail.Contains("ruling", StringComparison.Ordinal), $"no allowance is needed: {wpt.Detail}");
         }
     }
 
     [Test]
-    public static void RulingAllowance_FailsClosedOutsideTheTwoNamedPaths()
+    public static void BorderCollapsePage_BorderColorMutationStillFails()
     {
-        var (bitmap, root) = RulingPage();
-        using (bitmap)
-        {
-            // The same render on a sibling path gets no allowance: the stated check's own
-            // verdict (the text-phase fringe over the two-row budget) stands.
-            var sibling = Judge(bitmap, root, "css/CSS2/tables/bidi-border-collapse-004.xht");
-            True(sibling.Cat == WptRunner.Cat.Fail, $"sibling path must still fail, got {sibling.Cat}: {sibling.Detail}");
-            True(!sibling.Detail.Contains("accepted under ruling", StringComparison.Ordinal),
-                $"no ruling note may appear outside the named paths: {sibling.Detail}");
-        }
-    }
-
-    [Test]
-    public static void RulingAllowance_BorderColorMutationStillFails()
-    {
-        var (bitmap, root) = RulingPage();
+        var (bitmap, root) = BorderCollapsePage();
         using (bitmap)
         {
             var ba = FirstBandBox(bitmap, root);
@@ -124,9 +96,9 @@ public static class BidiBorderCollapseAllowanceTests
     }
 
     [Test]
-    public static void RulingAllowance_BackgroundMutationStillFails()
+    public static void BorderCollapsePage_BackgroundMutationStillFails()
     {
-        var (bitmap, root) = RulingPage();
+        var (bitmap, root) = BorderCollapsePage();
         using (bitmap)
         {
             var ba = FirstBandBox(bitmap, root);
@@ -149,14 +121,14 @@ public static class BidiBorderCollapseAllowanceTests
     }
 
     [Test]
-    public static void RulingAllowance_GeometryMutationBeyondEdgeToleranceStillFails()
+    public static void BorderCollapsePage_GeometryMutationStillFails()
     {
-        var (bitmap, root) = RulingPage();
+        var (bitmap, root) = BorderCollapsePage();
         using (bitmap)
         {
             var ba = FirstBandBox(bitmap, root);
             // A real geometry bug: the first table renders two device rows taller than the
-            // second — beyond the one-row EdgeTolerance the ruling names.
+            // second.
             for (var y = ba.Bottom; y < ba.Bottom + 2; y++)
                 for (var x = ba.Left; x < ba.Right; x++)
                     bitmap.SetPixel(x, y, bitmap.GetPixel(x, ba.Bottom - 1));
@@ -166,9 +138,9 @@ public static class BidiBorderCollapseAllowanceTests
     }
 
     [Test]
-    public static void RulingAllowance_TextContentMutationStillFails()
+    public static void BorderCollapsePage_TextContentMutationStillFails()
     {
-        var (bitmap, root) = RulingPage();
+        var (bitmap, root) = BorderCollapsePage();
         using (bitmap)
         {
             var ba = FirstBandBox(bitmap, root);

@@ -46,6 +46,33 @@ public static class OutlinePaintTests
     }
 
     [Test]
+    public static void DottedOutline_StartsItsDotsOnWholePixels()
+    {
+        // outline-016: with an odd width the dots' ends were half-covered grey pixels.
+        using var bitmap = Render("#t{margin:20px;width:49px;height:49px;outline:dotted 3px black}", "<div id=t></div>");
+        for (var x = 17; x < 72; x++)
+        foreach (var y in new[] { 18, 70 })
+        {
+            var p = bitmap.GetPixel(x, y);
+            True(p.Red is 0 or 255, $"pixel {x},{y} is {p}, neither dot nor gap");
+        }
+    }
+
+    [Test]
+    public static void ClippingCell_StillShowsItsBorders()
+    {
+        // border-collapse-004: 'overflow' clips a cell's content, not its border, whose outer half
+        // lies beyond the cell's own box in the collapsing model (§17.6.2).
+        foreach (var model in new[] { "collapse", "separate" })
+        {
+            using var bitmap = Render($"table{{border-collapse:{model};border-spacing:0}} td{{border-left:20px solid blue;overflow:hidden;width:50px;height:50px;padding:0}}",
+                "<table><tr><td></td></tr></table>");
+            foreach (var x in new[] { 1, 10, 18 })
+                True(bitmap.GetPixel(x, 25) == SKColors.Blue, $"{model}: the border at x {x} is {bitmap.GetPixel(x, 25)}");
+        }
+    }
+
+    [Test]
     public static void HiddenOutlineStyle_IsInvalidSoTheEarlierStyleStands()
     {
         // §18.4: 'outline-style' takes the border styles except 'hidden'. The declaration is
@@ -76,5 +103,23 @@ public static class OutlinePaintTests
         var bottomInner = bitmap.GetPixel(80, 134);
         True(topOuter.Red < topInner.Red, $"top: outer {topOuter} darker than inner {topInner}");
         True(bottomOuter.Red > bottomInner.Red, $"bottom: outer {bottomOuter} lighter than inner {bottomInner}");
+    }
+
+    [Test]
+    public static void DoubleBorder_InnerLinesMeetAtTheCorners()
+    {
+        // §8.5.3: two lines and the space between them; each is a closed ring.
+        using var bitmap = Render("#t{margin:20px;width:50px;height:50px;border:9px double black}", "<div id=t></div>");
+        for (var i = 20; i < 88; i++)
+        foreach (var (x, y) in new[] { (i, 20), (i, 87), (20, i), (87, i) })
+        {
+            True(bitmap.GetPixel(x, y).Red < 20, $"the outer ring is open at {x},{y}");
+            if (i is >= 26 and < 82)
+            {
+                var (ix, iy) = (x == 20 ? 26 : x == 87 ? 81 : x, y == 20 ? 26 : y == 87 ? 81 : y);
+                True(bitmap.GetPixel(ix, iy).Red < 20, $"the inner ring is open at {ix},{iy}");
+            }
+        }
+        for (var i = 24; i < 84; i++) True(bitmap.GetPixel(i, 24).Red > 235, $"the gap is inked at {i},24");
     }
 }

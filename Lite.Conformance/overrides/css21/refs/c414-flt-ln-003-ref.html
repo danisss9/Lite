@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>CSS 2.1 authored reference: c414-flt-ln-003</title>
 <style>
-.b { position: absolute; } .l { position: absolute; white-space: nowrap; line-height: normal; } p { color: navy; } .l { color: silver; } .l .a { border: 3px solid aqua; background: teal; color: white; } .l .b { border: 3px solid fuchsia; background: purple; color: white; } .t { position: absolute; color: white; width: 112px; padding: 16px; }
+p { color: navy; } .c { position: relative; z-index: 0; border: 5px solid purple; padding: 16px; margin: 16px; color: silver; } .l { position: relative; white-space: nowrap; } .l .a { border: 3px solid aqua; background: teal; color: white; } .l .b { border: 3px solid fuchsia; background: purple; color: white; } .t { position: absolute; z-index: -1; color: white; width: 112px; padding: 16px; } .l img { position: absolute; z-index: -1; width: 112px; }
 </style>
 <body>
 <p>The big coloured boxes should be level with the top of the small
@@ -10,22 +10,23 @@
   for the big box to fit on the small box's line after the small box,
   in which case the big box should be as high as possible below the
   small box).</p>
-<div style="position:absolute; left:24px; top:86px; width:742px; height:338px; border:5px solid purple"></div><div class="t" style="left:45px; top:107px; border:3px solid aqua; background:teal">AAAA</div><div class="t" style="left:605px; top:107px; border:3px solid fuchsia; background:purple">BBBB</div>
-<div class="l" style="left:195px; top:107px">dummy text dummy text dummy text dummy text <span class="a">A</span>  <span class="b">B</span></div>
-<div class="l" style="left:195px; top:125px">dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:195px; top:143px">dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:195px; top:161px">dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:179px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
-<div class="l" style="left:45px; top:197px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:215px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
-<div class="l" style="left:45px; top:233px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:251px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
-<div class="l" style="left:45px; top:269px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:287px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
-<div class="l" style="left:45px; top:305px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:323px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
-<div class="l" style="left:45px; top:341px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:359px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
-<div class="l" style="left:45px; top:377px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
-<div class="l" style="left:45px; top:395px">dummy text dummy text dummy text</div>
+<div class="c">
+<div class="l" style="margin-left:150px"><div class="t" style="left:-150px; top:0; border:3px solid aqua; background:teal">AAAA</div><div class="t" style="left:410px; top:0; border:3px solid fuchsia; background:purple">BBBB</div>dummy text dummy text dummy text dummy text <span class="a">A</span>  <span class="b">B</span></div>
+<div class="l" style="margin-left:150px">dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:150px">dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:150px">dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="margin-left:0px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="margin-left:0px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="margin-left:0px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="margin-left:0px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="margin-left:0px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="margin-left:0px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text</div>
+<div class="l" style="margin-left:0px">dummy text dummy text dummy text</div>
+</div>
 </body>

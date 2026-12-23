@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c5520-ibrdr-b-000</title>
+<style>
+i { position: absolute; } p { color: silver; } span { position: relative; color: blue; } p, .one, .two { position: relative; } p { z-index: 0; } i { z-index: -1; }
+</style>
+<body>
+<div>The blue bits of text should be decorated as described.</div>
+  <p>
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   <span class="one"><i style="left: 0; right: 0; bottom: -10px; height: 3px; background: blue"></i><i style="left: 0; right: 0; bottom: -3px; height: 3px; background: blue"></i>two blue lines below</span> dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text <span class="two"><i style="left: 0; right: 0; bottom: -1px; height: 1px; background: blue"></i>one thin blue line
+   below</span> dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text dummy text dummy text
+   dummy text dummy text dummy text dummy text
+  </p>
+  <div>(All the lines of text in the block above should be equally spaced.)</div>
+</body>

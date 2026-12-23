@@ -506,6 +506,42 @@ public static class FontUnitTests
         True(MathF.Abs(pd - plain.Metrics.Descent) <= 0.5f, "a non-aliased face rounds its strike descent");
     }
 
+    [Test]
+    public static void FontShorthand_KeepsTheSizeKeyword()
+    {
+        // abspos-006 / c527-font-003: an absolute size keyword does not depend on the parent's size.
+        foreach (var (font, px) in new[] { ("medium serif", 16f), ("small/200% serif", 13f), ("x-large serif", 24f) })
+        {
+            var page = Parse($"<style>body {{ font: 900 10em serif }} #d {{ font: {font} }}</style><p id=\"d\">x</p>");
+            var size = Find(page, "d")!.GetFontSize();
+            True(size == px, $"'font: {font}' in a 160px parent is {px}px, got {size}");
+        }
+    }
+
+    [Test]
+    public static void SmallCaps_TakeTheRoomTheyArePaintedIn()
+    {
+        // c524-font-var-000: the text after a small-caps run overlapped it.
+        var page = Parse("<div><span id=\"s\" style=\"font-variant: small-caps\">AbcD</span></div>");
+        var node = Find(page, "s")!;
+        using var font = TextMeasure.CreateFont(node);
+        using var small = TextMeasure.SmallCapsFont(font);
+        var painted = font.MeasureText("A") + small.MeasureText("BC") + font.MeasureText("D");
+        var measured = TextMeasure.MeasureWithSpacing("AbcD", font, 0f, 0f, node: node);
+        True(MathF.Abs(measured - painted) < 0.01f, $"measured {measured}, painted {painted}");
+        True(MathF.Abs(measured - font.MeasureText("AbcD")) > 0.5f, "small capitals are not the lowercase widths");
+    }
+
+    [Test]
+    public static void CursiveAndFantasy_AreNotTheSansSerifFace()
+    {
+        if (!OperatingSystem.IsWindows()) return; // elsewhere the installed families decide
+        string Face(string generic) =>
+            TextMeasure.CreateFont(Find(Parse($"<p id=\"p\" style=\"font-family: {generic}\">x</p>"), "p")!).Typeface.FamilyName;
+        True(Face("cursive") != Face("sans-serif"), $"cursive resolves to {Face("cursive")}");
+        True(Face("fantasy") != Face("sans-serif"), $"fantasy resolves to {Face("fantasy")}");
+    }
+
     /// <summary>CSS 2.1 §15.3 leaves the initial 'font-family' to the UA; every major browser
     /// ships a serif face here (Times New Roman on Windows = PlatformFonts.Serif). The CSS 2.1
     /// suite's references were authored against those metrics — an element with no font-family

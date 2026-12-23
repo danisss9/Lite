@@ -21,9 +21,13 @@ public static class TestRunner
             return GoogleSearchTests.CaptureReferences(args[1]);
         string? reportPath = null;
         string? filter = null;
+        int shard = 0, shards = 1;
         if (args.Length == 2 && args[0] == "--report") reportPath = args[1];
         else if (args.Length == 2 && args[0] == "--filter") filter = args[1];
-        else if (args.Length != 0) { Console.WriteLine("Usage: Lite.Tests [--report path|--filter name|--google-live|--google-references path|--recaptcha-live]"); return 2; }
+        // "--shard 2/4": every fourth test class, so the parts can run side by side.
+        else if (args.Length == 2 && args[0] == "--shard" && args[1].Split('/') is [var index, var count] &&
+                 int.TryParse(index, out shard) && int.TryParse(count, out shards) && shard >= 1 && shard <= shards) shard--;
+        else if (args.Length != 0) { Console.WriteLine("Usage: Lite.Tests [--report path|--filter name|--shard i/n|--google-live|--google-references path|--recaptcha-live]"); return 2; }
         var identity = reportPath is null ? null : ExecutionEvidence.CaptureIdentity();
         var started = DateTime.UtcNow;
         var outcomes = new List<TestEvidence>();
@@ -33,8 +37,13 @@ public static class TestRunner
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
             .Where(m => m.GetCustomAttribute<TestAttribute>() is not null)
             .Where(m => filter is null || $"{m.DeclaringType!.Name}.{m.Name}".Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(m => m.DeclaringType!.Name).ThenBy(m => m.Name);
+            .GroupBy(m => m.DeclaringType!.Name).OrderBy(g => g.Key)
+            .Where((_, i) => i % shards == shard)
+            .SelectMany(g => g.OrderBy(m => m.Name));
 
+        // Ahem is there for every test, not only for those that run after one that registers it.
+        var ahem = Path.Combine(Lite.Conformance.Harness.ConformancePaths.ProjectRoot, "vendor", "wpt", "fonts", "Ahem.ttf");
+        if (File.Exists(ahem)) Lite.Layout.FontRegistry.RegisterFile(ahem);
         foreach (var method in testMethods)
         {
             var name = $"{method.DeclaringType!.Name}.{method.Name}";

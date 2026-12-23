@@ -91,14 +91,24 @@ internal static class ReferenceCheck
     private static SKBitmap Draw(string reference, int width, int height, ScrollSpec? scroll)
     {
         var page = scroll?.To.StartsWith("page-", StringComparison.Ordinal) == true;
-        var (bitmap, _, mid, before, _, _) = WptVisualPage.Render(reference, $"{width}x{height}",
+        var (bitmap, root, mid, before, _, _) = WptVisualPage.Render(reference, $"{width}x{height}",
             elementScroll: page ? null : scroll,
             pageScroll: page ? root => VisualChecks.PageScrollExtent(scroll!.To, root, width, height) : null,
-            hideScrollbars: true);
+            hideScrollbars: true, overlayScrollbars: true);
         mid?.Dispose();
         before?.Dispose();
+        // A server's error page is a page too; judging against it would only say 'pixels differ'.
+        if (!IsReferenceDocument(root))
+        {
+            bitmap.Dispose();
+            throw new InvalidDataException($"The reference page did not load: {reference}");
+        }
         return bitmap;
     }
+
+    private static bool IsReferenceDocument(LayoutNode node) =>
+        node.TagName == "TITLE" && node.DomNode?.TextContent.Contains("authored reference", StringComparison.Ordinal) == true ||
+        node.Children.Exists(IsReferenceDocument);
 
     private static WptRunner.RunResult Unsupported(string detail) =>
         new(WptRunner.Cat.Unsupported, $"Reference check: {detail}", 0, 0);

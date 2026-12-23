@@ -9,6 +9,28 @@ namespace Lite.Tests;
 /// <summary>Computed styles of script-built and restyled elements, and the flow-root keyword.</summary>
 public static class DynamicStyleTests
 {
+    [Test]
+    public static void Before_InsertsNextToABlockThatBrokeItsInline()
+    {
+        // block-in-inline-insert-019: once laid out, the block's box is no longer inside the span's,
+        // and the inserted node went to the wrong parent and never showed.
+        var page = Parser.ParseChildPage("<!DOCTYPE html><body><section><span id=s><div>1</div><div id=b>3</div></span></section></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute("""
+            document.body.offsetTop;
+            const s = document.createElement('span'); s.textContent = '2';
+            document.getElementById('b').before(s);
+            const a = document.createElement('span'); a.textContent = '4';
+            document.getElementById('b').after(a);
+            """);
+        Equal("1234", page.Engine.RawEngine.Evaluate("document.getElementById('s').textContent").ToString());
+        BoxEngine.Layout(page.Root, 800, 600);
+        var shown = new List<string>();
+        void Walk(LayoutNode n) { if (n.DisplayText?.Trim() is { Length: > 0 } t && n.Box.BorderBox.Height > 0) shown.Add(t); foreach (var c in n.Children) Walk(c); }
+        Walk(page.Root);
+        Equal("1,2,3,4", string.Join(",", shown));
+    }
+
     private static LayoutNode Layout(string html)
     {
         var page = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 800, 600);

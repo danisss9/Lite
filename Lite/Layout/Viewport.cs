@@ -18,6 +18,12 @@ internal class Viewport
     /// scrollbars), so a bar on one side only must not decide the match.</summary>
     public bool HideScrollbars { get; set; }
 
+    /// <summary>The page's scrollbars lie over the content instead of beside it, so they take
+    /// nothing from the initial containing block (§10.1, §11.1.1 leaves the mechanism to the UA).
+    /// The authored-reference judge draws both pages this way: where a scrollbar goes is not part
+    /// of the stated condition, and the independent browser it is checked in shows none.</summary>
+    public bool OverlayScrollbars { get; set; }
+
     private float MaxScroll => Math.Max(0, ContentHeight - ViewportHeight);
     private float MaxScrollX => Math.Max(0, ContentWidth - ViewportWidth);
 
@@ -87,7 +93,7 @@ internal class Viewport
         if (node.InlineFragmentBoxes is { } boxes)
             foreach (var box in boxes) Add(box.BorderBox);
         if (node.InlineFragments is { } fragments)
-            foreach (var (fragment, _) in fragments) Add(fragment);
+            foreach (var (fragment, _, _) in fragments) Add(fragment);
         foreach (var child in node.Children)
         {
             if (child.GetDisplay() == DisplayType.None ||

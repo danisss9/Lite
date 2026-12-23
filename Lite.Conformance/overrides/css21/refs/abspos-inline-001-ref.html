@@ -2,12 +2,12 @@
 <meta charset="utf-8">
 <title>CSS 2.1 authored reference: abspos-inline-001</title>
 <style>
-p { font: 1em monospace; } .filler { color: silver; } .pass { color: white; background: green; display: inline-block; position: relative; }
+p { font: 1em monospace; } .filler { color: silver; } .pass { color: white; background: green; display: inline-block; } .fail { background: red; color: yellow; } .z { display: inline-block; width: 0; white-space: nowrap; }
 </style>
 <body>
 <p>
    <span class="filler"> This is filler text. This is filler text. This is filler text. </span>
-   <span class="test"> The test has <span class="pass">PASSED</span>.</span>
+   <span class="test"> The test has <span class="z"><span class="fail">FAILED</span></span><span class="pass">PASSED</span>.</span>
    <span class="filler"> This is filler text. This is filler text. This is filler text. </span>
   </p>
   <p>(Exception: when the word FAILED is at the beginning of a

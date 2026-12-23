@@ -331,7 +331,10 @@ internal static partial class BoxEngine
         // ALL the adjoining margins) — dropping it at value 0 left the -1em out of the outer
         // chain (margin-collapse-128/135: a bordered box of empty children grew 1em tall).
         var collapseThroughCandidate = trailingChain != MarginChain.Empty && padding.Bottom == 0f && border.Bottom == 0f
-            && node.IsAutoHeight() && !establishesBfc;
+            && node.IsAutoHeight() && !establishesBfc
+            // §8.3.1: the root element's margins do not collapse, so the body's bottom margin is
+            // part of the root's height — a negative one shortens it (background-bg-pos-205).
+            && node.TagName != "HTML";
         // When the whole content self-collapsed into one chain (§8.3.1) and that chain escaped
         // through this box's TOP (no top border/padding, not a BFC: the first child's margins
         // adjoin this box's top margin), it is already spent above the box and must not open a
@@ -1327,7 +1330,7 @@ internal static partial class BoxEngine
             if (node.InlineFragments is { } fragments)
                 for (var i = 0; i < fragments.Count; i++)
                     fragments[i] = (new SKRect(fragments[i].Rect.Left, fragments[i].Rect.Top + additional,
-                        fragments[i].Rect.Right, fragments[i].Rect.Bottom + additional), fragments[i].Text);
+                        fragments[i].Rect.Right, fragments[i].Rect.Bottom + additional), fragments[i].Text, fragments[i].WordGap);
             if (node.StaticY is { } sy) node.StaticY = sy + additional;
         }
         foreach (var child in node.Children) TranslateSubtree(child, dy);

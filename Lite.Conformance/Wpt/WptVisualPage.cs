@@ -86,7 +86,7 @@ internal static class WptVisualPage
         string waitClass = "reftest-wait", Css21.ScrollSpec? elementScroll = null,
         Func<Lite.Models.LayoutNode, (float ScrollX, float ScrollY)>? pageScroll = null,
         bool testDriver = false, float scale = 1f, Css21.InteractionSpec? interaction = null, string? sentence = null,
-        bool hideScrollbars = false, bool animation = false)
+        bool hideScrollbars = false, bool animation = false, bool overlayScrollbars = false)
     {
         var width = 800;
         var height = 600;
@@ -126,7 +126,7 @@ internal static class WptVisualPage
 
         // Mirrors the two animation-frame waits in the pinned executors/test-wait.js.
         HeadlessPage.PumpFrames(engine, 2);
-        using (Lite.Drawer.DrawToBitmap(width, height, root, new Viewport { ViewportHeight = height, HideScrollbars = hideScrollbars }, scale)) { }
+        using (Lite.Drawer.DrawToBitmap(width, height, root, new Viewport { ViewportHeight = height, HideScrollbars = hideScrollbars, OverlayScrollbars = overlayScrollbars }, scale)) { }
         bool Waiting() => root.Attributes.GetValueOrDefault("class", "")
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains(waitClass);
         if (Waiting())
@@ -143,7 +143,7 @@ internal static class WptVisualPage
             Lite.Animation.AnimationEngine.StartAnimations(root);
             Lite.Animation.AnimationEngine.Tick(root);
             Lite.Rendering.PaintLog.Begin();
-            try { var bmp = Lite.Drawer.DrawToBitmap(width, height, root, new Viewport { ViewportHeight = height, HideScrollbars = hideScrollbars }, scale); paint = Lite.Rendering.PaintLog.End(); return (bmp, paint); }
+            try { var bmp = Lite.Drawer.DrawToBitmap(width, height, root, new Viewport { ViewportHeight = height, HideScrollbars = hideScrollbars, OverlayScrollbars = overlayScrollbars }, scale); paint = Lite.Rendering.PaintLog.End(); return (bmp, paint); }
             catch { Lite.Rendering.PaintLog.End(); throw; }
         }
         if (interaction is not null && window is not null)
@@ -183,7 +183,7 @@ internal static class WptVisualPage
         // The page's scrollable extent, absolutely positioned content included (§11.1.1).
         var (documentWidth, documentHeight) = Lite.Layout.BoxEngine.PageExtent(root);
         var scrolledViewport = new Viewport { ViewportHeight = height, ContentHeight = documentHeight, ContentWidth = documentWidth,
-            HideScrollbars = hideScrollbars };
+            HideScrollbars = hideScrollbars, OverlayScrollbars = overlayScrollbars };
         if (pageY > 0 || pageX > 0)
         {
             scrolledViewport.ScrollTo(pageY);
@@ -406,7 +406,8 @@ internal static class WptVisualPage
                 interaction: statedCheck?.Interaction, sentence: statedCheck?.Kind == Css21.ReferenceCheck.Kind ? null : sentence,
                 animation: statedCheck?.Kind == Css21.AnimatedImageCheck.Kind,
                 // Compared with a reference page the way reftests are: without viewport scrollbars.
-                hideScrollbars: statedCheck?.Kind == Css21.ReferenceCheck.Kind);
+                hideScrollbars: statedCheck?.Kind == Css21.ReferenceCheck.Kind,
+                overlayScrollbars: statedCheck?.Kind == Css21.ReferenceCheck.Kind);
             var renders = new Css21.RenderSet(bitmap, mid, before, paint, states);
             using (bitmap)
             {
@@ -531,7 +532,7 @@ internal static class WptVisualPage
             foreach (var viewport in viewports)
             {
                 var (bitmap, root, mid, before, paint, states) = Render(test.Path, viewport, scale: scale,
-                    hideScrollbars: hideScrollbars);
+                    hideScrollbars: hideScrollbars, overlayScrollbars: hideScrollbars);
                 using (bitmap)
                 {
                     var name = viewport.EndsWith($"x{ResizeHeight}", StringComparison.Ordinal)

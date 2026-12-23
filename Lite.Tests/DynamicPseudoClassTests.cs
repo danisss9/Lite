@@ -92,6 +92,24 @@ public static class DynamicPseudoClassTests
     }
 
     [Test]
+    public static void Hover_IsInheritedByTheTextAndBlocksOfABrokenInline()
+    {
+        // block-in-inline-004: every sentence turns green, the block inside the inline included.
+        var root = Load(".i { color: blue } .i:hover { color: green } #own { color: blue }",
+            "<div><span class='i'>aaaa<div id='b'>bbbb</div><div id='own'>cccc</div>dddd</span></div>");
+        PseudoClassState.UpdateHover(root, 12, 12);
+        True(Color(ById(root, "b")) == Green, $"the block inherits the hovered inline's green, got {Color(ById(root, "b"))}");
+        True(Color(ById(root, "own")) == Blue, "a descendant with a colour of its own keeps it");
+        foreach (var text in Texts(root).Where(t => t.DisplayText is "aaaa" or "dddd"))
+            True(Color(text) == Green, $"'{text.DisplayText}' is {Color(text)}");
+        PseudoClassState.ClearHover();
+        True(Color(ById(root, "b")) == Blue, "the pointer left: blue again");
+
+        static IEnumerable<LayoutNode> Texts(LayoutNode n) =>
+            n.Children.SelectMany(c => c.TagName == "#text" ? [c] : Texts(c));
+    }
+
+    [Test]
     public static void LinkHover_IsDynamicNotAPermanentLinkStyle()
     {
         var root = Load("a:link { color: blue } a:link:hover { color: green }",

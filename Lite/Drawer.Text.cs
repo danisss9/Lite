@@ -476,13 +476,15 @@ internal static partial class Drawer
     /// the block's raw content box and the painter is the only aligner.</param>
     private static void DrawWrappedText(SKCanvas canvas, LayoutNode node, string text,
                                         float x, float y, float maxWidth,
-                                        SKFont font, SKPaint paint, bool lineAligned = false)
+                                        SKFont font, SKPaint paint, bool lineAligned = false,
+                                        float wordGap = 0f)
     {
         var whiteSpace = node.GetWhiteSpace();
         var textAlign = node.GetTextAlign();
         var textTransform = node.GetTextTransform();
         var letterSpacing = node.GetLetterSpacing(font.Size);
-        var wordSpacing = node.GetWordSpacing(font.Size);
+        // A justified line's share of the spare width (§16.2), found by layout for the whole line.
+        var wordSpacing = node.GetWordSpacing(font.Size) + wordGap;
         var textIndent = node.GetTextIndent(maxWidth, font.Size);
         var autoCursor = !node.GetPointerEventsNone() && node.GetCursor() == CursorType.Auto;
 
@@ -565,6 +567,7 @@ internal static partial class Drawer
             // justified line inside a block that also holds other inline content unstretched:
             // inline-formatting-context-018's div is 200px wide with 3px borders — a 194px line
             // box — and its first line stayed 142px of ink.
+            // Layout has already stretched a line-positioned fragment (its wordGap).
             var justifyWidth = node.TagName == "#text" && node.Parent is { } textParent &&
                                textParent.Box.ContentBox.Width > 0f
                 ? textParent.Box.ContentBox.Width : maxWidth;
@@ -574,7 +577,7 @@ internal static partial class Drawer
             // 'justify' div: its own text is one line, the inline-table is line 2, and the text's
             // line stayed 142px wide against a 200px content box instead of stretching).
             var finalLine = lineIndex == lastLineIndex && !AtomicInlineFollowsOnALaterLine(node);
-            if (textAlign == TextAlign.Justify && whiteSpace is not (WhiteSpace.Pre or WhiteSpace.PreWrap)
+            if (!lineAligned && textAlign == TextAlign.Justify && whiteSpace is not (WhiteSpace.Pre or WhiteSpace.PreWrap)
                 && !finalLine && lineWidth < LineBandWidth(bands, lineIndex, justifyWidth))
             {
                 var gaps = line.Text.Count(c => c == ' ');
@@ -999,41 +1002,25 @@ internal static partial class Drawer
     {
         // Unicode §5.21: default-ignorable characters paint nothing and do not advance.
         text = TextMeasure.WithoutInvisibleMarks(text);
-        using var smallFont = new SKFont(font.Typeface, font.Size * 0.75f);
+        using var smallFont = TextMeasure.SmallCapsFont(font);
         var curX = x;
-        var runStart = -1;
-        var runLower = false;
-        void FlushRun(int endExclusive)
+        foreach (var (run, lower) in TextMeasure.SmallCapsRuns(text))
         {
-            if (runStart < 0) return;
-            var run = text[runStart..endExclusive];
-            var runFont = runLower ? smallFont : font;
-            if (runLower) run = run.ToUpperInvariant();
+            var runFont = lower ? smallFont : font;
             if (letterSpacing == 0f && wordSpacing == 0f)
             {
                 canvas.DrawText(run, curX, y, SKTextAlign.Left, runFont, paint);
                 curX += runFont.MeasureText(run);
+                continue;
             }
-            else
+            foreach (var ch in run)
             {
-                foreach (var ch in run)
-                {
-                    var s = ch.ToString();
-                    canvas.DrawText(s, curX, y, SKTextAlign.Left, runFont, paint);
-                    curX += runFont.MeasureText(s) + letterSpacing;
-                    if (ch is ' ' or '\u00A0') curX += wordSpacing;
-                }
+                var s = ch.ToString();
+                canvas.DrawText(s, curX, y, SKTextAlign.Left, runFont, paint);
+                curX += runFont.MeasureText(s) + letterSpacing;
+                if (ch is ' ' or '\u00A0') curX += wordSpacing;
             }
-            runStart = -1;
         }
-        for (var i = 0; i < text.Length; i++)
-        {
-            var ch = text[i];
-            var lower = char.IsLower(ch);
-            if (runStart < 0) { runStart = i; runLower = lower; }
-            else if (lower != runLower) { FlushRun(i); runStart = i; runLower = lower; }
-        }
-        FlushRun(text.Length);
     }
 
     /// <summary>Measures text width including letter-spacing and word-spacing. Shared with layout

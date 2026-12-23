@@ -5,7 +5,7 @@ using Lite.Conformance.Css21;
 using Lite.Conformance.Harness;
 using Lite.Conformance.Wpt;
 using SkiaSharp;
-using static Lite.Tests.Assert;
+using static Lite.Tests.TestRunner;
 
 namespace Lite.Tests;
 
@@ -18,7 +18,7 @@ public static class Css21ReferenceCheckTests
     private static WptRunner.RunResult Judge(VisualCheck check, SKBitmap final, SKBitmap? before = null) =>
         ReferenceCheck.Judge(check, new RenderSet(final, null, before), null!, "css21-official/html4/unit-probe.htm");
 
-    private static SKBitmap Draw(string page) => WptVisualPage.Render(page, "800x600", hideScrollbars: true).Bitmap;
+    private static SKBitmap Draw(string page) => WptVisualPage.Render(page, "800x600", hideScrollbars: true, overlayScrollbars: true).Bitmap;
 
     [Test]
     public static void ReferenceCheck_AcceptsOnlyAnExactRender()

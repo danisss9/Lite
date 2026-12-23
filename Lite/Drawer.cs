@@ -93,7 +93,7 @@ internal static partial class Drawer
         var layoutWidth = (float)width;
         var layoutHeight = (float)height;
         BoxEngine.Layout(root, layoutWidth, layoutHeight);
-        if (BoxEngine.ViewportOverflow(root) != OverflowType.Hidden)
+        if (!viewport.OverlayScrollbars && BoxEngine.ViewportOverflow(root) != OverflowType.Hidden)
         {
             var (pageRight0, pageBottom0) = BoxEngine.PageExtent(root);
             if (pageBottom0 > height || pageRight0 > width)
@@ -568,6 +568,15 @@ internal static partial class Drawer
             PaintBlockDecorations(canvas, node);
             _predecorated.Add(node);
         }
+        else if (clip && !invisible && node.GetDisplay() == DisplayType.TableCell
+                 && !node.CollapsedByColumn && node.CollapsedColumnClip is not { Count: > 0 })
+        {
+            // A cell too; the outer half of its collapsed borders even lies beyond its own box
+            // (§17.6.2), so the clip took the whole border (border-collapse-004).
+            PaintBlockLayer(canvas, node, node.Box);
+            _predecorated.Add(node);
+            predecorated = true;
+        }
 
         if (clip)
         {
@@ -895,7 +904,7 @@ internal static partial class Drawer
             // so a preformatted <span> spanning two lines showed one background, not two.
             if (node.InlineFragments is { Count: > 1 } fragments)
             {
-                foreach (var (rect, text) in fragments)
+                foreach (var (rect, text, gap) in fragments)
                 {
                     var fragmentBox = BoxEngine.InlineContentArea(node, rect);
                     if (bgColor != SKColors.Transparent)
@@ -907,7 +916,7 @@ internal static partial class Drawer
                     // content area, one area per line fragment (element inlines only — an
                     // anonymous #text box paints no background layers of its own, §9.2.1.1).
                     if (paintsOwnBackground) DrawBackgroundImageIn(canvas, node, fragmentBox);
-                    DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width), font, paint, lineAligned: true);
+                    DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width), font, paint, lineAligned: true, wordGap: gap);
                 }
                 return;
             }
@@ -942,7 +951,7 @@ internal static partial class Drawer
                 DrawWrappedText(canvas, node, paintedText,
                     node.Box.ContentBox.Left, node.Box.ContentBox.Top,
                     node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
-                    font, paint, lineAligned: true);
+                    font, paint, lineAligned: true, wordGap: node.InlineFragments is { Count: > 0 } gs ? gs[^1].WordGap : 0f);
             return;
         }
 
@@ -1077,14 +1086,10 @@ internal static partial class Drawer
         return false;
     }
 
-    private static void PaintBlock(SKCanvas canvas, LayoutNode node, int viewportWidth)
+    /// <summary>A block, table or table part's own background, borders and outline;
+    /// 'empty-cells: hide' (§17.6.1.1) leaves a cell without any.</summary>
+    private static void PaintBlockLayer(SKCanvas canvas, LayoutNode node, BoxDimensions box)
     {
-        var box = node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable
-            ? TableEngine.ExcludeCaptionBands(node, node.Box)
-            : node.Box;
-
-        // Decorations are drawn before the scroll translate for scrollable elements;
-        // skip them here to avoid painting them twice. empty-cells:hide also suppresses them.
         // In a collapsed table the row/group boxes paint NO borders of their own — the cells
         // carry the §17.6.2.1 resolved winners, and a row border painted at the row's box
         // would draw an inner duplicate line (border-conflict-element-003/004/012). Only the
@@ -1098,7 +1103,7 @@ internal static partial class Drawer
         // every display:table-row div of before-after-table-parts-001's reference, which its
         // generated rows (no border) did not have.
         var ignoreTableLayerBorders = false;
-        if (!_predecorated.Contains(node) && node.ScrollState?.NeedsScrollbar != true && !IsEmptyCellHidden(node))
+        if (!IsEmptyCellHidden(node))
         {
             var propagated = node == _propagatedBackgroundNode;
             LayoutNode? ownerTable = null;
@@ -1183,6 +1188,18 @@ internal static partial class Drawer
                 if (!suppressTableLayerBorders) PaintOutline(canvas, box, node);
             }
         }
+    }
+
+    private static void PaintBlock(SKCanvas canvas, LayoutNode node, int viewportWidth)
+    {
+        var box = node.GetDisplay() is DisplayType.Table or DisplayType.InlineTable
+            ? TableEngine.ExcludeCaptionBands(node, node.Box)
+            : node.Box;
+
+        // Decorations are drawn before the scroll translate for scrollable elements, and before
+        // the overflow clip for clipping ones; skip them here to avoid painting them twice.
+        if (!_predecorated.Contains(node) && node.ScrollState?.NeedsScrollbar != true)
+            PaintBlockLayer(canvas, node, box);
 
         if (!node.GetPointerEventsNone())
         {
@@ -1804,7 +1821,7 @@ internal static partial class Drawer
             };
             for (var fi = 0; fi < fragments.Count; fi++)
             {
-                var (rect, text) = fragments[fi];
+                var (rect, text, gap) = fragments[fi];
                 if (hitTarget) _hitRegions.Add(CursorRegion(rect, node, nodeKey: node.NodeKey));
                 var box = FragmentBox(fi, BoxEngine.InlineContentArea(node, rect));
                 if (paintsOwnBackground && bgColor != SKColors.Transparent)
@@ -1816,7 +1833,7 @@ internal static partial class Drawer
                 // padding box, like the colour (the inline box has no block decoration pass).
                 if (paintsOwnBorders) DrawBackgroundImageIn(canvas, node, box.PaddingBox);
                 DrawBorders(canvas, box, node);
-                DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width), font, paint, lineAligned: true);
+                DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width), font, paint, lineAligned: true, wordGap: gap);
             }
             // §18.4: an inline element's outline is drawn around each line fragment (the
             // UA may also draw the union; per-fragment is the common rendering).
@@ -1852,7 +1869,7 @@ internal static partial class Drawer
                 DrawWrappedText(canvas, node, paintedText,
                     node.Box.ContentBox.Left, node.Box.ContentBox.Top,
                     node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
-                    font, paint, lineAligned: true);
+                    font, paint, lineAligned: true, wordGap: node.InlineFragments is { Count: > 0 } gs ? gs[^1].WordGap : 0f);
         }
         // §18.4 outlines apply to inline elements too (outline-pseudo-selector-002's hovered
         // span): around the unsplit border box, or each fragment a boxless wrapper assembled.
@@ -1888,7 +1905,7 @@ internal static partial class Drawer
             {
                 using var backgroundPaint = new SKPaint { Color = background };
                 if (node.InlineFragments is { Count: > 1 } fragments)
-                    foreach (var (rect, _) in fragments) canvas.DrawRect(rect, backgroundPaint);
+                    foreach (var (rect, _, _) in fragments) canvas.DrawRect(rect, backgroundPaint);
                 else if (!node.Box.PaddingBox.IsEmpty)
                     canvas.DrawRect(node.Box.PaddingBox, backgroundPaint);
             }
@@ -1900,6 +1917,17 @@ internal static partial class Drawer
             var box = node.Box;
             using var font = TextMeasure.CreateFont(node);
             using var paint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
+            // A link over several lines paints each line's own slice where layout put it, like any
+            // inline box; wrapping the whole text again inside their union started line 1 at the
+            // left edge of line 2.
+            if (node.GetDisplay() == DisplayType.Inline && node.InlineFragments is { Count: > 0 } slices)
+            {
+                foreach (var (rect, text, gap) in slices)
+                    DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width),
+                                    font, paint, lineAligned: true, wordGap: gap);
+                if (!box.BorderBox.IsEmpty) PaintOutline(canvas, box, node);
+                return;
+            }
             // A one-line inline anchor has already been measured by layout. Allow a small
             // floating-point margin so the painter does not wrap its final word into the next
             // table row when both measurements sit on the same pixel boundary.
