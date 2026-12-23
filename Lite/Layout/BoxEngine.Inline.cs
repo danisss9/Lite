@@ -821,8 +821,7 @@ internal static partial class BoxEngine
             // second word with its space wrapped it (white-space-normal-004).
             var fitWidth = item.Width;
             var fitAtLineStart = item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } startText &&
-                IsCssSpace(startText[0]) &&
-                placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
+                IsCssSpace(startText[0]) && NothingPlaced(placed, lineStart);
             var fitCollapsesLeading = !fitAtLineStart && lineX > bandLeft && !item.SpacesCollapsed &&
                 item.Kind == InlineItemKind.Text && item.Text is { Length: > 0 } collapseText &&
                 IsCssSpace(collapseText[0]) && FollowsCollapsibleSpace(placed, lineStart);
@@ -964,7 +963,7 @@ internal static partial class BoxEngine
             // on an inline box pulls lineX back to (or past) the band's start with content already
             // on the line, and the space after it is not at the line's start — stripping it moved
             // c5502-imrgn-r-006's trailing run one cell left of its swatch row.
-            var atLineStart = placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)) < 0;
+            var atLineStart = NothingPlaced(placed, lineStart);
 
             // Skip whitespace-only text at the start of a line — a COLLAPSING one (§16.6.1):
             // under white-space:pre/pre-wrap a preserved space at a line's start renders, and
@@ -1369,7 +1368,9 @@ internal static partial class BoxEngine
         // 1px-floor metrics (TextMeasure.HasNoEm).
         if (TextMeasure.HasNoEm(font)) return (0f, 0f);
         var gap = TextMeasure.LineGap(font);
-        var above = MathF.Floor(gap / 2f);
+        // A stated line-height leaves the gap out of the line, so none of it goes above the text:
+        // Consolas' reached a row into the line before (table-margin-001).
+        var above = node.IsNormalLineHeight() ? MathF.Floor(gap / 2f) : 0f;
         var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
         return (ascent + above, descent + gap - above);
     }
@@ -1434,6 +1435,12 @@ internal static partial class BoxEngine
         box.ContentBox = InlineContentArea(node, box.ContentBox);
         return box;
     }
+
+    /// <summary>Whether a line has no content yet: only box edges, out-of-flow boxes and the empty
+    /// run a preserved newline leaves behind it (white-space-mixed-004).</summary>
+    private static bool NothingPlaced(List<(InlineItem item, float relX, float relY)> placed, int lineStart) =>
+        placed.FindIndex(lineStart, p => p.item.Kind is not (InlineItemKind.InlineEdge or InlineItemKind.OutOfFlow or InlineItemKind.Float or InlineItemKind.Strut)
+            && p.item is not { Kind: InlineItemKind.Text, Text: "" }) < 0;
 
     private static void Fold(
         Dictionary<LayoutNode, Dictionary<int, WrapperLineSegments>> acc,
@@ -3364,11 +3371,10 @@ internal static partial class BoxEngine
                     Math.Min(w, node.GetMaxWidth(maxWidth, fontSize)));
                 var h = hasExplicitH && (explicitH > 0 || !isFormControl) ? explicitH : defaultH;
 
-                if (node.TagName == "BUTTON" && w <= 0)
+                if (node.TagName == "BUTTON" && w <= 0 && FormLayout.IntrinsicSize(node) is { } button)
                 {
-                    using var btnFont = new SKFont { Size = 13 };
-                    w = btnFont.MeasureText(FormLayout.ButtonLabel(node)) + FormLayout.ButtonPaddingX * 2;
-                    h = 13f + FormLayout.ButtonPaddingY * 2;
+                    w = button.Width;
+                    if (!hasExplicitH) h = button.Height;
                 }
 
                 // A content-bearing inline-block's height is its laid-out content height at its
@@ -3415,6 +3421,8 @@ internal static partial class BoxEngine
                 // generated-content ::after) is resolved here: a box with element children has not
                 // had them laid out at this point, so it keeps the bottom-edge fallback.
                 var ascent = totalH;
+                if (FormLayout.IsButton(node))
+                    ascent = margin.Top + border.Top + padding.Top + FormLayout.ButtonBaseline(node, h);
                 if (!isFormControl
                     && node.GetOverflow() == OverflowType.Visible)
                 {
@@ -3464,7 +3472,7 @@ internal static partial class BoxEngine
                             // 20px border (vertical-align-122's middle/bottom wrappers).
                             var firstTop = node.Children
                                 // A BR leaves no box: its place would read as the page's top.
-                                .Where(static c => c.TagName != "BR" && !(c.TagName == "#text" && string.IsNullOrWhiteSpace(c.DisplayText)))
+                                .Where(static c => c.TagName != "BR" && !(c.TagName == "#text" && c.DisplayText.IsCssWhiteSpaceOnly()))
                                 .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(freshBaselineY).Min();
                             ascent = margin.Top + border.Top + padding.Top + (freshBaselineY - firstTop);
                         }
@@ -3669,6 +3677,7 @@ internal static partial class BoxEngine
         if (node.GetDisplay() == DisplayType.None) return null;
         var pos = node.GetPosition();
         if (pos == PositionType.Absolute || pos == PositionType.Fixed) return null;
+        if (FormLayout.IsButton(node)) return node.Box.ContentBox.Top + FormLayout.ButtonBaseline(node, node.Box.ContentBox.Height);
 
         // A leaf with its own text (a bare-text element, or a synthesized #text node) got its own
         // Box set directly by ApplyInlineItem's Text case — its content-box top is the line top.
@@ -3706,6 +3715,7 @@ internal static partial class BoxEngine
         var pos = node.GetPosition();
         if (pos == PositionType.Absolute || pos == PositionType.Fixed) return null;
         if (node.TagName != "#text" && node.GetFloat() != FloatType.None) return null;
+        if (FormLayout.IsButton(node)) return node.Box.ContentBox.Top + FormLayout.ButtonBaseline(node, node.Box.ContentBox.Height);
 
         if (!string.IsNullOrEmpty(node.DisplayText) && node.Children.Count == 0)
         {

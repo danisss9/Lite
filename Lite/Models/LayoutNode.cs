@@ -388,6 +388,9 @@ public class LayoutNode
     }
 
     public string? TextOverride { get; set; }
+    /// <summary>The kind of 'white-space' this text was last processed under, where a dynamic rule
+    /// can change it (<see cref="Parser.RefreshDynamicWhiteSpace"/>).</summary>
+    internal string? TextWhiteSpace { get; set; }
     /// <summary>The parser trimmed collapsible white space off the start / end of this leaf's
     /// own text (§16.6.1 assumes a line edge); the parent restores one space where an inline
     /// neighbour continues the line instead.</summary>

@@ -703,6 +703,9 @@ internal static partial class BoxEngine
             // the host's suppressed border through the shared style object.
             anon.SharedBorderSuppressed = parent.SharedBorderSuppressed;
             anon.StyleOverrides["display"] = wrapAsRow ? "table-row" : "table-cell";
+            // Not inherited, so an anonymous box has the initial value, not its HTML row's 'middle'
+            // (table-visual-layout-023).
+            anon.StyleOverrides["vertical-align"] = "baseline";
             foreach (var side in new[] { "top", "right", "bottom", "left" })
             {
                 anon.StyleOverrides[$"margin-{side}"] = "0";

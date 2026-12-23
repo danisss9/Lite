@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: table-height-algorithm-029</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<p>Test passes if from left-to-right, the bottoms of the first two letters "X" are aligned, the third letter "X" is at the top of its box, the fourth "X" is in the middle of its box, and the fifth "X" is at the bottom of its box.</p>
+<div class="a" style="left: 8px; top: 68px; width: 11.5625px; height: 158px; border: 1px solid black"></div>
+<div class="a" style="left: 21.5625px; top: 68px; width: 34.6719px; height: 158px; border: 1px solid black"></div>
+<div class="a" style="left: 58.234375px; top: 68px; width: 11.5625px; height: 158px; border: 1px solid black"></div>
+<div class="a" style="left: 71.796875px; top: 68px; width: 11.5625px; height: 158px; border: 1px solid black"></div>
+<div class="a" style="left: 85.359375px; top: 68px; width: 11.5625px; height: 158px; border: 1px solid black"></div>
+<div class="a" style="left: 9px; top: 99px">X</div>
+<div class="a" style="left: 22.5625px; top: 69px; font-size: 48px">X</div>
+<div class="a" style="left: 59.234375px; top: 69px">X</div>
+<div class="a" style="left: 72.796875px; top: 139px">X</div>
+<div class="a" style="left: 86.359375px; top: 209px">X</div>
+</body>

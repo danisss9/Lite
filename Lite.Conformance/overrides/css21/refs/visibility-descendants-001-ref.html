@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: visibility-descendants-001</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<p>Test passes if the content "Filler Text" is contained within the blue box and there is no red visible on the page.</p>
+<div class="a" style="left: 8px; top: 50px; width: 782px; height: 36px; border: 1px solid blue"></div>
+<div class="a" style="left: 9px; top: 69px; color: green">Filler Text</div>
+</body>

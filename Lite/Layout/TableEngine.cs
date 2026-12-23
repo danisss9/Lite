@@ -76,14 +76,12 @@ internal static class TableEngine
         var collapsedColumns = CollapsedColumnIndices(table);
         if (IsRtl(table))
             collapsedColumns = collapsedColumns.Select(c => colCount - 1 - c).ToHashSet();
-        if (collapsedColumns.Count > 0)
-            foreach (var p in placements)
-            {
-                var allCollapsed = true;
-                for (var c = p.Col; c < p.Col + p.ColSpan; c++)
-                    if (!collapsedColumns.Contains(c)) { allCollapsed = false; break; }
-                p.Cell.CollapsedByColumn = allCollapsed;
-            }
+        // Set on every layout: a column a script shows again brings its cells back.
+        foreach (var p in placements)
+        {
+            p.Cell.CollapsedByColumn = Enumerable.Range(p.Col, p.ColSpan).All(collapsedColumns.Contains);
+            p.Cell.CollapsedColumnClip = p.Cell.CollapsedRowClip = null;
+        }
         // §17.5.5: "If a row or column is collapsed, ... it is removed from the display, and the
         // space it would normally occupy is made available for other content": the columns after
         // it move left over its width and spacing. Cells are measured at their full span width;
@@ -97,7 +95,11 @@ internal static class TableEngine
         // An auto-width table was sized without its collapsed columns (MeasureTableContentWidths),
         // so the columns are distributed over that width plus the collapsed columns' own: the
         // visible ones keep the widths they would have, and the collapsed ones then drop out.
-        if (collapsedColumns.Count > 0 && !IsFixedLayout(table) && table.IsAutoWidth())
+        var whole = collapsedColumns.Count > 0 && !IsFixedLayout(table) && table.IsAutoWidth()
+            ? MeasureTableContentWidths(table, contentW, viewportH, withCollapsed: true).SumMax : 0f;
+        if (whole > 0f && contentW >= MeasureTableContentWidths(table, contentW, viewportH).SumMax - 0.5f)
+            colWidths = ComputeColumnWidths(table, placements, colCount, whole - spacing * (colCount + 1), viewportW, viewportH);
+        else if (whole > 0f)
             for (var pass = 0; pass < 2; pass++)
             {
                 var extra = collapsedColumns.Sum(c => colWidths[c] + spacing);
@@ -526,12 +528,12 @@ internal static class TableEngine
             void AddCellRect(LayoutNode layer, SKRect rect)
             {
                 if (!cellAreas.TryGetValue(layer, out var list)) cellAreas[layer] = list = new List<SKRect>();
-                list.Add(rect);
+                if (!rect.IsEmpty) list.Add(rect);
             }
             foreach (var p in placements)
             {
                 if (p.Row >= rows.Count) continue;
-                var rect = p.Cell.Box.BorderBox;
+                var rect = Area(p);
                 var rowNode = rows[p.Row].Row;
                 AddCellRect(rowNode, rect);
                 var group = rowNode.Parent;
@@ -541,9 +543,41 @@ internal static class TableEngine
             }
             foreach (var (node, first, last) in columnExtents)
                 foreach (var p in placements)
-                    if (p.Col >= first && p.Col <= last)
-                        AddCellRect(node, p.Cell.Box.BorderBox);
+                    if (OriginColumn(p) >= first && OriginColumn(p) <= last)
+                        AddCellRect(node, Area(p));
+            // §17.5.1 point 6: a hidden empty cell is "transparent through the cell, row, row
+            // group, column and column group backgrounds" (table-layer-transparency-010).
+            static SKRect Area(CellPlacement p) => Drawer.IsEmptyCellHidden(p.Cell) ? SKRect.Empty : p.Cell.Box.BorderBox;
         }
+        else
+        {
+            // A cell that spans outside its layer takes the layer's background with it here too:
+            // the band, and what each such cell adds beyond it (table-layer-transparency-003/008).
+            void AddBeyond(LayoutNode layer, SKRect beyond)
+            {
+                if (!cellAreas.TryGetValue(layer, out var list)) cellAreas[layer] = list = [layer.Box.BorderBox];
+                list.Add(beyond);
+            }
+            foreach (var p in placements)
+            {
+                if (p.Row >= rows.Count) continue;
+                var cell = p.Cell.Box.BorderBox;
+                var row = rows[p.Row].Row;
+                if (p.RowSpan > 1 && cell.Bottom > row.Box.BorderBox.Bottom)
+                    AddBeyond(row, new SKRect(cell.Left, row.Box.BorderBox.Bottom, cell.Right, cell.Bottom));
+                foreach (var (node, first, last) in columnExtents)
+                {
+                    var origin = OriginColumn(p);
+                    if (p.ColSpan <= 1 || origin < first || origin > last) continue;
+                    var band = node.Box.BorderBox;
+                    if (IsRtl(table) ? p.Col < first : p.Col + p.ColSpan - 1 > last)
+                        AddBeyond(node, IsRtl(table) ? new SKRect(cell.Left, cell.Top, band.Left, cell.Bottom)
+                            : new SKRect(band.Right, cell.Top, cell.Right, cell.Bottom));
+                }
+            }
+        }
+        // The grid is mirrored under 'rtl' (BuildGrid), where a cell starts at its right end.
+        int OriginColumn(CellPlacement p) => IsRtl(table) ? p.Col + Math.Max(p.ColSpan, 1) - 1 : p.Col;
         s_cellAreaBackgrounds.AddOrUpdate(table,
             new CellAreaBackgrounds(cellAreas, BoxEngine.Generation));
 
@@ -646,10 +680,17 @@ internal static class TableEngine
         // A table with no rows is just its captions, stacked in document order (§17.4; CSS
         // Tables 3 §3.4) — only the first was laid out, so border-spacing-applies-to-015's
         // second (orange) caption painted nothing.
-        var height = 0f;
-        foreach (var caption in Captions(table))
-            height += LayoutCaptionBlock(caption, contentX, contentY + height, contentW, viewportW, viewportH);
-        return height;
+        // The table box itself, as tall as its 'height' says, stands between them.
+        var captions = Captions(table);
+        var top = 0f;
+        foreach (var caption in captions.Where(c => CaptionSide(c) != "bottom"))
+            top += LayoutCaptionBlock(caption, contentX, contentY + top, contentW, viewportW, viewportH);
+        var box = captions.Count == 0 || table.IsAutoHeight() ? 0f : Math.Max(0f, table.GetHeight(0f, 0f, viewportH));
+        var bottom = 0f;
+        foreach (var caption in captions.Where(c => CaptionSide(c) == "bottom"))
+            bottom += LayoutCaptionBlock(caption, contentX, contentY + top + box + bottom, contentW, viewportW, viewportH);
+        s_captionInsets.AddOrUpdate(table, new CaptionInsets(top, bottom, BoxEngine.Generation));
+        return top + box + bottom;
     }
 
     /// <summary>The table's rendered caption boxes in document order.</summary>
@@ -1279,6 +1320,11 @@ internal static class TableEngine
         // "If there is no such line box or table-row, the baseline is the bottom of content edge
         // of the cell box": an inline-table of empty cells fell back to its bottom margin edge,
         // so the strut's descent hung below it and the line grew 3px (margin-collapse-134-ref).
+        // "If a row has no cell box aligned to its baseline, the baseline of that row is the bottom
+        // content edge of the lowest cell in the row": HTML's cells are 'middle' by default
+        // (table-anonymous-block-018/019).
+        if (rows[0].Cells.All(c => c.GetVerticalAlign() is VerticalAlignType.Top or VerticalAlignType.Middle or VerticalAlignType.Bottom))
+            return rows[0].Cells.Select(c => (float?)c.Box.ContentBox.Bottom).Max();
         float? best = null;
         foreach (var cell in rows[0].Cells)
         {
@@ -1606,7 +1652,7 @@ internal static class TableEngine
     /// Shared with IntrinsicSizer.TableMinMax so a table's shrink-to-fit measure can never
     /// disagree with the width the layout algorithm actually gives it.</summary>
     internal static (float SumMin, float SumMax, int ColCount) MeasureTableContentWidths(
-        LayoutNode table, float availW, float viewportH)
+        LayoutNode table, float availW, float viewportH, bool withCollapsed = false)
     {
         var rows = CollectRows(table);
         if (rows.Count == 0) return (0f, 0f, 0);
@@ -1658,7 +1704,7 @@ internal static class TableEngine
         // §17.5.5: a collapsed column's space "is made available for other content": the table
         // shrinks by its width and spacing (border-collapse-visibility-collapse-001's red table
         // background showed through the removed column).
-        var collapsed = CollapsedColumnIndices(table);
+        var collapsed = withCollapsed ? [] : CollapsedColumnIndices(table);
         if (IsRtl(table)) collapsed = collapsed.Select(c => colCount - 1 - c).ToHashSet();
         var visible = Enumerable.Range(0, colCount).Where(c => !collapsed.Contains(c)).ToList();
         var spacingTotal = spacing * (visible.Count + 1);
@@ -1714,19 +1760,19 @@ internal static class TableEngine
 
     /// <summary>Per-table cache of the §17.5.1 separated-model background areas: for each row,
     /// row group, column and column-group node, the border boxes of the cells originating in it.
-    /// Empty (and the painter falls back to the layer's band box) for collapsed tables.</summary>
+    /// For a collapsed table, only the layers with a cell that spans outside them: the band box and
+    /// the parts beyond it (the painter falls back to the band box for the others).</summary>
     private sealed record CellAreaBackgrounds(Dictionary<LayoutNode, List<SKRect>> ByLayer, int Generation);
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LayoutNode, CellAreaBackgrounds> s_cellAreaBackgrounds = new();
 
     /// <summary>The separated-model background rects for <paramref name="layer"/> (a row, row
-    /// group, column or column group) under <paramref name="table"/>, or false when the table
-    /// is collapsed or the layer has no cells.</summary>
+    /// group, column or column group) under <paramref name="table"/>, or false when the layer's
+    /// own box is the area.</summary>
     internal static bool TryGetCellAreaBackgrounds(LayoutNode table, LayoutNode layer, out IReadOnlyList<SKRect> rects)
     {
         if (s_cellAreaBackgrounds.TryGetValue(table, out var cached)
             && cached.Generation == BoxEngine.Generation
-            && cached.ByLayer.TryGetValue(layer, out var list)
-            && list.Count > 0)
+            && cached.ByLayer.TryGetValue(layer, out var list))
         {
             rects = list;
             return true;

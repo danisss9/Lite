@@ -74,6 +74,11 @@ internal static partial class Parser
         fieldset { margin-top: 0px; margin-bottom: 0px; margin-left: 2px; margin-right: 2px; }
         li { display: list-item; }
         table { display: table; border-collapse: separate; }
+        table[rules="none" i], table[rules="groups" i], table[rules="rows" i], table[rules="cols" i], table[rules="all" i] { border-top-style: hidden; border-right-style: hidden; border-bottom-style: hidden; border-left-style: hidden; border-collapse: collapse; }
+        table[rules="cols" i] > tr > td, table[rules="cols" i] > * > tr > td, table[rules="cols" i] > tr > th, table[rules="cols" i] > * > tr > th, table[rules="all" i] > tr > td, table[rules="all" i] > * > tr > td, table[rules="all" i] > tr > th, table[rules="all" i] > * > tr > th { border-left-width: 1px; border-right-width: 1px; border-left-style: solid; border-right-style: solid; border-left-color: black; border-right-color: black; }
+        table[rules="rows" i] > tr, table[rules="rows" i] > * > tr, table[rules="all" i] > tr, table[rules="all" i] > * > tr { border-top-width: 1px; border-bottom-width: 1px; border-top-style: solid; border-bottom-style: solid; border-top-color: black; border-bottom-color: black; }
+        table[rules="groups" i] > thead, table[rules="groups" i] > tbody, table[rules="groups" i] > tfoot { border-top-width: 1px; border-bottom-width: 1px; border-top-style: solid; border-bottom-style: solid; border-top-color: black; border-bottom-color: black; }
+        table[rules="groups" i] > colgroup { border-left-width: 1px; border-right-width: 1px; border-left-style: solid; border-right-style: solid; border-left-color: black; border-right-color: black; }
         thead { display: table-header-group; }
         tbody { display: table-row-group; }
         tfoot { display: table-footer-group; }
@@ -796,6 +801,10 @@ internal static partial class Parser
         /// matched against.</summary>
         internal readonly HashSet<LayoutNode> DynamicPseudoHosts = new(ReferenceEqualityComparer.Instance);
         internal int DynamicPseudoEpoch = -1;
+        /// <summary>Elements a dynamic rule gives a 'white-space', and the interaction state their
+        /// text was last processed for (<see cref="RefreshDynamicWhiteSpace"/>).</summary>
+        internal readonly HashSet<LayoutNode> DynamicWhiteSpaceHosts = new(ReferenceEqualityComparer.Instance);
+        internal int DynamicWhiteSpaceEpoch = -1;
         /// <summary>Style sheets suspended out of the cascade (style.disabled, host controls):
         /// their text is parked here while the element renders an empty sheet. AngleSharp drops
         /// disabled sheets from its collection but keeps serving cached computed reports, so
@@ -3510,6 +3519,57 @@ internal static partial class Parser
             _ => "normal",
         });
         if (normalized != text) pseudo.TextOverride = normalized;
+    }
+
+    /// <summary>§5.11.3 / §16.6: the parser processes each text under the 'white-space' of the page
+    /// at rest. Where a :hover, :active or :focus rule changes it, the text is processed again from
+    /// the document's own (white-space-mixed-004 turns 'normal' text into 'pre' and back).</summary>
+    internal static void RefreshDynamicWhiteSpace(LayoutNode root)
+    {
+        if (root.OwningDocument?.ParserContext is not { DynamicWhiteSpaceHosts.Count: > 0 } context ||
+            context.DynamicWhiteSpaceEpoch == Interaction.PseudoClassState.Epoch)
+            return;
+        context.DynamicWhiteSpaceEpoch = Interaction.PseudoClassState.Epoch;
+        var changedIn = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
+        foreach (var host in context.DynamicWhiteSpaceHosts) Visit(host);
+        foreach (var parent in changedIn)
+        {
+            foreach (var leaf in parent.Children)
+                if ((leaf.TrimmedLeadingSpace || leaf.TrimmedTrailingSpace) && leaf.TextOverride?.Trim(CssWhiteSpace) == leaf.Text)
+                    leaf.TextOverride = null;
+            RestoreInlineBoundarySpaces(parent);
+        }
+
+        void Visit(LayoutNode node)
+        {
+            var now = node.GetWhiteSpace() switch
+            {
+                WhiteSpace.Pre or WhiteSpace.PreWrap => "pre",
+                WhiteSpace.PreLine => "pre-line",
+                _ => "normal",
+            };
+            var before = node.TextWhiteSpace;
+            node.TextWhiteSpace = now;
+            if (before is not null && before != now && !node.OwnTextMigratedToChild)
+            {
+                if (node.TagName == "#text" && node.DomNode is ICharacterData own)
+                {
+                    node.TextOverride = NormalizeTextWhitespace(own.Data, now);
+                    if (node.Parent is { } parent) changedIn.Add(parent);
+                }
+                else if (node.DomNode is IElement { Children.Length: 0 } leaf && node.Children.Count == 0 && leaf.TextContent.Length > 0)
+                {
+                    var text = NormalizeTextWhitespace(leaf.TextContent, now);
+                    var trimmed = now switch { "pre" => text, "pre-line" => text.Trim(' ', '\t'), _ => text.Trim(CssWhiteSpace) };
+                    node.SetOwnText(trimmed);
+                    node.TextOverride = null;
+                    node.TrimmedLeadingSpace = trimmed.Length != text.Length && Array.IndexOf(CssWhiteSpace, text[0]) >= 0;
+                    node.TrimmedTrailingSpace = trimmed.Length != text.Length && Array.IndexOf(CssWhiteSpace, text[^1]) >= 0;
+                    if (node.Parent is { } parent) changedIn.Add(parent);
+                }
+            }
+            foreach (var child in node.Children) Visit(child);
+        }
     }
 
     /// <summary>§16.6.1 removes collapsible spaces only at the start and end of a LINE. A leaf's

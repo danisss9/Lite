@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: table-anonymous-whitespace-001</title>
+<style>
+.t { position: absolute; left: 16px; border: 3px solid silver; padding: 1px 0 0 1px; } .r { white-space: nowrap; height: 24px; font-size: 0; margin-bottom: 1px; } .c { position: relative; display: inline-block; vertical-align: top; border: 3px solid blue; font-size: 16px; margin-right: 1px; } .c i { visibility: hidden; font-style: normal; } .c b { position: absolute; left: 0; top: 0; font-weight: normal; }
+</style>
+<body>
+<p>The size and contents of the four silver boxes below must be identical.</p>
+<div class="t" style="top: 50px"><div class="r"><div class="c"><i>A</i><b>A</b></div><div class="c"><i>D</i><b>B</b></div></div><div class="r"><div class="c"><i>A</i><b>C</b></div><div class="c"><i>D</i><b>D</b></div></div></div>
+<div class="t" style="top: 115px"><div class="r"><div class="c"><i>A</i><b>A</b></div><div class="c"><i>D</i><b>B</b></div></div><div class="r"><div class="c"><i>A</i><b>C</b></div><div class="c"><i>D</i><b>D</b></div></div></div>
+<div class="t" style="top: 180px"><div class="r"><div class="c"><i>A</i><b>A</b></div><div class="c"><i>D</i><b>B</b></div></div><div class="r"><div class="c"><i>A</i><b>C</b></div><div class="c"><i>D</i><b>D</b></div></div></div>
+<div class="t" style="top: 245px"><div class="r"><div class="c"><i>A</i><b>A</b></div><div class="c"><i>D</i><b>B</b></div></div><div class="r"><div class="c"><i>A</i><b>C</b></div><div class="c"><i>D</i><b>D</b></div></div></div>
+</body>

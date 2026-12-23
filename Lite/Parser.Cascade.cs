@@ -1483,6 +1483,7 @@ internal static partial class Parser
             }
             kept.Sort((a, b) => a.Specificity.CompareTo(b.Specificity) is var c and not 0 ? c : a.Order.CompareTo(b.Order));
             node.DynamicRules = kept.Count > 0 ? kept : null;
+            if (kept.Exists(rule => rule.Properties.ContainsKey("white-space"))) Current.DynamicWhiteSpaceHosts.Add(node);
         }
         foreach (var pending in _pendingLinkOverrides
                      .OrderBy(p => p.Entry.Specificity).ThenBy(p => p.Entry.Order))
@@ -2620,6 +2621,8 @@ internal static partial class Parser
                    StringComparison.OrdinalIgnoreCase) == 0;
     }
 
+    private static readonly Regex AttributeSelectorRegex = new(@"\[[^\]]*\]", RegexOptions.Compiled);
+
     /// <summary>Whether every type selector in the selector list matches the element's
     /// local name case-sensitively (XML documents only). Checks the rightmost compound of
     /// each part — the subject the rule would apply to.</summary>
@@ -2633,7 +2636,7 @@ internal static partial class Parser
         // match still runs through element.Matches below, which ORs the parts.
         foreach (var rawPart in selector.Split(','))
         {
-            var part = rawPart.Trim();
+            var part = AttributeSelectorRegex.Replace(rawPart, "[]").Trim(); // '[a="b" i]' names no type
             if (part.Length == 0) continue;
             var compound = part.Split([' ', '>', '+', '~'], StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
             if (compound is null) continue;

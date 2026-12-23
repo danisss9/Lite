@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: tables-102</title>
+<style>
+table { font-size: 4em; position: absolute; margin-top: 1em; }
+   td { border: solid; }
+   .control { color: red; }
+   .control div { margin-top: 50%; margin-left: -10%; }
+   .test { color: green; }
+   .green { color: green; }
+</style>
+<body>
+<p>There should be no red below, only green boxes with snowflakes in them.</p>
+<table class="control">
+   <tr>
+    <td>
+     ❃
+    </td>
+    <td>
+     <div>❄</div>
+    </td>
+    <td>
+     ❅
+    </td>
+   </tr>
+  </table>
+<table class="control green">
+   <tr>
+    <td>
+     ❃
+    </td>
+    <td>
+     <div>❄</div>
+    </td>
+    <td>
+     ❅
+    </td>
+   </tr>
+  </table>
+</body>

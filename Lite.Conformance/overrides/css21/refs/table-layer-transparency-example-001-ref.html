@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: table-layer-transparency-example-001</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; } .t { background: #ff0; } .o { background: orange; }
+</style>
+<body>
+<p>Test passes if the table below has two rows of cells with black borders, cell '2' spans both rows, and cells '1', '2', '3', '4' have a orange background. There cannot be any visible cells below cells '3' or '4'.</p>
+<div class="a t" style="left: 8px; top: 68px; width: 66px; height: 54px; border: 3px solid black"></div>
+<div class="a o" style="left: 13px; top: 73px; width: 10px; height: 20px; border: 2px solid black"><div class="a" style="left: 1px; top: 1px">1</div></div>
+<div class="a o" style="left: 29px; top: 73px; width: 10px; height: 46px; border: 2px solid black"><div class="a" style="left: 1px; top: 14px">2</div></div>
+<div class="a o" style="left: 45px; top: 73px; width: 10px; height: 20px; border: 2px solid black"><div class="a" style="left: 1px; top: 1px">3</div></div>
+<div class="a o" style="left: 61px; top: 73px; width: 10px; height: 20px; border: 2px solid black"><div class="a" style="left: 1px; top: 1px">4</div></div>
+<div class="a t" style="left: 13px; top: 99px; width: 10px; height: 20px; border: 2px solid black"><div class="a" style="left: 1px; top: 1px">5</div></div>
+</body>

@@ -2297,7 +2297,7 @@ public class JsElement
                 if (hadNew) node.Attributes[name] = current!;
                 else node.Attributes.Remove(name);
             }
-            StyleResolver.Apply(node, lost.Distinct().ToList());
+            StyleResolver.ApplyAndPropagate(node, lost.Distinct().ToList());
             RecascadeDependents(node, name, oldValue);
         }
         // CSS 2.1 §12.2: attr() reads the attribute's current value, so a generated box whose
@@ -2390,7 +2390,7 @@ public class JsElement
             var before = Matching(target);
             if (newValue is null) node.Attributes.Remove(name); else node.Attributes[name] = newValue;
             if (now.Count == 0 && before.Count == 0) continue;
-            StyleResolver.Apply(target, before.Except(now).SelectMany(r => r.Properties.Keys).Distinct().ToList());
+            StyleResolver.ApplyAndPropagate(target, before.Except(now).SelectMany(r => r.Properties.Keys).Distinct().ToList());
         }
     }
 

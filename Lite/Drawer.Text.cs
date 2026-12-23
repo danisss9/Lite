@@ -268,7 +268,7 @@ internal static partial class Drawer
         {
             using var font = TextMeasure.CreateFont(node);
             using var paint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
-            DrawWrappedText(canvas, node, node.RenderedText(),
+            DrawWrappedText(canvas, node, node.BidiVisualBlockText(box.ContentBox.Width - insideMarkerWidth, font),
                             box.ContentBox.Left + insideMarkerWidth, box.ContentBox.Top,
                             box.ContentBox.Width - insideMarkerWidth, font, paint);
         }
@@ -724,7 +724,7 @@ internal static partial class Drawer
             // §E.2 painting order: a decoration paints before the glyphs of its text, so a
             // descender overlaps the underline it runs through (painting-order-underline-001: the
             // red 'p' descenders must cover the div's red underline, leaving only green).
-            DrawTextDecorations(canvas, lineNode, lineFont, linePaint.Color, baseline, drawX, drawnWidth);
+            DrawTextDecorations(canvas, lineNode, lineFont, linePaint.Color, lineY + line.Ascent, drawX, drawnWidth);
 
             // text-shadow drawn before (behind) the main text
             if (textShadow.HasValue)
@@ -818,7 +818,10 @@ internal static partial class Drawer
             // reference makes an 'ins' underline black over green text) — that is the colour it
             // declares, and where it is absent or 'currentColor' the box's own 'color' stands.
             var color = owner.GetTextDecorationColor() ?? (self ? runColor : owner.GetColor());
-            var ownerBaseline = self ? baseline : baseline - BaselineDrop(node, owner);
+            // Snapped like the glyphs' own baseline, but only once the shift is taken off: a run
+            // raised by a fraction of a pixel drew its part of the line a pixel lower than its
+            // neighbours' (text-decoration-087).
+            var ownerBaseline = SnapToDevicePixelY(canvas, self ? baseline : baseline - BaselineDrop(node, owner));
             var metrics = font.Metrics;
             var thickness = Math.Max(metrics.UnderlineThickness ?? 1f, 1f);
             void Line(string kind, float y)

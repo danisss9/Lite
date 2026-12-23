@@ -264,13 +264,14 @@ internal static class WptVisualPage
         }
         var (farX, farY) = (width - 2, height - 2);
         var pressed = false;
+        (int X, int Y)? at = null;
         var renders = new List<(string Name, SKBitmap Bitmap, IReadOnlyList<Lite.Rendering.PaintLog.Entry> Paint)>();
         void Drive(string action, Lite.Models.LayoutNode pointer, Lite.Models.LayoutNode? focus)
         {
             var box = pointer.Box.BorderBox;
             var x = (int)MathF.Round((box.Left + box.Right) / 2);
             var y = (int)MathF.Round((box.Top + box.Bottom) / 2);
-            if (interaction.At is [var atX, var atY]) (x, y) = (atX, atY);
+            if (at is { } stated) (x, y) = stated;
             switch (action)
             {
                 case "hover":
@@ -324,6 +325,14 @@ internal static class WptVisualPage
                 Drive("hover", pointer, focus);
                 Drive("focus", pointer, focus ?? pointer);
                 Drive("active", pointer, focus);
+            }
+            else if (interaction.At is { } points)
+            {
+                foreach (var point in points.Chunk(2))
+                {
+                    at = (point[0], point[1]);
+                    Drive(interaction.Action, root, null);
+                }
             }
             else
             {

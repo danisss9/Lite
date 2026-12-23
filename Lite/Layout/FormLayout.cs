@@ -75,7 +75,7 @@ internal static class FormLayout
                 "range" => RangeHeight,
                 _ => TextInputHeight,
             },
-            _ => 13f + ButtonPaddingY * 2, // BUTTON, as on a line
+            _ => ButtonHeight(node), // BUTTON, as on a line
         };
         return (width, height);
     }
@@ -113,6 +113,30 @@ internal static class FormLayout
     private static float ButtonWidth(LayoutNode node)
     {
         using var font = TextMeasure.CreateFont(node);
-        return font.MeasureText(ButtonLabel(node)) + ButtonPaddingX * 2;
+        return font.MeasureText(ButtonLabel(node))
+            + (StatesPadding(node, "left") ? 0f : ButtonPaddingX) + (StatesPadding(node, "right") ? 0f : ButtonPaddingX);
+    }
+
+    private static float ButtonHeight(LayoutNode node)
+    {
+        var line = node.GetLineHeight(node.GetFontSize());
+        return StatesPadding(node, "top") || StatesPadding(node, "bottom") ? line : Math.Max(13f + ButtonPaddingY * 2, line + 3f);
+    }
+
+    /// <summary>Whether the page sets this padding itself; the control's own then gives way.</summary>
+    private static bool StatesPadding(LayoutNode node, string side) =>
+        !string.IsNullOrWhiteSpace(node.TryResolveStyle("padding-" + side, out var own) ? own
+            : node.Style.GetPropertyValueSafe("padding-" + side));
+
+    internal static bool IsButton(LayoutNode node) => node.TagName == "BUTTON" ||
+        node.TagName == "INPUT" && node.Attributes.GetValueOrDefault("type", "").ToLowerInvariant() is "submit" or "reset" or "button";
+
+    /// <summary>Where a button's label sits: the baseline of one line centred in its content box.
+    /// The button shares it with the text beside it (table-height-algorithm-026).</summary>
+    internal static float ButtonBaseline(LayoutNode node, float height)
+    {
+        using var font = TextMeasure.CreateFont(node);
+        var line = node.GetLineHeight(node.GetFontSize());
+        return (height - line) / 2f + TextMeasure.ComputeAscent(font, line);
     }
 }

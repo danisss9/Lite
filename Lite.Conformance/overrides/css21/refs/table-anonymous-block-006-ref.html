@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: table-anonymous-block-006</title>
+<style>
+.b { position: relative; border: 3px solid; width: 200px; height: 125px; } .t { position: absolute; top: 0; right: 0; } .t div { padding: 0 1px; white-space: nowrap; background: orange; color: orange; } .t div + div { padding: 1px; background: blue; color: blue; }
+</style>
+<body>
+<p>Test passes if the orange box is directly on top of the blue box and they are both positioned in the upper-right corner of the black box.</p>
+<div class="b"><div class="t"><div>Filler Text Filler Text</div><div>Filler Text Filler Text</div></div></div>
+</body>

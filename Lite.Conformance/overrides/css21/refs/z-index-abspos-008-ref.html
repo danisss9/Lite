@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: z-index-abspos-008</title>
+<style>
+.a { position: absolute; }
+</style>
+<body>
+<div class="a" style="left: 16px; top: 16px; width: 192px; height: 192px; background: gray"></div>
+<div class="a" style="left: 80px; top: 32px; width: 64px; height: 64px; background: blue"></div>
+<div class="a" style="left: 128px; top: 80px; width: 64px; height: 64px; background: orange"></div>
+<div class="a" style="left: 80px; top: 128px; width: 64px; height: 64px; background: yellow"></div>
+<div class="a" style="left: 32px; top: 80px; width: 64px; height: 64px; background: lime"></div>
+<div class="a" style="left: 8px; top: 224px; width: 480px">The squares should overlap each other clockwise, so that the
+  top one (blue) is the bottommost and the one to its left (green) is the
+  topmost.</div>
+</body>

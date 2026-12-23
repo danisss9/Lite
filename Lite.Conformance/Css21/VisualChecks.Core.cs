@@ -73,7 +73,8 @@ internal sealed record ScrollSpec(string To, string? Then = null);
 /// holding the subject text ("each 'Text sample' becomes bold when hovering over it").
 /// <c>Bolder</c> also requires the subject's ink to grow against its at-rest render: a bold
 /// face paints thicker strokes over the same glyphs. <c>At</c> (x, y) points at a stated page
-/// position instead of a subject; action <c>click</c> presses and releases there, so the
+/// position instead of a subject, or at several in turn (x1, y1, x2, y2, …), each giving a
+/// state; action <c>click</c> presses and releases there, so the
 /// element's activation behaviour and click listeners run. <c>Wait</c> lets that many
 /// milliseconds of the page's own timers run after the action ("then wait till it
 /// disappears").</summary>

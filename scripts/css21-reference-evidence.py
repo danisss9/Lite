@@ -191,16 +191,18 @@ def frames(tab: Tab, path: str, check: dict, width: int, height: int) -> dict:
             tab.scroll(scroll['then'])
     elif action := check.get('interaction'):
         out['before'] = tab.shot()
-        x, y = action.get('at') or tab.point(action.get('subject')) or (0, 0)
-        tab.call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y)
-        if action['action'] in ('active', 'hover-active', 'click'):
-            tab.call('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', clickCount=1)
-        if action['action'] == 'click':
-            tab.call('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y, button='left', clickCount=1)
-        if wait := action.get('wait'):
-            tab.js(f'new Promise(r=>setTimeout(()=>r(1),{wait + 300}))')
-        tab.js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))')
-        out['final'] = tab.shot()
+        at = action.get('at') or tab.point(action.get('subject')) or (0, 0)
+        for i in range(0, len(at), 2):
+            x, y = at[i:i + 2]
+            tab.call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y)
+            if action['action'] in ('active', 'hover-active', 'click'):
+                tab.call('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', clickCount=1)
+            if action['action'] == 'click':
+                tab.call('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y, button='left', clickCount=1)
+            if wait := action.get('wait'):
+                tab.js(f'new Promise(r=>setTimeout(()=>r(1),{wait + 300}))')
+            tab.js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))')
+            out[f'state-{i // 2}' if i else 'final'] = tab.shot()
         if action['action'] in ('active', 'hover-active'):
             tab.call('Input.dispatchMouseEvent', type='mouseMoved', x=width - 2, y=height - 2)
             tab.call('Input.dispatchMouseEvent', type='mouseReleased', x=width - 2, y=height - 2, button='left', clickCount=1)

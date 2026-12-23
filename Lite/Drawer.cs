@@ -879,6 +879,15 @@ internal static partial class Drawer
             return;
         }
 
+        // A positioned inline element with its own text paints here rather than with its line; its
+        // borders and outline are the same (text-decoration-relative-001's second blue box).
+        if (!string.IsNullOrEmpty(node.DisplayText) && node.GetDisplay() == DisplayType.Inline
+            && (!node.TagName.StartsWith('#') || BoxEngine.IsBeforeAfterBox(node)))
+        {
+            PaintInlineBoxOwnContent(canvas, node);
+            return;
+        }
+
         // Generic inline: if this node carries text (e.g. <strong>, <em>, <mark>, <code>, #TEXT)
         if (!string.IsNullOrEmpty(node.DisplayText))
         {
@@ -1058,7 +1067,7 @@ internal static partial class Drawer
     /// <summary>CSS 2.1 §17.6.1.1: with <c>empty-cells: hide</c>, a table cell with no in-flow
     /// content paints neither background nor borders. Only the separated-borders model honours
     /// the property; in the collapsing model every cell paints.</summary>
-    private static bool IsEmptyCellHidden(LayoutNode node)
+    internal static bool IsEmptyCellHidden(LayoutNode node)
     {
         if (node.GetDisplay() != DisplayType.TableCell) return false;
         var ec = node.TryResolveStyle("empty-cells", out var v) ? v : node.Style.GetPropertyValueSafe("empty-cells");
@@ -1166,7 +1175,7 @@ internal static partial class Drawer
                         using var clipPath = new SKPath();
                         foreach (var rect in cellArea) clipPath.AddRect(rect);
                         canvas.ClipPath(clipPath);
-                        DrawBackgroundImage(canvas, node, box);
+                        DrawBackgroundImage(canvas, node, box, Bounds(cellArea));
                         canvas.Restore();
                     }
                     else
@@ -2670,7 +2679,8 @@ internal static partial class Drawer
         using var btnFont = TextMeasure.CreateFont(node);
         var textColor = node.GetColor();
         using var textPaint = new SKPaint { Color = textColor, IsAntialias = true };
-        canvas.DrawText(btnLabel, rect.Left + FormLayout.ButtonPaddingX, rect.MidY + btnFont.Size * 0.35f,
+        canvas.DrawText(btnLabel, rect.Left + Math.Max(0f, (rect.Width - btnFont.MeasureText(btnLabel)) / 2f),
+                        SnapToDevicePixelY(canvas, rect.Top + FormLayout.ButtonBaseline(node, rect.Height)),
                         SKTextAlign.Left, btnFont, textPaint);
 
         _hitRegions.Add(new HitRegion(box.BorderBox, CursorType.Pointer, NodeKey: node.NodeKey, InputAction: InputAction.Button));

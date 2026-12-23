@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: visibility-collapse-001</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; } span { text-decoration: underline; color: blue; } .h { color: red; }
+</style>
+<body>
+<p>Toggle: <span class=h>Column 2</span> <span>Column 3</span> <span>Row 2</span> <span>Row 3</span></p>
+<p>When column 3 is collapsed, row 3 shouldn't move up. When row 2
+  is collapsed, column 3 shouldn't move left. However, when column 2
+  is collapsed, column 3 should move left, and when row 2 is
+  collapsed, row 3 should move up.</p>
+<div class="a" style="left: 86.109375px; top: 119px; width: 90.625px; text-align: center"><b>Column 3</b></div>
+<div class="a" style="left: 25px; top: 164px; width: 43.109375px; text-align: center"><b>Row 2</b></div>
+<div class="a" style="left: 86.109375px; top: 155px; width: 90.625px">Some data<br>on two lines</div>
+<div class="a" style="left: 25px; top: 209px; width: 43.109375px; text-align: center"><b>Row 3</b></div>
+<div class="a" style="left: 86.109375px; top: 209px; width: 90.625px">Yet more data</div>
+</body>

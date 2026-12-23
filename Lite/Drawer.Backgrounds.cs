@@ -38,7 +38,7 @@ internal static partial class Drawer
                 using var clipPath = new SKPath();
                 foreach (var rect in cellArea) clipPath.AddRect(rect);
                 canvas.ClipPath(clipPath);
-                DrawBackgroundImage(canvas, n, n.Box);
+                DrawBackgroundImage(canvas, n, n.Box, Bounds(cellArea));
                 canvas.Restore();
             }
             else
@@ -52,6 +52,10 @@ internal static partial class Drawer
                 foreach (var col in child.Children.Where(TableEngine.IsColumn)) Paint(col);
         }
     }
+
+    /// <summary>The rectangle around a layer's cell areas: §17.5.1, a cell that spans outside its
+    /// row or column takes the layer's image along, still positioned against the layer's box.</summary>
+    private static SKRect Bounds(IReadOnlyList<SKRect> areas) => areas.Aggregate(SKRect.Empty, (all, area) => all.IsEmpty ? area : SKRect.Union(all, area));
 
     // ---- Linear gradient ----
 

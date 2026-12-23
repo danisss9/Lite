@@ -225,6 +225,19 @@ internal static class StyleResolver
             PropagateInheritedInto(node, child, prop, inheritedProperty);
     }
 
+    /// <summary>Re-cascades an element after a script changed an attribute, and hands each inherited
+    /// value that came out different down to the descendants that specify none themselves (§6.2.1):
+    /// a row given 'visibility: collapse' by its new class kept painting its cells
+    /// (visibility-collapse-001).</summary>
+    internal static void ApplyAndPropagate(LayoutNode node, List<string>? alsoRetract)
+    {
+        var before = InheritedProperties.Select(prop => EffectiveValue(node, prop)).ToArray();
+        Apply(node, alsoRetract);
+        for (var i = 0; i < before.Length; i++)
+            if (EffectiveValue(node, InheritedProperties[i]) != before[i])
+                PropagateScriptedInherited(node, InheritedProperties[i]);
+    }
+
     private static void PropagateInheritedInto(LayoutNode parent, LayoutNode child, string prop, bool inheritedProperty)
     {
         if (inheritedProperty ? DeclaresOwnValue(child, prop) : !DeclaresInherit(child, prop)) return;
