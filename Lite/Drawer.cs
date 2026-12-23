@@ -642,7 +642,7 @@ internal static partial class Drawer
             // overflow clip it was due under.
             var outlines = _stepOutlines!;
             _stepOutlines = savedOutlines;
-            foreach (var o in outlines)
+            foreach (var o in AncestorsLast(outlines))
                 PaintDeferred(canvas, o, () => DrawOutline(canvas, o.Box, o.Node));
         }
 
@@ -1628,6 +1628,22 @@ internal static partial class Drawer
     private static List<DeferredOutline>? _stepOutlines;
 
     private readonly record struct DeferredOutline(LayoutNode Node, BoxDimensions Box, SKMatrix Matrix, SKRectI DeviceClip);
+
+    /// <summary>The queued outlines in paint order: a box's own outline goes over those of the
+    /// boxes inside it, as in browsers (outline-width-095: the outer box's outline covers the
+    /// equal one of its child).</summary>
+    private static IEnumerable<DeferredOutline> AncestorsLast(List<DeferredOutline> outlines)
+    {
+        if (outlines.Count < 2) return outlines;
+        // The place of the last outline queued for the box or anything inside it.
+        var last = new Dictionary<LayoutNode, int>(ReferenceEqualityComparer.Instance);
+        foreach (var o in outlines) last[o.Node] = 0;
+        for (var i = 0; i < outlines.Count; i++)
+            for (var n = outlines[i].Node; n is not null; n = n.Parent)
+                if (last.ContainsKey(n)) last[n] = i;
+        int Depth(LayoutNode? n) { var depth = 0; for (; n is not null; n = n.Parent) depth++; return depth; }
+        return outlines.OrderBy(o => last[o.Node]).ThenByDescending(o => Depth(o.Node));
+    }
 
     /// <summary>A box that paints an outline phase of its own (Appendix E step 10): the document
     /// root, any stacking context, and a positioned box with 'z-index: auto' (step 8, painted "as
@@ -2632,11 +2648,9 @@ internal static partial class Drawer
         var box = node.Box;
         var rect = box.ContentBox;
 
-        // RenderedText keeps the label consistent with layout (text-transform, and the §16.2
-        // subset reversal inside an RTL override scope); the value attribute falls through.
-        var btnLabel = node.RenderedText();
-        if (string.IsNullOrEmpty(btnLabel)) node.Attributes.TryGetValue("value", out btnLabel);
-        if (string.IsNullOrEmpty(btnLabel)) btnLabel = "Button";
+        // ButtonLabel reads RenderedText, which keeps the label consistent with layout
+        // (text-transform, and the §16.2 subset reversal inside an RTL override scope).
+        var btnLabel = FormLayout.ButtonLabel(node);
 
         DrawBoxShadows(canvas, box, node);
 

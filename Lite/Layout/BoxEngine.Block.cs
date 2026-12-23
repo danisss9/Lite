@@ -68,6 +68,18 @@ internal static partial class BoxEngine
         var replaced = TryResolveReplacedSize(node, availableWidth, parentContentHeight, viewportHeight);
         var hasUsedW = replaced.HasValue || hasExplicitW;
         var usedW = replaced?.Width ?? explicitW;
+        // A native control is a replaced box too: 'display: block' neither stretches it across its
+        // container nor leaves it without a height (replaced-elements-001). A flex container and
+        // absolute positioning size their items themselves.
+        var control = node.GetDisplay() == DisplayType.Block && node.GetPosition() is not (PositionType.Absolute or PositionType.Fixed) &&
+                      node.Parent?.GetDisplay() is not (DisplayType.Flex or DisplayType.InlineFlex)
+            ? FormLayout.IntrinsicSize(node) : null;
+        if (control is { } native && !hasUsedW)
+        {
+            hasUsedW = true;
+            usedW = native.Width + (node.Style.GetPropertyValueSafe("box-sizing") == "border-box"
+                ? border.Left + border.Right + padding.Left + padding.Right : 0f);
+        }
         var boxWidth = hasUsedW ? usedW : availableWidth - margin.Left - margin.Right;
 
         // box-sizing: with content-box (the default), an explicit `width` IS the content width —
@@ -466,6 +478,7 @@ internal static partial class BoxEngine
         // A replaced box's height is the image's (or the ratio-derived) one — it has no in-flow
         // content to measure, so the child/text-derived height above does not apply to it.
         if (replaced.HasValue) contentH = replaced.Value.Height;
+        else if (control is { } sized && !hasExplicitH && (node.TagName != "BUTTON" || node.Children.Count == 0)) contentH = sized.Height;
         else if (DefaultObjectHeight(node, heightBasis, viewportWidth) is { } frameH) contentH = frameH;
 
         // CSS 2.1 §10.7: clamp the resolved height to min-height/max-height. Percentages resolve

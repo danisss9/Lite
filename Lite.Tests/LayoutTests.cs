@@ -1274,7 +1274,8 @@ public static class LayoutTests
         c2.StyleOverrides["width"] = "72px";
         var table = new LayoutNode(null, "TABLE", "", _styleCache.Style);
         table.StyleOverrides["display"] = "table";
-        table.StyleOverrides["width"] = "300px";
+        // Narrower than its column: a wider table would share its extra width out (§17.5.2.2).
+        table.StyleOverrides["width"] = "10px";
         table.StyleOverrides["border-spacing"] = "0";
         table.AddChild(group);
         foreach (var row in new[] { c1, c2 })

@@ -48,7 +48,7 @@ public static class Css21TableRouteChecksTests
         const string css2 = "table { background: blue; caption-side: bottom } td { width: 100px; height: 50px }";
         Passes(Read(wide, sentence, css2, "<table><caption>Filler Text Filler Text Filler Text</caption><tr><td></td></tr></table>"),
             "caption wrapped inside the table width");
-        Fails(Read(wide, sentence, css2 + " caption { white-space: nowrap }",
+        Fails(Read(wide, sentence, css2 + " caption { white-space: nowrap; position: relative; left: 60px }",
             "<table><caption>Filler Text Filler Text Filler Text</caption><tr><td></td></tr></table>"), "caption past the right edge");
     }
 

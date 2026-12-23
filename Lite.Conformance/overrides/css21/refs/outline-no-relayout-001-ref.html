@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: outline-no-relayout-001</title>
+<style>
+.d { position: relative; margin-left: 50px; height: 100px; background: orange; width: 100px; } .b { background: blue; } .d div { position: absolute; z-index: 1; border: solid black; width: 100px; height: 100px; }
+</style>
+<body>
+<p>PREREQUSITE: Click the <button onclick="changeWidth();">Change Width</button> button.</p>
+    <p>Test passes if the black box became larger but no other content on the page reflowed.</p>
+    <div>Filler Text Filler Text Filler Text Filler Text Filler Text Filler Text Filler Text Filler Text</div>
+    <div class="d b"><div style="border-width: 30px; left: -30px; top: -30px"></div></div>
+    <div>Filler Text Filler Text Filler Text Filler Text Filler Text Filler Text Filler Text Filler Text</div>
+    <div class="d"></div>
+</body>

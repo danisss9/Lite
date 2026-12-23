@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: missing-cell-rendering-001</title>
+<style>
+.t { position: absolute; } .r { white-space: nowrap; height: 20px; line-height: 18px; } .c { display: inline-block; vertical-align: top; padding: 1px; } .t { background: orange; color: orange; } .k { background: black; color: black; }
+</style>
+<body>
+<p>Test passes if there is a two-by-two table below and the top-left and bottom-right corners are orange.</p>
+<div class="t"><div class="r"><div class="c"><span style="position: relative; left: -1px">XXXXX</span></div><div class="c k">XXXXX</div></div><div class="r"><div class="c k">XXXXX</div></div></div>
+</body>

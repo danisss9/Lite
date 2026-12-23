@@ -1619,7 +1619,7 @@ internal static class TableEngine
         var colMax = new float[colCount];
         foreach (var p in placements)
         {
-            var explicitCol = p.Cell.GetWidth(availW);
+            var explicitCol = CellSpecifiedWidth(p.Cell, availW);
             float cMin, cMax;
             if (explicitCol > 0f)
             {
@@ -1858,7 +1858,15 @@ internal static class TableEngine
             if (widths[c] > 0f) widths[c] = Math.Max(widths[c], columnElementWidths[c]);
 
         var autoCols = Enumerable.Range(0, colCount).Where(c => widths[c] == 0f).ToList();
-        if (autoCols.Count == 0) return widths;
+        if (autoCols.Count == 0)
+        {
+            // §17.5.2.2: a table wider than its columns gives them the rest, here in proportion to
+            // their own widths (separated-border-model-004: one 50px cell in a 100px row).
+            var total = widths.Sum();
+            if (availableW > total + 0.5f && total > 0f)
+                for (var c = 0; c < colCount; c++) widths[c] *= availableW / total;
+            return widths;
+        }
 
         // Measure intrinsic content min/max for each auto column from its colspan=1 cells.
         var colMin = new float[colCount];
@@ -2104,6 +2112,8 @@ internal static class TableEngine
         {
             var d = ch.GetDisplay();
             if (d == DisplayType.None) continue;
+            // §9.6: an absolutely positioned box is out of the flow and gives the cell no width.
+            if (ch.TagName != "#text" && ch.GetPosition() is PositionType.Absolute or PositionType.Fixed) continue;
             if (ch.TagName == "BR") { FlushInlineRun(); pendingBoundarySpace = false; gluedTail = 0f; continue; }
             // A whitespace-only child arms the run boundary (its space renders only when the
             // run already has content, exactly once); under pre/pre-wrap it measures as text.

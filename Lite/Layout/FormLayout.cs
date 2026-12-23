@@ -36,8 +36,7 @@ internal static class FormLayout
             if (type == "range") return RangeWidth;
             if (type is "submit" or "reset" or "button" or "image")
             {
-                var label = node.Attributes.GetValueOrDefault("value", type == "submit" ? "Submit" : "Reset");
-                return ButtonWidth(node, label);
+                return ButtonWidth(node);
             }
             if (int.TryParse(node.Attributes.GetValueOrDefault("size"), out var columns) && columns > 0)
             {
@@ -46,7 +45,7 @@ internal static class FormLayout
             }
             return TextInputWidth;
         }
-        if (node.TagName == "BUTTON") return ButtonWidth(node, node.DisplayText);
+        if (node.TagName == "BUTTON") return ButtonWidth(node);
         return node.TagName switch
         {
             "SELECT" => SelectWidth,
@@ -55,6 +54,30 @@ internal static class FormLayout
             "METER" => MeterWidth,
             _ => null
         };
+    }
+
+    /// <summary>The content size of a native control whose CSS size is 'auto', whatever its
+    /// 'display' (§10.3.4 sends a block-level replaced box to §10.3.2); null for other elements.</summary>
+    internal static (float Width, float Height)? IntrinsicSize(LayoutNode node)
+    {
+        if (node.TagName == "TEXTAREA") return TextareaSize(node);
+        if (IntrinsicWidth(node) is not { } width) return null;
+        var height = node.TagName switch
+        {
+            "SELECT" => SelectHeight,
+            "PROGRESS" => ProgressHeight,
+            "METER" => MeterHeight,
+            "INPUT" => node.Attributes.GetValueOrDefault("type", "text").ToLowerInvariant() switch
+            {
+                "hidden" => 0f,
+                "checkbox" => CheckboxSize,
+                "radio" => RadioSize,
+                "range" => RangeHeight,
+                _ => TextInputHeight,
+            },
+            _ => 13f + ButtonPaddingY * 2, // BUTTON, as on a line
+        };
+        return (width, height);
     }
 
     /// <summary>A text area's content size when CSS says 'auto' (HTML §15.5.16): 'cols' average
@@ -74,9 +97,22 @@ internal static class FormLayout
         return (width, height);
     }
 
-    private static float ButtonWidth(LayoutNode node, string? label)
+    /// <summary>The text a button shows (HTML §4.10.5.1.18-22): a BUTTON's content; an INPUT's
+    /// 'value', empty included, else the default label of its type ('button' has none).</summary>
+    internal static string ButtonLabel(LayoutNode node)
+    {
+        if (node.TagName == "BUTTON")
+            return node.RenderedText() is { Length: > 0 } own ? own : string.Concat(node.Children.Select(TextOf));
+        return node.Attributes.TryGetValue("value", out var value) ? value
+            : node.Attributes.GetValueOrDefault("type", "").ToLowerInvariant() switch { "submit" => "Submit", "reset" => "Reset", _ => "" };
+
+        static string TextOf(LayoutNode child) => child.GetDisplay() == DisplayType.None ? ""
+            : child.DisplayText + string.Concat(child.Children.Select(TextOf));
+    }
+
+    private static float ButtonWidth(LayoutNode node)
     {
         using var font = TextMeasure.CreateFont(node);
-        return font.MeasureText(string.IsNullOrEmpty(label) ? "Button" : label) + ButtonPaddingX * 2;
+        return font.MeasureText(ButtonLabel(node)) + ButtonPaddingX * 2;
     }
 }

@@ -590,21 +590,13 @@ internal static partial class Drawer
             return;
         }
 
-        var outlineRect = SKRect.Inflate(box.BorderBox, offset + width / 2f, offset + width / 2f);
-        using var paint = new SKPaint
-        {
-            Color = color,
-            Style = SKPaintStyle.Stroke,
-            StrokeWidth = width,
-            IsAntialias = true,
-        };
-        // The stroke's path runs half a width outside the box, so an odd width starts it between
-        // two pixels; the phase puts the dots back on whole ones instead of blurring their ends.
-        ApplyBorderStyle(paint, style, width / 2f);
-        canvas.DrawRect(outlineRect, paint);
-        if (style is not (BorderStyle.Dotted or BorderStyle.Dashed)) return;
-        // The path starts in the middle of the first corner, which therefore gets its dot here.
-        using var corner = new SKPaint { Color = color, IsAntialias = true };
-        canvas.DrawRect(SKRect.Create(outlineRect.Left - width / 2f, outlineRect.Top - width / 2f, width, width), corner);
+        // §18.4: "The 'outline-style' property accepts the same values as 'border-style'", so every
+        // other style is painted by the border painter, side by side, on the ring outside the box.
+        var ring = SKRect.Inflate(box.BorderBox, offset + width, offset + width);
+        var half = width / 2f;
+        DrawBorderSide(canvas, ring.Left, ring.Top + half, ring.Right, ring.Top + half, width, color, style, leading: true);
+        DrawBorderSide(canvas, ring.Right - half, ring.Top, ring.Right - half, ring.Bottom, width, color, style);
+        DrawBorderSide(canvas, ring.Left, ring.Bottom - half, ring.Right, ring.Bottom - half, width, color, style);
+        DrawBorderSide(canvas, ring.Left + half, ring.Top, ring.Left + half, ring.Bottom, width, color, style, leading: true);
     }
 }

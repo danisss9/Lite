@@ -1261,6 +1261,27 @@ internal static partial class Parser
         ApplyPseudoElementRules(element, node);
 
         StampOwnInheritOverRelativeLengths(element, node);
+        MirrorStartIndent(element, node);
+    }
+
+    /// <summary>The UA sheet indents a list, and a definition's description, on the side its lines
+    /// start from (HTML §15.3.7: 'padding-inline-start', 'margin-inline-start'); the sheet can only
+    /// name the left. Under 'direction: rtl' the indent moves to the right unless another origin
+    /// sets that side, which leaves an outside marker the room it needs
+    /// (list-style-image-006, list-style-type-018).</summary>
+    private static void MirrorStartIndent(IElement element, LayoutNode node)
+    {
+        var box = node.TagName switch { "UL" or "OL" or "DIR" or "MENU" => "padding", "DD" => "margin", _ => null };
+        if (box is null || node.GetDirection() != "rtl") return;
+        var inline = InlineDeclarationsOf(element).Style;
+        bool Declared(string side) =>
+            node.StyleOverrides.ContainsKey($"{box}-{side}") ||
+            inline?.GetPropertyValueSafe($"{box}-{side}") is { Length: > 0 } ||
+            _staticMatches.Any(m => m.Origin != AngleSharp.Css.Dom.CascadeOrigin.UserAgent &&
+                                    m.Style.GetPropertyValueSafe($"{box}-{side}") is { Length: > 0 });
+        var (left, right) = (Declared("left"), Declared("right"));
+        if (!left) node.StyleOverrides[$"{box}-left"] = "0px";
+        if (!right) node.StyleOverrides[$"{box}-right"] = "40px";
     }
 
     private static readonly Regex s_fontRelativeLength =

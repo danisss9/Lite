@@ -2695,6 +2695,25 @@ internal static partial class BoxEngine
     {
         if (items.Count == 0 || container is null) return null;
 
+        // Each side of a forced break is a line of its own (UAX #9 §3.4 L2 works per line): the
+        // inside marker of an rtl item stands at the right end of the first line, not of the run
+        // (list-style-position-025). Only for the runs the base-direction rule below engages for.
+        if (container.GetDirection() == "rtl" && items.Any(i => i.Kind == InlineItemKind.LineBreak) &&
+            items.All(i => i.Kind is InlineItemKind.Text or InlineItemKind.OutOfFlow or InlineItemKind.Strut or InlineItemKind.LineBreak))
+        {
+            var lines = new List<InlineItem>();
+            for (var start = 0; start < items.Count;)
+            {
+                var end = items.FindIndex(start, i => i.Kind == InlineItemKind.LineBreak);
+                if (end < 0) end = items.Count;
+                var line = items.GetRange(start, end - start);
+                lines.AddRange(ReorderForBidi(line, container, firstW) ?? line);
+                if (end < items.Count) lines.Add(items[end]);
+                start = end + 1;
+            }
+            return lines;
+        }
+
         // Paragraphs under an active bidi-override scope WITH edge boxes keep the legacy
         // whole-stream reversal: the §8.6 physical-side edge reservation and the mirrored join
         // sides of split boxes key on that mechanism, and the pass's forced-R output diverges
@@ -3347,11 +3366,8 @@ internal static partial class BoxEngine
 
                 if (node.TagName == "BUTTON" && w <= 0)
                 {
-                    var btnLabel = node.DisplayText;
-                    if (string.IsNullOrEmpty(btnLabel)) node.Attributes.TryGetValue("value", out btnLabel);
-                    if (string.IsNullOrEmpty(btnLabel)) btnLabel = "Button";
                     using var btnFont = new SKFont { Size = 13 };
-                    w = btnFont.MeasureText(btnLabel) + FormLayout.ButtonPaddingX * 2;
+                    w = btnFont.MeasureText(FormLayout.ButtonLabel(node)) + FormLayout.ButtonPaddingX * 2;
                     h = 13f + FormLayout.ButtonPaddingY * 2;
                 }
 
@@ -3447,7 +3463,8 @@ internal static partial class BoxEngine
                             // `<canvas/>` put the top at 0 and lowered the box's baseline by its
                             // 20px border (vertical-align-122's middle/bottom wrappers).
                             var firstTop = node.Children
-                                .Where(static c => !(c.TagName == "#text" && string.IsNullOrWhiteSpace(c.DisplayText)))
+                                // A BR leaves no box: its place would read as the page's top.
+                                .Where(static c => c.TagName != "BR" && !(c.TagName == "#text" && string.IsNullOrWhiteSpace(c.DisplayText)))
                                 .Select(c => c.Box.BorderBox.Top).DefaultIfEmpty(freshBaselineY).Min();
                             ascent = margin.Top + border.Top + padding.Top + (freshBaselineY - firstTop);
                         }

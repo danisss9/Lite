@@ -1880,11 +1880,10 @@ public static class Css21CoverageTests
     [Test]
     public static void WptRunner_ManualPendingRouteRunsTheOracleButCannotPass()
     {
-        // A reviewed manual-pending entry with no machine check (outline-no-relayout-001 awaits
-        // its stated click; outline-019 had this role until batch 7's R3 lane read it as
-        // 'outline-around') runs its WPT manual-kind copy through the fail-closed oracle: failure
+        // A reviewed manual-pending entry with no machine check (link-visited-selector-002 needs
+        // a browsing history) runs its WPT manual-kind copy through the fail-closed oracle: failure
         // red fails it, a clean render stays manual-pending. It is never "unexecuted".
-        const string pending = "css/CSS2/ui/outline-no-relayout-001.xht";
+        const string pending = "css/CSS2/selectors/link-visited-selector-002.xht";
         var manual = new WptCase(pending, pending, "manual", "window", false, false, []);
         True(SelfTestOracle.Condition(pending) is { ManualPending: true, Check: null });
         True(WptRunner.IsManualPendingRoute(manual, pending));

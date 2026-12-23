@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: separated-border-model-006</title>
+<style>
+.t { position: absolute; } .r { white-space: nowrap; height: 20px; line-height: 18px; } .c { display: inline-block; vertical-align: top; padding: 1px; } .t { padding: 25px; background: blue; } .c { background: black; } .c + .c, .r + .r { margin-left: 25px; } .r + .r { margin: 25px 0 0; }
+</style>
+<body>
+<p>Test passes if all four black boxes below are surrounded on all sides by blue.</p>
+<div class="t"><div class="r"><div class="c">X</div><div class="c">X</div></div><div class="r"><div class="c">X</div><div class="c">X</div></div></div>
+</body>

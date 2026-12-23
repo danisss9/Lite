@@ -30,11 +30,13 @@ internal sealed class XmlDispatchDocumentFactory : IDocumentFactory
             ?? throw new InvalidOperationException("XML document dispatch requires the AngleSharp.Xml IXmlParser service.");
         using var buffer = new MemoryStream();
         await options.Response.Content.CopyToAsync(buffer, cancel).ConfigureAwait(false);
-        var source = XhtmlNamedEntities.Apply(buffer.ToArray());
+        var source = XmlAttributeSpaces.Protect(XhtmlNamedEntities.Apply(buffer.ToArray()), out var isProtected);
         try
         {
             using var content = new MemoryStream(source, writable: false);
-            return await parser.ParseDocumentAsync(content, cancel).ConfigureAwait(false);
+            var document = await parser.ParseDocumentAsync(content, cancel).ConfigureAwait(false);
+            if (isProtected) XmlAttributeSpaces.Restore(document);
+            return document;
         }
         catch (XmlParseException ex)
         {
@@ -55,6 +57,36 @@ internal sealed class XmlDispatchDocumentFactory : IDocumentFactory
                 $"<h1>XML Loading Error</h1><p>{message}</p></body></html>";
             return await new HtmlParser(new HtmlParserOptions(), context).ParseDocumentAsync(page, cancel).ConfigureAwait(false);
         }
+    }
+}
+
+/// <summary>AngleSharp.Xml trims attribute values of every Unicode space, but XML keeps them:
+/// only literal tabs and line ends become spaces (XML 1.0 §3.3.3). A button labelled with
+/// no-break spaces lost its label (replaced-elements-001). The no-break spaces at either end of a
+/// value go through the parser as a noncharacter and are put back in the document.</summary>
+internal static class XmlAttributeSpaces
+{
+    private const char Standin = '\uFDD0';
+    private const string Space = "(?:&#x0*[aA]0;|&#0*160;|\u00C2\u00A0)"; // the last is UTF-8 read as Latin-1
+    private static readonly Regex Edge = new($"(?<==\\s*[\"'])(?:{Space})+|(?:{Space})+(?=[\"'][\\s/>?])", RegexOptions.Compiled);
+    private static readonly Regex One = new(Space, RegexOptions.Compiled);
+
+    internal static byte[] Protect(byte[] bytes, out bool changed)
+    {
+        var text = Encoding.Latin1.GetString(bytes);
+        var output = Edge.Replace(text, edge => One.Replace(edge.Value, $"&#x{(int)Standin:X};"));
+        changed = !ReferenceEquals(text, output);
+        return changed ? Encoding.Latin1.GetBytes(output) : bytes;
+    }
+
+    internal static void Restore(IDocument document)
+    {
+        static string Put(string value) => value.Replace(Standin, '\u00A0');
+        foreach (var element in document.All)
+            foreach (var attribute in element.Attributes)
+                if (attribute.Value.Contains(Standin)) attribute.Value = Put(attribute.Value);
+        foreach (var text in document.Descendants<ICharacterData>())
+            if (text.Data.Contains(Standin)) text.Data = Put(text.Data);
     }
 }
 

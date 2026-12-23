@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: position-005</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<p>Test passes if there is no red visible on the page, and the blue box shrinks to the size of the contents and is completely shifted below the tiny orange box.</p>
+<div class="a" style="left: 8px; top: 68px; width: 6px; height: 6px; background: orange"></div><div class="a" style="left: 107px; top: 167px; background: blue">Filler<br>Text</div>
+</body>
