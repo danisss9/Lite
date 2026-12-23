@@ -50,6 +50,9 @@ public static class Css21TableRouteChecksTests
             "caption wrapped inside the table width");
         Fails(Read(wide, sentence, css2 + " caption { white-space: nowrap; position: relative; left: 60px }",
             "<table><caption>Filler Text Filler Text Filler Text</caption><tr><td></td></tr></table>"), "caption past the right edge");
+        // Whatever the font: reading only the caption's own box missed this in most of them.
+        Fails(Read(wide, sentence, css2 + " caption { font-family: Courier New, monospace; white-space: nowrap; position: relative; left: 60px }",
+            "<table><caption>Filler Text Filler Text Filler Text</caption><tr><td></td></tr></table>"), "the same in a monospaced font");
     }
 
     [Test]

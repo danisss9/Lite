@@ -794,7 +794,10 @@ internal static partial class VisualChecks
             return TableUnsupported($"\"{needle}\" is not in a table caption");
         if (GridBounds(table) is not { } grid) return TableUnsupported("the table has no rows");
         var cap = caption.Box.BorderBox;
-        if (InkBounds(bitmap, SKRectI.Round(new SKRect(cap.Left, cap.Top, cap.Right, cap.Bottom)), out var ink) is not { } text)
+        // Text can paint outside its caption's box (overflow, a relative offset), so a question about
+        // the right edge reads the caption's lines up to the edge of the page.
+        var right = check.Edge == "right" ? bitmap.Width : cap.Right;
+        if (InkBounds(bitmap, SKRectI.Round(new SKRect(cap.Left, cap.Top, right, cap.Bottom)), out var ink) is not { } text)
             return TableFail(check, "the caption paints no ink");
         var g = SKRectI.Round(grid);
         if (check.Side == "above" ? text.Bottom > g.Top + EdgeTolerance : text.Top < g.Bottom - EdgeTolerance)

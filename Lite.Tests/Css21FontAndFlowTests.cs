@@ -25,6 +25,11 @@ public static class Css21FontAndFlowTests
     private static LayoutNode? TryFind(LayoutNode node, string id) =>
         node.Id == id ? node : node.Children.Select(c => TryFind(c, id)).FirstOrDefault(n => n is not null);
 
+    /// <summary>Two families this machine has: names that are not installed drop out of the list.</summary>
+    private static readonly string[] Installed = SkiaSharp.SKFontManager.Default.FontFamilies
+        .Where(f => System.Text.RegularExpressions.Regex.IsMatch(f, "^[A-Za-z]+( [A-Za-z]+)*$") && f != PlatformFonts.UserDefault)
+        .OrderBy(f => f is "Tahoma" or "Arial" ? 0 : 1).ThenByDescending(f => f, StringComparer.Ordinal).Take(2).ToArray();
+
     private static string Families(string css, string body = "<p id=a>x</p>") =>
         string.Join("|", Find(Page(css, body), "a").GetFontFamilies());
 
@@ -35,12 +40,14 @@ public static class Css21FontAndFlowTests
     {
         // §15.3: 'inherit' alone is the keyword; beside other families it voids the declaration,
         // and inside an unquoted multi-word name it is an ordinary word.
-        const string good = "p{font-family:Tahoma}";
-        Same("Tahoma", Families(good), "the plain declaration");
-        Same("Tahoma", Families(good + "p{font-family:Arial,inherit}"), "a lone reserved word in a list");
-        Same("Tahoma", Families(good + "p{font-family:--foo,Arial}"), "an identifier starting with two hyphens");
-        True(Families(good + "p{font-family:not inherit,Arial}") != "Tahoma", "a multi-word name containing the word is valid");
-        Same("Tahoma", Families("body{font-family:Tahoma} p{font-family:Arial} p{font-family:inherit}"), "the keyword itself");
+        if (Installed.Length < 2) return; // nothing to tell apart
+        var (first, other) = (Installed[0], Installed[1]);
+        var good = $"p{{font-family:{first}}}";
+        Same(first, Families(good), "the plain declaration");
+        Same(first, Families(good + $"p{{font-family:{other},inherit}}"), "a lone reserved word in a list");
+        Same(first, Families(good + $"p{{font-family:--foo,{other}}}"), "an identifier starting with two hyphens");
+        True(Families(good + $"p{{font-family:not inherit,{other}}}") != first, "a multi-word name containing the word is valid");
+        Same(first, Families($"body{{font-family:{first}}} p{{font-family:{other}}} p{{font-family:inherit}}"), "the keyword itself");
     }
 
     [Test]
@@ -56,12 +63,14 @@ public static class Css21FontAndFlowTests
     [Test]
     public static void DefaultFont_AppliesOnlyWhereNoFamilyIsNamed()
     {
+        if (Installed.Length < 2) return; // nothing to tell apart
+        var (first, other) = (Installed[0], Installed[1]);
         var before = PlatformFonts.UserDefault;
         try
         {
-            PlatformFonts.UserDefault = "Tahoma";
-            Same("Tahoma", Families(""), "no family named");
-            True(Families("p{font-family:Arial}") != "Tahoma", "a named family wins");
+            PlatformFonts.UserDefault = first;
+            Same(first, Families(""), "no family named");
+            Same(other, Families($"p{{font-family:{other}}}"), "a named family wins");
         }
         finally { PlatformFonts.UserDefault = before; }
     }
