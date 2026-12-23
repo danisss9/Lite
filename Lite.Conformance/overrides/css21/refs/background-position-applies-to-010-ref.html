@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: background-position-applies-to-010</title>
+<style>
+.sq { position: relative; display: list-item; border: 3px solid black; width: 96px; height: 96px; margin-left: 32px; } .sq div { position: absolute; left: 81px; top: 81px; width: 15px; height: 15px; background: blue; }
+</style>
+<body>
+<p>Test passes if there is 1 and only 1 small filled blue square, if it is located in the lower-right corner of a hollow black square and if there is a marker bullet on the left-hand side of the black square.</p>
+<div class="sq"><div></div></div>
+</body>

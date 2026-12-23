@@ -72,9 +72,11 @@ internal sealed record ScrollSpec(string To, string? Then = null);
 /// this link, it should stay green"). <c>Each</c> repeats the protocol over every element
 /// holding the subject text ("each 'Text sample' becomes bold when hovering over it").
 /// <c>Bolder</c> also requires the subject's ink to grow against its at-rest render: a bold
-/// face paints thicker strokes over the same glyphs.</summary>
+/// face paints thicker strokes over the same glyphs. <c>At</c> (x, y) points at a stated page
+/// position instead of a subject; action <c>click</c> presses and releases there, so the
+/// element's activation behaviour and click listeners run.</summary>
 internal sealed record InteractionSpec(string Action, string? Subject = null, string? Rest = null,
-    bool Each = false, bool Bolder = false);
+    bool Each = false, bool Bolder = false, List<int>? At = null);
 
 /// <summary>The interaction protocol could not run (no subject to hover, press or focus).</summary>
 internal sealed class InteractionUnavailableException(string message) : Exception(message);
@@ -101,7 +103,8 @@ internal sealed record RenderSet(SKBitmap Final, SKBitmap? Mid, SKBitmap? Before
     bool Shades = false, bool Marker = false, string? Bullet = null, int? Rows = null, int? Cols = null,
     List<string>? Colors = null, List<string>? Needles = null, Dictionary<string, SideSpec>? Sides = null,
     bool Ordered = false, string? BoxColor = null, string? Target = null, ScrollSpec? Scroll = null,
-    InteractionSpec? Interaction = null, List<int>? Resize = null);
+    InteractionSpec? Interaction = null, List<int>? Resize = null, Dictionary<string, string>? Frames = null,
+    bool ScrollReference = false, List<string>? Viewports = null);
 
 /// <summary>Evaluates a <see cref="VisualCheck"/> literally and strictly against the rendered
 /// page: the region below the instruction paragraph is segmented into connected components
@@ -148,6 +151,9 @@ internal static partial class VisualChecks
         // Time protocol: one render per animation frame (AnimatedImageCheck).
         if (check.Kind == AnimatedImageCheck.Kind)
             return AnimatedImageCheck.Judge(renders, root);
+        // An authored reference judges every render of its protocol itself (ReferenceCheck).
+        if (check.Kind == ReferenceCheck.Kind)
+            return ReferenceCheck.Judge(check, renders, root, path);
         if (check.Interaction is { } interaction)
             return InteractionCheck(check, interaction, renders, root, sentence, path);
         // Scroll-protocol checks judge the scrolled render against the initial one; the
@@ -526,6 +532,16 @@ internal static partial class VisualChecks
     {
         var box = FindScrollBox(root);
         if (box?.ScrollState is not { } ss) return null;
+        // "y120": part of the way, where the stated content is in view; "nested-bottom": the
+        // innermost scrolling box, for a box that scrolls inside another.
+        if (scroll.To == "nested-bottom")
+        {
+            var inner = box;
+            while (inner.Children.Select(FindScrollBox).FirstOrDefault(b => b is not null) is { } next) inner = next;
+            inner.ScrollState?.ScrollTo(inner.ScrollState.MaxScroll);
+            return inner;
+        }
+        if (PartialOffset(scroll.To, "y") is { } offset) ss.ScrollTo(MathF.Min(offset, ss.MaxScroll));
         if (scroll.To is "bottom" or "bottom-right" or "bottom-center") ss.ScrollTo(ss.MaxScroll);
         if (scroll.To is "right" or "bottom-right") ss.ScrollXTo(ss.MaxScrollX);
         // "bottom-center": the tester scrolls down and centres the view horizontally on the
@@ -545,8 +561,12 @@ internal static partial class VisualChecks
         var (extentRight, extentBottom) = BoxEngine.PageExtent(root);
         var maxX = MathF.Max(0f, extentRight - width);
         var maxY = MathF.Max(0f, extentBottom - height);
+        if (PartialOffset(to, "page-y") is { } offset) return (0f, MathF.Min(offset, maxY));
         return (to.Contains("right") ? maxX : 0f, to.Contains("bottom") ? maxY : 0f);
     }
+
+    private static float? PartialOffset(string to, string prefix) =>
+        to.StartsWith(prefix, StringComparison.Ordinal) && int.TryParse(to[prefix.Length..], out var y) ? y : null;
 
     private static SKRectI? ColorBoundsOf(SKBitmap bitmap, SKColor target, int bandHeight = 0, int minHits = 200)
     {

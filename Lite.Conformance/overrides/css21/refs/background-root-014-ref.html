@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: background-root-014</title>
+<style>
+html { border: 3px solid blue; background: navy; margin: 16px; padding: 16px; } body { position: relative; z-index: 0; border: 3px solid lime; background: green; color: white; margin: 16px; padding: 16px; height: 136px; } p { margin: 16px; padding: 16px; } .t { position: absolute; left: 337.5px; top: 157.5px; width: 17px; height: 13.5px; overflow: hidden; z-index: -1; } .t img { position: absolute; left: 0; top: 0; }
+</style>
+<body>
+<p>In the exact middle of this page, there should be a purple tile.
+The tile must only be visible when the green box overlaps the tile;
+it must be hidden when overlapping the blue background.
+
+Resizing the window should keep the position of the purple tile
+in the center of the viewport, but the tile should still only
+be visible inside this dark green box.</p>
+<div class="t"><img src="/css21-official/html4/support/square-purple.png" alt=""></div>
+</body>

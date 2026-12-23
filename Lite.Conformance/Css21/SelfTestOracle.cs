@@ -30,9 +30,10 @@ internal static class SelfTestOracle
         // case to its own stated check; every other official case keeps its twin.
         var twin = stated.TwinDefect is null ? OfficialTwinOracle.Find(test.Path, catalog) : null;
         // A twin is the stronger oracle; the stated-condition check decides only without one.
-        var check = twin is null && stated is { Check: { } c, Sentence: { } sentence }
+        // An authored reference draws the whole page, so it needs no recorded sentence.
+        var check = twin is null && stated.Check is { } c && (stated.Sentence is not null || c.Kind == ReferenceCheck.Kind)
             ? (Func<RenderSet, Lite.Models.LayoutNode, WptRunner.RunResult>)((renders, root) =>
-                VisualChecks.Evaluate(c, renders, root, sentence, test.Path))
+                VisualChecks.Evaluate(c, renders, root, stated.Sentence ?? "", test.Path))
             : null;
         // No machine reading and no twin: a person's approved render decides it by hash.
         if (check is null && twin is null && ApprovedRenders.Find(test.Path) is { } approval)
@@ -111,6 +112,10 @@ internal static class SelfTestOracle
             scroll["then"]?.GetValue<string>()) : null,
         check["interaction"] is { } interaction ? new InteractionSpec(interaction["action"]!.GetValue<string>(),
             interaction["subject"]?.GetValue<string>(), interaction["rest"]?.GetValue<string>(),
-            interaction["each"]?.GetValue<bool>() ?? false, interaction["bolder"]?.GetValue<bool>() ?? false) : null,
-        check["resize"] is { } resize ? [.. resize.AsArray().Select(w => w!.GetValue<int>())] : null);
+            interaction["each"]?.GetValue<bool>() ?? false, interaction["bolder"]?.GetValue<bool>() ?? false,
+            interaction["at"] is { } at ? [.. at.AsArray().Select(v => v!.GetValue<int>())] : null) : null,
+        check["resize"] is { } resize ? [.. resize.AsArray().Select(w => w!.GetValue<int>())] : null,
+        check["frames"] is { } frames ? frames.AsObject().ToDictionary(kv => kv.Key, kv => kv.Value!.GetValue<string>()) : null,
+        check["scrollReference"]?.GetValue<bool>() ?? false,
+        check["viewports"] is { } viewports ? [.. viewports.AsArray().Select(v => v!.GetValue<string>())] : null);
 }

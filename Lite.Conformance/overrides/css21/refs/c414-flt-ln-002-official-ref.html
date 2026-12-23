@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c414-flt-ln-002</title>
+<style>
+.b { position: absolute; } .l { position: absolute; white-space: nowrap; line-height: normal; } p, ul { color: navy; } .l { color: silver; } .t { position: absolute; color: white; width: 112px; padding: 16px; line-height: 1.25; } .a { background: blue; color: white; } .b { background: purple; color: white; } .c { background: orange; color: white; } .d { background: green; color: white; }
+</style>
+<body>
+<p>Test passes if for each matching pair of colored boxes either:</p>
+<ul>
+    <li>the top of the small box is level with the top of the big box <em>or</em></li>
+    <li>the top of the big box is level with the bottom of the the small box
+      and either
+      <ul>
+        <li>the small box crosses into the righthand region marked by the yellow box or</li>
+        <li>the small box crosses into the righthand region marked by the aqua box and
+          the region marked by the yellow box on the small box's line is filled by another big box</li>
+      </ul>
+    </li>
+  </ul>
+<p>These conditions must hold true even if the window is resized or the font
+  size changed.</p>
+<div style="position:absolute; left:24px; top:190px; width:742px; height:400px; border:5px solid gray"></div><div style="position:absolute; left:483px; top:195px; width:144px; height:400px; background:aqua"></div><div style="position:absolute; left:627px; top:195px; width:144px; height:400px; background:yellow"></div><div class="t a" style="left:29px; top:195px">AAAA</div><div class="t b" style="left:627px; top:235px">BBBB</div><div class="t c" style="left:173px; top:235px">CCCC</div><div class="t d" style="left:317px; top:275px">DDDD</div>
+<div class="l" style="left:173px; top:196px">dummy text dummy text dummy text dummy text dummy text dummy text dummy text <span class="a">A</span></div>
+<div class="l" style="left:173px; top:216px">dummy text dummy text dummy text dummy text dummy text dummy text <span class="b">B</span>  dummy text</div>
+<div class="l" style="left:317px; top:236px">dummy text dummy text <span class="c">C</span>  dummy text dummy</div>
+<div class="l" style="left:317px; top:256px">text dummy text dummy text dummy text</div>
+<div class="l" style="left:461px; top:276px">dummy text <span class="d">D</span>  dummy</div>
+<div class="l" style="left:461px; top:296px">text dummy text dummy text dummy text</div>
+<div class="l" style="left:461px; top:316px">dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:336px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:356px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:376px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:396px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:416px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:436px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:456px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:476px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:496px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:516px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:536px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:556px">text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy text dummy</div>
+<div class="l" style="left:29px; top:576px">text dummy text dummy text dummy text dummy text</div>
+</body>

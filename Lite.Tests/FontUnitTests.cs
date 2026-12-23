@@ -495,14 +495,15 @@ public static class FontUnitTests
 
         using var small = new SKFont(ahem, 13f) { Edging = SKFontEdging.Alias };
         var (sa, sd) = TextMeasure.LayoutVerticalMetrics(small);
-        True(MathF.Abs(sa - 10.4f) < 0.01f, $"at 13px the designed ascent is 10.4, got {sa}");
-        True(MathF.Abs(sd - 2.6f) < 0.01f, $"at 13px the designed descent is 2.6, got {sd}");
+        True(sa == 10f, $"at 13px the designed ascent 10.4 lays out as 10 whole pixels, got {sa}");
+        True(sd == 3f, $"at 13px the designed descent 2.6 lays out as 3 whole pixels, got {sd}");
+        True(TextMeasure.ComputeAscent(small, 20f) == 13f, "the odd pixel of the half-leading goes below the baseline");
 
         // A non-aliased face keeps its strike metrics — they are already the linear ratios.
         using var plain = new SKFont(ahem, 1000f);
         var (pa, pd) = TextMeasure.LayoutVerticalMetrics(plain);
-        True(MathF.Abs(pa - -plain.Metrics.Ascent) < 0.0001f, "a non-aliased face keeps its strike ascent");
-        True(MathF.Abs(pd - plain.Metrics.Descent) < 0.0001f, "a non-aliased face keeps its strike descent");
+        True(MathF.Abs(pa - -plain.Metrics.Ascent) <= 0.5f, "a non-aliased face rounds its strike ascent");
+        True(MathF.Abs(pd - plain.Metrics.Descent) <= 0.5f, "a non-aliased face rounds its strike descent");
     }
 
     /// <summary>CSS 2.1 §15.3 leaves the initial 'font-family' to the UA; every major browser

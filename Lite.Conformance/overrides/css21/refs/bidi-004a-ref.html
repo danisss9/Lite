@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: bidi-004a</title>
+<style>
+div p { clear: left; border: solid; margin: 1em; padding: 0.5em; background: #FFFFCC; color: black; }
+   .test { line-height: 3em; }
+   .control { line-height: 3em; }
+   .a { color: navy; }
+   .b { color: orange; }
+</style>
+<body>
+<p> The following two blocks should be identical, including overflow. (Force bidi: א) </p>
+<div>
+<p>
+    <span class="control a start"> aaa bbb ccc ddd eee </span> <br>
+    <span class="control b start"> fff                 </span>
+                                   ggg hhh iii
+    <span class="control a end">   jjj                 </span> <br>
+    <span class="control b end">   kkk lll mmm nnn ooo </span>
+   </p>
+<p>
+    <span class="control a start"> aaa bbb ccc ddd eee </span> <br>
+    <span class="control b start"> fff                 </span>
+                                   ggg hhh iii
+    <span class="control a end">   jjj                 </span> <br>
+    <span class="control b end">   kkk lll mmm nnn ooo </span>
+   </p>
+</div>
+</body>

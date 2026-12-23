@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c522-font-family-000</title>
+<style>
+p { margin: 0; color: navy; } div.a { font-family: "Times New Roman"; } div.b { font-family: Consolas; font-size: 13px; } .one { font-family: "Times New Roman"; } .two, .six { font-family: Arial; } .three { font-family: "Comic Sans MS"; } .four { font-family: Impact; } .five { font-family: Consolas; } .a .five { font-size: 13px; } .b .one, .b .two, .b .three, .b .four { font-size: 16px; } .seven { font-family: Consolas; }
+</style>
+<body>
+<div class="a">
+   <p> This sentence should be in a serif font. </p>
+   <p class="one"> This sentence should be in a serif font. </p>
+   <p class="two"> This sentence should be in a sans-serif font. </p>
+   <p class="three"> This sentence should be in a cursive font. </p>
+   <p class="four"> This sentence should be in a fantasy font. </p>
+   <p class="five"> This sentence should be in a monospace font. </p>
+  </div>
+  <p class="six"> This sentence should be in a sans-serif font. </p>
+  <p class="seven"> This sentence should be in a monospace font. </p>
+  <div class="b">
+   <p> This sentence should be in a monospace font. </p>
+   <p class="one"> This sentence should be in a serif font. </p>
+   <p class="two"> This sentence should be in a sans-serif font. </p>
+   <p class="three"> This sentence should be in a cursive font. </p>
+   <p class="four"> This sentence should be in a fantasy font. </p>
+   <p class="five"> This sentence should be in a monospace font. </p>
+  </div>
+</body>

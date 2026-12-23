@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c414-flt-001</title>
+<style>
+.b { position: absolute; } .l { position: absolute; white-space: nowrap; line-height: normal; } p { color: navy; } .l { color: aqua; } .t { position: absolute; width: 160px; padding: 4px; border: 4px solid blue; background: navy; color: white; }
+</style>
+<body>
+<p>In the following test, the blue blocks should be on the given sides of the teal rectangle.</p>
+<div style="position:absolute; left:24px; top:50px; width:752px; height:88px; background:teal"></div><div class="t" style="left:32px; top:58px">&#x21E6; This blue block<br>should be on the left.</div><div class="t" style="left:592px; top:58px">&#x21E8; This blue block<br>should be on the right.</div>
+<div class="l" style="left:208px; top:58px">Teal rectangle. Teal rectangle. Teal rectangle. Teal</div>
+<div class="l" style="left:208px; top:76px">rectangle. Teal rectangle. Teal rectangle. Teal rectangle.</div>
+<div class="l" style="left:208px; top:94px">Teal rectangle. Teal rectangle. Teal rectangle. Teal</div>
+<div class="l" style="left:32px; top:112px">rectangle. Teal rectangle.</div>
+</body>

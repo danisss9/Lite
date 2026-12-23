@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: background-attachment-008</title>
+<style>
+.o { position: relative; width:410px; height:210px; background: teal; z-index: 0; } .bg { position: absolute; overflow: hidden; z-index: -1; } .bg img { position: absolute; } ul { color: navy; } .s { border: 10px dotted silver; overflow: auto; white-space: pre; font-size: 16px; } .s { text-align: center; border-color: black; } .i { position: relative; z-index: 0; margin: 0 auto; } .t { border: 10px dotted; overflow: auto; height: 99px; color: orange; text-align: center; } .s { width: 390px; height: 190px; } .bg { left: 10px; top: 10px; width: 390px; height: 190px; background: yellow; } .r { position: absolute; left: 0; top: 55px; width: 410px; height: 100px; overflow: hidden; z-index: -1; } .r img { position: absolute; } .i { width: 332px; } .t { width: 312px; border-color: orange; } .i .bg { left: 0; top: 0; width: 332px; height: 119px; background: none; }
+</style>
+<body>
+<ul>
+   <li>You should see teal underneath the dotted black border below.</li>
+   <li>There should be exactly two teal-bordered aqua rectangles visible inside the dotted border at all times, with yellow stripes above and below.</li>
+   <li>As you scroll the element below the teal, aqua, and yellow regions should not move.</li>
+   <li>However, as you scroll the aqua-and-teal element, a cat surrounded by an orange dotted border should come into view, with its own associated nested scrolling mechanism.</li>
+   <li>As you scroll the aqua-and-teal element, the cat should move up and down with its border.</li>
+   <li>As you scroll the numbers inside the orange border, the cat should not move.</li>
+   <li>The aqua rectangles should be visible inside the dotted orange border.</li>
+  </ul>
+<div class="o"><div class="bg"></div><div class="r"><img src="/css/CSS2/backgrounds/support/bordered-rectangle.png" alt="" style="left:-195px; top:0px"><img src="/css/CSS2/backgrounds/support/bordered-rectangle.png" alt="" style="left:5px; top:0px"><img src="/css/CSS2/backgrounds/support/bordered-rectangle.png" alt="" style="left:205px; top:0px"><img src="/css/CSS2/backgrounds/support/bordered-rectangle.png" alt="" style="left:405px; top:0px"></div><div class="s">   1
+   2
+   3
+   4
+   5
+   6
+   7
+   8
+   9
+  <div class="i"><div class="bg"><img src="/css/CSS2/backgrounds/support/cat.png" alt="" style="left:117px; top:10px"></div><div class="t">   1
+   2
+   3
+   4
+   5
+   6
+   7
+   8
+   9
+  10
+  11
+  12
+  13
+  14
+  15
+  16
+  17
+  18
+  19
+  20</div></div>
+  10
+  11
+  12
+  13
+  14
+  15
+  16
+  17
+  18
+  19
+  20</div></div>
+</body>

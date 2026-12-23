@@ -547,7 +547,7 @@ internal static class TextMeasure
             maxAscent = Math.Max(maxAscent, segAscent);
             maxDescent = Math.Max(maxDescent, segDescent);
         }
-        return (Math.Max(lineHeight, maxAscent + maxDescent + LineGap(font)), maxAscent + LineGap(font) / 2f);
+        return (Math.Max(lineHeight, maxAscent + maxDescent + LineGap(font)), maxAscent + MathF.Floor(LineGap(font) / 2f));
     }
 
     /// <summary>CSS 2.1 §10.8.1 leaves the used value of 'line-height: normal' to the UA; every
@@ -584,7 +584,7 @@ internal static class TextMeasure
         {
             if (!LineGapRatios.TryGetValue(key, out var ratio))
                 LineGapRatios[key] = ratio = ReadLineGapRatio(typeface);
-            return ratio * font.Size;
+            return Round(ratio * font.Size);
         }
     }
 
@@ -621,10 +621,15 @@ internal static class TextMeasure
     /// ratios at every size probed), so nothing outside the alias-edged faces moves.</summary>
     internal static (float Ascent, float Descent) LayoutVerticalMetrics(SKFont font)
     {
+        // Whole pixels, as browsers use them: §10.8.1 leaves 'normal' to the UA, and a fractional
+        // line box put every later line of a paragraph at a different fraction of a pixel, so
+        // boxes and glyphs that should meet drifted apart by a device row.
         if (font.Edging == SKFontEdging.Alias && DesignedVerticalRatios(font.Typeface) is { } r)
-            return (r.Ascent * font.Size, r.Descent * font.Size);
-        return (-font.Metrics.Ascent, font.Metrics.Descent);
+            return (Round(r.Ascent * font.Size), Round(r.Descent * font.Size));
+        return (Round(-font.Metrics.Ascent), Round(font.Metrics.Descent));
     }
+
+    private static float Round(float value) => MathF.Round(value, MidpointRounding.AwayFromZero);
 
     private sealed record VerticalRatios(float Ascent, float Descent);
 
@@ -673,8 +678,9 @@ internal static class TextMeasure
         // font box to bias it (see HasNoEm — Skia's zero-size metrics are its 1px floor).
         if (HasNoEm(font)) return lineHeight / 2f;
         var (ascent, descent) = LayoutVerticalMetrics(font);
-        var halfLeading = (lineHeight - (ascent + descent)) / 2f;
-        return ascent + halfLeading;
+        // The odd pixel of an uneven split goes below the baseline, so the baseline stays on the
+        // pixel grid of the line box's own top.
+        return ascent + MathF.Floor((lineHeight - (ascent + descent)) / 2f);
     }
 
     /// <summary>

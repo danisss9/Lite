@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c414-flt-000</title>
+<style>
+.b { position: absolute; } .l { position: absolute; white-space: nowrap; line-height: normal; } p { color: navy; } .l { color: blue; } .t { position: absolute; width: 160px; padding: 4px; border: 4px solid aqua; background: teal; color: aqua; }
+</style>
+<body>
+<p>In the following test, the teal blocks must be just inside the
+  top and sides of the blue rectangle.</p>
+<div style="position:absolute; left:24px; top:50px; width:752px; height:106px; background:blue"></div><div style="position:absolute; left:32px; top:58px; width:736px; height:98px; background:navy"></div><div class="t" style="left:32px; top:58px">Teal block. Teal block.<br>Teal block. Teal block.<br>Teal block. Teal block.<br>Teal block. Teal block.</div><div class="t" style="left:592px; top:58px">Teal block. Teal block.<br>Teal block. Teal block.<br>Teal block. Teal block.<br>Teal block. Teal block.</div>
+<div class="l" style="left:208px; top:58px">Blue rectangle. Blue rectangle. Blue rectangle. Blue</div>
+<div class="l" style="left:208px; top:76px">rectangle. Blue rectangle. Blue rectangle. Blue rectangle.</div>
+<div class="l" style="left:208px; top:94px">Blue rectangle. Blue rectangle. Blue rectangle. Blue</div>
+<div class="l" style="left:208px; top:112px">rectangle. Blue rectangle. Blue rectangle. Blue rectangle.</div>
+<div class="l" style="left:208px; top:130px">Blue rectangle. Blue rectangle.</div>
+</body>

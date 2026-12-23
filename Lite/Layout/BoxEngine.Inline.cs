@@ -1332,9 +1332,10 @@ internal static partial class BoxEngine
         // No em box (§15.7) is no content area either: the font's own box is zero, not Skia's
         // 1px-floor metrics (TextMeasure.HasNoEm).
         if (TextMeasure.HasNoEm(font)) return (0f, 0f);
-        var half = TextMeasure.LineGap(font) / 2f;
+        var gap = TextMeasure.LineGap(font);
+        var above = MathF.Floor(gap / 2f);
         var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
-        return (ascent + half, descent + half);
+        return (ascent + above, descent + gap - above);
     }
 
     /// <summary>§10.6.1: a non-replaced inline box's content area is its font's ascent plus

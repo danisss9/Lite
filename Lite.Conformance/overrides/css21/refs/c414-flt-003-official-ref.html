@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c414-flt-003</title>
+<style>
+.b { position: absolute; } .l { position: absolute; white-space: nowrap; line-height: normal; } p { color: navy; } .explanation img { height: 1.2em; vertical-align: text-bottom; } .c { position: relative; margin: 16px; height: 70px; background: navy; color: blue; }
+</style>
+<body>
+<p class="explanation">In the following test, the purple square
+  should be on the left (⇦<img src="/css21-official/html4/support/square-purple.png" alt="">), and the teal square on the right (<img src="/css21-official/html4/support/square-teal.png" alt="">⇨) of the blue
+  rectangle.</p>
+<div class="c"><img src="/css21-official/html4/support/square-purple.png" alt="" style="position:absolute; width:160px; left:8px; top:8px"><img src="/css21-official/html4/support/square-teal.png" alt="" style="position:absolute; width:160px; left:584px; top:8px">
+<div class="l" style="left:168px; top:8px">Blue rectangle. Blue rectangle. Blue rectangle. Blue rectangle.</div>
+<div class="l" style="left:168px; top:26px">Blue rectangle. Blue rectangle. Blue rectangle. Blue rectangle.</div>
+<div class="l" style="left:168px; top:44px">Blue rectangle. Blue rectangle. Blue rectangle. Blue rectangle.</div></div>
+</body>

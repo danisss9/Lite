@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c525-font-wt-000</title>
+<style>
+p { margin: 0.5em 0; } p, h4 { color: navy; } .bold, .bolder, .six, .seven, .eight, .nine { font-weight: bold; } .normal, b { font-weight: normal; }
+</style>
+<body>
+<p>This sentence is normal. </p>
+  <p class="normal">This sentence should also be normal.</p>
+  <p class="four">This sentence should also be normal.</p>
+  <p class="bolder"> This sentence should be bolder than normal. </p>
+  <p class="bold"> This sentence should be bold. </p>
+  <h4> Whatever this line looks like... </h4>
+  <h4 class="bolder"> ...this line should look bolder (or the same).</h4>
+  <p> <b>This sentence should be lighter than normal (or the same).</b> </p>
+  <p class="bold">
+   This sentence should be bold.
+   <span class="normal"> This sentence should be normal.</span>
+  </p>
+
+  <hr/>
+
+  <p>For the following nine lines, each must be bolder or the same as the previous:</p>
+  <p class="one">Line 1 (Lightest)</p>
+  <p class="two">Line 2</p>
+  <p class="three">Line 3</p>
+  <p class="four">Line 4 (Normal)</p>
+  <p class="five">Line 5</p>
+  <p class="six">Line 6</p>
+  <p class="seven">Line 7</p>
+  <p class="eight">Line 8</p>
+  <p class="nine">Line 9 (Boldest)</p>
+</body>

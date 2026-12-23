@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: abspos-inline-002</title>
+<style>
+p { font: 1em monospace; } .filler { color: silver; } .pass { color: white; background: green; display: inline-block; position: relative; }
+</style>
+<body>
+<p>
+   <span class="filler"> This is filler text. This is filler text. This is filler text. </span>
+   <span class="test"> The test has <span class="pass">PASSED</span>.</span>
+   <span class="filler"> This is filler text. This is filler text. This is filler text. </span>
+  </p>
+  <p>(Exception: when the word FAILED is at the beginning of a
+  line, the word PASSED may still be at the end of the previous
+  line.)</p>
+</body>

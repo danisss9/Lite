@@ -243,7 +243,8 @@ internal static class WptVisualPage
         Func<(SKBitmap, IReadOnlyList<Lite.Rendering.PaintLog.Entry>)> draw, int width, int height)
     {
         var (atRest, _) = draw();
-        var subjects = Css21.VisualChecks.InteractionSubjects(interaction, root, sentence);
+        var subjects = interaction.At is not null ? [(root, null)]
+            : Css21.VisualChecks.InteractionSubjects(interaction, root, sentence);
         if (subjects.Count == 0)
         {
             atRest.Dispose();
@@ -263,10 +264,16 @@ internal static class WptVisualPage
             var box = pointer.Box.BorderBox;
             var x = (int)MathF.Round((box.Left + box.Right) / 2);
             var y = (int)MathF.Round((box.Top + box.Bottom) / 2);
+            if (interaction.At is [var atX, var atY]) (x, y) = (atX, atY);
             switch (action)
             {
                 case "hover":
                     window.OnMouseMove(x, y);
+                    break;
+                case "click":
+                    window.OnMouseMove(x, y);
+                    window.OnMouseDown(x, y);
+                    window.OnMouseUp(x, y);
                     break;
                 case "active":
                 case "hover-active":
@@ -375,8 +382,9 @@ internal static class WptVisualPage
         if (test.TestDriver)
             return new(WptRunner.Cat.Unsupported, "Self-test requires test-driver support", 0, 0);
         var (scale, _) = DeviceScale(test.Options);
-        if (statedCheck?.Resize is { Count: > 0 } widths && statedCondition is not null)
-            return RunResizeProtocol(test, widths, statedCondition, scale);
+        var viewports = statedCheck?.Viewports ?? statedCheck?.Resize?.ConvertAll(w => $"{w}x{ResizeHeight}");
+        if (viewports is { Count: > 0 } && statedCondition is not null)
+            return RunResizeProtocol(test, viewports, statedCondition, scale, statedCheck!.Kind == Css21.ReferenceCheck.Kind);
         try
         {
             var scroll = statedCheck?.Scroll;
@@ -394,8 +402,11 @@ internal static class WptVisualPage
                 : (Func<Lite.Models.LayoutNode, (float, float)>)(root => Css21.VisualChecks.PageScrollExtent(pageTarget, root, width, height));
             var (bitmap, root, mid, before, paint, states) = Render(test.Path, test.Options?["viewport_size"]?.GetValue<string>(),
                 elementScroll: pageTarget is null ? scroll : null, pageScroll: pageScroll, scale: scale,
-                interaction: statedCheck?.Interaction, sentence: sentence,
-                animation: statedCheck?.Kind == Css21.AnimatedImageCheck.Kind);
+                // A reference case names its subject itself; its page prose is no instruction line.
+                interaction: statedCheck?.Interaction, sentence: statedCheck?.Kind == Css21.ReferenceCheck.Kind ? null : sentence,
+                animation: statedCheck?.Kind == Css21.AnimatedImageCheck.Kind,
+                // Compared with a reference page the way reftests are: without viewport scrollbars.
+                hideScrollbars: statedCheck?.Kind == Css21.ReferenceCheck.Kind);
             var renders = new Css21.RenderSet(bitmap, mid, before, paint, states);
             using (bitmap)
             {
@@ -510,18 +521,21 @@ internal static class WptVisualPage
     /// stated window width (a fresh layout at that width is what a resize to it produces for
     /// these static pages), and at every width the page shows no failure red and the stated
     /// check holds. Each width is a subtest.</summary>
-    private static WptRunner.RunResult RunResizeProtocol(WptCase test, IReadOnlyList<int> widths,
-        Func<Css21.RenderSet, Lite.Models.LayoutNode, WptRunner.RunResult> statedCondition, float scale)
+    private static WptRunner.RunResult RunResizeProtocol(WptCase test, IReadOnlyList<string> viewports,
+        Func<Css21.RenderSet, Lite.Models.LayoutNode, WptRunner.RunResult> statedCondition, float scale,
+        bool hideScrollbars = false)
     {
         var subtests = new List<SubtestEvidence>();
         try
         {
-            foreach (var width in widths)
+            foreach (var viewport in viewports)
             {
-                var (bitmap, root, mid, before, paint, states) = Render(test.Path, $"{width}x{ResizeHeight}", scale: scale);
+                var (bitmap, root, mid, before, paint, states) = Render(test.Path, viewport, scale: scale,
+                    hideScrollbars: hideScrollbars);
                 using (bitmap)
                 {
-                    var name = $"at a {width}px-wide window";
+                    var name = viewport.EndsWith($"x{ResizeHeight}", StringComparison.Ordinal)
+                        ? $"at a {viewport.Split('x')[0]}px-wide window" : $"at a {viewport} window";
                     var red = CountFailureRed(bitmap, root);
                     if (red > 0)
                     {
@@ -542,7 +556,7 @@ internal static class WptVisualPage
         }
         catch (TimeoutException ex) { return new(WptRunner.Cat.Timeout, ex.Message, 0, 0); }
         catch (Exception ex) { return new(WptRunner.Cat.Crash, WptVisualPage.CrashDetail(ex), 0, 0); }
-        var assertion = $"the stated condition holds at window widths {string.Join(", ", widths)} (resize protocol)";
+        var assertion = $"the stated condition holds at window sizes {string.Join(", ", viewports)} (resize protocol)";
         return new(WptRunner.Cat.Pass, assertion, subtests.Count, 0, subtests, 0);
     }
 
