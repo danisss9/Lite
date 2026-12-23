@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: floats-021</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<p>Test passes if the words "Filler Text" start above the blue box and flow down the left side of and wrap underneath the blue box.</p>
+<div class="a" style="left: 104px; top: 86px; width: 96px; height: 96px; background: blue"></div>
+<div class="a" style="left: 8px; top: 68px"><span>Filler Text Filler Text Filler</span></div>
+<div class="a" style="left: 8px; top: 86px"><span>Text </span> <span id="span1"></span> <span>Filler</span></div>
+<div class="a" style="left: 8px; top: 104px"><span>Text Filler</span></div>
+<div class="a" style="left: 8px; top: 122px"><span>Text Filler</span></div>
+<div class="a" style="left: 8px; top: 140px"><span>Text Filler</span></div>
+<div class="a" style="left: 8px; top: 158px"><span>Text Filler</span></div>
+<div class="a" style="left: 8px; top: 176px"><span>Text Filler</span></div>
+<div class="a" style="left: 8px; top: 194px"><span>Text Filler Text Filler Text</span></div>
+<div class="a" style="left: 8px; top: 212px"><span>Filler Text Filler Text Filler</span></div>
+<div class="a" style="left: 8px; top: 230px"><span>Text Filler Text</span></div>
+</body>

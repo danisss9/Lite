@@ -119,5 +119,6 @@ internal static class SelfTestOracle
         check["resize"] is { } resize ? [.. resize.AsArray().Select(w => w!.GetValue<int>())] : null,
         check["frames"] is { } frames ? frames.AsObject().ToDictionary(kv => kv.Key, kv => kv.Value!.GetValue<string>()) : null,
         check["scrollReference"]?.GetValue<bool>() ?? false,
-        check["viewports"] is { } viewports ? [.. viewports.AsArray().Select(v => v!.GetValue<string>())] : null);
+        check["viewports"] is { } viewports ? [.. viewports.AsArray().Select(v => v!.GetValue<string>())] : null,
+        check["defaultFont"]?.GetValue<string>());
 }

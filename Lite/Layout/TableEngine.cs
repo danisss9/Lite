@@ -1627,6 +1627,8 @@ internal static class TableEngine
                 var pad = p.Cell.GetPadding(availW, viewportH, fs);
                 var bord = p.Cell.GetBorderWidth();
                 cMin = cMax = explicitCol + pad.Left + pad.Right + bord.Left + bord.Right;
+                // §17.5.2.2: the cell's minimum content width where that is greater.
+                cMin = cMax = Math.Max(cMin, MeasureCellIntrinsic(p.Cell, availW, viewportH).Min);
             }
             else
                 (cMin, cMax) = MeasureCellIntrinsic(p.Cell, availW, viewportH);
@@ -1846,6 +1848,9 @@ internal static class TableEngine
                 var pad = p.Cell.GetPadding(availableW, viewportH, p.Cell.GetFontSize());
                 var bord = p.Cell.GetBorderWidth();
                 widths[p.Col] = Math.Max(widths[p.Col], w + pad.Left + pad.Right + bord.Left + bord.Right);
+                // The minimum content width where that is greater: a 10px cell holding a word is
+                // as wide as the word.
+                widths[p.Col] = Math.Max(widths[p.Col], MeasureCellIntrinsic(p.Cell, availableW, viewportH).Min);
             }
         }
         var columnElementWidths = ColumnElementWidths(table, colCount, availableW);
@@ -1949,6 +1954,10 @@ internal static class TableEngine
         var minW = cell.GetMinWidth(availableW, fs);
         var maxW = cell.GetMaxWidth(availableW, fs);
         if (maxW < float.PositiveInfinity) max = Math.Max(min, Math.Min(max, maxW));
+        // §17.5.2.2: a specified width smaller than the content's minimum gives way to that
+        // minimum, and 'width: 0' is specified: the column is as narrow as its content allows
+        // (html-attribute-011), not as wide as it would like.
+        if (cell.HasZeroWidth()) max = min;
         if (minW > 0f) { min = Math.Max(min, minW); max = Math.Max(max, minW); }
         return (min + extra, max + extra);
     }

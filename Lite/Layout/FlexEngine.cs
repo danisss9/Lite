@@ -919,7 +919,7 @@ internal static class FlexEngine
                     _ => (FormLayout.TextInputWidth, FormLayout.TextInputHeight),
                 };
             }
-            if (node.TagName == "TEXTAREA") return (FormLayout.TextareaWidth, FormLayout.TextareaHeight);
+            if (node.TagName == "TEXTAREA") return FormLayout.TextareaSize(node);
             if (node.TagName == "SELECT") return (FormLayout.SelectWidth, FormLayout.SelectHeight);
             if (node.TagName == "PROGRESS") return (FormLayout.ProgressWidth, FormLayout.ProgressHeight);
             if (node.TagName == "METER") return (FormLayout.MeterWidth, FormLayout.MeterHeight);

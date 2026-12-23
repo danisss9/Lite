@@ -1133,8 +1133,7 @@ internal static partial class Parser
         foreach (var styleEl in document.QuerySelectorAll("style"))
         {
             var text = styleEl.TextContent;
-            if (!text.Contains('-')) continue;
-            var filtered = DropIllegalDeclarations(text);
+            var filtered = NormalizeFontDeclarations(DropIllegalDeclarations(text));
             if (filtered != text) styleEl.TextContent = filtered;
         }
 
@@ -2419,7 +2418,10 @@ internal static partial class Parser
         string? Attr(string name) => element.GetAttribute(name);
 
         if (tag is "TABLE" or "TD" or "TH" or "COL" or "COLGROUP" or "HR")
-            if (Length(Attr("width")) is { } width) Hint("width", width);
+            // A cell's width is a NONZERO dimension: 'width=0' says nothing (HTML §15.3.8).
+            if (Length(Attr("width")) is { } width && !(tag is "TD" or "TH" && double.Parse(width.TrimEnd('%', 'p', 'x'),
+                    System.Globalization.CultureInfo.InvariantCulture) == 0))
+                Hint("width", width);
         if (tag is "TABLE" or "TD" or "TH" or "TR")
             if (Length(Attr("height")) is { } height) Hint("height", height);
         if (tag is "BODY" or "TABLE" or "TR" or "TD" or "TH" && Attr("bgcolor") is { Length: > 0 } bgcolor)
@@ -2478,9 +2480,10 @@ internal static partial class Parser
         }
 
         var align = Attr("align")?.Trim().ToLowerInvariant();
-        if (tag is "TD" or "TH" or "TR" or "DIV" or "P" or "H1" or "H2" or "H3" or "H4" or "H5" or "H6" or "CAPTION" or "THEAD" or "TBODY" or "TFOOT"
+        if (tag is "TD" or "TH" or "TR" or "DIV" or "P" or "H1" or "H2" or "H3" or "H4" or "H5" or "H6" or "THEAD" or "TBODY" or "TFOOT"
             && align is "left" or "right" or "center" or "justify")
             Hint("text-align", align);
+        if (tag == "CAPTION" && align == "bottom") Hint("caption-side", align);
         var valign = Attr("valign")?.Trim().ToLowerInvariant();
         if (tag is "TD" or "TH" or "TR" or "THEAD" or "TBODY" or "TFOOT" && valign is "top" or "middle" or "bottom" or "baseline")
             Hint("vertical-align", valign);

@@ -25,7 +25,10 @@ internal static class PlatformFonts
         : OperatingSystem.IsMacOS() ? Resolve("Times New Roman", "Times")
         : Resolve("serif", "DejaVu Serif");
 
-    /// <summary>The family for <c>monospace</c>, <c>Courier</c> and text-entry controls.</summary>
+    /// <summary>Courier New where it is installed, else the <c>monospace</c> face.</summary>
+    public static string CourierNew { get; } = Installed("Courier New") ? "Courier New" : Monospace;
+
+    /// <summary>The family for <c>monospace</c> and text-entry controls.</summary>
     public static string Monospace { get; } =
         OperatingSystem.IsWindows() ? "Consolas"
         : OperatingSystem.IsMacOS() ? Resolve("Menlo", "Monaco")
@@ -43,6 +46,16 @@ internal static class PlatformFonts
         : OperatingSystem.IsMacOS() ? Resolve("Papyrus", "Impact")
         : Resolve("fantasy", "DejaVu Sans");
 
+    private static readonly AsyncLocal<string?> s_userDefault = new();
+
+    /// <summary>The face a user picked as the browser's default font, for text whose author names
+    /// none that is available (§15.3); null for <see cref="Serif"/>.</summary>
+    internal static string? UserDefault
+    {
+        get => s_userDefault.Value;
+        set => s_userDefault.Value = value;
+    }
+
     /// <summary>Families with broad symbol coverage, tried when the chosen font lacks a glyph.</summary>
     public static string[] SymbolFallbacks { get; } =
         OperatingSystem.IsWindows()
@@ -50,6 +63,12 @@ internal static class PlatformFonts
         : OperatingSystem.IsMacOS()
             ? ["Apple Symbols", "Apple Color Emoji", "Arial Unicode MS", "Lucida Grande", "Zapf Dingbats"]
         : ["Noto Sans Symbols", "Noto Sans Symbols2", "Noto Color Emoji", "DejaVu Sans", "Symbola"];
+
+    private static bool Installed(string family)
+    {
+        using var typeface = SKTypeface.FromFamilyName(family);
+        return string.Equals(typeface?.FamilyName, family, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string Resolve(string alias, string fallback)
     {

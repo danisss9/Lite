@@ -38,10 +38,16 @@ internal static class WptVisualPage
         if (!href.Success)
             return InlineUserSheet(text) is { } inline ? new Lite.Network.BrowserSession { UserStyleSheet = inline } : null;
         var sheetUrl = new Uri(new Uri("http://harness.invalid/" + path.Replace('\\', '/')), href.Groups[1].Value).AbsolutePath;
-        var sheetFile = ConformanceServer.ResolveFile(sheetUrl);
+        // The official archive ships without some prerequisite sheets (html-precedence-003.css);
+        // the WPT copy of the same case carries the file under the same name.
+        var sheetFile = ConformanceServer.ResolveFile(sheetUrl) ?? (path.Contains("css21-official/", StringComparison.Ordinal)
+            ? WptSupportSheet(Path.GetFileName(sheetUrl)) : null);
         if (sheetFile is null) return null;
         return new Lite.Network.BrowserSession { UserStyleSheet = File.ReadAllText(sheetFile) };
     }
+
+    private static string? WptSupportSheet(string name) =>
+        ConformanceServer.ResolveFile("/css/CSS2/cascade/support/" + name);
 
     private static readonly System.Text.RegularExpressions.Regex InlineSheetPrerequisite = new(
         @"set\s+your\s+user\s+style\s*sheet\s+to\s+the\s+following:?\s*(?:</p>)?\s*<pre\b[^>]*>(.*?)</pre>",
@@ -388,6 +394,8 @@ internal static class WptVisualPage
     {
         if (test.TestDriver)
             return new(WptRunner.Cat.Unsupported, "Self-test requires test-driver support", 0, 0);
+        // "User agent's default font must be set to be …": a prerequisite the case states itself.
+        Lite.Layout.PlatformFonts.UserDefault = statedCheck?.DefaultFont;
         var (scale, _) = DeviceScale(test.Options);
         var viewports = statedCheck?.Viewports ?? statedCheck?.Resize?.ConvertAll(w => $"{w}x{ResizeHeight}");
         if (viewports is { Count: > 0 } && statedCondition is not null)

@@ -812,17 +812,20 @@ internal static partial class Parser
         marker.Parent = node;
         node.Children.Insert(0, marker);
 
-        static void MoveOwnTextIntoChild(LayoutNode node)
-        {
-            if (string.IsNullOrEmpty(node.DisplayText)) return;
-            var textChild = new LayoutNode(null, "#text", node.DisplayText, node.Style);
-            textChild.ResetNonInheritedStyles();
-            Layout.StyleResolver.InheritOverrideChannel(node, textChild);
-            textChild.StyleOverrides["display"] = "inline";
-            textChild.Parent = node;
-            node.Children.Add(textChild);
-            node.TextOverride = "";
-        }
+    }
+
+    /// <summary>Turns the text folded into a childless element into a text child, so that it is
+    /// laid out line box by line box like mixed content.</summary>
+    internal static void MoveOwnTextIntoChild(LayoutNode node)
+    {
+        if (string.IsNullOrEmpty(node.DisplayText)) return;
+        var textChild = new LayoutNode(null, "#text", node.DisplayText, node.Style);
+        textChild.ResetNonInheritedStyles();
+        Layout.StyleResolver.InheritOverrideChannel(node, textChild);
+        textChild.StyleOverrides["display"] = "inline";
+        textChild.Parent = node;
+        node.Children.Add(textChild);
+        node.TextOverride = "";
     }
 
     /// <summary>True when the node or a descendant contributes an in-flow box (text, a normal

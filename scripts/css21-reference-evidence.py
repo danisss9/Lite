@@ -9,6 +9,10 @@ an engine bug and pass. This script renders the same pairs in an independent bro
 - brokenPixels: how far a deliberately broken copy of the case (its style sheets and style
   attributes removed) is from the reference. 0 would mean the reference proves nothing.
 
+A check's "evidence" adjusts this comparison only: "css" is a style sheet added to both pages
+(Lite draws text without kerning, which can move a line break), "broken" one that plants the
+fault instead of removing the style sheets, for a case that would hold without any.
+
 Results go to Css21/css21-reference-evidence.json, keyed by the sha256 of both files, and
 Lite.Tests refuses a reference without current evidence. A pair that differs in Edge needs a
 reviewed "explanation" (kept across runs while both hashes stand).
@@ -20,7 +24,7 @@ import argparse, base64, hashlib, io, json, os, re, subprocess, sys, tempfile, t
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 import numpy as np
 import websocket
@@ -51,6 +55,21 @@ def resolve(path: str) -> Path | None:
     return None
 
 
+def with_css(text: bytes, css: str) -> bytes:
+    """The page with one more style sheet after its own."""
+    sheet = b'<style type="text/css">' + css.encode() + b'</style>'
+    for mark in (rb'</head\s*>', rb'<body\b'):
+        if match := re.search(mark, text, flags=re.I):
+            return text[:match.start()] + sheet + text[match.start():]
+    return text + sheet
+
+
+def page_url(path: str, *css: str | None, strip: bool = False) -> str:
+    """The page as the server alters it: more style sheets, or its own ones stripped."""
+    query = [('css', c) for c in css if c] + ([('broken', '1')] if strip else [])
+    return path + ('?' + urlencode(query) if query else '')
+
+
 def broken(text: bytes) -> bytes:
     text = re.sub(rb'<style\b.*?</style\s*>', b'', text, flags=re.S | re.I)
     text = re.sub(rb'<link\b[^>]*rel=["\']?stylesheet[^>]*>', b'', text, flags=re.I)
@@ -70,8 +89,11 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         file = resolve(url.path)
         data = file.read_bytes() if file else b'not found'
-        if file and url.query == 'broken':
+        query = parse_qs(url.query)
+        if file and 'broken' in query:
             data = broken(data)
+        for css in query.get('css', []) if file else []:
+            data = with_css(data, css)
         self.send_response(200 if file else 404)
         kind = TYPES.get(file.suffix.lower(), 'application/octet-stream') if file else 'text/plain'
         # The official pages carry no charset of their own; w3.org serves them as UTF-8.
@@ -241,26 +263,31 @@ def main() -> int:
             tab = getattr(local, 'tab', None) or Tab(port, base, about['webSocketDebuggerUrl'])
             local.tab = tab
             check, path = case['check'], case['path']
+            # "css": a setting of both pages that Lite's text has and Edge's has not (no kerning).
+            # "broken": the fault to plant where the case would hold without any style sheet.
+            css, breaks = (check.get('evidence', {}).get(k) for k in ('css', 'broken'))
             found = []
             sizes = [tuple(map(int, v.split('x'))) for v in check.get('viewports', [])] or [(w, 2400) for w in check.get('resize', [])]
             for width, height in sizes or [(800, 600)]:
-                got = frames(tab, path, check, width, height)
-                bad = frames(tab, path + '?broken', {k: v for k, v in check.items() if k == 'scroll'}, width, height)
+                got = frames(tab, page_url(path, css), check, width, height)
+                bad = frames(tab, page_url(path, breaks, strip=not breaks),
+                             {k: v for k, v in check.items() if k == 'scroll'}, width, height)
                 wanted = {'final': check['target'], **check.get('frames', {})}
                 for name, reference in wanted.items():
-                    want = frames(tab, reference, {'scroll': check['scroll']} if name == 'final' and check.get('scrollReference')
+                    want = frames(tab, page_url(reference, css), {'scroll': check['scroll']} if name == 'final' and check.get('scrollReference')
                                   else {}, width, height)['final']
                     if name not in got:
                         raise RuntimeError(f'no {name} frame')
                     n, most = compare(got[name], want)
                     if n:  # a window still resizing can repeat the page in one shot; a real difference repeats
-                        got = frames(tab, path, check, width, height)
-                        want = frames(tab, reference, {'scroll': check['scroll']} if name == 'final' and check.get('scrollReference')
+                        got = frames(tab, page_url(path, css), check, width, height)
+                        want = frames(tab, page_url(reference, css), {'scroll': check['scroll']} if name == 'final' and check.get('scrollReference')
                                       else {}, width, height)['final']
                         n, most = compare(got[name], want)
                     entry = {'path': path, 'frame': name if not sizes else f'{name}@{width}x{height}', 'reference': reference,
                              'pathSha256': sha(path), 'referenceSha256': sha(reference), 'diffPixels': n, 'maxDifference': most,
-                             'brokenPixels': compare(bad['final'], want)[0]}
+                             'brokenPixels': compare(bad['final'], want)[0],
+                             **check.get('evidence', {})}
                     found.append(entry)
                     if n and args.png:
                         os.makedirs(args.png, exist_ok=True)

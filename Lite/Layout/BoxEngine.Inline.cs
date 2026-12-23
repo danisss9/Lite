@@ -667,7 +667,7 @@ internal static partial class BoxEngine
                     if (pit.Kind == InlineItemKind.OutOfFlow || pit.Kind == InlineItemKind.Float) continue;
                     if (pit.Kind is InlineItemKind.Text or InlineItemKind.LineBreak &&
                         string.IsNullOrWhiteSpace(pit.Text)) continue;
-                    lineContentRight = prx + pit.Width;
+                    lineContentRight = prx + WidthWithoutTrailingSpace(pit);
                     break;
                 }
                 var lastContent = LastContentIndex(placed, lineStart) is { } lc &&
@@ -3317,7 +3317,7 @@ internal static partial class BoxEngine
                     defaultW = FormLayout.IntrinsicWidth(node) ?? FormLayout.TextInputWidth;
                     defaultH = FormLayout.TextInputHeight;
                 }
-                else if (node.TagName == "TEXTAREA") { defaultW = FormLayout.TextareaWidth; defaultH = FormLayout.TextareaHeight; }
+                else if (node.TagName == "TEXTAREA") (defaultW, defaultH) = FormLayout.TextareaSize(node);
                 else if (node.TagName == "SELECT") { defaultW = FormLayout.SelectWidth; defaultH = FormLayout.SelectHeight; }
                 else if (node.TagName == "PROGRESS") { defaultW = FormLayout.ProgressWidth; defaultH = FormLayout.ProgressHeight; }
                 else if (node.TagName == "METER") { defaultW = FormLayout.MeterWidth; defaultH = FormLayout.MeterHeight; }

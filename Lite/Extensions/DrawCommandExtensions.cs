@@ -1960,6 +1960,9 @@ public static class StyleExtensions
         return raw is null or CssConstantValue<CssLengthValue>;
     }
 
+    /// <summary>True when a width of zero was specified (a percentage of zero included).</summary>
+    public static bool HasZeroWidth(this LayoutNode node) => !node.IsAutoWidth() && node.GetWidth(1000f) == 0f;
+
     // Margins
     // §10.6.3/§10.6.4: an 'auto' top or bottom margin is 0 wherever the vertical axis is not
     // over-determined; the one case that shares out leftover space (an abs-pos box with top,
@@ -2327,7 +2330,10 @@ public static class StyleExtensions
     // authored against those metrics. Arial (a sans face) made every reference that assumes
     // the browser default mis-render (escapes-001, margin-collapse-020/021, the em-inherit
     // pair): the test asks for 'serif' while its reference takes the UA default.
+    // A user may prefer another face (PlatformFonts.UserDefault).
     private static readonly string[] s_defaultFontFamilies = [Lite.Layout.PlatformFonts.Serif];
+    private static string[] DefaultFontFamilies =>
+        Lite.Layout.PlatformFonts.UserDefault is { } preferred ? [preferred] : s_defaultFontFamilies;
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string[]> s_fontFamilyCache = new();
 
     public static string GetFontFamily(this LayoutNode node) => GetFontFamilies(node)[0];
@@ -2347,11 +2353,12 @@ public static class StyleExtensions
         // the suite's provisioned font literally named 'inherit').
         var trimmedValue = value.Trim();
         if (trimmedValue.Equals("inherit", StringComparison.OrdinalIgnoreCase))
-            return node.Parent is { } parent ? parent.GetFontFamilies() : s_defaultFontFamilies;
-        if (string.IsNullOrEmpty(value) || trimmedValue is "initial" or "unset" or "none") return s_defaultFontFamilies;
-        return s_fontFamilyCache.GetOrAdd(value, ResolveFontFamilyList);
+            return node.Parent is { } parent ? parent.GetFontFamilies() : DefaultFontFamilies;
+        if (string.IsNullOrEmpty(value) || trimmedValue is "initial" or "unset" or "none") return DefaultFontFamilies;
+        return s_fontFamilyCache.GetOrAdd(value, ResolveFontFamilyList) is { Length: > 0 } families ? families : DefaultFontFamilies;
     }
 
+    /// <summary>The available families of a list, empty when there is none.</summary>
     private static string[] ResolveFontFamilyList(string value)
     {
         // §15.3 family-list matching: each name is tried in order; a QUOTED name's internal
@@ -2390,7 +2397,10 @@ public static class StyleExtensions
             var mapped = name switch
             {
                 "system-ui" or "ui-sans-serif" or "-apple-system" or "BlinkMacSystemFont" => Lite.Layout.PlatformFonts.SystemUi,
-                "monospace" or "ui-monospace" or "Courier" or "Courier New" => Lite.Layout.PlatformFonts.Monospace,
+                "monospace" or "ui-monospace" => Lite.Layout.PlatformFonts.Monospace,
+                // The name, when that face is installed (§15.3); browsers read "Courier", a
+                // bitmap face, as "Courier New".
+                "Courier" or "Courier New" => Lite.Layout.PlatformFonts.CourierNew,
                 _ => name,
             };
             if (Lite.Layout.FontRegistry.HasFamily(mapped))
@@ -2406,11 +2416,11 @@ public static class StyleExtensions
             }
             // Not available: keep trying the remaining parts.
         }
-        // Nothing in the list resolved: the fallback is the UA DEFAULT font — the same face an
+        // Nothing in the list resolved (the caller's part): the fallback is the UA DEFAULT font — the same face an
         // element without any font-family renders in — NOT Skia's fuzzy match of the unknown
         // name (a closest-face pick like Segoe UI differs from the reference's default and
         // fails the whole unknown-family family: font-family-name-017..024).
-        return resolved.Count > 0 ? [.. resolved] : s_defaultFontFamilies;
+        return [.. resolved];
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> s_genericFamilies =

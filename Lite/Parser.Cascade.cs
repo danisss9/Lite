@@ -1237,6 +1237,7 @@ internal static partial class Parser
         _ruleOrder = 0;
         _inlineCacheElement = null;
         _staticMatches.Clear();
+        _plainMatches.Clear();
         _pendingLinkOverrides.Clear();
         _pendingBackgroundRescues.Clear();
         _pendingAlignContentRescues.Clear();
@@ -1244,6 +1245,12 @@ internal static partial class Parser
         {
             ProcessRules(sheet.Rules, element, node, mediaText: null);
         }
+        // §6.4.1: origin, then specificity, then source order; the strongest is written last.
+        var importantRanks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (rule, entry) in _plainMatches.OrderBy(m => CascadeRank(m.Entry.Origin, false))
+                     .ThenBy(m => m.Entry.Specificity).ThenBy(m => m.Entry.Order).ToList())
+            ApplyStaticRule(element, node, rule, entry, importantRanks);
+        _plainMatches.Clear();
         ApplyRescuedBackgrounds(element, node);
         ApplyRescuedAlignContents(element, node);
         ApplyCascadeToExtractedRules(element, node);
@@ -1350,10 +1357,12 @@ internal static partial class Parser
 
     [ThreadStatic] private static int _ruleOrder;
     [ThreadStatic] private static List<CascadeEntry>? _staticMatchList;
+    [ThreadStatic] private static List<(ICssStyleRule Rule, CascadeEntry Entry)>? _plainMatchList;
     [ThreadStatic] private static List<PendingOverride>? _pendingLinkOverrideList;
     [ThreadStatic] private static List<(string Value, CascadeEntry Entry)>? _pendingBackgroundRescueList;
     [ThreadStatic] private static List<(string Value, CascadeEntry Entry)>? _pendingAlignContentRescueList;
     private static List<CascadeEntry> _staticMatches => _staticMatchList ??= [];
+    private static List<(ICssStyleRule Rule, CascadeEntry Entry)> _plainMatches => _plainMatchList ??= [];
     private static List<PendingOverride> _pendingLinkOverrides => _pendingLinkOverrideList ??= [];
     private static List<(string Value, CascadeEntry Entry)> _pendingBackgroundRescues =>
         _pendingBackgroundRescueList ??= [];
@@ -1615,79 +1624,12 @@ internal static partial class Parser
 
             if (mediaText is null)
             {
-                // A matching static rule may outrank a dynamic/:link rule's declarations
-                // (later at equal specificity, more specific, or !important) — recorded for
-                // the cascade post-pass in ExtractMatchedCssProperties.
-                _staticMatches.Add(new(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule)));
-                // Regular rule - apply directly to overrides
-                var style = styleRule.Style;
-                // §12.5.1: a 'list-style' declaration that is in error contributes nothing.
-                // AngleSharp still reports longhand/initial values for one, so its expansion
-                // must not reach the override channel when the rule's own text carries the
-                // shorthand; ParseCssTextForListStyle below is authoritative for both the
-                // shorthand and any explicit longhands, in declaration order.
-                var rawListStyle = ParseCssTextToDict(styleRule.Style.CssText).ContainsKey("list-style");
-                // §6.4.3: the style attribute outranks every normal rule declaration. Writing a
-                // matched rule's value into the override channel let it beat the attribute,
-                // which reaches layout only through AngleSharp's computed style:
-                // 'p { float: left }' won over '<p style="float: right">' (c5525-fltwidth-003).
-                var ruleEntry = new CascadeEntry(styleRule.Style, default, _ruleOrder, OriginOf(styleRule));
-                var (inlineStyle, inlineNames) = InlineDeclarationsOf(element);
-                foreach (var prop in s_extraProps)
-                {
-                    if (inlineStyle is not null
-                        && IsShadowed(prop, ruleEntry, s_noStatics, inlineStyle, inlineNames))
-                        continue;
-                    if (rawListStyle && prop is "list-style" or "list-style-type" or "list-style-position")
-                        continue;
-                    // With no 'list-style' in the source, AngleSharp's shorthand getter
-                    // synthesizes one from whatever longhands the rule declares ('list-style:
-                    // inside' for a lone list-style-position) - treating that as a shorthand
-                    // would reset the components it did not name. The longhands themselves are
-                    // already applied below and by ParseCssTextForListStyle.
-                    if (!rawListStyle && prop is "list-style")
-                        continue;
-                    var val = style.GetPropertyValueSafe(prop);
-                    if (!string.IsNullOrEmpty(val))
-                        StoreProp(node, prop, val);
-                }
-                ParseCssTextForFlexProps(styleRule.Style.CssText, node, prop => inlineStyle is not null
-                    && IsShadowed(prop, ruleEntry, s_noStatics, inlineStyle, inlineNames));
-                // AngleSharp drops a whole 'align-content' declaration written with a Box
-                // Alignment keyword ('align-content: start'): the raw source is the only record.
-                // Deferred like the background rescue, so it cannot stomp a more specific rule.
-                if (RescuedAlignContentFor(styleRule) is { } rawAc)
-                    _pendingAlignContentRescues.Add((rawAc,
-                        new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule))));
-                // The rule's DECLARED `background` shorthand expands like the rescue below —
-                // deferred to the cascade post-pass so the shorthand competes per longhand at
-                // the rule's own cascade position instead of stomping a more specific rule's
-                // longhand in document order (table-visual-layout-012). 'background-color' is
-                // deliberately absent from s_extraProps, so this declared-text pass is the only
-                // writer for the shorthand's colour component.
-                if (DeclaredBackgroundValue(styleRule.Style.CssText) is { } declaredBg)
-                    _pendingBackgroundRescues.Add((declaredBg,
-                        new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule))));
-                // AngleSharp's list-style shorthand getter drops the position longhand when the
-                // source puts it first ('list-style: inside square' loses 'inside'), so the
-                // shorthand is re-decomposed from the rule's own text.
-                ParseCssTextForListStyle(styleRule.Style.CssText, node);
-                // Same rescue as the cascade path: re-apply the shorthand from the source when
-                // AngleSharp dropped it. The write is DEFERRED to the cascade post-pass: the
-                // rescue expands the whole shorthand, so applying it in document order let a
-                // lower-specificity rule's expansion stomp a higher-specificity rule's
-                // background-color (table-visual-layout-012: td { background: orange } painted
-                // #cell { background-color: blue } orange).
-                if (RescuedBackgroundFor(styleRule) is { } rawBg)
-                    _pendingBackgroundRescues.Add((rawBg,
-                        new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule))));
-                if (RescuedListStyleFor(styleRule) is { } rawLs)
-                    DecomposeListStyle(node, rawLs);
-                ExtractTransitionAndAnimation(styleRule.Style.CssText, node);
-                if (RescuedTransitionFor(styleRule) is { } rawTrans)
-                    node.TransitionSpecs.AddRange(ParseTransitionValue(rawTrans));
-                if (RescuedAnimationFor(styleRule) is { } rawAnim)
-                    node.AnimationSpecs.AddRange(ParseAnimationValue(rawAnim));
+                // Recorded for the cascade post-pass in ExtractMatchedCssProperties: it applies the
+                // matching rules in cascade order, and a static rule may outrank a dynamic/:link
+                // rule's declarations.
+                var entry = new CascadeEntry(styleRule.Style, SpecificityFor(styleRule, element), _ruleOrder, OriginOf(styleRule));
+                _staticMatches.Add(entry);
+                _plainMatches.Add((styleRule, entry));
             }
             else
             {
@@ -1695,6 +1637,80 @@ internal static partial class Parser
                 StoreMediaProps(node, mediaText, styleRule.Style.CssText, styleRule.Style, target: "override");
             }
         }
+    }
+
+    /// <summary>Copies the declarations AngleSharp's own cascade does not carry from one matching
+    /// rule into the node's override channel. The caller applies the rules from the weakest to
+    /// the strongest (§6.4.1): in source order, a later <c>* { border: 1px solid }</c> beat
+    /// <c>p { border: none }</c> (html-attribute-010).</summary>
+    private static void ApplyStaticRule(IElement element, LayoutNode node, ICssStyleRule styleRule,
+        CascadeEntry entry, Dictionary<string, int> importantRanks)
+    {
+        var style = styleRule.Style;
+        // §12.5.1: a 'list-style' declaration that is in error contributes nothing.
+        // AngleSharp still reports longhand/initial values for one, so its expansion
+        // must not reach the override channel when the rule's own text carries the
+        // shorthand; ParseCssTextForListStyle below is authoritative for both the
+        // shorthand and any explicit longhands, in declaration order.
+        var rawListStyle = ParseCssTextToDict(styleRule.Style.CssText).ContainsKey("list-style");
+        // §6.4.3: the style attribute outranks every normal rule declaration. Writing a
+        // matched rule's value into the override channel let it beat the attribute,
+        // which reaches layout only through AngleSharp's computed style:
+        // 'p { float: left }' won over '<p style="float: right">' (c5525-fltwidth-003).
+        var (inlineStyle, inlineNames) = InlineDeclarationsOf(element);
+        // §6.4.2: a more important declaration already written stays.
+        bool Loses(string prop) =>
+            (inlineStyle is not null && IsShadowed(prop, entry, s_noStatics, inlineStyle, inlineNames)) ||
+            (importantRanks.TryGetValue(prop, out var rank) && CascadeRank(entry.Origin, IsImportant(style, prop)) < rank);
+        foreach (var prop in s_extraProps)
+        {
+            if (rawListStyle && prop is "list-style" or "list-style-type" or "list-style-position")
+                continue;
+            // With no 'list-style' in the source, AngleSharp's shorthand getter
+            // synthesizes one from whatever longhands the rule declares ('list-style:
+            // inside' for a lone list-style-position) - treating that as a shorthand
+            // would reset the components it did not name. The longhands themselves are
+            // already applied below and by ParseCssTextForListStyle.
+            if (!rawListStyle && prop is "list-style")
+                continue;
+            var val = style.GetPropertyValueSafe(prop);
+            if (string.IsNullOrEmpty(val) || Loses(prop)) continue;
+            StoreProp(node, prop, val);
+            if (IsImportant(style, prop)) importantRanks[prop] = CascadeRank(entry.Origin, true);
+        }
+        ParseCssTextForFlexProps(styleRule.Style.CssText, node, Loses);
+        // AngleSharp drops a whole 'align-content' declaration written with a Box
+        // Alignment keyword ('align-content: start'): the raw source is the only record.
+        // Deferred like the background rescue, so it cannot stomp a more specific rule.
+        if (RescuedAlignContentFor(styleRule) is { } rawAc)
+            _pendingAlignContentRescues.Add((rawAc, entry));
+        // The rule's DECLARED `background` shorthand expands like the rescue below —
+        // deferred to the cascade post-pass so the shorthand competes per longhand at
+        // the rule's own cascade position instead of stomping a more specific rule's
+        // longhand in document order (table-visual-layout-012). 'background-color' is
+        // deliberately absent from s_extraProps, so this declared-text pass is the only
+        // writer for the shorthand's colour component.
+        if (DeclaredBackgroundValue(styleRule.Style.CssText) is { } declaredBg)
+            _pendingBackgroundRescues.Add((declaredBg, entry));
+        // AngleSharp's list-style shorthand getter drops the position longhand when the
+        // source puts it first ('list-style: inside square' loses 'inside'), so the
+        // shorthand is re-decomposed from the rule's own text.
+        ParseCssTextForListStyle(styleRule.Style.CssText, node);
+        // Same rescue as the cascade path: re-apply the shorthand from the source when
+        // AngleSharp dropped it. The write is DEFERRED to the cascade post-pass: the
+        // rescue expands the whole shorthand, so applying it in document order let a
+        // lower-specificity rule's expansion stomp a higher-specificity rule's
+        // background-color (table-visual-layout-012: td { background: orange } painted
+        // #cell { background-color: blue } orange).
+        if (RescuedBackgroundFor(styleRule) is { } rawBg)
+            _pendingBackgroundRescues.Add((rawBg, entry));
+        if (RescuedListStyleFor(styleRule) is { } rawLs)
+            DecomposeListStyle(node, rawLs);
+        ExtractTransitionAndAnimation(styleRule.Style.CssText, node);
+        if (RescuedTransitionFor(styleRule) is { } rawTrans)
+            node.TransitionSpecs.AddRange(ParseTransitionValue(rawTrans));
+        if (RescuedAnimationFor(styleRule) is { } rawAnim)
+            node.AnimationSpecs.AddRange(ParseAnimationValue(rawAnim));
     }
 
     /// <summary>

@@ -920,9 +920,14 @@ internal static partial class VisualChecks
     }
 
     /// <summary>One large non-rectangular shape: a box that has been slanted.</summary>
-    private static string? SlantedBox(IReadOnlyList<Component> shapes, SKBitmap? bitmap = null)
+    internal static string? SlantedBox(IReadOnlyList<Component> shapes, SKBitmap? bitmap = null)
     {
-        if (shapes.Count != 1) return $"{shapes.Count} top-level shapes below the instructions";
+        // A glyph edge between two pixel rows leaves a paler row or two along the box; it is
+        // the box's own edge, not a second shape.
+        var body = shapes.OrderByDescending(s => (long)s.Width * s.Height).FirstOrDefault();
+        shapes = shapes.Where(s => s.Equals(body) || s.Height > 2 || s.Left < body.Left - 1 || s.Right > body.Right + 1 ||
+                                   s.Bottom < body.Top || s.Top > body.Bottom).ToList();
+        if (shapes.Count != 1) return $"{shapes.Count} top-level shapes below the instructions" + string.Concat(shapes.Select(q => $" ({q.Left},{q.Top}) {q.Width}x{q.Height}"));
         var shape = shapes[0];
         if (shape.Rectangular) return "the shape is a straight rectangle, not slanted";
         if ((long)shape.Width * shape.Height >= 1500) return null;

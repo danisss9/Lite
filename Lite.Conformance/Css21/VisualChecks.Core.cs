@@ -106,7 +106,7 @@ internal sealed record RenderSet(SKBitmap Final, SKBitmap? Mid, SKBitmap? Before
     List<string>? Colors = null, List<string>? Needles = null, Dictionary<string, SideSpec>? Sides = null,
     bool Ordered = false, string? BoxColor = null, string? Target = null, ScrollSpec? Scroll = null,
     InteractionSpec? Interaction = null, List<int>? Resize = null, Dictionary<string, string>? Frames = null,
-    bool ScrollReference = false, List<string>? Viewports = null);
+    bool ScrollReference = false, List<string>? Viewports = null, string? DefaultFont = null);
 
 /// <summary>Evaluates a <see cref="VisualCheck"/> literally and strictly against the rendered
 /// page: the region below the instruction paragraph is segmented into connected components

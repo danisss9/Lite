@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: floats-105</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<div class="a" style="left: 12px; top: 8px; width: 648px; height: 358px; border: 1px solid blue"></div><div class="a" style="left: 177px; top: 17px; width: 474px; height: 80px; border: 1px solid purple"></div><div class="a" style="left: 21px; top: 103px; width: 168px; height: 254px; border: 1px solid teal"></div><div class="a" style="left: 186px; top: 80px; width: 88px; height: 88px; border: 1px solid fuchsia"></div>
+<div class="a" style="left: 182px; top: 22px">This is the first block, with a big left margin. At the end of this block is</div>
+<div class="a" style="left: 182px; top: 40px">a left float which should be square. Text that follows this box should</div>
+<div class="a" style="left: 182px; top: 58px">flow to the right of the float or go below it; no text should be on the left</div>
+<div class="a" style="left: 280px; top: 76px">of the float.</div>
+<div class="a" style="left: 191px; top: 85px">This is the</div>
+<div class="a" style="left: 191px; top: 103px">square left</div>
+<div class="a" style="left: 191px; top: 121px">float.</div>
+<div class="a" style="left: 26px; top: 174px">This is the second block.</div>
+<div class="a" style="left: 26px; top: 192px">It is sized so as to be just</div>
+<div class="a" style="left: 26px; top: 210px">wide enough to slightly</div>
+<div class="a" style="left: 26px; top: 228px">overlap the float. Text</div>
+<div class="a" style="left: 26px; top: 246px">shouldn't be able to fit</div>
+<div class="a" style="left: 26px; top: 264px">around the float without</div>
+<div class="a" style="left: 26px; top: 282px">overflowing this box, so</div>
+<div class="a" style="left: 26px; top: 300px">instead all the text</div>
+<div class="a" style="left: 26px; top: 318px">should just move below</div>
+<div class="a" style="left: 26px; top: 336px">the float.</div>
+</body>

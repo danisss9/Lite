@@ -197,7 +197,29 @@ internal static class TextMeasure
     /// it within any @font-face unicode-range restriction (CSS Fonts 3 §4.5).</summary>
     private static bool HasGlyph(SKTypeface typeface, char c) =>
         FontRegistry.Covers(typeface, c) &&
+        (c < '\u0020' || c >= '\uF000' || !IsSymbolFont(typeface)) &&
         typeface.GetGlyphs(c.ToString()) is ushort[] glyphs && glyphs.Length > 0 && glyphs[0] != 0;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<SKTypeface, bool> s_symbolFonts = new();
+
+    /// <summary>A symbol font (Wingdings, Symbol) numbers its glyphs in the private use area,
+    /// U+F020 up; its character map says so with platform 3, encoding 0. The system answers
+    /// "P" with the glyph at U+F050 for old programs' sake, but the font holds no letter P, and
+    /// §15.2 has the next family in the list supply it (font-family-016).</summary>
+    private static bool IsSymbolFont(SKTypeface typeface) => s_symbolFonts.GetOrAdd(typeface, static face =>
+    {
+        const uint cmap = 0x636D6170;
+        if (!face.TryGetTableData(cmap, out var table) || table.Length < 4) return false;
+        int U16(int at) => table[at] << 8 | table[at + 1];
+        var symbol = false;
+        for (var i = 0; i < U16(2) && 4 + i * 8 + 4 <= table.Length; i++)
+        {
+            var (platform, encoding) = (U16(4 + i * 8), U16(4 + i * 8 + 2));
+            if (platform == 0 || platform == 3 && encoding is 1 or 10) return false;
+            symbol |= platform == 3 && encoding == 0;
+        }
+        return symbol;
+    });
 
     // Per-character faces, cleared when per-document @font-face registrations are cleared.
     private static readonly

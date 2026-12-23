@@ -1,3 +1,4 @@
+using Lite.Extensions;
 using Lite.Models;
 
 namespace Lite.Layout;
@@ -49,11 +50,28 @@ internal static class FormLayout
         return node.TagName switch
         {
             "SELECT" => SelectWidth,
-            "TEXTAREA" => TextareaWidth,
+            "TEXTAREA" => TextareaSize(node).Width,
             "PROGRESS" => ProgressWidth,
             "METER" => MeterWidth,
             _ => null
         };
+    }
+
+    /// <summary>A text area's content size when CSS says 'auto' (HTML §15.5.16): 'cols' average
+    /// characters plus the scrollbar, and 'rows' lines. Lite's own size stands for an attribute
+    /// that is missing or not a positive number.</summary>
+    internal static (float Width, float Height) TextareaSize(LayoutNode node)
+    {
+        int? Count(string attribute) =>
+            int.TryParse(node.Attributes.GetValueOrDefault(attribute), out var n) && n > 0 ? Math.Min(n, 10000) : null;
+        var (width, height) = (TextareaWidth, TextareaHeight);
+        if (Count("cols") is { } columns)
+        {
+            using var font = TextMeasure.CreateFont(node);
+            width = columns * font.MeasureText("0") + ElementScrollState.BarWidth;
+        }
+        if (Count("rows") is { } rows) height = rows * node.GetLineHeight(node.GetFontSize());
+        return (width, height);
     }
 
     private static float ButtonWidth(LayoutNode node, string? label)

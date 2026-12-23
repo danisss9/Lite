@@ -161,6 +161,25 @@ internal static partial class BoxEngine
         return font.MeasureText(word);
     }
 
+    /// <summary>Whether some line of the element's own text, starting at <paramref name="contentY"/>,
+    /// gets a band beside the floats that its longest word does not fit in.</summary>
+    private static bool HasTooNarrowBand(LayoutNode node, List<ActiveFloat> floats, float contentX, float contentY, float contentW)
+    {
+        if (string.IsNullOrEmpty(node.DisplayText) || node.GetWhiteSpace() is WhiteSpace.Pre) return false;
+        var lowest = floats.Max(f => f.Bottom);
+        if (lowest <= contentY) return false;
+        using var font = TextMeasure.CreateFont(node);
+        var text = node.RenderedText();
+        var longest = node.GetWhiteSpace() is WhiteSpace.NoWrap
+            ? font.MeasureText(text.Trim())
+            : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word => font.MeasureText(word)).DefaultIfEmpty(0f).Max();
+        var lineHeight = Math.Max(node.GetLineHeight(node.GetFontSize()), 1f);
+        for (var y = contentY; y < lowest; y += lineHeight)
+            if (AvailableBand(floats, y, lineHeight, contentX, contentW) is var (_, width) && width < contentW && width + 0.5f < longest)
+                return true;
+        return false;
+    }
+
     /// <summary>
     /// The band (absolute left edge and width) of each successive line box of a wrapped text run
     /// starting at <paramref name="startY"/>, ending once no float reaches any lower — from there
@@ -498,6 +517,19 @@ internal static partial class BoxEngine
     private readonly record struct RunFloatPlacement(float Shift)
     {
         public static readonly RunFloatPlacement None = default;
+    }
+
+    /// <summary>An inline item's width without the collapsible space it ends with, which is
+    /// removed at the end of a line (§16.6.1): text before a float, in a box shrunk to fit both,
+    /// leaves the float exactly its room (floats-102).</summary>
+    private static float WidthWithoutTrailingSpace(InlineItem item)
+    {
+        if (item.Kind != InlineItemKind.Text || item.Text is not { Length: > 0 } text || !IsCssSpace(text[^1]) ||
+            item.Node?.GetWhiteSpace() is null or WhiteSpace.Pre or WhiteSpace.PreWrap)
+            return item.Width;
+        using var font = TextMeasure.CreateFont(item.Node);
+        var (letter, word) = TextMeasure.SpacingOf(item.Node);
+        return TextMeasure.MeasureSingleLine(text.TrimEndCss(), font, -1f, letter, word, item.Node).Width;
     }
 
     /// <summary>Lays out a float met inside an inline run: the node's content (a subtree or a

@@ -217,6 +217,11 @@ internal static partial class BoxEngine
                 percentHeight ? heightBasis : 0f); // §10.5: the table's percentage height basis
         else
         {
+            // §9.5: a line box too small for a word beside a float moves below it, and the lines
+            // after it follow. Only the line-box path can do that.
+            if (!establishesBfc && node.Children.Count == 0 && bfcFloats is { Count: > 0 } beside &&
+                HasTooNarrowBand(node, beside, contentX, contentY, flowW))
+                Parser.MoveOwnTextIntoChild(node);
             // Float context: a BFC-establishing block (or the root, when no ambient context was
             // passed) owns a fresh list; a normal block threads its ancestor BFC's list so floats
             // declared inside it escape into that context rather than being contained here.

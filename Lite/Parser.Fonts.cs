@@ -41,6 +41,134 @@ internal static partial class Parser
         return best;
     }
 
+    private static readonly System.Text.RegularExpressions.Regex s_fontDeclaration = new(
+        @"(?<=^|[;{\s])(font-family|font)\s*:([^;{}]*)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>§15.3.1 / §15.8: rewrites the 'font' and 'font-family' declarations of a style
+    /// sheet that the CSSOM builder cannot read as written.
+    /// <list type="bullet">
+    /// <item>An unquoted family name is a SEQUENCE of identifiers, so <c>inherit foo</c>,
+    /// <c>foo \inherit</c> and <c>\inherit foo</c> name fonts although one of their words is a
+    /// keyword; the builder dropped the declaration. The name is written quoted.</item>
+    /// <item>A lone unquoted <c>inherit</c> or <c>initial</c> beside other families is no name
+    /// ("must be quoted to prevent confusion with the keywords"): the declaration is illegal
+    /// and is ignored (§4.2), as is one with an identifier that begins with two hyphens
+    /// (§4.1.3).</item>
+    /// <item>A system font keyword sets family, size, weight and style at once.</item>
+    /// </list></summary>
+    private static string NormalizeFontDeclarations(string css)
+    {
+        if (string.IsNullOrEmpty(css) || !css.Contains("font", StringComparison.OrdinalIgnoreCase)) return css;
+        var masked = MaskCommentsAndStrings(css);
+        System.Text.StringBuilder? output = null;
+        var copied = 0;
+        foreach (System.Text.RegularExpressions.Match match in s_fontDeclaration.Matches(masked))
+        {
+            var value = match.Groups[2];
+            var rewritten = RewriteFontValue(css.Substring(value.Index, value.Length), match.Groups[1].Length == 4);
+            if (rewritten is null) continue;
+            output ??= new System.Text.StringBuilder(css.Length + 32);
+            // An ignored declaration disappears whole; its ';' stays as an empty declaration.
+            var from = rewritten.Length == 0 ? match.Index : value.Index;
+            output.Append(css, copied, from - copied).Append(rewritten);
+            copied = value.Index + value.Length;
+        }
+        return output is null ? css : output.Append(css, copied, css.Length - copied).ToString();
+    }
+
+    /// <summary>The value to write instead of <paramref name="value"/>: null to leave it alone,
+    /// empty to ignore the declaration.</summary>
+    private static string? RewriteFontValue(string value, bool shorthand)
+    {
+        var important = System.Text.RegularExpressions.Regex.Match(value, @"\s*!\s*important\s*$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase).Value;
+        var body = value[..^important.Length].Trim();
+        if (shorthand && SystemFont(body.ToLowerInvariant()) is { } system) return " " + system + important;
+        // The shorthand's families follow its size and line height.
+        var prefix = "";
+        if (shorthand)
+        {
+            var size = System.Text.RegularExpressions.Regex.Match(body,
+                @"^(?:[a-z0-9]+\s+){0,3}?(?:[+]?[\d.]+(?:[a-z]+|%)?|xx-small|x-small|small|medium|large|x-large|xx-large|smaller|larger)(?:\s*/\s*[^\s,]+)?\s+",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (!size.Success) return null;
+            (prefix, body) = (size.Value, body[size.Length..]);
+        }
+        var families = SplitFamilies(body);
+        var changed = false;
+        for (var i = 0; i < families.Count; i++)
+        {
+            if (FamilyWords(families[i]) is not { } words) continue; // quoted, or not a name at all
+            if (words.Any(w => w.Raw.StartsWith("--", StringComparison.Ordinal))) return "";
+            if (!words.Any(w => w.Name.ToLowerInvariant() is "inherit" or "initial")) continue;
+            if (words.Count == 1)
+            {
+                if (families.Count == 1 && !shorthand) return null; // the keyword itself
+                return "";
+            }
+            families[i] = '"' + string.Join(' ', words.Select(w => w.Name)).Replace("\\", "\\\\").Replace("\"", "\\\"") + '"';
+            changed = true;
+        }
+        return changed ? " " + prefix + string.Join(", ", families) + important : null;
+    }
+
+    /// <summary>§15.8: the fonts of the platform's own controls. Windows draws them all in its
+    /// interface face at 9pt.</summary>
+    private static string? SystemFont(string keyword) => keyword is
+        "caption" or "icon" or "menu" or "message-box" or "small-caption" or "status-bar"
+            ? $"normal normal 400 12px/normal \"{PlatformFonts.SystemUi}\"" : null;
+
+    private static List<string> SplitFamilies(string list)
+    {
+        var masked = MaskCommentsAndStrings(list);
+        var parts = new List<string>();
+        var start = 0;
+        for (var i = 0; i <= masked.Length; i++)
+        {
+            if (i < masked.Length && masked[i] == '\\') { i++; continue; }
+            if (i < masked.Length && masked[i] != ',') continue;
+            parts.Add(list[start..Math.Min(i, list.Length)].Trim());
+            start = i + 1;
+        }
+        return parts;
+    }
+
+    /// <summary>The identifiers of an unquoted family name, as written and with their escapes
+    /// resolved (§4.1.3), or null when the text is something else.</summary>
+    private static List<(string Raw, string Name)>? FamilyWords(string family)
+    {
+        var words = new List<(string, string)>();
+        var name = new System.Text.StringBuilder();
+        for (var i = 0; i < family.Length;)
+        {
+            if (char.IsWhiteSpace(family[i])) { i++; continue; }
+            var start = i;
+            name.Clear();
+            while (i < family.Length && !char.IsWhiteSpace(family[i]))
+            {
+                var c = family[i];
+                if (c != '\\')
+                {
+                    if (!(char.IsLetterOrDigit(c) || c is '-' or '_' || c > '\u007f')) return null;
+                    name.Append(c);
+                    i++;
+                    continue;
+                }
+                if (++i >= family.Length) return null;
+                var digits = 0;
+                while (digits < 6 && i + digits < family.Length && char.IsAsciiHexDigit(family[i + digits])) digits++;
+                if (digits == 0) { name.Append(family[i++]); continue; }
+                var code = Convert.ToInt32(family.Substring(i, digits), 16);
+                name.Append(System.Text.Rune.IsValid(code) && code != 0 ? new System.Text.Rune(code).ToString() : "\uFFFD");
+                i += digits;
+                if (i < family.Length && char.IsWhiteSpace(family[i])) i++; // ends the escape
+            }
+            words.Add((family[start..i], name.ToString()));
+        }
+        return words.Count > 0 ? words : null;
+    }
+
     /// <summary>Whether a 'font' shorthand declaration is syntactically valid for the parts
     /// Lite extracts (§15.8 / §6.2.1 / §10.8.1 / §4.2): rejects 'inherit' mixed with other
     /// subproperty values (<c>font: 40px inherit</c>, font-045) and negative <c>/&lt;line-height&gt;</c>
