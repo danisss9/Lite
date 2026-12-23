@@ -212,6 +212,24 @@ public static class XhtmlTests
             "Array.from(document.getElementsByTagName('style')).map(s => s.textContent.slice(11, -1)).join()").ToString());
     }
 
+    [Test]
+    public static void WptsReservedHosts_AreFoundOnThisMachine()
+    {
+        // cross-domain-iframe-paint-order: the upstream server's second origin.
+        True(Lite.Conformance.Css21.Css21FullRunner.IsWptHost("www.not-web-platform.test") &&
+            !Lite.Conformance.Css21.Css21FullRunner.IsWptHost("notweb-platform.test"));
+        using var server = new XmlTestServer();
+        try
+        {
+            BrowserSession.LoopbackHost = Lite.Conformance.Css21.Css21FullRunner.IsWptHost;
+            using var session = new BrowserSession();
+            var address = server.BaseUrl.Replace("127.0.0.1", "www.not-web-platform.test").Replace("localhost", "www.not-web-platform.test");
+            var page = Parser.TraversePage(new NavigationRequest(address + "/append.xht"), 800, 600, session);
+            Equal("www.not-web-platform.test x", page.Engine.RawEngine.Evaluate("location.hostname + ' ' + document.querySelector('p').textContent").ToString());
+        }
+        finally { BrowserSession.LoopbackHost = null; }
+    }
+
     private sealed class XmlTestServer : IDisposable
     {
         private readonly WebApplication _app;

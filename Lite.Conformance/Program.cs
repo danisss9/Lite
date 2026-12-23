@@ -12,6 +12,7 @@ internal static class Program
 {
     public static int Main(string[] args)
     {
+        Css21FullRunner.MapWptHosts();
         if (args.Length is 1 or 2 && args[0] == "--test262-worker") return Test262Runner.Worker(args.Length == 2 ? args[1] : null);
         if (args.Length == 4 && args[0] == "--wpt-worker")
             return WptRunner.Worker(args[1], args[2], args[3]);

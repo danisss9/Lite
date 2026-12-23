@@ -58,6 +58,10 @@ internal sealed class BrowserSession : IDisposable
         NoCookieModuleClient = CreateClient(allowAutoRedirect: false, useCookies: false);
     }
 
+    /// <summary>Host names that sessions created from now on find on this machine, without a name
+    /// lookup: the conformance runner's counterpart of a browser's --host-resolver-rules.</summary>
+    internal static Func<string, bool>? LoopbackHost { get; set; }
+
     private HttpClient CreateClient(bool allowAutoRedirect, bool useCookies)
     {
         // SocketsHttpHandler rather than HttpClientHandler for one property: ConnectTimeout,
@@ -72,6 +76,18 @@ internal sealed class BrowserSession : IDisposable
             AllowAutoRedirect = allowAutoRedirect,
             ConnectTimeout = TimeSpan.FromSeconds(2),
         };
+        if (LoopbackHost is { } loopback)
+            handler.ConnectCallback = async (context, cancel) =>
+            {
+                var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+                try
+                {
+                    if (loopback(context.DnsEndPoint.Host)) await socket.ConnectAsync(IPAddress.Loopback, context.DnsEndPoint.Port, cancel);
+                    else await socket.ConnectAsync(context.DnsEndPoint, cancel);
+                    return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+                }
+                catch { socket.Dispose(); throw; }
+            };
         var client = new HttpClient(handler);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(Language);

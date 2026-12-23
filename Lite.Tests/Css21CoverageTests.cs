@@ -234,6 +234,50 @@ public static class Css21CoverageTests
     }
 
     [Test]
+    public static void Readiness_NeedsEveryShardTheCurrentInventoryAndHonestStatuses()
+    {
+        if (!File.Exists(WptCatalog.ManifestPath)) return; // bare checkout: the catalog itself blocks
+        // Evidence as a complete, passing run would write it, and every obligation implemented.
+        var requirements = Css21Inventory.Read(Css21Inventory.RequirementsFile);
+        var obligations = requirements["requirements"]!.AsArray().OfType<JsonObject>().ToArray();
+        foreach (var r in obligations) r["status"] = "implemented";
+        var reviews = Css21Inventory.Read(Css21Inventory.ApplicabilityFile)["tests"]!.AsArray().OfType<JsonObject>();
+        var cases = Css21Inventory.DerivedTests(reviews, "screen").Values.SelectMany(c => c).Distinct().ToArray();
+        var hash = Css21Inventory.InventoryHash();
+        TestEvidence Pass(string suite, string path, string assertion) => Evidence() with
+        {
+            Suite = suite, Path = path, Environment = suite == "css21-wpt" ? "upstream-wpt" : "local",
+            Subtests = [new(assertion, 0, null)],
+            Css = Evidence().Css! with
+            {
+                InventorySha256 = hash, DocumentMode = Path.GetExtension(path.Split('?', '#')[0]) is ".xht" or ".xhtml" or ".xml" ? "xhtml" : "html",
+            },
+        };
+        var evidence = cases.Select(c => Pass(c.Suite, c.Path, "x"))
+            .Concat(obligations.SelectMany(r => r["tests"]!.AsArray().OfType<JsonObject>())
+                .Select(t => (Suite: t["suite"]!.GetValue<string>(), Path: t["path"]!.GetValue<string>(), Assertion: t["assertion"]?.GetValue<string>() ?? "x"))
+                .Where(t => !cases.Contains((t.Suite, t.Path))).Distinct().Select(t => Pass(t.Suite, t.Path, t.Assertion))).ToList();
+        IReadOnlyList<string> Blockers(IEnumerable<TestEvidence> run) => Css21Inventory.Evaluate("screen", run.ToList(), null, requirements).Blockers;
+        Equal("", string.Join('\n', Blockers(evidence).Take(5)));
+        // One shard of eight was never supplied.
+        var shard = cases.Where((_, i) => i % 8 == 3).ToHashSet();
+        var without = Blockers(evidence.Where(e => !shard.Contains((e.Suite, e.Path))));
+        True(shard.All(c => without.Any(b => b.EndsWith($":{c.Path}", StringComparison.Ordinal))), "every case of the shard blocks");
+        True(without.Any(b => b.StartsWith("css21-implemented-without-evidence:screen:", StringComparison.Ordinal)), "and so do the statuses over them");
+        // The run predates an edit of the inventory; a status is part of it.
+        True(Blockers(evidence.Select(e => e.Css is null ? e : e with { Css = e.Css with { InventorySha256 = new string('0', 64) } }))
+            .Count(b => b.StartsWith("css21-missing-case:screen:", StringComparison.Ordinal)) > 10_000, "stale evidence proves nothing");
+        // A single failing case keeps its obligations from counting as implemented.
+        var failing = evidence.FindIndex(e => e.Path == "css/CSS2/syntax/at-charset-008.xht");
+        evidence[failing] = evidence[failing] with { Outcome = "fail" };
+        var failed = Blockers(evidence);
+        True(failed.Contains("css21-missing-case:screen:css/CSS2/syntax/at-charset-008.xht"));
+        True(failed.Any(b => b.StartsWith("css21-implemented-without-evidence:screen:", StringComparison.Ordinal)));
+        obligations.Single(r => r["id"]!.GetValue<string>() == "css21.4.1")["status"] = "failing";
+        True(Blockers(evidence).Contains("css21-unimplemented:css21.4.1"));
+    }
+
+    [Test]
     public static void Review_NoMachineOracleNeedsARecordedUserRulingAndCountsApart()
     {
         var requirements = Css21Inventory.Read(Css21Inventory.RequirementsFile);

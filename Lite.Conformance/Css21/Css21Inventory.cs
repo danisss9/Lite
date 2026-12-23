@@ -60,7 +60,8 @@ internal static class Css21Inventory
             throw new InvalidDataException($"CSS {field} index differs from the pinned Recommendation; reimport it.");
     }
 
-    internal static Css21Readiness Evaluate(string media, IReadOnlyList<TestEvidence> evidence, JsonObject? applicability = null)
+    internal static Css21Readiness Evaluate(string media, IReadOnlyList<TestEvidence> evidence, JsonObject? applicability = null,
+        JsonObject? requirements = null)
     {
         if (media is not ("screen" or "print")) throw new ArgumentException("CSS media must be screen or print.", nameof(media));
         var blockers = new List<string>();
@@ -70,7 +71,7 @@ internal static class Css21Inventory
         {
             if (trace) Console.Error.WriteLine($"[css21/{media}] {what}: {watch.ElapsedMilliseconds} ms");
         }
-        var requirements = Read(RequirementsFile);
+        requirements ??= Read(RequirementsFile);
         applicability ??= Read(ApplicabilityFile);
         ValidateReviews(requirements, applicability);
         var requirementsById = requirements["requirements"]!.AsArray().OfType<JsonObject>()

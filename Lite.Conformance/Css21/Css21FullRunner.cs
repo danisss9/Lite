@@ -12,10 +12,26 @@ internal static class Css21FullRunner
     internal sealed record Selection(string Suite, string Path, string Kind, string Context,
         JsonObject? Options, bool Xhtml, int ViewportWidth, int ViewportHeight);
 
+    private const string WptHostsVariable = "LITE_WPT_HOSTS";
+
+    /// <summary>The upstream server names its second origin www.not-web-platform.test, which WPT expects in
+    /// the hosts file. The complete run finds those reserved names on this machine by itself
+    /// (cross-domain-iframe-paint-order). The variable carries the setting to the worker processes.</summary>
+    internal static void MapWptHosts(bool enable = false)
+    {
+        if (enable) Environment.SetEnvironmentVariable(WptHostsVariable, "1");
+        if (Environment.GetEnvironmentVariable(WptHostsVariable) == "1") Lite.Network.BrowserSession.LoopbackHost = IsWptHost;
+    }
+
+    internal static bool IsWptHost(string host) =>
+        new[] { "web-platform.test", "not-web-platform.test" }.Any(domain =>
+            host.Equals(domain, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+
     internal static int Run(string media, string? filter, ShardSpec shard, string? reportPath, string? catalog = null)
     {
         if (catalog is not null and not ("all" or "wpt" or "official"))
         { Console.Error.WriteLine("--catalog must be all, wpt, or official."); return 2; }
+        MapWptHosts(enable: true);
         var includeWpt = catalog is null or "all" or "wpt";
         var includeOfficial = catalog is null or "all" or "official";
         var reviewFile = Css21Inventory.Read(Css21Inventory.ApplicabilityFile);
