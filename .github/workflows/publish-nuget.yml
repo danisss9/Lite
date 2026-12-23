@@ -59,8 +59,64 @@ jobs:
             Lite.QuickJs/runtimes/osx-x64/native/liblitequickjs.dylib.build.json
           if-no-files-found: error
 
+  # CSS 2.1 readiness is a claim about one build, so a release proves it on its own commit.
+  css21-readiness:
+    runs-on: windows-latest
+    timeout-minutes: 180
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Restore pinned conformance inputs
+        uses: actions/cache/restore@v6
+        with:
+          path: Lite.Conformance/vendor
+          key: conformance-${{ runner.os }}-${{ hashFiles('Lite.Conformance/test-suites.lock.json', 'scripts/fetch-tests.ps1') }}
+
+      - name: Fetch pinned tests
+        shell: pwsh
+        run: ./scripts/fetch-tests.ps1 -IncludeCss21Official
+
+      - name: Generate pinned WPT manifest
+        shell: pwsh
+        run: ./scripts/build-wpt-manifest.ps1
+
+      - name: Full screen matrix and readiness verdict
+        shell: powershell
+        run: ./scripts/check-css21-readiness.ps1
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: css21-readiness
+          path: |
+            Lite.Conformance/artifacts/css21-readiness.json
+            Lite.Conformance/artifacts/css21-full-screen-*
+            Lite.Conformance/artifacts/unit-results.json
+          if-no-files-found: warn
+
   build:
-    needs: [linux-native, macos-native]
+    needs: [linux-native, macos-native, css21-readiness]
     runs-on: windows-latest
     # The official CSS 2.1 snapshot is committed to the repo; the fetch step only clones
     # WPT/test262 (or restores them from cache) and verifies hash pins.

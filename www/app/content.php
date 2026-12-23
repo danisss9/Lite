@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Every piece of copy on the site. Numbers come from the repository:
-//   CSS 2.1    full screen baseline of 21 December 2026 (main @ 005f765b; zero failures)
+//   CSS 2.1    full screen baseline of 23 December 2026 (docs/conformance-status.md; every applicable case passes)
 //   ES2020     docs/es2020-conformance.md
 //   HTML 5.0   docs/conformance-status.md and docs/html5-conformance.md
 // Update them together when a release or a new baseline changes the results.
@@ -81,7 +81,7 @@ return [
     'stats' => [
         ['≈ 15 MB', 'added to your app', 'Lite.dll itself is around 1.6 MB'],
         ['3', 'desktop platforms', 'Windows, macOS and Linux, same engine'],
-        ['96.1%', 'web conformance', 'CSS 2.1 96.1% with zero failures, ES2020 100%, HTML 5.0 21%'],
+        ['100%', 'of CSS 2.1 and ES2020', 'every applicable case passes (CSS for screen media); HTML 5.0 is at 21%'],
         ['0', 'embedded browsers', 'no WebView2, CEF or Chromium'],
     ],
 
@@ -207,13 +207,13 @@ return [
         ],
         [
             'name' => 'CSS 2.1',
-            'status' => 'In progress',
-            'done' => false,
-            'main' => new Conformance('Official CSS 2.1 suite', 'screen media', 8688, 9039, 'docs/css21-conformance-plan.md'),
+            'status' => 'Complete for screen',
+            'done' => true,
+            'main' => new Conformance('Official CSS 2.1 suite', 'applicable screen cases', 8978, 8978, 'docs/css21-conformance-plan.md'),
             'more' => [
-                new Conformance('WPT css/CSS2', 'Web Platform Tests', 8488, 8904, 'docs/css21-conformance-plan.md'),
+                new Conformance('WPT css/CSS2', 'applicable screen cases', 8813, 8813, 'docs/css21-conformance-plan.md'),
             ],
-            'text' => 'Every case is routed to a verdict: reftest twin, a machine check of its stated pass condition, or a reviewed exclusion. The 21 December 2026 full screen baseline records zero failing cases; 575 cases remain manual-pending.',
+            'text' => 'Every applicable screen case passes a machine check. Not covered: print, 73 defective tests, 4 that no machine can judge and 444 of optional behaviour. One known deviation: the outer edge of a collapsed table follows browsers, not section 17.6.2.',
         ],
         [
             'name' => 'ECMAScript 2020',
@@ -268,7 +268,7 @@ return [
         ],
         [
             'How complete is it?',
-            'Lite is experimental (v' . Site::VERSION . '). ES2020 support is complete, CSS 2.1 passes 96.1% of the official suite with zero failing cases on the full screen matrix, and HTML 5.0 work is ongoing. The <a href="' . e(Site::repo('docs/conformance-status.md')) . '">conformance status</a> has the details, including what is excluded.',
+            'Lite is experimental (v' . Site::VERSION . '). ES2020 support is complete, CSS 2.1 passes every applicable screen case of the official suite and of the Web Platform Tests, and HTML 5.0 work is ongoing. The <a href="' . e(Site::repo('docs/conformance-status.md')) . '">conformance status</a> has the details, including what is excluded.',
         ],
         [
             'How can I contribute?',

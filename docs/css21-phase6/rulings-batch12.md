@@ -1,12 +1,12 @@
 # Ruling sheet, batch 12 — cases no machine check can settle
 
-Draft, collected while every open screen case is given a verdict. Nothing here is excluded or
-changed until it is ruled on. Each row says what the case asks, why it cannot be judged as it
-stands, and the ruling proposed.
+**Ruled on 23 December 2026.** Row 1: option (a), keep the browsers' behaviour and publish the
+deviation. Rows 2 to 8: exclude as proposed. The twelve copies are recorded in
+`Lite.Conformance/Css21/css21-applicability.json`.
 
-Twelve copies are open; the other 17,791 applicable copies pass. An exclusion as defective is only
-valid while a passing case carries the same section, named in the last column. All of these pass on
-the baseline of 23 December 2026.
+These were the last open cases: the other 17,791 applicable copies pass. An exclusion as defective
+is only valid while a passing case carries the same section, named in the last column. Each row says
+what the case asks, why it cannot be judged as it stands, and the ruling proposed.
 
 | # | Cases | What they ask | Why they are stuck | Proposed ruling | Stands in |
 | --- | --- | --- | --- | --- | --- |

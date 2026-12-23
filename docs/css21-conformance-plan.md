@@ -1763,6 +1763,26 @@ Follow-up, 21 December 2026 (batch 10/11 close-out — the screen queue reaches 
 - **Published.** Merged to main as `005f765b` (verified at the merge commit: identical baseline,
   gates and units); website numbers refreshed from this baseline (official 96.1%, WPT 95.3%).
 
+Follow-up, 23 December 2026 (batches 1 to 8 and the ruling sheet of batch 12: ready):
+
+- **Result.** All 17,791 applicable screen cases pass on one identity with upstream-served WPT
+  (official 8,978, WPT 8,813), every screen obligation is `implemented`, and `css21ProfileReady` is
+  **true**. From the 747 blockers of 21 December: 575 manual-pending, 42 unsupported, 116 obligations
+  and the rest are closed.
+- **Authored references.** 603 cases are judged by a hand-written page of plain boxes, text and images
+  that the render must equal exactly. `scripts/css21-reference-evidence.py` compares each page with its
+  case in Edge and checks that a broken copy of the case fails; where Edge differs, the reviewed reason
+  is recorded, and `Css21ReferenceCheckTests` refuses a page without current evidence.
+- **Iframes.** The ten exclusions of 18 December are applicable again and pass. A frame is now an inline
+  replaced box, and the runner finds WPT's reserved host names itself.
+- **Rulings.** `docs/css21-phase6/rulings-batch12.md` settles the last twelve copies. Row 1 is a known
+  deviation: Lite follows browsers, not §17.6.2, for the outer edge of a collapsed table.
+- **Gate.** `scripts/check-css21-readiness.ps1` runs the matrix, the units and the profile with
+  `--require-css-ready`. `Css21CoverageTests.Readiness_NeedsEveryShardTheCurrentInventoryAndHonestStatuses`
+  proves that a missing shard, stale evidence and a wrong status are rejected. Any edit of the tree
+  makes the evidence stale, so the nightly job and the release job produce their own.
+- **Not rerun.** The HTML 5.0 gate, although shared parser, cascade and layout code changed.
+
 ### Standing constraints
 
 - Edit only the `css21.*` profile prefix and the `Lite.Conformance/Css21/*` plus `Profile/css21-*` artifacts; keep the html5 and es2020 gates green (coordination rules in `docs/html5-conformance-plan.md`).

@@ -28400,13 +28400,25 @@
     },
     {
       "path": "css/CSS2/fonts/font-147.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.3. flags: ahem. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-family-prop; http://www.w3.org/TR/css-fonts-3/#font-prop.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.3. flags: ahem. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-family-prop; http://www.w3.org/TR/css-fonts-3/#font-prop. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 8): defective (contradicts-target); font-family-rule-004a.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.15.3"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC 15.3: a family name that is the same as the keyword 'inherit' must be quoted. Project ruling 2026-12-23 (batch 12 sheet, row 8).",
+        "detail": "The case lists 'font: 10px inherit, Ahem' as valid. The declaration is invalid; Edge 159 drops it as well."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/fonts/font-family-rule-004a.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -30117,13 +30129,30 @@
     },
     {
       "path": "css/CSS2/fonts/font-size-114.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.7. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-size-prop.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.7. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-size-prop. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 5): defective (self-contradiction); font-size-110.xht, font-size-111.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.15.7"
+      ],
+      "defect": {
+        "kind": "self-contradiction",
+        "citation": "CSS 2.1 REC 6.4: the page's later rule 'span { font: 900 1em ... }' sets font-size again. Project ruling 2026-12-23 (batch 12 sheet, row 5).",
+        "detail": "The 'larger' and 'smaller' the case is about never apply, so all its letters have one size."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/fonts/font-size-110.xht",
+          "relation": "authored-equivalent"
+        },
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/fonts/font-size-111.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -30998,13 +31027,25 @@
     },
     {
       "path": "css/CSS2/fonts/font-weight-018.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.6. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-weight-prop.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.15.6. cites later specifications: http://www.w3.org/TR/css-fonts-3/#font-weight-prop. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 4): defective (contradicts-target); font-weight-rule-004.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.15.6"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC 15.6: 'bolder' against an inherited 100, 200 or 300 is 400. Project ruling 2026-12-23 (batch 12 sheet, row 4).",
+        "detail": "The case wants that text to look bold; 400 is the normal weight. Edge 159 follows the table too."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/fonts/font-weight-rule-004.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -34212,13 +34253,25 @@
     },
     {
       "path": "css/CSS2/generated-content/content-inherit-001.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.12.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.12.2. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 2): defective (contradicts-target); content-160.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.12.2"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC 12.2: on elements, 'content' always computes to 'normal'. Project ruling 2026-12-23 (batch 12 sheet, row 2).",
+        "detail": "The case wants ::after to inherit the body's content string, but the computed value it inherits is 'normal'."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/generated-content/content-160.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -59655,13 +59708,25 @@
     },
     {
       "path": "css/CSS2/other-formats/xml/background-18.xml",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.14.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.14.2. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 7): defective (missing-input); background-20.xml carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.14.2"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "The style sheet the page names, 18.css, is not in the suite. Project ruling 2026-12-23 (batch 12 sheet, row 7).",
+        "detail": "Without it the page is unstyled, in Edge 159 as well."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/other-formats/xml/background-20.xml",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -83708,24 +83773,48 @@
     },
     {
       "path": "css/CSS2/tables/collapsing-border-model-005.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.6.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.6.2. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 1): defective (superseded-in-profile); border-collapse-006.html carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 17.6.2: user agents must compute the table's left and right border width from the first and last cells of the first row; larger borders of later rows spill into the margin. Browsers, and the newer css/CSS2/tables/border-collapse-006, take the widest border of all rows. Project ruling 2026-12-23 (batch 12 sheet, row 1).",
+        "detail": "A KNOWN DEVIATION from the 2011 text, not an error in the cases: Lite follows the browsers (Edge 159) and border-collapse-006, which cannot pass together with these cases."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-collapse-006.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css/CSS2/tables/collapsing-border-model-006.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.6.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.6.2. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 1): defective (superseded-in-profile); border-collapse-006.html carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 17.6.2: user agents must compute the table's left and right border width from the first and last cells of the first row; larger borders of later rows spill into the margin. Browsers, and the newer css/CSS2/tables/border-collapse-006, take the widest border of all rows. Project ruling 2026-12-23 (batch 12 sheet, row 1).",
+        "detail": "A KNOWN DEVIATION from the 2011 text, not an error in the cases: Lite follows the browsers (Edge 159) and border-collapse-006, which cannot pass together with these cases."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-collapse-006.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -88745,13 +88834,25 @@
     },
     {
       "path": "css/CSS2/tables/table-caption-003.xht",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.2.1.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.17.2.1. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 6): defective (contradicts-target); table-caption-002.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.2.1"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC 17.2.1: only consecutive table cells share one anonymous row. Project ruling 2026-12-23 (batch 12 sheet, row 6).",
+        "detail": "The caption stands between the two cells, so each gets a row of its own and there are three lines, not the two the case asks for. Edge 159 shows three as well."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/table-caption-002.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -109962,13 +110063,25 @@
     },
     {
       "path": "css21-official/html4/background-attachment-004.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.14.2. flags: interact. requires interaction; manual execution evidence pending.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.14.2. flags: interact. requires interaction; manual execution evidence pending. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 3): defective (missing-input); background-attachment-004.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.14.2"
+      ],
+      "defect": {
+        "kind": "missing-input",
+        "citation": "The case compares with images on www.w3.org, which are not part of the suite. Project ruling 2026-12-23 (batch 12 sheet, row 3).",
+        "detail": "The evidence run has no network; the maintained WPT copy carries its own images and passes."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/backgrounds/background-attachment-004.xht",
+          "relation": "maintained-twin"
+        }
       ]
     },
     {
@@ -143495,24 +143608,48 @@
     },
     {
       "path": "css21-official/html4/collapsing-border-model-005.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 1): defective (superseded-in-profile); border-collapse-006.html carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 17.6.2: user agents must compute the table's left and right border width from the first and last cells of the first row; larger borders of later rows spill into the margin. Browsers, and the newer css/CSS2/tables/border-collapse-006, take the widest border of all rows. Project ruling 2026-12-23 (batch 12 sheet, row 1).",
+        "detail": "A KNOWN DEVIATION from the 2011 text, not an error in the cases: Lite follows the browsers (Edge 159) and border-collapse-006, which cannot pass together with these cases."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-collapse-006.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
       "path": "css21-official/html4/collapsing-border-model-006.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.6.2. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 1): defective (superseded-in-profile); border-collapse-006.html carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.6.2"
+      ],
+      "defect": {
+        "kind": "superseded-in-profile",
+        "citation": "CSS 2.1 REC 17.6.2: user agents must compute the table's left and right border width from the first and last cells of the first row; larger borders of later rows spill into the margin. Browsers, and the newer css/CSS2/tables/border-collapse-006, take the widest border of all rows. Project ruling 2026-12-23 (batch 12 sheet, row 1).",
+        "detail": "A KNOWN DEVIATION from the 2011 text, not an error in the cases: Lite follows the browsers (Edge 159) and border-collapse-006, which cannot pass together with these cases."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/border-collapse-006.html",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {
@@ -194325,13 +194462,25 @@
     },
     {
       "path": "css21-official/html4/table-caption-003.htm",
-      "classification": "applicable",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.2.1.",
+      "classification": "defective",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.17.2.1. Reviewed 2026-12-23 (user ruling, batch 12 sheet, row 6): defective (contradicts-target); table-caption-002.xht carries the obligation.",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.17.2.1"
+      ],
+      "defect": {
+        "kind": "contradicts-target",
+        "citation": "CSS 2.1 REC 17.2.1: only consecutive table cells share one anonymous row. Project ruling 2026-12-23 (batch 12 sheet, row 6).",
+        "detail": "The caption stands between the two cells, so each gets a row of its own and there are three lines, not the two the case asks for. Edge 159 shows three as well."
+      },
+      "replacements": [
+        {
+          "suite": "css21-wpt",
+          "path": "css/CSS2/tables/table-caption-002.xht",
+          "relation": "authored-equivalent"
+        }
       ]
     },
     {

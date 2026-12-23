@@ -187,11 +187,28 @@ read records 747 screen blockers — 618 cases without passing evidence (575 man
 obligations, 10 missing UA-control evidence, 2 defective tests without passing replacements,
 1 untested. Print stays out of scope. The website numbers were refreshed from this baseline.
 
+Snapshot updated 23 December 2026 (branch `css21/ready-100`): **CSS 2.1 is complete for screen media
+and `css21ProfileReady` is true.** All 17,791 applicable screen cases pass on one identity with
+upstream-served WPT: official **8,978/8,978**, WPT `css/CSS2` **8,813/8,813**; 0 fail, 0 manual-pending,
+0 unsupported, and every screen obligation is `implemented`. What the claim does not cover:
+
+- **Print and paged media** (scope decision of 9 October 2026).
+- **73 defective cases**, each with a reviewed reason and a passing case for the same section, and
+  **4 cases no machine can judge**, each accepted by a ruling. Another 444 cases test behaviour that
+  CSS 2.1 leaves optional.
+- **One known deviation from the 2011 text** (ruling of 23 December, batch 12 sheet, row 1): §17.6.2
+  takes the outer border width of a collapsed table from its first row; Lite, like Edge, takes the
+  widest border of all rows. `collapsing-border-model-005` and `-006` are excluded for it.
+
+No case is judged by eye: 603 cases are compared with a hand-written reference page, and each of those
+pages was compared with its case in Edge (`Lite.Conformance/Css21/css21-reference-evidence.json`).
+`scripts/check-css21-readiness.ps1` reproduces the verdict; it runs every night and before a release.
+The HTML 5.0 gate was not rerun for this work, although parser, cascade and layout code changed.
+
 ## Track status at a glance
 
-Measured 11 November 2026; the CSS 2.1 row was re-measured on 21 December 2026 (main @ `005f765b`).
-The CSS official number comes from that day's validating sweep and
-the WPT number from the 9 November closing baseline. The HTML5 counts are a static recount of
+Measured 11 November 2026; the CSS 2.1 row was re-measured on 23 December 2026 on one identity.
+The HTML5 counts are a static recount of
 `Wpt/html5-applicability.json` and the shared profile; no HTML5 run was executed for this
 snapshot.
 
@@ -204,7 +221,7 @@ crashes never count as success. `releaseReady` stays a separate final decision.
 | Track | Readiness | Position |
 | --- | --- | --- |
 | ES2020 | **`es2020ProfileReady` true**, enforced by compatibility CI and NuGet release validation | 67,235/67,235 required Test262 executions, with zero failures, zero expected failures and no dependency exception. Host suite 20/20. All 2,115 ECMA-262 clauses reviewed. Maintenance only. |
-| CSS 2.1 | `css21ProfileReady` false (screen-only scope; print removed 9 October) | 21 December 2026 baseline (main @ `005f765b`): official **8,688/9,039 (96.1%)**, WPT `css/CSS2` **8,488/8,904 (95.3%)**, combined 17,176/17,943 (95.7%) — **zero failing cases** (fail arc 40 → 20 → 13 → 7 → 3 → 0 across the row-11…row-15 baselines). Remaining: **575 manual-pending**, 42 unsupported; same-evidence profile read blockers 747 (618 cases without passing evidence, 116 unimplemented screen obligations, 10 missing UA-control evidence, 2 defective without passing replacement, 1 untested). Close-out: engine fixes plus ruled allowances/reclassifications (rulings sheet rows 11–16); details in the 21 December snapshot above. |
+| CSS 2.1 | **`css21ProfileReady` true** (screen scope), enforced nightly and by NuGet release validation | 23 December 2026: official **8,978/8,978** and WPT `css/CSS2` **8,813/8,813** applicable screen cases, all screen obligations `implemented`. Excluded and published: print, 73 defective cases, 4 without a machine oracle, 444 optional ones; one known deviation (§17.6.2, first-row table edge). Maintenance only. |
 | HTML5 | `html5ProfileReady` false | Milestones 1–3 & H10 section review closed (`inventoryComplete: true`, `reviewComplete: true` on 762/762 sections, `html5ClauseInventoryComplete: true`, `html5TestInventoryComplete: true`). K1 default-ON (`2d876b02`), K2 core (`60e068df`), P0 crashes (`84c1ef19`), and initial H1/H2 batches merged. Phase 0 (10 Dec 2026) fixed the `dom/nodes` null-`DocumentElement` crash, reclassified 83 post-2014 manifest leaks, excluded the 2 legacy post-2014 failing profile entries, and removed 79 orphaned non-UA placeholders (`html5.*`: 1 `implemented`, 0 `failing`, 126 `untested`, 9 `profile-excluded`). `Lite.Tests` 1,064/1,064; `html5-parse` 1,891/1,891 (+0 exclusions); `html5-tokenizer` 7,052/7,053 (+1 pinned sentinel); `html5Blockers` 6,057 (0 structural/inventory blockers). Full single-identity baseline re-bank and Phase 1 (legacy MB encoding decoders + `empty`/`timeout` triage) next. |
 
 The HTML5 reviewed-failing queue by area (static recount, 11 November):
