@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: collapsing-border-model-002</title>
+<style>
+.a { position: absolute; }
+</style>
+<body>
+<p>Test passes if the top and bottom blue boxes are the same width as the black box, and there is no red visible on the page.</p>
+<div class="a" style="left: 8px; top: 50px; width: 260px; height: 230px; background: blue"></div>
+<div class="a" style="left: 23px; top: 125px; width: 230px; height: 140px; background: black"></div>
+<div class="a" style="left: 73px; top: 175px; width: 40px; height: 40px; background: blue"></div>
+<div class="a" style="left: 163px; top: 175px; width: 40px; height: 40px; background: blue"></div>
+</body>

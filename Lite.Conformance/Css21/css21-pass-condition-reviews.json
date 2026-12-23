@@ -649,15 +649,21 @@
   },
   {
    "path": "css/CSS2/box-display/containing-block-017.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is no red visible on the page.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/containing-block-017-ref.html"
+   }
   },
   {
    "path": "css/CSS2/box-display/containing-block-018.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is no red visible on the page.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/containing-block-018-ref.html"
+   }
   },
   {
    "path": "css/CSS2/box-display/containing-block-024.xht",
@@ -673,9 +679,21 @@
   },
   {
    "path": "css/CSS2/box-display/display-initial-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if a background starts and ends where the content starts and ends below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/display-initial-001-ref.html"
+   }
+  },
+  {
+   "path": "css/CSS2/cascade-import/cascade-import-002.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/cascade-import-002-ref.html"
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
   },
   {
    "path": "css/CSS2/cascade/at-import-008.xht",
@@ -1361,21 +1379,36 @@
   },
   {
    "path": "css/CSS2/css1/c563-list-type-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"The two columns should look the same, except for alignment.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c563-list-type-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c564-list-img-000.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Each bullet should look as described.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c564-list-img-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/css1/c565-list-pos-001.xht",
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"There must be a navy rectangle below, with a white bullet inside.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css/CSS2/css1/c566-list-stl-001.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c566-list-stl-001-ref.html"
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
   },
   {
    "path": "css/CSS2/floats-clear/clear-applies-to-010.xht",
@@ -1385,15 +1418,21 @@
   },
   {
    "path": "css/CSS2/floats-clear/float-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the blue square is in the upper left corner of the orange box and the \"Filler Text\" flows around the blue square.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/float-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/floats-clear/float-002.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the blue square is in the upper right corner of the orange box and the \"Filler Text\" flows around the blue square.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/float-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/floats-clear/float-004.xht",
@@ -1752,15 +1791,39 @@
   },
   {
    "path": "css/CSS2/generated-content/content-140.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is a green number \"1\" in the box below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/content-140-ref.html"
+   }
   },
   {
    "path": "css/CSS2/generated-content/content-160.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is nothing displayed below or the words \"TEXT TEXT\" are below, and the left \"TEXT\" is green and the right \"TEXT' is blue.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: the condition is met by a page with nothing under its instructions, which every pixel below them must show",
+   "check": {
+    "kind": "nothing-below"
+   }
+  },
+  {
+   "path": "css/CSS2/generated-content/content-178.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/content-178-ref.html",
+    "frames": {
+     "before": "css21/refs/content-178-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      100,
+      60
+     ]
+    }
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
   },
   {
    "path": "css/CSS2/generated-content/content-applies-to-001.xht",
@@ -1775,6 +1838,15 @@
    "note": "the stated condition (\"Test passes if there is a sentence above which says \"The test has passed.\"\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css/CSS2/generated-content/content-counter-001.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/content-counter-001-ref.html"
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
+  },
+  {
    "path": "css/CSS2/generated-content/content-counters-004.xht",
    "condition": "manual",
    "manualPending": true,
@@ -1782,15 +1854,20 @@
   },
   {
    "path": "css/CSS2/generated-content/content-uri-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is nothing displayed below or there is a missing image icon displayed.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: the condition is met by a page with nothing under its instructions, which every pixel below them must show",
+   "check": {
+    "kind": "nothing-below"
+   }
   },
   {
    "path": "css/CSS2/generated-content/counters-order-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"You should see nine boxes below, each just containing a unique multiple of eleven, from 11 to 99, and nothing else.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/counters-order-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/generated-content/quotes-033.xht",
@@ -2538,9 +2615,15 @@
   },
   {
    "path": "css/CSS2/other-formats/control-characters-001.html",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is only a single character in each box below or the box is empty.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: which glyph a control character shows is left to the user agent, so each bordered box is read for its four sides and for at most one character of ink",
+   "check": {
+    "kind": "one-character-boxes",
+    "viewports": [
+     "800x1200"
+    ],
+    "count": 29
+   }
   },
   {
    "path": "css/CSS2/other-formats/xml/background-18.xml",
@@ -2769,9 +2852,12 @@
   },
   {
    "path": "css/CSS2/sec5/first-letter-000.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"The first letter of this paragraph should be fuchsia, in a bold face and in a bigger font size (same as in the next block).\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-000-ref.html"
+   }
   },
   {
    "path": "css/CSS2/selectors/bidi-first-letter-001.xht",
@@ -2810,34 +2896,71 @@
   },
   {
    "path": "css/CSS2/selectors/dom-hover-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "redScan": false,
-   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set - the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence. The at-rest page paints its subject red BY DESIGN (#green { color: red }) and the stated condition is the hover-then-removal state (\"at that point there should be no red\"), so the at-rest failure-red scan is not a verdict and is off; the case stays manual-pending."
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/dom-hover-001-ref.html",
+    "frames": {
+     "before": "css21/refs/dom-hover-001-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      60,
+      18
+     ],
+     "wait": 1000
+    }
+   },
+   "redScan": false
   },
   {
    "path": "css/CSS2/selectors/dom-hover-002.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/dom-hover-002-ref.html",
+    "frames": {
+     "before": "css21/refs/dom-hover-002-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      60,
+      36
+     ],
+     "wait": 1000
+    }
+   }
   },
   {
    "path": "css/CSS2/selectors/first-letter-selector-006.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the letter \"F\" in the words \"Filler Text\" are all green, and the preceding marker bullets match the marker bullet at the bottom of the list.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-006-ref.html"
+   }
   },
   {
    "path": "css/CSS2/selectors/first-letter-selector-009.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the letters below have the same background, border, underline, are the same size, and are in lowercase.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-009-ref.html"
+   }
   },
   {
    "path": "css/CSS2/selectors/first-letter-selector-010.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is a green letter \"T\" to the right of the \"Filler Text\" below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-010-ref.html"
+   }
   },
   {
    "path": "css/CSS2/selectors/first-letter-selector-015.xht",
@@ -2850,6 +2973,25 @@
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"Test passes if the quote and the letter \"F\" of the \"Filler Text\" below is green.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css/CSS2/selectors/first-letter-selector-029.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-029-ref.html",
+    "frames": {
+     "before": "css21/refs/first-letter-selector-029-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      600,
+      90
+     ]
+    }
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
   },
   {
    "path": "css/CSS2/selectors/first-line-pseudo-001.xht",
@@ -2898,6 +3040,25 @@
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"Test passes if there is a box below and the word \"FAIL\" is not visible.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css/CSS2/selectors/first-line-selector-017.xht",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-line-selector-017-ref.html",
+    "frames": {
+     "before": "css21/refs/first-line-selector-017-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      600,
+      90
+     ]
+    }
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
   },
   {
    "path": "css/CSS2/selectors/link-visited-selector-001.xht",
@@ -3085,9 +3246,12 @@
   },
   {
    "path": "css/CSS2/tables/collapsing-border-model-002.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the top and bottom blue boxes are the same width as the black box, and there is no red visible on the page.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/collapsing-border-model-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/collapsing-border-model-005.xht",
@@ -3127,15 +3291,23 @@
   },
   {
    "path": "css/CSS2/tables/column-border-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the left half of the black box below has green dotted border.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: how many dots a side holds is left to the user agent, so the border is read for dots along all four sides of the left half and nothing else",
+   "check": {
+    "kind": "half-dotted-border",
+    "colorA": "black",
+    "colorB": "green"
+   }
   },
   {
    "path": "css/CSS2/tables/column-border-002.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the left half of the black box below has green dotted border.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: how many dots a side holds is left to the user agent, so the border is read for dots along all four sides of the left half and nothing else",
+   "check": {
+    "kind": "half-dotted-border",
+    "colorA": "black",
+    "colorB": "green"
+   }
   },
   {
    "path": "css/CSS2/tables/column-horizontal-alignment-001.xht",
@@ -3157,9 +3329,12 @@
   },
   {
    "path": "css/CSS2/tables/columns-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"There should be two identical blue-bordered lime-green boxes touching below, but no red.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/columns-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/data-alignment-001.xht",
@@ -3187,57 +3362,84 @@
   },
   {
    "path": "css/CSS2/tables/empty-cells-004.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"There should be a green block below with the word TEST.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/empty-cells-004-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/empty-cells-initial-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there are only three boxes below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/empty-cells-initial-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-001.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the black box is centered within the blue box below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-001-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-004.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the blue and black bars are the same width and the gray and orange boxes are half of that width.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-004-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-005.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the numbers above the line are aligned with the numbers below the line.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-005-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-006.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if all of the blue lines below appear to have the same width.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-006-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-009.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the text in the blue rectangle above this line spills outside of its right side border and the text in the blue rectangle below this line is cont\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-009-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-010.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the boxes below are the same width and the blue box has the words \"Filler Text\" on the bottom overflowing to the right.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-010-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/fixed-table-layout-012.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the orange and blue stripes have the same width.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-012-ref.html"
+   }
   },
   {
    "path": "css/CSS2/tables/missing-cell-rendering-001.xht",
@@ -3697,15 +3899,24 @@
   },
   {
    "path": "css/CSS2/text/combining-characters-002.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the character below is an uppercase 'o' with an accent above it.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/combining-characters-002-ref.html"
+   }
   },
   {
    "path": "css/CSS2/text/control-characters-002.xht",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is only a single character in each box below or the box is empty.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: which glyph a control character shows is left to the user agent, so each bordered box is read for its four sides and for at most one character of ink",
+   "check": {
+    "kind": "one-character-boxes",
+    "viewports": [
+     "800x1200"
+    ],
+    "count": 36
+   }
   },
   {
    "path": "css/CSS2/text/text-align-003.xht",
@@ -5581,15 +5792,21 @@
   },
   {
    "path": "css21-official/html4/c563-list-type-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"The two columns should look the same, except for alignment.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c563-list-type-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c564-list-img-000.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Each bullet should look as described.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c564-list-img-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/c565-list-pos-001.htm",
@@ -5598,10 +5815,22 @@
    "note": "the stated condition (\"There must be a navy rectangle below, with a white bullet inside.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
   },
   {
+   "path": "css21-official/html4/c566-list-stl-001.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c566-list-stl-001-official-ref.html"
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
+  },
+  {
    "path": "css21-official/html4/c63-color-000.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"There should be three solid bars of colour below, each longer than the last, each of the colour specified.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/c63-color-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/caption-side-example-001.htm",
@@ -5644,9 +5873,12 @@
   },
   {
    "path": "css21-official/html4/collapsing-border-model-002.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the top and bottom blue boxes are the same width as the black box, and there is no red visible on the page.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/collapsing-border-model-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/collapsing-border-model-005.htm",
@@ -5681,15 +5913,23 @@
   },
   {
    "path": "css21-official/html4/column-border-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the left half of the black box below has green dotted border.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: how many dots a side holds is left to the user agent, so the border is read for dots along all four sides of the left half and nothing else",
+   "check": {
+    "kind": "half-dotted-border",
+    "colorA": "black",
+    "colorB": "green"
+   }
   },
   {
    "path": "css21-official/html4/column-border-002.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the left half of the black box below has green dotted border.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: how many dots a side holds is left to the user agent, so the border is read for dots along all four sides of the left half and nothing else",
+   "check": {
+    "kind": "half-dotted-border",
+    "colorA": "black",
+    "colorB": "green"
+   }
   },
   {
    "path": "css21-official/html4/column-horizontal-alignment-001.htm",
@@ -5711,21 +5951,30 @@
   },
   {
    "path": "css21-official/html4/columns-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"There should be two identical blue-bordered lime-green boxes touching below, but no red.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/columns-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/combining-characters-002.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the character below is an uppercase 'o' with an accent above it.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/combining-characters-002-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/containing-block-017.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is no red visible on the page.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/containing-block-017-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/containing-block-018.htm",
@@ -5735,9 +5984,12 @@
   },
   {
    "path": "css21-official/html4/containing-block-031.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is no red. Four distinct green squares should appear.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/containing-block-031-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/content-024.htm",
@@ -5747,21 +5999,35 @@
   },
   {
    "path": "css21-official/html4/content-140.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is a green number \"1\" in the box below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/content-140-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/content-160.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is nothing displayed below or the words \"TEXT TEXT\" are below, and the left \"TEXT\" is green and the right \"TEXT' is blue.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: the condition is met by a page with nothing under its instructions, which every pixel below them must show",
+   "check": {
+    "kind": "nothing-below"
+   }
   },
   {
    "path": "css21-official/html4/content-applies-to-001.htm",
    "condition": "manual",
    "manualPending": true,
    "note": "the stated condition (\"Test passes if only the words \"Filler Text\" or the word \"GENERATED\" appear below. If both \"Filler Text\" and \"GENERATED\" are present the test fails.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+  },
+  {
+   "path": "css21-official/html4/content-counter-001.htm",
+   "condition": "visual",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/content-counter-001-official-ref.html"
+   },
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly"
   },
   {
    "path": "css21-official/html4/content-counters-004.htm",
@@ -5771,15 +6037,23 @@
   },
   {
    "path": "css21-official/html4/content-uri-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is nothing displayed below or there is a missing image icon displayed.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: the condition is met by a page with nothing under its instructions, which every pixel below them must show",
+   "check": {
+    "kind": "nothing-below"
+   }
   },
   {
    "path": "css21-official/html4/control-characters-002.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is only a single character in each box below or the box is empty.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: which glyph a control character shows is left to the user agent, so each bordered box is read for its four sides and for at most one character of ink",
+   "check": {
+    "kind": "one-character-boxes",
+    "viewports": [
+     "800x1200"
+    ],
+    "count": 36
+   }
   },
   {
    "path": "css21-official/html4/core-syntax-003.htm",
@@ -5789,9 +6063,12 @@
   },
   {
    "path": "css21-official/html4/counters-order-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"You should see nine boxes below, each just containing a unique multiple of eleven, from 11 to 99, and nothing else.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/counters-order-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/default-attribute-selector-005.htm",
@@ -6077,22 +6354,53 @@
   },
   {
    "path": "css21-official/html4/display-initial-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if a background starts and ends where the content starts and ends below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/display-initial-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/dom-hover-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence Reviewed lane J, batch 7: the red scan is off for this case because its red is test content (the calibration-found oracle class, docs/css21-model-review-calibration.md; c5525-fltmult-000 was the first). The at-rest page paints 'This should end up green.' red by design until the hover and its scripted removal run, as its WPT copy's entry already records; the case stays manual-pending, never a pass.",
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/dom-hover-001-ref.html",
+    "frames": {
+     "before": "css21/refs/dom-hover-001-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      60,
+      18
+     ],
+     "wait": 1000
+    }
+   },
    "redScan": false
   },
   {
    "path": "css21-official/html4/dom-hover-002.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"none\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/dom-hover-002-ref.html",
+    "frames": {
+     "before": "css21/refs/dom-hover-002-before-ref.html"
+    },
+    "interaction": {
+     "action": "hover",
+     "at": [
+      60,
+      36
+     ],
+     "wait": 1000
+    }
+   }
   },
   {
    "path": "css21-official/html4/double-border-width-001.htm",
@@ -6102,39 +6410,57 @@
   },
   {
    "path": "css21-official/html4/empty-cells-004.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"There should be a green block below with the word TEST.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/empty-cells-004-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/empty-cells-initial-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there are only three boxes below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/empty-cells-initial-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/first-letter-000.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"The first letter of this paragraph should be fuchsia, in a bold face and in a bigger font size (same as in the next block).\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-000-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/first-letter-selector-006.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the letter \"F\" in the words \"Filler Text\" are all green, and the preceding marker bullets match the marker bullet at the bottom of the list.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-006-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/first-letter-selector-009.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the letters below have the same background, border, underline, are the same size, and are in lowercase.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-009-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/first-letter-selector-010.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is a green letter \"T\" to the right of the \"Filler Text\" below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/first-letter-selector-010-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/first-letter-selector-015.htm",
@@ -6192,51 +6518,75 @@
   },
   {
    "path": "css21-official/html4/fixed-table-layout-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the black box is centered within the blue box below.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-001-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/fixed-table-layout-004.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the blue and black bars are the same width and the gray and orange boxes are half of that width.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-004-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/fixed-table-layout-005.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the numbers above the line are aligned with the numbers below the line.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-005-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/fixed-table-layout-006.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if all of the blue lines below appear to have the same width.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-006-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/fixed-table-layout-009.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the text in the blue rectangle above this line spills outside of its right side border and the text in the blue rectangle below this line is cont\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-009-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/fixed-table-layout-010.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the boxes below are the same width and the blue box has the words \"Filler Text\" on the bottom overflowing to the right.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/fixed-table-layout-010-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/float-001.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the blue square is in the upper left corner of the orange box and the \"Filler Text\" flows around the blue square.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/float-001-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/float-002.htm",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if the blue square is in the upper right corner of the orange box and the \"Filler Text\" flows around the blue square.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "authored reference: a hand-written page draws the stated condition with plain boxes, text and images, compared exactly",
+   "check": {
+    "kind": "reference",
+    "target": "css21/refs/float-002-official-ref.html"
+   }
   },
   {
    "path": "css21-official/html4/float-004.htm",
@@ -7838,9 +8188,15 @@
   },
   {
    "path": "css21-official/other/control-characters-001.html",
-   "condition": "manual",
-   "manualPending": true,
-   "note": "the stated condition (\"Test passes if there is only a single character in each box below or the box is empty.\") names a visual property with no strict machine reading in the current judge set — the suite authored it for a person to read the rendered page against that sentence; awaiting recorded manual evidence"
+   "condition": "visual",
+   "note": "reviewed check: which glyph a control character shows is left to the user agent, so each bordered box is read for its four sides and for at most one character of ink",
+   "check": {
+    "kind": "one-character-boxes",
+    "viewports": [
+     "800x1200"
+    ],
+    "count": 29
+   }
   }
  ]
 }

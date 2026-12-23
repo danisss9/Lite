@@ -255,7 +255,8 @@ def main() -> None:
             continue
         add('css21-official', case['path'], official_root / case['path'][len(OFFICIAL_PREFIX):], 'selftest')
     for kind, path in wpt_cases:
-        if kind in ('visual', 'manual'):
+        # A reftest keeps its own references unless a reviewed authored one replaces them.
+        if kind in ('visual', 'manual') or (reviews.get(path, {}).get('check') or {}).get('kind') == 'reference':
             add('css21-wpt', path, wpt_root / path, kind)
 
     entries.sort(key=lambda e: e['path'])

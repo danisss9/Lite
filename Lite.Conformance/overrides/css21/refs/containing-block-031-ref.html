@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: containing-block-031</title>
+<style>
+.a { position: absolute; }
+</style>
+<body>
+<p>Test passes if there is no red. Four distinct green squares should appear.</p>
+<div class="a" style="left: 208px; top: 100px; width: 100px; height: 100px; background: green"></div>
+<div class="a" style="left: 208px; top: 300px; width: 100px; height: 100px; background: green"></div>
+<div class="a" style="left: 408px; top: 100px; width: 100px; height: 100px; background: green"></div>
+<div class="a" style="left: 408px; top: 300px; width: 100px; height: 100px; background: green"></div>
+</body>

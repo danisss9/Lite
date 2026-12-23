@@ -74,9 +74,11 @@ internal sealed record ScrollSpec(string To, string? Then = null);
 /// <c>Bolder</c> also requires the subject's ink to grow against its at-rest render: a bold
 /// face paints thicker strokes over the same glyphs. <c>At</c> (x, y) points at a stated page
 /// position instead of a subject; action <c>click</c> presses and releases there, so the
-/// element's activation behaviour and click listeners run.</summary>
+/// element's activation behaviour and click listeners run. <c>Wait</c> lets that many
+/// milliseconds of the page's own timers run after the action ("then wait till it
+/// disappears").</summary>
 internal sealed record InteractionSpec(string Action, string? Subject = null, string? Rest = null,
-    bool Each = false, bool Bolder = false, List<int>? At = null);
+    bool Each = false, bool Bolder = false, List<int>? At = null, int Wait = 0);
 
 /// <summary>The interaction protocol could not run (no subject to hover, press or focus).</summary>
 internal sealed class InteractionUnavailableException(string message) : Exception(message);
@@ -275,6 +277,7 @@ internal static partial class VisualChecks
             _ when FlowKinds.Contains(check.Kind) => FlowCheck(check, renders, bitmap, root, top, sentence, path),
             // Batch 7 route lane R5: the generated-content/list/selector kinds dispatch inside VisualChecks.Generated.cs.
             _ when GeneratedKinds.Contains(check.Kind) => GeneratedCheck(check, renders, bitmap, root, top, sentence, path),
+            _ when PlainKinds.Contains(check.Kind) => PlainCheck(check, bitmap, root, top),
             // solid-line keeps the layout tree for the ruling-recorded allowances (batch 10 row 3:
             // font-weight-016's faux-bold fringe reads the covered run's ink size from it).
             "solid-line" => ComponentCheck(check, bitmap, top, path, root),

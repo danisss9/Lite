@@ -218,7 +218,7 @@ public class BrowserWindow
             // don't clobber its frame; the animation timer keeps it updated instead.
             if (taskEngine.DrainTree() && _loading == null && _pageTransition == null)
             {
-                (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
+                Redraw(_rootNode);
                 _host.Invalidate();
                 // A script that brought an animated image on screen needs the timer running.
                 if (AnimatedImages.Pending(Environment.TickCount64))
@@ -285,7 +285,7 @@ public class BrowserWindow
             var engine = JsEngine.Instance;
             var rafRan = engine?.FlushRAFTree(_rafStopwatch.Elapsed.TotalMilliseconds) ?? false;
 
-            (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
+            Redraw(_rootNode);
             _host.Invalidate();
             // The paint itself may have reached an animated image for the first time.
             if (!stillRunning && !(engine?.HasPendingTreeRAF ?? false) && !AnimatedImages.Pending(Environment.TickCount64))
@@ -332,12 +332,28 @@ public class BrowserWindow
         }
     }
 
+    /// <summary>Paints the page after a script or an animation changed it. §5.11.3: the element
+    /// under the pointer is hovered whether or not the pointer moved, so when the change put
+    /// another one there its :hover rules apply (dom-hover-001: a timer removes the hovered
+    /// element and the next one takes its place).</summary>
+    private void Redraw(LayoutNode root)
+    {
+        (_pixels, _hitRegions) = Drawer.Draw(_width, _height, root, _viewport);
+        if (_pointerPosition is not var (x, y) || !PseudoClassState.AnyDynamicRules) return;
+        AnimationEngine.SnapshotForTransition(root);
+        if (!PseudoClassState.UpdateHover(root, x, y + _viewport.ScrollY)) return;
+        if (AnimationEngine.DetectAndStartTransitions(root)) StartAnimationTimer();
+        (_pixels, _hitRegions) = Drawer.Draw(_width, _height, root, _viewport);
+    }
+
+    /// <summary>Where the pointer last was in the client area; null once it left.</summary>
+    private (int X, int Y)? _pointerPosition;
+
     /// <summary>Re-renders the frame and hit regions from the current tree. Headless input
     /// injection refreshes before each gesture so hit-testing sees script-driven DOM changes.</summary>
     internal void RefreshFrame()
     {
-        if (_rootNode != null)
-            (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
+        if (_rootNode != null) Redraw(_rootNode);
     }
 
     /// <summary>Mouse wheel at client point (x, y); <paramref name="delta"/> is in WHEEL_DELTA units (120 per notch, positive away from the user).</summary>
@@ -525,6 +541,7 @@ public class BrowserWindow
         {
             // Update :hover state
             var contentY = y + _viewport.ScrollY;
+            _pointerPosition = x < 0 || y < 0 || x >= _width || y >= _height ? null : (x, y);
             // A pointer outside the frame cannot produce a release inside it, so the press is over
             // as far as this document is concerned (UI Events §3.5: no mouseup target, no click).
             if (x < 0 || y < 0 || x >= _width || y >= _height) _pressTarget = null;

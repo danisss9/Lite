@@ -2419,6 +2419,7 @@ public static class Css21CoverageTests
         // Batch 7 route lane R4: the flow kinds Evaluate dispatches into VisualChecks.Flow.cs.
         known.UnionWith(VisualChecks.FlowKinds);
         known.UnionWith(VisualChecks.GeneratedKinds);
+        known.UnionWith(VisualChecks.PlainKinds);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in conditions["cases"]!.AsArray())
         {

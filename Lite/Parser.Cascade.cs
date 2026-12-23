@@ -160,6 +160,20 @@ internal static partial class Parser
                 host.AppendChild(marked);
             }
         }
+
+        // HTML 4.01 §14.6: style sheets the HTTP 'Link' header names come before every sheet of
+        // the document itself, and so lose to it in the cascade (§6.4.1; cascade-import-002).
+        var firstAuthored = host.ChildNodes.FirstOrDefault(n =>
+            n is not IElement e || !e.HasAttribute("data-lite-origin"));
+        foreach (var sheet in Current.HeaderStyleSheets)
+        {
+            if (LoadSheetText(document, sheet.Href, null) is not { } css) continue;
+            var linked = document.CreateElement("style");
+            linked.SetAttribute("data-lite-origin", "header");
+            if (sheet.Media is not null) linked.SetAttribute("media", sheet.Media);
+            linked.TextContent = css;
+            host.InsertBefore(linked, firstAuthored);
+        }
     }
 
     /// <summary>The injected UA sheet's element and the user sheets' elements — document.styleSheets
@@ -2172,6 +2186,10 @@ internal static partial class Parser
                 var baseSelector = ExtractPseudoElementBaseSelector(part);
                 if (baseSelector.Length > 0)
                 {
+                    // §5.11.3 with §5.12: 'div:hover:before' matches as the interaction state has
+                    // it now, so an element it could ever match is matched again when that changes.
+                    if (DynamicStateRegex.IsMatch(baseSelector) && !Current.DynamicPseudoHosts.Contains(node))
+                        RegisterDynamicPseudoHost(element, node, baseSelector);
                     try { if (!element.Matches(baseSelector)) continue; }
                     catch { continue; }
                 }
@@ -2219,6 +2237,19 @@ internal static partial class Parser
                 }
             }
         }
+    }
+
+    /// <summary>Records an element whose pseudo-elements a :hover/:active/:focus rule can style
+    /// (<see cref="RefreshDynamicPseudoElements"/> re-matches it when the state changes).</summary>
+    private static void RegisterDynamicPseudoHost(IElement element, LayoutNode node, string baseSelector)
+    {
+        using (AngleSharp.Dom.DynamicPseudoState.AssumingAll())
+        {
+            try { if (!element.Matches(baseSelector)) return; }
+            catch { return; }
+        }
+        Interaction.PseudoClassState.Install();
+        Current.DynamicPseudoHosts.Add(node);
     }
 
     private static void MergePseudoProps(

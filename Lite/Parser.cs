@@ -375,38 +375,45 @@ internal static partial class Parser
             }
             var href = link.GetAttribute("href");
             if (string.IsNullOrEmpty(href)) continue;
-            try
+            if (LoadSheetText(document, href, link.GetAttribute("charset")) is not { } css) continue;
+            var styleEl = document.CreateElement("style");
+            styleEl.TextContent = css;
+            if (link.Parent is { } linkParent) linkParent.InsertBefore(styleEl, link.NextSibling);
+            else head?.AppendChild(styleEl);
+        }
+    }
+
+    /// <summary>The text of an external style sheet with its imports inlined, or null when it
+    /// cannot be loaded (which is reported as a diagnostic).</summary>
+    private static string? LoadSheetText(IDocument document, string href, string? linkCharset)
+    {
+        try
+        {
+            string css;
+            string cssBase;
+            var sheetCharset = Current.Charset;
+            if (DataUri.IsDataUri(href))
             {
-                string css;
-                string cssBase;
-                var sheetCharset = Current.Charset;
-                if (DataUri.IsDataUri(href))
-                {
-                    if (!DataUri.TryDecodeText(href, out css, out _)) continue;
-                    cssBase = _documentBaseUrl ?? _baseUrl ?? "";
-                }
-                else
-                {
-                    var cssUrl = ResolveUrlForDocument(document, href);
-                    if (cssUrl is null) continue;
-                    css = FetchCssText(cssUrl, link.GetAttribute("charset"), Current.Charset,
-                                       out sheetCharset);
-                    cssBase = cssUrl;
-                }
-                css = InlineImports(css, cssBase, sheetCharset);
-                // §4.3.4: the sheet's partial URLs stay relative to the sheet, not the document
-                // its text is moved into.
-                if (!DataUri.IsDataUri(href)) css = RebaseUrls(css, cssBase);
-                var styleEl = document.CreateElement("style");
-                styleEl.TextContent = css;
-                if (link.Parent is { } linkParent) linkParent.InsertBefore(styleEl, link.NextSibling);
-                else head?.AppendChild(styleEl);
+                if (!DataUri.TryDecodeText(href, out css, out _)) return null;
+                cssBase = _documentBaseUrl ?? _baseUrl ?? "";
             }
-            catch (Exception ex)
+            else
             {
-                Session.Diagnostics.Enqueue($"css {href}: {ex.Message}");
-                Console.WriteLine($"[CSS load error] {href}: {ex.Message}");
+                var cssUrl = ResolveUrlForDocument(document, href);
+                if (cssUrl is null) return null;
+                css = FetchCssText(cssUrl, linkCharset, Current.Charset, out sheetCharset);
+                cssBase = cssUrl;
             }
+            css = InlineImports(css, cssBase, sheetCharset);
+            // §4.3.4: the sheet's partial URLs stay relative to the sheet, not the document
+            // its text is moved into.
+            return DataUri.IsDataUri(href) ? css : RebaseUrls(css, cssBase);
+        }
+        catch (Exception ex)
+        {
+            Session.Diagnostics.Enqueue($"css {href}: {ex.Message}");
+            Console.WriteLine($"[CSS load error] {href}: {ex.Message}");
+            return null;
         }
     }
 
@@ -777,6 +784,18 @@ internal static partial class Parser
         /// elements: they decide each collected rule's cascade origin (CSS 2.1 §6.4.1).</summary>
         internal IElement? UaStyleElement;
         internal List<IElement> UserStyleElements = [];
+        /// <summary>The style sheets the document's HTTP 'Link' header names, and the elements
+        /// that carry them; like the origin sheets, those are not part of the author's DOM.</summary>
+        internal List<LinkHeader.Sheet> HeaderStyleSheets = [];
+        internal List<IElement> HeaderStyleElements = [];
+        /// <summary>The style elements the engine injected, which scripts must not see.</summary>
+        internal IEnumerable<IElement> InjectedStyleElements =>
+            (UaStyleElement is null ? [] : new[] { UaStyleElement }).Concat(UserStyleElements).Concat(HeaderStyleElements);
+        /// <summary>Elements whose pseudo-elements a :hover/:active/:focus rule can style, and the
+        /// interaction state (<see cref="Interaction.PseudoClassState.Epoch"/>) they were last
+        /// matched against.</summary>
+        internal readonly HashSet<LayoutNode> DynamicPseudoHosts = new(ReferenceEqualityComparer.Instance);
+        internal int DynamicPseudoEpoch = -1;
         /// <summary>Style sheets suspended out of the cascade (style.disabled, host controls):
         /// their text is parked here while the element renders an empty sheet. AngleSharp drops
         /// disabled sheets from its collection but keeps serving cached computed reports, so
@@ -926,6 +945,8 @@ internal static partial class Parser
         // CSS 2.1 §5.11.4: the document language may come from the HTTP headers; it is the
         // fallback for ':lang()' on elements with no lang attribute in scope.
         Current.ContentLanguage = response.Content.Headers.ContentLanguage.FirstOrDefault();
+        if (response.Headers.TryGetValues("Link", out var links))
+            Current.HeaderStyleSheets = LinkHeader.StyleSheets(links);
         // REC §8.2.2.1: the document bytes are decoded by the encoding-sniffing algorithm
         // (BOM, then the transport charset, then the 1024-byte meta prescan, then Lite's
         // implementation-defined UTF-8 default, with the late-declaration restart).
@@ -1021,6 +1042,7 @@ internal static partial class Parser
             var origin = el.GetAttribute("data-lite-origin");
             if (origin == "ua") Current.UaStyleElement = el;
             else if (origin == "user") Current.UserStyleElements.Add(el);
+            else if (origin == "header") Current.HeaderStyleElements.Add(el);
             MarkCascadeOrigin(el);
             el.RemoveAttribute("data-lite-origin");
         }
@@ -1067,6 +1089,8 @@ internal static partial class Parser
                 if (Current.UaStyleElement == styleEl) Current.UaStyleElement = replacement;
                 for (var u = 0; u < Current.UserStyleElements.Count; u++)
                     if (Current.UserStyleElements[u] == styleEl) Current.UserStyleElements[u] = replacement;
+                for (var h = 0; h < Current.HeaderStyleElements.Count; h++)
+                    if (Current.HeaderStyleElements[h] == styleEl) Current.HeaderStyleElements[h] = replacement;
                 MarkCascadeOrigin(replacement);
             }
         }
@@ -1401,6 +1425,8 @@ internal static partial class Parser
                 mediaType = response.Content.Headers.ContentType?.MediaType;
                 Current.MediaType = mediaType;
                 Current.ContentLanguage = response.Content.Headers.ContentLanguage.FirstOrDefault();
+                if (response.Headers.TryGetValues("Link", out var links))
+                    Current.HeaderStyleSheets = LinkHeader.StyleSheets(links);
             }
             // The child document dispatches on its MIME type exactly like the top-level load:
             // an XML media type (application/xml, text/xml, image/svg+xml, an XHTML document)
@@ -1739,7 +1765,7 @@ internal static partial class Parser
         // tier (§6.4.1) and paints the entire sheet text as a page of text over the render.
         // Real head/script/style elements stay cascade-hidden on purpose (content-067/072 show
         // them under an author 'display: block'); only the injected owners are forced invisible.
-        if (ReferenceEquals(element, Current.UaStyleElement) || Current.UserStyleElements.Contains(element))
+        if (Current.InjectedStyleElements.Contains(element))
             node.StyleOverrides["display"] = "none";
         // NOTE: node.DomNode is deliberately bound at the END of Traverse, not here. Attribute
         // capture below mirrors DOM values into the rendering cache; binding early would route

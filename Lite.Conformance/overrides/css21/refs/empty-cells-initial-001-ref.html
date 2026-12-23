@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: empty-cells-initial-001</title>
+<style>
+td { color: white; } .g { background: green; color: green; }
+</style>
+<body>
+<p>Test passes if there are only three boxes below.</p><table>
+            <tr>
+                <td class="g">XXXXX</td>
+                <td>XXXXX</td>
+                <td>XXXXX</td>
+            </tr>
+            <tr>
+                <td>XXXXX</td>
+                <td class="g">XXXXX</td>
+                <td>XXXXX</td>
+            </tr>
+            <tr>
+                <td>XXXXX</td>
+                <td>XXXXX</td>
+                <td class="g">XXXXX</td>
+            </tr>
+        </table>
+</body>

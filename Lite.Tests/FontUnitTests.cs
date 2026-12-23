@@ -149,19 +149,24 @@ public static class FontUnitTests
     }
 
     [Test]
-    public static void OnlyDefaultIgnorableText_IsDrawnByAFaceThatMapsIt()
+    public static void EmptyListItem_IsOneLineOfItsOwnFontTall()
     {
-        // An empty list item holds its line for the generated marker with a lone U+FEFF
-        // (§12.5.1, §9.4.2). Default-ignorables never pick the face of visible text, but a run
-        // made only of them must not fall to the primary face's .notdef box, which painted a
-        // hollow rectangle beside every such marker (list-style-applies-to-*).
-        var page = Parse("<div id=\"li\" style=\"display: list-item; list-style: square\"></div>");
-        var slot = FindText(Find(page, "li")!, "﻿");
-        True(slot is not null, "the empty list item should carry its zero-width line slot");
-        using var font = TextMeasure.CreateFont(slot!);
-        var glyphs = font.Typeface.GetGlyphs("﻿");
-        True(glyphs.Length > 0 && glyphs[0] != 0,
-            $"U+FEFF must be drawn by a face that maps it, got .notdef from {font.Typeface.FamilyName}");
+        // An empty list item holds its line for the generated marker with a lone U+FEFF (§12.5.1,
+        // §9.4.2). The fallback face that maps U+FEFF gave that line its own, taller metrics
+        // (content-140); the character neither advances nor paints, whatever face it is in.
+        foreach (var family in new[] { "serif", "Arial", "Ahem" })
+        {
+            var page = Parse($"<div style=\"font: 25px {family}\"><div id=\"li\" style=\"display: list-item; list-style: square\"></div><div id=\"x\">x</div></div>");
+            var (empty, line) = (Find(page, "li")!, Find(page, "x")!);
+            BoxEngine.Layout(page, 800, 600);
+            True(line.Box.BorderBox.Height == empty.Box.BorderBox.Height,
+                $"{family}: the empty item is {empty.Box.BorderBox.Height}px tall, a line {line.Box.BorderBox.Height}px");
+            var slot = FindText(empty, "\uFEFF");
+            True(slot is not null, "the empty list item should carry its zero-width line slot");
+            using var font = TextMeasure.CreateFont(slot!);
+            Equal("", TextMeasure.WithoutInvisibleMarks("\uFEFF"));
+            True(TextMeasure.MeasureRun("\uFEFF", font, slot!) == 0f, "the slot takes no room");
+        }
     }
 
     private static LayoutNode? FindText(LayoutNode node, string text)

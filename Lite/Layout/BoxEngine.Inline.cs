@@ -432,6 +432,9 @@ internal static partial class BoxEngine
             if (LineHasContent())
             {
                 above = Math.Max(above, strutAbove);
+                // §12.5.1: an 'outside' image marker stands on the first line's baseline.
+                if (!hasCommittedLine && firstLineOwner?.OutsideMarkerImage is { } markerImage)
+                    above = Math.Max(above, markerImage.Height);
                 // The strut's own reach below the baseline can be NEGATIVE (a line-height smaller
                 // than the font's ascent+descent gives negative half-leading), so it only counts
                 // when nothing else has claimed room down there — clamping it to 0 would stretch a

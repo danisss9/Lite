@@ -300,6 +300,25 @@ internal static partial class Parser
         return found;
     }
 
+    /// <summary>
+    /// §5.11.3: "User agents must reflow the document when a dynamic pseudo-class applies". A rule
+    /// such as <c>div:hover:before</c> matched only the state of the parse, in which nothing is
+    /// hovered, so it never applied (content-178, first-letter-selector-029,
+    /// first-line-selector-017). Before a layout, the elements such a rule can style match their
+    /// pseudo-element rules again if the interaction state has changed since they last did.
+    /// </summary>
+    internal static void RefreshDynamicPseudoElements(LayoutNode root)
+    {
+        if (root.OwningDocument is not { ParserContext: { DynamicPseudoHosts.Count: > 0 } context } owner ||
+            context.DynamicPseudoEpoch == Interaction.PseudoClassState.Epoch)
+            return;
+        context.DynamicPseudoEpoch = Interaction.PseudoClassState.Epoch;
+        // A node a re-projection replaced is no longer the one its element is bound to.
+        context.DynamicPseudoHosts.RemoveWhere(node =>
+            node.DomNode is not IElement element || !ReferenceEquals(owner.FindBound(element), node));
+        RefreshGeneratedContentAfterMutation(owner, context.DynamicPseudoHosts.ToList());
+    }
+
     private static bool AttributeCanChangeGeneratedContent(LayoutNode node, string name)
     {
         if (name is "class" or "id" or "style") return true;
@@ -715,6 +734,7 @@ internal static partial class Parser
 
         // Idempotent across re-projections: replace any marker from an earlier pass.
         node.Children.RemoveAll(c => c.TagName == "#pseudo-marker");
+        node.OutsideMarkerImage = null;
 
         var position = node.GetListStylePosition();
         var type = node.GetListStyleType();
@@ -772,19 +792,14 @@ internal static partial class Parser
 
             // The item's own (folded) text becomes a #text child after the marker — the same
             // representation ::before uses — so the marker and content share the first line.
-            if (!string.IsNullOrEmpty(node.DisplayText))
-            {
-                var textChild = new LayoutNode(null, "#text", node.DisplayText, node.Style);
-                textChild.ResetNonInheritedStyles();
-                Layout.StyleResolver.InheritOverrideChannel(node, textChild);
-                textChild.StyleOverrides["display"] = "inline";
-                textChild.Parent = node;
-                node.Children.Add(textChild);
-                node.TextOverride = "";
-            }
+            MoveOwnTextIntoChild(node);
         }
         else
         {
+            // An image marker stands on the baseline of the item's first line, which grows to hold
+            // it (LayoutNode.OutsideMarkerImage), so the item's text goes through the inline layout.
+            node.OutsideMarkerImage = image;
+            if (image is not null) MoveOwnTextIntoChild(node);
             // The item's own float/position never makes it empty: only out-of-flow DESCENDANTS
             // contribute nothing to its lines (a floated list item with text, list-style-image-005).
             if (!string.IsNullOrEmpty(node.DisplayText) || node.Children.Any(HasInFlowContent)) return;
@@ -796,6 +811,18 @@ internal static partial class Parser
 
         marker.Parent = node;
         node.Children.Insert(0, marker);
+
+        static void MoveOwnTextIntoChild(LayoutNode node)
+        {
+            if (string.IsNullOrEmpty(node.DisplayText)) return;
+            var textChild = new LayoutNode(null, "#text", node.DisplayText, node.Style);
+            textChild.ResetNonInheritedStyles();
+            Layout.StyleResolver.InheritOverrideChannel(node, textChild);
+            textChild.StyleOverrides["display"] = "inline";
+            textChild.Parent = node;
+            node.Children.Add(textChild);
+            node.TextOverride = "";
+        }
     }
 
     /// <summary>True when the node or a descendant contributes an in-flow box (text, a normal
@@ -906,7 +933,7 @@ internal static partial class Parser
     {
         var source = host.TagName == "#text" && host.Parent is { } parent ? parent : host;
         foreach (var prop in PropertyTable.InheritedProperties)
-            if (source.TryResolveStyle(prop, out var value))
+            if (source.TryResolveRestingStyle(prop, out var value))
                 target.StyleOverrides.TryAdd(prop, value);
     }
 
@@ -1188,13 +1215,20 @@ internal static partial class Parser
         return inner.Length > 0 ? inner : null;
     }
 
+    /// <summary>§12.2: whether a 'content' value generates no box. A css-wide keyword is one of
+    /// them: 'initial' is 'normal', and 'inherit' takes the element's own computed value, which is
+    /// always 'normal' ("On elements, 'content' always computes to 'normal'") — content-160
+    /// painted the word "inherit".</summary>
+    private static bool GeneratesNothing(string value) =>
+        value.ToLowerInvariant() is "none" or "normal" or "" or "inherit" or "initial" or "unset";
+
     /// <summary>Parses a CSS content property value, stripping quotes and handling basic values.
     /// Supports concatenated tokens like: "Chapter " counter(section) ". "</summary>
     private static string? ParseContentValue(string value, LayoutNode? node = null, QuoteState? quotes = null)
     {
         quotes ??= new QuoteState(DefaultQuotes, 0);
         value = value.Trim();
-        if (value is "none" or "normal" or "") return null;
+        if (GeneratesNothing(value)) return null;
 
         // 'content: url(...)': the generated box is the image, not text (TryParseContentUrl
         // hands the URL to the pseudo-element creation, which fetches it into node.Image).
@@ -1398,7 +1432,7 @@ internal static partial class Parser
     {
         quotes ??= new QuoteState(DefaultQuotes, 0);
         value = value.Trim();
-        if (value is "none" or "normal" or "") return null;
+        if (GeneratesNothing(value)) return null;
         if (TryParseContentUrl(value) is { } singleUrl) return [new ContentRun(true, singleUrl)];
 
         // A value that is one token (or one function) already has a single text rendering, and

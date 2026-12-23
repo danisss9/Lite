@@ -298,6 +298,13 @@ internal static class WptVisualPage
                     throw new Css21.InteractionUnavailableException($"Interaction protocol: unknown action '{action}'");
             }
             Settle();
+            if (interaction.Wait > 0)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                HeadlessPage.PumpUntil(engine, () => clock.ElapsedMilliseconds > interaction.Wait + 100, interaction.Wait + 5_000);
+                window.RefreshFrame();
+                Settle();
+            }
             var (bitmap, paint) = draw();
             renders.Add((action, bitmap, paint));
         }

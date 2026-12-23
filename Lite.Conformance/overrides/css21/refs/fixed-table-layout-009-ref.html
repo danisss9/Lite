@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: fixed-table-layout-009</title>
+<style>
+.t { padding: 2px; } .c { padding: 1px; width: 100px; border: 1px solid blue; } .h { overflow: hidden; }
+</style>
+<body>
+<div class="t"><div class="c">FillerTextFillerTextFillerTextFiller</div></div>
+<p>Test passes if the text in the blue rectangle above this line spills outside of its right side border and the text in the blue rectangle below this line is contained within the rectangle's border (and appears to be cut off on its right side).</p>
+<div class="t"><div class="c h">FillerTextFillerTextFillerTextFiller</div></div>
+</body>

@@ -27,8 +27,9 @@ internal static class SelfTestOracle
     {
         var stated = Condition(test.Path);
         // A reviewed twin defect (the twin links a reference for a different test) leaves the
-        // case to its own stated check; every other official case keeps its twin.
-        var twin = stated.TwinDefect is null ? OfficialTwinOracle.Find(test.Path, catalog) : null;
+        // case to its own stated check, and so does an authored reference, which draws this very
+        // page; every other official case keeps its twin.
+        var twin = stated.TwinDefect is null && stated.Check?.Kind != ReferenceCheck.Kind ? OfficialTwinOracle.Find(test.Path, catalog) : null;
         // A twin is the stronger oracle; the stated-condition check decides only without one.
         // An authored reference draws the whole page, so it needs no recorded sentence.
         var check = twin is null && stated.Check is { } c && (stated.Sentence is not null || c.Kind == ReferenceCheck.Kind)
@@ -113,7 +114,8 @@ internal static class SelfTestOracle
         check["interaction"] is { } interaction ? new InteractionSpec(interaction["action"]!.GetValue<string>(),
             interaction["subject"]?.GetValue<string>(), interaction["rest"]?.GetValue<string>(),
             interaction["each"]?.GetValue<bool>() ?? false, interaction["bolder"]?.GetValue<bool>() ?? false,
-            interaction["at"] is { } at ? [.. at.AsArray().Select(v => v!.GetValue<int>())] : null) : null,
+            interaction["at"] is { } at ? [.. at.AsArray().Select(v => v!.GetValue<int>())] : null,
+            interaction["wait"]?.GetValue<int>() ?? 0) : null,
         check["resize"] is { } resize ? [.. resize.AsArray().Select(w => w!.GetValue<int>())] : null,
         check["frames"] is { } frames ? frames.AsObject().ToDictionary(kv => kv.Key, kv => kv.Value!.GetValue<string>()) : null,
         check["scrollReference"]?.GetValue<bool>() ?? false,

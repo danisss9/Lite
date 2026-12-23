@@ -160,12 +160,16 @@ internal static partial class Drawer
             var (insideLeft, insideTop) = markerSlot is not null
                 ? (markerSlot.Box.ContentBox.Left, markerSlot.Box.ContentBox.Top)
                 : (box.ContentBox.Left, box.ContentBox.Top);
+            // Outside, the image stands on the baseline of the first line 7px clear of the item,
+            // where browsers put it, on whole pixels so its edges stay sharp.
+            const float outsideGap = 7f;
+            var outsideLeft = SnapToDevicePixelY(canvas, markerOnRight
+                ? box.BorderBox.Right + outsideGap - lineEnd
+                : box.BorderBox.Left + lineStart) - (markerOnRight ? 0f : imgW + outsideGap);
+            var outsideTop = SnapToDevicePixelY(canvas, FirstLineBaseline(node) is { } baseline ? baseline - imgH : lineTop);
             var dest = listStylePos == ListStylePosition.Inside
                 ? new SKRect(insideLeft, insideTop, insideLeft + imgW, insideTop + imgH)
-                : markerOnRight
-                    ? new SKRect(box.BorderBox.Right + 4f - lineEnd, lineTop, box.BorderBox.Right + 4f - lineEnd + imgW, lineTop + imgH)
-                    : new SKRect(box.BorderBox.Left - imgW - 4f + lineStart, lineTop,
-                                 box.BorderBox.Left - 4f + lineStart, lineTop + imgH);
+                : new SKRect(outsideLeft, outsideTop, outsideLeft + imgW, outsideTop + imgH);
             using var imgPaint = new SKPaint { IsAntialias = true };
             canvas.DrawBitmap(listImage, dest, imgPaint);
             if (listStylePos == ListStylePosition.Inside) insideMarkerWidth = imgW + 4f;
@@ -224,8 +228,11 @@ internal static partial class Drawer
                 // line it belongs to: a float shortens the band (§9.5) and a centred, right or
                 // rtl line moves its content inside the band (§16.2). Under 'rtl' the placement
                 // mirrors against the RIGHT border edge.
-                var markerX = markerOnRight ? box.BorderBox.Right + 6f - lineEnd
-                                            : box.BorderBox.Left - 6f + lineStart;
+                // A text marker ends in the space that separates it from the item, as every browser
+                // writes it ("1. "); a drawn bullet keeps a fixed gap.
+                var gap = string.IsNullOrEmpty(markerText) ? 6f : markerFont.MeasureText(" ");
+                var markerX = markerOnRight ? box.BorderBox.Right + gap - lineEnd
+                                            : box.BorderBox.Left - gap + lineStart;
                 // A marker lands on whole device pixels like the line's own glyphs, whose baseline
                 // the line painter snaps. A fractional marker baseline split the antialiased ring
                 // of a 'circle' marker into two components a row apart, so the bullet reading
@@ -240,7 +247,7 @@ internal static partial class Drawer
                     // box (list-style-type-012). The run is placed by its fallback-aware width and
                     // painted, and logged, in the face each of its segments resolved to.
                     var markerW = TextMeasure.MeasureRun(markerText, markerFont, node);
-                    var markerLeft = SnapToDevicePixelY(canvas, markerAlign == SKTextAlign.Right ? markerX - markerW : markerX);
+                    var markerLeft = markerAlign == SKTextAlign.Right ? markerX - markerW : markerX;
                     DrawMarkerRun(canvas, markerText, markerLeft, SnapToDevicePixelY(canvas, markerY + ascent),
                                   markerFont, markerPaint, node);
                 }
@@ -333,6 +340,13 @@ internal static partial class Drawer
         var indent = node.GetTextIndent(box.ContentBox.Width, node.GetFontSize());
         return (Math.Max(0f, markerSlot.Box.ContentBox.Left - box.ContentBox.Left - indent), 0f, top);
     }
+
+    /// <summary>The baseline of the item's first line box, its own or its first in-flow block
+    /// descendant's; null when layout recorded none.</summary>
+    private static float? FirstLineBaseline(LayoutNode node) =>
+        node.FirstLineEdges is { } own ? node.Box.ContentBox.Top + own.Baseline
+        : FirstLineBand(node) is { Owner: { FirstLineEdges: { } edges } owner } ? owner.Box.ContentBox.Top + edges.Baseline
+        : null;
 
     /// <summary>The band of the first line box the item's first IN-FLOW BLOCK DESCENDANT holds:
     /// its owner (the block container whose content box the X/Y are relative to), the line's left

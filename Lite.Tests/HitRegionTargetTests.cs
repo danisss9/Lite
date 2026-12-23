@@ -1,4 +1,5 @@
 using Lite;
+using Lite.Extensions;
 using Lite.Models;
 using Lite.Platform;
 using Lite.Scripting;
@@ -151,5 +152,31 @@ public static class HitRegionTargetTests
             "inside #guineapig: " + _window.CursorAt(20, inside));
         True(_window.CursorAt(20, gap) == CursorType.Default,
             "in #guineapig's bottom margin: " + _window.CursorAt(20, gap));
+    }
+
+    [Test]
+    public static void RemovingTheHoveredElement_HoversWhatTakesItsPlace()
+    {
+        // §5.11.3, dom-hover-001/002: a timer removes the element under a pointer that rests. The
+        // next element is hovered then, and an ancestor the pointer is no longer in is not.
+        const string page = "<style>body{margin:0;font:20px/30px Arial}div:hover{color:blue}</style>" +
+            "<div id=outer>\n outer\n <div id=gone onmouseover=\"window.seen=1\"><span>gone,\n gone</span>\n </div>\n </div>\n <div id=next>\n next\n</div>";
+        foreach (var (y, outer, next) in new[] { (45, false, true), (10, true, false) })
+        {
+            var engine = Load(page);
+            var root = _window!.RootNode!;
+            LayoutNode Find(LayoutNode n, string id) => Walk(n).First(c => c.Id == id);
+            IEnumerable<LayoutNode> Walk(LayoutNode n) => n.Children.SelectMany(Walk).Prepend(n);
+            bool Blue(string id) => Find(root, id).GetColor() == SkiaSharp.SKColors.Blue;
+            _window.OnMouseMove(20, y);
+            True(Blue("outer") && !Blue("next"), $"y={y}: before the removal the outer element is hovered");
+            // The removal re-resolves its siblings while the element is still hovered.
+            engine.Execute("var gone = document.getElementById('gone'); getComputedStyle(gone).color; gone.parentNode.removeChild(gone)");
+            _window.RefreshFrame();
+            True(Blue("outer") == outer, $"y={y}: outer hovered: {Blue("outer")}");
+            True(Blue("next") == next, $"y={y}: next hovered: {Blue("next")}");
+            True(Walk(Find(root, "outer")).All(n => (n.GetColor() == SkiaSharp.SKColors.Blue) == outer), $"y={y}: the text of outer follows it");
+        }
+        Interaction.PseudoClassState.ClearHover();
     }
 }

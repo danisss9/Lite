@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: containing-block-018</title>
+<style>
+div
+            {
+                border: solid silver;
+                direction: rtl;
+                margin-bottom: 20px;
+                padding: 100px;
+                width: 450px;
+            }
+            #first-box, #last-box
+            {
+                color: silver;
+            }
+            
+            #tr-control
+            {
+                border-top: 30px solid transparent;
+                margin-left: 20px;
+                margin-right: -50px;
+                padding: 20px 15px;
+            }
+            #bl-control
+            {
+                border-bottom: 30px solid transparent;
+                margin-left: -50px;
+                margin-right: 20px;
+                padding: 20px 15px;
+            }
+            
+            
+            #test
+            {
+                border: 5px solid silver;
+                padding: 50px;
+                position: relative;
+            }
+        span.g { position: absolute; width: 30px; height: 30px; background: green; color: black; } #tr-control, #bl-control { position: relative; }
+</style>
+<body>
+<p>Test passes if there is no red visible on the page.</p>
+        <div>
+            <span id="test">
+                <span id="first-box"><span id="tr-control"><span class="g" style="top: -30px; right: 0">TR</span></span><br /></span>
+                
+                
+                <span id="last-box"><span id="bl-control"><span class="g" style="bottom: -30px; left: 0">BL</span></span></span>
+            </span>
+        </div>
+</body>

@@ -471,6 +471,11 @@ internal static class WptRunner
         test is { Kind: "manual" } && test.Path.Replace('\\', '/').StartsWith("css/CSS2/", StringComparison.Ordinal) &&
         !IsMachineCheckedManual(test, path) && SelfTestOracle.AwaitsManualEvidence(path);
 
+    /// <summary>A reftest whose own reference cannot judge it (content-counter-001 links
+    /// about:blank) and that has a reviewed authored reference instead.</summary>
+    internal static bool HasAuthoredReference(string path) =>
+        SelfTestOracle.Condition(path).Check is { Kind: ReferenceCheck.Kind };
+
     /// <summary>The kind of route that actually decides a case, for evidence: the catalog
     /// kind names what the suite promised, this names what ran. Self-describing visual
     /// pages and machine-checked manual cases are decided by the selftest oracle, never by
@@ -482,6 +487,7 @@ internal static class WptRunner
         "selftest" or "visual" or "manual" when SelfTestOracle.Condition(path).Check is null &&
             Css21.ApprovedRenders.Find(path) is not null &&
             (test.Kind == "selftest" || IsSelfDescribingVisual(test) || IsMachineCheckedManual(test, path)) => "approved-render",
+        "reftest" when HasAuthoredReference(path) => "selftest",
         "testharness" or "reftest" or "crashtest" or "selftest" => test.Kind,
         _ when IsSelfDescribingVisual(test) || IsMachineCheckedManual(test, path) || IsManualPendingRoute(test, path) => "selftest",
         _ => "unexecuted",
@@ -753,6 +759,7 @@ internal static class WptRunner
         var url = ConformanceServer.TestUrl(WptMetadata.UrlPath(path));
         return test?.Kind switch
         {
+            "reftest" when HasAuthoredReference(path) => SelfTestOracle.Run(test, Catalog(), CatalogCase),
             "reftest" => WptRefTestRunner.Run(test, CatalogCase),
             "crashtest" => WptVisualPage.RunCrash(test),
             "selftest" => SelfTestOracle.Run(test, Catalog(), CatalogCase),

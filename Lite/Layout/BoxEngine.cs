@@ -17,6 +17,7 @@ internal static partial class BoxEngine
     public static void Layout(LayoutNode root, float viewportWidth, float viewportHeight)
     {
         Generation++;
+        Parser.RefreshDynamicPseudoElements(root);
         // Establish the root (html) font-size so `rem` units resolve correctly this pass.
         var html = root.TagName == "HTML" ? root : root.Children.FirstOrDefault(c => c.TagName == "HTML") ?? root;
         CssUnits.RootFontSize = html.GetFontSize();

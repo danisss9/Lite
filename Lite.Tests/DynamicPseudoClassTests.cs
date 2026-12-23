@@ -260,4 +260,32 @@ public static class DynamicPseudoClassTests
         var order = BrowserWindow.SequentialFocusOrder(root).Select(n => n.Attributes.GetValueOrDefault("id")).ToList();
         Equal("one,two,l,i,z", string.Join(",", order));
     }
+
+    [Test]
+    public static void HoverRules_ReachThePseudoElements()
+    {
+        // §5.11.3 with §5.12: content-178, first-letter-selector-029, first-line-selector-017.
+        var root = Load("div { width: 200px; font: 20px/30px Arial } div:hover:before { content: 'PASS' }" +
+            "div:hover:first-letter { color: green } div:hover:first-line { color: blue } p:hover:after { content: 'no' }",
+            "<div id='t'>text</div><p id='p'>other</p>");
+        BoxEngine.Layout(root, 800, 600);
+        var target = ById(root, "t");
+        IEnumerable<LayoutNode> Walk(LayoutNode n) => n.Children.SelectMany(Walk).Prepend(n);
+        string Tags() => string.Join(" ", Walk(root).Select(n => n.TagName).Where(t => t.StartsWith("#pseudo")));
+        Equal("", Tags());
+        True(target.FirstLineStyles is null, "no first-line rule matches yet");
+
+        var box = target.Box.BorderBox;
+        PseudoClassState.UpdateHover(root, box.Left + 2, box.Top + 2);
+        BoxEngine.Layout(root, 800, 600);
+        Equal("#pseudo-before #pseudo-first-letter", Tags());
+        Equal("P", Walk(root).First(n => n.TagName == "#pseudo-first-letter").DisplayText);
+        True(target.FirstLineStyles?.ContainsKey("color") == true, "the first-line rule matches");
+
+        PseudoClassState.ClearHover();
+        BoxEngine.Layout(root, 800, 600);
+        Equal("", Tags());
+        Equal("text", string.Concat(Walk(target).Select(n => n.DisplayText)));
+        True(target.FirstLineStyles is null, "the first-line rule no longer matches");
+    }
 }

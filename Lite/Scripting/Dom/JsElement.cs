@@ -2504,10 +2504,8 @@ public class JsElement
     private IEnumerable<INode> VisibleDomChildren(INode dom)
     {
         var parse = JsEngine.For(_engine)?.DocumentState?.ParserContext;
-        if (parse is null || (parse.UaStyleElement is null && parse.UserStyleElements.Count == 0))
-            return dom.ChildNodes;
-        return dom.ChildNodes.Where(c => !ReferenceEquals(parse.UaStyleElement, c)
-            && !parse.UserStyleElements.Any(e => ReferenceEquals(e, c)));
+        if (parse is null || !parse.InjectedStyleElements.Any()) return dom.ChildNodes;
+        return dom.ChildNodes.Where(c => !parse.InjectedStyleElements.Any(e => ReferenceEquals(e, c)));
     }
 
     /// <summary>Query-path visibility of an element: the engine-injected origin sheets (UA and
@@ -2517,8 +2515,7 @@ public class JsElement
     internal static bool IsOriginSheet(Engine engine, IElement element)
     {
         var parse = JsEngine.For(engine)?.DocumentState?.ParserContext;
-        return parse is not null && (ReferenceEquals(parse.UaStyleElement, element)
-            || parse.UserStyleElements.Any(e => ReferenceEquals(e, element)));
+        return parse is not null && parse.InjectedStyleElements.Any(e => ReferenceEquals(e, element));
     }
 
     /// <summary>Whether an engine-injected origin sheet sits inside this element's subtree (or
@@ -2529,13 +2526,8 @@ public class JsElement
     private bool SubtreeContainsOriginSheet(IElement element)
     {
         var parse = JsEngine.For(_engine)?.DocumentState?.ParserContext;
-        if (parse is null || (parse.UaStyleElement is null && parse.UserStyleElements.Count == 0))
-            return false;
-        return Contains(parse.UaStyleElement) || parse.UserStyleElements.Any(Contains);
-
-        bool Contains(IElement? sheet) =>
-            sheet is not null &&
-            (ReferenceEquals(sheet, element) || sheet.Ancestors().Contains(element));
+        return parse is not null && parse.InjectedStyleElements.Any(sheet =>
+            ReferenceEquals(sheet, element) || sheet.Ancestors().Contains(element));
     }
 
     /// <summary>A detached copy of the subtree with the origin sheets omitted at every level.

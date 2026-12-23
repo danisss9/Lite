@@ -536,7 +536,7 @@ internal static class StyleResolver
         if (prop == "font-size")
             return node.GetFontSize().ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";
         string? raw;
-        if (node.TryResolveStyle(prop, out var value) && !string.IsNullOrEmpty(value)) raw = value;
+        if (node.TryResolveRestingStyle(prop, out var value) && !string.IsNullOrEmpty(value)) raw = value;
         else
         {
             raw = node.Style.GetPropertyValueSafe(prop);

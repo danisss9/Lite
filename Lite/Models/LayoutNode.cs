@@ -289,6 +289,19 @@ public class LayoutNode
         return false;
     }
 
+    /// <summary>The value <see cref="TryResolveStyle"/> gives while nothing is hovered, pressed or
+    /// focused: what may be copied onto another box. A :hover value written into a child stays
+    /// after the pointer has left (dom-hover-002), and the child inherits the live one anyway
+    /// (<see cref="DynamicStyles"/>).</summary>
+    internal bool TryResolveRestingStyle(string prop, out string val)
+    {
+        if (AnimationOverrides.TryGetValue(prop, out var animated)) { val = ResolveVarRefs(animated); return true; }
+        if (MediaOverrides.TryGetValue(prop, out var media)) { val = ResolveVarRefs(media); return true; }
+        if (StyleOverrides.TryGetValue(prop, out var own)) { val = ResolveVarRefs(own); return true; }
+        val = null!;
+        return false;
+    }
+
     /// <summary>
     /// Resolves all <c>var(--name)</c> and <c>var(--name, fallback)</c> references in a value
     /// by walking up the ancestor chain. Returns the original string if no var() is present.
@@ -464,6 +477,9 @@ public class LayoutNode
     /// is inside a block child, or it has none).
     /// </summary>
     public LineEdges? FirstLineEdges { get; set; }
+    /// <summary>The image of a list item's 'outside' marker (§12.5.1). It stands on the baseline
+    /// of the item's first line box, so that line is tall enough to hold it.</summary>
+    internal SkiaSharp.SKBitmap? OutsideMarkerImage { get; set; }
 
     /// <summary>
     /// The element's 'font-size' as a computed length in px (CSS 2.1 §15.7), resolved once by the

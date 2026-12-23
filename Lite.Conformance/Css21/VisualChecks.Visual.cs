@@ -166,9 +166,20 @@ internal static partial class VisualChecks
         if (check.ColorA is not { } ringName || check.ColorB is not { } boxName || check.Count is not { } count)
             return new(WptRunner.Cat.Unsupported, "Visual check: the outline check names no colours or count", 0, 0);
         var components = Components(bitmap, top, out var clipped);
-        if (clipped)
-            return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         var rings = components.Where(c => Matches(ringName, c.Color)).ToList();
+        // A justified line ends at the content edge, so an outline 8px outside its last word
+        // ends exactly at the viewport's (8px body margin). It is whole there when that side is
+        // as thick as the one across from it; anything else that touches the edge may be cut.
+        int Thickness(Component ring, int step)
+        {
+            var (y, x) = ((ring.Top + ring.Bottom) / 2, step > 0 ? ring.Left : ring.Right - 1);
+            var n = 0;
+            while (x >= ring.Left && x < ring.Right && Matches(ringName, bitmap.GetPixel(x, y))) (n, x) = (n + 1, x + step);
+            return n;
+        }
+        if (clipped && components.Any(c => c.Bottom == bitmap.Height ||
+                c.Right == bitmap.Width && !(rings.Contains(c) && Thickness(c, -1) == Thickness(c, 1))))
+            return new(WptRunner.Cat.Unsupported, "Visual check: content reaches the viewport edge", 0, 0);
         var boxes = components.Where(c => Matches(boxName, c.Color)).ToList();
         if (rings.Count != count)
             return Fail2(assertion, $"{rings.Count} {ringName} rings paint, not {count}");
