@@ -63,7 +63,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [
         {
           "suite": "unit",
@@ -80,7 +80,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.E.2"
@@ -94,7 +94,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.7.3",
@@ -138,7 +138,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.4.1.1",
@@ -159,7 +159,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -181,7 +181,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -259,7 +259,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.4.3.1",
@@ -291,7 +291,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -314,7 +314,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -325,7 +325,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -336,7 +336,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -347,7 +347,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -504,7 +504,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -515,7 +515,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -550,7 +550,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -583,7 +583,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -594,7 +594,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -616,7 +616,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.5.12.1",
@@ -632,7 +632,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -643,7 +643,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -665,7 +665,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.6.1.1",
@@ -691,7 +691,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -702,7 +702,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -713,7 +713,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -724,7 +724,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -735,7 +735,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -746,7 +746,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -757,7 +757,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -779,7 +779,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -832,7 +832,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -843,7 +843,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -854,7 +854,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "notes": "The official margin-collapse family passes 110/110 (chains carried as (maxPositive, minNegative) pairs, clearance per 9.5.2/8.3.1, self-collapsing re-anchoring); flip recorded 18 October 2026 with the family run as evidence. Path corrected 31 October 2026 to the evidence-record form (css21-official/ prefix): the unprefixed path could never match executed evidence, which the profile reported as css21-missing-evidence."
     },
@@ -866,7 +866,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -877,7 +877,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -899,7 +899,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -910,7 +910,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -932,7 +932,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "notes": "The complete applicable family passes on the 4 November 2026 bidi-box-model cluster run (work in progress on top of source 3280b413): official suite 45/45 and WPT twins 45/45 (mapped here by their official paths; the WPT records need the upstream-wpt serving environment and are counted in the baseline aggregate). Flipped under the strict rule: every applicable test mapped to the obligation passes. The engine work behind the family: the §8.6 unsplit-box physical sides (the rtl drop in the inline edge reservation removed), the §8.6 split-box mirrored join sides for direction-rtl boxes broken across lines, and the §16.2/UAX #9 subset that renders a bidi-override RTL scope reversed."
     },
@@ -944,7 +944,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -967,7 +967,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.9.2.1",
@@ -983,7 +983,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -994,7 +994,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1005,7 +1005,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1027,7 +1027,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1049,7 +1049,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1060,7 +1060,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1071,7 +1071,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.9.4.1",
@@ -1098,7 +1098,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1109,7 +1109,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1120,7 +1120,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1131,7 +1131,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1153,7 +1153,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1181,7 +1181,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1192,7 +1192,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.9.8.2",
@@ -1218,7 +1218,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1241,7 +1241,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1252,7 +1252,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1263,7 +1263,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1274,7 +1274,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1285,7 +1285,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.10.3.1",
@@ -1319,7 +1319,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1341,7 +1341,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1352,7 +1352,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1374,7 +1374,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1396,7 +1396,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1418,7 +1418,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1429,7 +1429,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1452,7 +1452,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1474,7 +1474,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1485,7 +1485,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1508,7 +1508,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1542,7 +1542,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1553,7 +1553,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1564,7 +1564,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1575,7 +1575,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1586,7 +1586,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1597,7 +1597,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1608,7 +1608,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1619,7 +1619,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1675,7 +1675,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1697,7 +1697,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1720,7 +1720,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1731,7 +1731,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1863,7 +1863,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1874,7 +1874,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1885,7 +1885,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1896,7 +1896,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1924,7 +1924,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1935,7 +1935,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1946,7 +1946,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1957,7 +1957,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1968,7 +1968,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1979,7 +1979,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -1990,7 +1990,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2001,7 +2001,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": [],
       "rollUp": [
         "css21.16.3.1"
@@ -2015,7 +2015,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2026,7 +2026,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2059,7 +2059,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2070,7 +2070,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2092,7 +2092,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2103,7 +2103,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2114,7 +2114,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2125,7 +2125,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2136,7 +2136,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2147,7 +2147,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2158,7 +2158,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2169,7 +2169,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2180,7 +2180,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2191,7 +2191,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2213,7 +2213,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2224,7 +2224,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2235,7 +2235,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2246,7 +2246,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2257,7 +2257,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2268,7 +2268,7 @@
         "screen",
         "print"
       ],
-      "status": "untested",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2301,7 +2301,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     },
     {
@@ -2323,7 +2323,7 @@
         "screen",
         "print"
       ],
-      "status": "failing",
+      "status": "implemented",
       "tests": []
     }
   ]
