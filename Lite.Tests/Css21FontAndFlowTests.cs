@@ -61,6 +61,16 @@ public static class Css21FontAndFlowTests
     }
 
     [Test]
+    public static void CourierNew_HasAFaceWhereItIsNotInstalled()
+    {
+        // Linux has no Courier New: the name then stands for the monospaced face, and once for null.
+        Same(PlatformFonts.CourierNew, Families("p{font-family:Courier New,serif}").Split('|')[0], "the first family");
+        True(PlatformFonts.CourierNew is "Courier New" || PlatformFonts.CourierNew == PlatformFonts.Monospace,
+            $"Courier New stands for '{PlatformFonts.CourierNew}'");
+        True(Find(Page("p{font-family:Courier New;float:left}", "<p id=a>text</p>"), "a").Box.BorderBox.Width > 0f, "the text has no width");
+    }
+
+    [Test]
     public static void DefaultFont_AppliesOnlyWhereNoFamilyIsNamed()
     {
         if (Installed.Length < 2) return; // nothing to tell apart

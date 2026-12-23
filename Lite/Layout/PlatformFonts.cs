@@ -25,8 +25,10 @@ internal static class PlatformFonts
         : OperatingSystem.IsMacOS() ? Resolve("Times New Roman", "Times")
         : Resolve("serif", "DejaVu Serif");
 
+    private static readonly bool s_courierNew = Installed("Courier New");
+
     /// <summary>Courier New where it is installed, else the <c>monospace</c> face.</summary>
-    public static string CourierNew { get; } = Installed("Courier New") ? "Courier New" : Monospace;
+    public static string CourierNew => s_courierNew ? "Courier New" : Monospace;
 
     /// <summary>The family for <c>monospace</c> and text-entry controls.</summary>
     public static string Monospace { get; } =
