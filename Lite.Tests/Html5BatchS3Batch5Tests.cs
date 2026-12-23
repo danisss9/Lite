@@ -79,10 +79,9 @@ public static class Html5BatchS3Batch5Tests
         engine.DrainTree();
         True(WaitFor(() => Eval(engine, "String(__resp)") != "null"), "response should be captured");
         engine.DrainTree();
-        // The native FetchResult carries no contentType on this tree (S6's blob:/data:
-        // native batch owns that field), so the minimal Headers shape reads null/false —
-        // the shape and the null-degradation are what this pin holds.
-        Equal("function|function|null|null|false", Eval(engine, "__resp"));
+        // A data: URL's response carries its media type as Content-Type (Fetch §4.2, scheme
+        // fetch); a header the response does not have still reads null.
+        Equal("function|function|text/plain|null|true", Eval(engine, "__resp"));
         Equal("hello", Eval(engine, "__body"));
     }
 

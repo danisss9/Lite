@@ -151,7 +151,7 @@ public static class Html5BatchS3EventsTests
             globalThis.out = [a.detail, b.detail, c.detail, c.view === window, threw,
               a instanceof UIEvent, a instanceof Event, a instanceof EventTarget].join('|');
             """);
-        Equal("0|0|7|true|TypeError|true|true|true", Eval(engine, "out"));
+        Equal("0|0|7|true|TypeError|true|true|false", Eval(engine, "out"));
     }
 
     [Test]
@@ -249,15 +249,16 @@ public static class Html5BatchS3EventsTests
     // ---- interface hierarchy and shared accessors ----
 
     [Test]
-    public static void Event_PrototypeChainsToEventTarget()
+    public static void Event_IsNotAnEventTarget()
     {
+        // DOM §2.2 declares `interface Event` with no parent, so events have no addEventListener.
         var engine = Blank();
         Run(engine, """
             var e = new Event('t');
-            globalThis.out = [e instanceof EventTarget,
-              Object.getPrototypeOf(Event.prototype) === EventTarget.prototype].join('|');
+            globalThis.out = [e instanceof Event, e instanceof EventTarget,
+              EventTarget.prototype.isPrototypeOf(Event.prototype), 'addEventListener' in e].join('|');
             """);
-        Equal("true|true", Eval(engine, "out"));
+        Equal("true|false|false|false", Eval(engine, "out"));
     }
 
     [Test]

@@ -736,9 +736,9 @@ internal class JsEngine : IDisposable
           const hostProto = __run('probe', () => Object.getPrototypeOf(document));
           const parents = {
             EventTarget: null, Node: 'EventTarget', Document: 'Node', HTMLDocument: 'Document',
-            // The event interfaces chain under EventTarget (WebIDL hierarchy); each carries
-            // the eventPhase constants on both the interface object and the prototype.
-            Event: 'EventTarget', CustomEvent: 'Event', UIEvent: 'Event',
+            // Event is a root interface (DOM §2.2): an event is not itself an EventTarget. It
+            // carries the eventPhase constants on both the interface object and the prototype.
+            Event: null, CustomEvent: 'Event', UIEvent: 'Event',
             MouseEvent: 'UIEvent', WheelEvent: 'MouseEvent', PointerEvent: 'MouseEvent',
             KeyboardEvent: 'UIEvent',
             DocumentFragment: 'Node', DocumentType: 'Node', CharacterData: 'Node',
@@ -788,9 +788,6 @@ internal class JsEngine : IDisposable
             HTMLDialogElement: 'HTMLElement', HTMLKeygenElement: 'HTMLElement',
             HTMLFontElement: 'HTMLElement', HTMLHeadingElement: 'HTMLElement',
             HTMLDirectoryElement: 'HTMLElement',
-            // NB: no second `Event` key here — a duplicate would overwrite the first
-            // block's `Event: 'EventTarget'` (JS object literals keep the last value), and
-            // Event.prototype must chain to EventTarget.prototype (WebIDL hierarchy).
             CustomEvent: 'Event', UIEvent: 'Event', MouseEvent: 'UIEvent',
             WheelEvent: 'MouseEvent', FocusEvent: 'UIEvent', InputEvent: 'UIEvent',
             KeyboardEvent: 'UIEvent', CompositionEvent: 'UIEvent', ProgressEvent: 'Event',
