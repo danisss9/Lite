@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: bidi-first-letter-001</title>
+<style>
+p.x { font-size: 32px; } span { color: blue; }
+</style>
+<body>
+<p>The rightmost half of the rightmost compound on the first line below should be blue. Except for color the two lines below should be identical.</p>
+<p class="x"><span>&#xFE91;</span>&#xFE8E;&#xFE8B;&#xFECC;&#xFE94;</p>
+<p class="x">&#xFE91;&#xFE8E;&#xFE8B;&#xFECC;&#xFE94;</p>
+</body>

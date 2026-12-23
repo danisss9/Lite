@@ -76,7 +76,7 @@ internal static partial class Drawer
     /// ratio: the layout runs in CSS pixels at <paramref name="width"/>×<paramref name="height"/>
     /// and the bitmap rasterizes at scale× that size (a dpr option asks the harness for a
     /// device-scaled render; 1 is the live-window default).</summary>
-    internal static SKBitmap DrawToBitmap(int width, int height, LayoutNode root, Viewport viewport, float scale = 1f)
+    internal static SKBitmap DrawToBitmap(int width, int height, LayoutNode root, Viewport viewport, float scale = 1f, bool nested = false)
     {
         // Dynamic pseudo-class rules re-match once per frame: the DOM may have changed under
         // a cached match (a class toggled by script) even when the interaction state did not.
@@ -130,7 +130,8 @@ internal static partial class Drawer
             clearColor = body.GetBackgroundColor();
             _propagatedBackgroundNode = body != root ? body : null;
         }
-        if (clearColor.Alpha == 0) clearColor = SKColors.White;
+        // A nested page without a background of its own lets the page that holds it show through.
+        if (clearColor.Alpha == 0) clearColor = nested ? SKColors.Transparent : SKColors.White;
         canvas.Clear(clearColor);
         // Device scale applies to every paint below — content, dropdown overlay, fixed nodes
         // and the scrollbar all rasterize at the scaled resolution (CSS coordinates unchanged).
@@ -667,6 +668,20 @@ internal static partial class Drawer
         && !node.CollapsedByColumn && node.CollapsedColumnClip is not { Count: > 0 }
         && node.GetDisplay() is DisplayType.Block or DisplayType.InlineBlock or DisplayType.Flex or DisplayType.InlineFlex;
 
+    /// <summary>Block-level replaced elements being painted in the step for block backgrounds, and in
+    /// the one for inline content (Appendix E steps 4 and 7).</summary>
+    private static readonly HashSet<LayoutNode> _replacedDecorationsOnly = new(ReferenceEqualityComparer.Instance);
+    private static readonly HashSet<LayoutNode> _replacedContentOnly = new(ReferenceEqualityComparer.Instance);
+
+    private static bool IsReplacedWithContent(LayoutNode node) =>
+        node.TagName is "IMG" or "IFRAME" || node.TagName == "OBJECT" && BoxEngine.IsReplacedImage(node);
+
+    private static void PaintReplaced(SKCanvas canvas, LayoutNode node, Action<SKCanvas, LayoutNode> content)
+    {
+        if (!_replacedContentOnly.Contains(node)) PaintBlockDecorations(canvas, node);
+        if (!_replacedDecorationsOnly.Contains(node)) content(canvas, node);
+    }
+
     private static void PaintNodeContent(SKCanvas canvas, LayoutNode node, int viewportWidth)
     {
         var display = node.GetDisplay();
@@ -768,18 +783,15 @@ internal static partial class Drawer
                 // An image is a replaced box like any other: its own background, border and
                 // outline paint under/around the bitmap. The inline path reserves room for those
                 // edges, so skipping them here would leave a gap with nothing drawn in it.
-                PaintBlockDecorations(canvas, node);
-                PaintImage(canvas, node);
+                PaintReplaced(canvas, node, PaintImage);
                 return;
 
             case "OBJECT":
                 // A loaded <object> is a replaced element (paint its background/border, then the
-                // image); an unloaded one renders its fallback child content.
-                if (node.Image != null || node.Vector != null)
-                {
-                    PaintBlockDecorations(canvas, node);
-                    PaintImage(canvas, node);
-                }
+                // image or the document it holds); an unloaded one renders its fallback child content.
+                if (node.ChildPage is not null) PaintReplaced(canvas, node, PaintIframe);
+                else if (node.Image != null || node.Vector != null)
+                    PaintReplaced(canvas, node, PaintImage);
                 else PaintChildrenSorted(canvas, node, viewportWidth);
                 return;
 
@@ -812,7 +824,7 @@ internal static partial class Drawer
                 return;
 
             case "IFRAME":
-                PaintIframe(canvas, node);
+                PaintReplaced(canvas, node, PaintIframe);
                 return;
 
             case "VIDEO":
@@ -905,17 +917,19 @@ internal static partial class Drawer
             var paintsOwnBackground = !node.TagName.StartsWith('#') || node.TagName is "#pseudo-marker" or "#pseudo-first-letter" ||
                                       node.Parent?.SplitFrom is not null;
             var bgColor = paintsOwnBackground ? node.GetBackgroundColor() : SKColors.Transparent;
-            using var font = TextMeasure.CreateFont(node);
-            using var paint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
+            var look = node.LookOfFragment((node.InlineFragments?.Count ?? 1) - 1);
+            using var font = TextMeasure.CreateFont(look);
+            using var paint = new SKPaint { Color = look.GetColor(), IsAntialias = true };
 
             // An inline box broken over several line boxes has one fragment per line, each with
             // the slice of text drawn there. Painting node.Box alone covered only the last line,
             // so a preformatted <span> spanning two lines showed one background, not two.
             if (node.InlineFragments is { Count: > 1 } fragments)
             {
-                foreach (var (rect, text, gap) in fragments)
+                for (var fi = 0; fi < fragments.Count; fi++)
                 {
-                    var fragmentBox = BoxEngine.InlineContentArea(node, rect);
+                    var (rect, text, gap) = fragments[fi];
+                    var fragmentBox = BoxEngine.InlineContentArea(node.LookOfFragment(fi), rect);
                     if (bgColor != SKColors.Transparent)
                     {
                         using var fragBg = new SKPaint { Color = bgColor };
@@ -925,12 +939,12 @@ internal static partial class Drawer
                     // content area, one area per line fragment (element inlines only — an
                     // anonymous #text box paints no background layers of its own, §9.2.1.1).
                     if (paintsOwnBackground) DrawBackgroundImageIn(canvas, node, fragmentBox);
-                    DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width), font, paint, lineAligned: true, wordGap: gap);
+                    DrawFragmentText(canvas, node, fi, text, rect, gap);
                 }
                 return;
             }
 
-            var inlineBox = BoxEngine.InlineContentArea(node, node.Box);
+            var inlineBox = BoxEngine.InlineContentArea(look, node.Box);
             if (bgColor != SKColors.Transparent)
             {
                 // §14.2: a background paints over the PADDING box. For an inline box that is the
@@ -957,9 +971,9 @@ internal static partial class Drawer
             // (an XML-served document keeps " First " raw; layout laid out "First ").
             var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
             if (!TryPaintCounterBullet(canvas, node, font, paint))
-                DrawWrappedText(canvas, node, paintedText,
+                DrawWrappedText(canvas, look, paintedText,
                     node.Box.ContentBox.Left, node.Box.ContentBox.Top,
-                    node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
+                    node.InlineFragments is { Count: > 0 } ? SliceWidth(look, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
                     font, paint, lineAligned: true, wordGap: node.InlineFragments is { Count: > 0 } gs ? gs[^1].WordGap : 0f);
             return;
         }
@@ -971,27 +985,32 @@ internal static partial class Drawer
         // inline has (§8.4/§8.6), were dropped: abspos-inline-007's position:relative span laid
         // out its border fragments correctly but painted no border at all. Paint the fragment
         // decorations here exactly as the in-flow path does, then recurse as before.
-        if (node.GetDisplay() == DisplayType.Inline && node.InlineFragmentBoxes is { Count: > 0 } fragmentBoxes
-            && (!node.TagName.StartsWith('#') || Layout.BoxEngine.IsBeforeAfterBox(node)))
-        {
-            var fragmentBg = node.GetBackgroundColor();
-            if (fragmentBg != SKColors.Transparent)
-            {
-                using var wrapperBg = new SKPaint { Color = fragmentBg };
-                foreach (var wrapperBox in fragmentBoxes)
-                {
-                    canvas.DrawRect(wrapperBox.PaddingBox, wrapperBg);
-                    DrawBackgroundImageIn(canvas, node, wrapperBox.PaddingBox);
-                }
-            }
-            foreach (var wrapperBox in fragmentBoxes)
-                DrawBorders(canvas, wrapperBox, node);
-            foreach (var wrapperBox in fragmentBoxes)
-                PaintOutline(canvas, wrapperBox, node);
-        }
+        if (node.GetDisplay() == DisplayType.Inline && (!node.TagName.StartsWith('#') || Layout.BoxEngine.IsBeforeAfterBox(node)))
+            PaintWrapperFragments(canvas, node);
 
         // Inline container with children (e.g. <span>, <a> wrappers) — recurse
         PaintChildrenSorted(canvas, node, viewportWidth);
+    }
+
+    /// <summary>The background, borders and outline of an inline box whose content is other boxes,
+    /// on each of its line fragments.</summary>
+    private static void PaintWrapperFragments(SKCanvas canvas, LayoutNode node)
+    {
+        if (node.InlineFragmentBoxes is not { Count: > 0 } fragmentBoxes) return;
+        var fragmentBg = node.GetBackgroundColor();
+        if (fragmentBg != SKColors.Transparent)
+        {
+            using var wrapperBg = new SKPaint { Color = fragmentBg };
+            foreach (var wrapperBox in fragmentBoxes)
+            {
+                canvas.DrawRect(wrapperBox.PaddingBox, wrapperBg);
+                DrawBackgroundImageIn(canvas, node, wrapperBox.PaddingBox);
+            }
+        }
+        foreach (var wrapperBox in fragmentBoxes)
+            DrawBorders(canvas, wrapperBox, node);
+        foreach (var wrapperBox in fragmentBoxes)
+            PaintOutline(canvas, wrapperBox, node);
     }
 
     // -------------------------------------------------------------------------
@@ -1440,7 +1459,7 @@ internal static partial class Drawer
                         DescendForBlocks(gc);
                 return;
             }
-            PaintNode(canvas, child, viewportWidth);                           // step 3
+            PaintInFlowBlock(child);                                           // step 3
         }
 
         void DescendForBlocks(LayoutNode child)
@@ -1459,7 +1478,18 @@ internal static partial class Drawer
                         DescendForBlocks(gc);
                 return;
             }
-            PaintNode(canvas, child, viewportWidth);                           // step 3
+            PaintInFlowBlock(child);                                           // step 3
+        }
+
+        // Appendix E step 7: a block-level replaced element's content paints with the inline content,
+        // after the backgrounds and borders of every in-flow block (cross-domain-iframe-paint-order).
+        void PaintInFlowBlock(LayoutNode child)
+        {
+            var split = _stepInlines is not null && !child.IsInvisible() && IsReplacedWithContent(child);
+            if (split) _replacedDecorationsOnly.Add(child);
+            try { PaintNode(canvas, child, viewportWidth); }
+            finally { _replacedDecorationsOnly.Remove(child); }
+            if (split) Defer(_stepInlines!, canvas, child);
         }
 
         void SplitInFlow()
@@ -1506,7 +1536,13 @@ internal static partial class Drawer
         _stepInlines = savedInlines;
         _deferredInlines = savedDeferred;
         foreach (var f in step4Floats) PaintDeferred(canvas, f, () => PaintNode(canvas, f.Node, viewportWidth));                    // step 4
-        foreach (var i in step5Items) PaintDeferred(canvas, i, () => PaintInlineContent(canvas, i.Node, viewportWidth));  // step 5
+        foreach (var i in step5Items)                                                                                     // step 5
+        {
+            var contentOnly = !IsInlineLevelContent(i.Node) && IsReplacedWithContent(i.Node);
+            if (contentOnly) _replacedContentOnly.Add(i.Node);
+            try { PaintDeferred(canvas, i, () => PaintInlineContent(canvas, i.Node, viewportWidth)); }
+            finally { _replacedContentOnly.Remove(i.Node); }
+        }
 
         foreach (var c in nonNegativeZ) PaintStackingItem(canvas, node, c, viewportWidth);      // steps 6/7
     }
@@ -1752,6 +1788,15 @@ internal static partial class Drawer
         }
     }
 
+    /// <summary>The text of one of an inline box's line fragments, in the style it has on its line.</summary>
+    private static void DrawFragmentText(SKCanvas canvas, LayoutNode node, int index, string text, SKRect rect, float gap)
+    {
+        var look = node.LookOfFragment(index);
+        using var font = TextMeasure.CreateFont(look);
+        using var paint = new SKPaint { Color = look.GetColor(), IsAntialias = true };
+        DrawWrappedText(canvas, look, text, rect.Left, rect.Top, SliceWidth(look, text, font, rect.Width), font, paint, lineAligned: true, wordGap: gap);
+    }
+
     /// <summary>An inline box's own painting: background over the padding box (or per-line
     /// fragments), borders where the fragments carry them, and its own text run. Returns true
     /// when per-line fragments were drawn — they carry the text of the whole inline subtree,
@@ -1759,8 +1804,9 @@ internal static partial class Drawer
     private static bool PaintInlineBoxOwnContent(SKCanvas canvas, LayoutNode node)
     {
         var bgColor = node.GetBackgroundColor();
-        using var paint = new SKPaint { Color = node.GetColor(), IsAntialias = true };
-        using var font = TextMeasure.CreateFont(node);
+        var look = node.LookOfFragment((node.InlineFragments?.Count ?? 1) - 1);
+        using var paint = new SKPaint { Color = look.GetColor(), IsAntialias = true };
+        using var font = TextMeasure.CreateFont(look);
         // Anonymous boxes (synthesized text, markers) resolve their styles from the element
         // that produced them — painting "their" borders would paint the HOST's border as an
         // inner ring (content-white-space-001's bordered div around a :before).
@@ -1848,7 +1894,7 @@ internal static partial class Drawer
             {
                 var (rect, text, gap) = fragments[fi];
                 if (hitTarget) _hitRegions.Add(CursorRegion(rect, node, nodeKey: node.NodeKey));
-                var box = FragmentBox(fi, BoxEngine.InlineContentArea(node, rect));
+                var box = FragmentBox(fi, BoxEngine.InlineContentArea(node.LookOfFragment(fi), rect));
                 if (paintsOwnBackground && bgColor != SKColors.Transparent)
                 {
                     using var fragBg = new SKPaint { Color = bgColor };
@@ -1858,16 +1904,16 @@ internal static partial class Drawer
                 // padding box, like the colour (the inline box has no block decoration pass).
                 if (paintsOwnBorders) DrawBackgroundImageIn(canvas, node, box.PaddingBox);
                 DrawBorders(canvas, box, node);
-                DrawWrappedText(canvas, node, text, rect.Left, rect.Top, SliceWidth(node, text, font, rect.Width), font, paint, lineAligned: true, wordGap: gap);
+                DrawFragmentText(canvas, node, fi, text, rect, gap);
             }
             // §18.4: an inline element's outline is drawn around each line fragment (the
             // UA may also draw the union; per-fragment is the common rendering).
             if (paintsOwnBorders)
                 for (var fi = 0; fi < fragments.Count; fi++)
-                    PaintOutline(canvas, FragmentBox(fi, BoxEngine.InlineContentArea(node, fragments[fi].Rect)), node);
+                    PaintOutline(canvas, FragmentBox(fi, BoxEngine.InlineContentArea(node.LookOfFragment(fi), fragments[fi].Rect)), node);
             return true;
         }
-        var decorated = string.IsNullOrEmpty(node.DisplayText) ? node.Box : BoxEngine.InlineContentArea(node, node.Box);
+        var decorated = string.IsNullOrEmpty(node.DisplayText) ? node.Box : BoxEngine.InlineContentArea(look, node.Box);
         if (paintsOwnBackground && bgColor != SKColors.Transparent && !wrapperBackground)
         {
             using var bgPaint = new SKPaint { Color = bgColor };
@@ -1884,16 +1930,18 @@ internal static partial class Drawer
         // display:inline painted nothing, border-width-applies-to-008). A boxless inline wrapper
         // (its geometry lives in its fragments) carries zero Border edges and paints nothing here.
         DrawBorders(canvas, decorated, node);
-        if (!string.IsNullOrEmpty(node.DisplayText))
+        // An element holding only a space has no text of its own, yet the line gave it that space
+        // and the block's underline goes on under it (§16.3.1, c543-txt-decor-000).
+        if (!string.IsNullOrEmpty(node.DisplayText) || isElement && node.InlineFragments is [{ Text: " " }])
         {
             // Line-positioned rect (see the generic inline path): no re-alignment, and the
             // FRAGMENT text — the laid-out slice with the §16.6.1 line-start strip applied —
             // not the raw RenderedText an XML-served document still carries.
             var paintedText = node.InlineFragments is { Count: > 0 } fs ? fs[^1].Text : node.RenderedText();
             if (!TryPaintCounterBullet(canvas, node, font, paint))
-                DrawWrappedText(canvas, node, paintedText,
+                DrawWrappedText(canvas, look, paintedText,
                     node.Box.ContentBox.Left, node.Box.ContentBox.Top,
-                    node.InlineFragments is { Count: > 0 } ? SliceWidth(node, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
+                    node.InlineFragments is { Count: > 0 } ? SliceWidth(look, paintedText, font, node.Box.ContentBox.Width) : node.Box.ContentBox.Width,
                     font, paint, lineAligned: true, wordGap: node.InlineFragments is { Count: > 0 } gs ? gs[^1].WordGap : 0f);
         }
         // §18.4 outlines apply to inline elements too (outline-pseudo-selector-002's hovered
@@ -1965,6 +2013,10 @@ internal static partial class Drawer
             return;
         }
 
+        // The box of a link around other elements lies in its line fragments (active-selector-002's
+        // '<a><span>'); its own Box is empty.
+        if (node.GetDisplay() == DisplayType.Inline && !node.IsInvisible() && node.Box.BorderBox.IsEmpty)
+            PaintWrapperFragments(canvas, node);
         // Anchor wraps child nodes (e.g. #TEXT created by parser for mixed content)
         PaintChildrenSorted(canvas, node, viewportWidth);
         // §18.4: a focused link's 'a:focus { outline: ... }' (outline-pseudo-selector-001).
@@ -2131,13 +2183,11 @@ internal static partial class Drawer
     // Iframe (nested browsing context)
     // -------------------------------------------------------------------------
 
-    /// <summary>Paints an &lt;iframe&gt;: its own background/border, then the child Page rendered
+    /// <summary>Paints an &lt;iframe&gt;'s content: the child Page rendered
     /// into a sub-bitmap sized to the content box and clipped into place. The nested DrawToBitmap
     /// resets the shared paint statics, so they're snapshotted and restored around it.</summary>
     private static void PaintIframe(SKCanvas canvas, LayoutNode node)
     {
-        PaintBlockDecorations(canvas, node);
-
         var page = node.ChildPage;
         if (page is null) return;
         var content = node.Box.ContentBox;
@@ -2160,7 +2210,7 @@ internal static partial class Drawer
         List<HitRegion> childRegions;
         try
         {
-            childBmp = DrawToBitmap(cw, ch, page.Root, page.Viewport, _renderScale);
+            childBmp = DrawToBitmap(cw, ch, page.Root, page.Viewport, _renderScale, nested: true);
             childRegions = _hitRegions.ToList();
         }
         finally

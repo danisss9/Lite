@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: inline-formatting-context-010b state 1</title>
+<style>
+.a { position: absolute; } body { margin: 0; } p { font: 1em/1.25 serif; margin: 0; } p.a { left: 63px; }
+</style>
+<body>
+<div class="a" style="left: 0; top: 0"><img src="/css/CSS2/linebox/support/ruler-v-100px-200px.png" alt=""></div>
+<p class="a" style="top: 16px">Check or uncheck as many checkboxes as you want.<br />
+  Test passes if the orange rectangle is always just<br />
+  tall enough to contain the tallest black square in it.</p>
+<div class="a" style="left: 55px; top: 100px; width: 737px; height: 100px; background: orange"></div>
+<div class="a" style="left: 55px; top: 164px; width: 20px; height: 20px; background: black"></div>
+<div class="a" style="left: 91px; top: 100px; width: 100px; height: 100px; background: black"></div>
+<p class="a" style="top: 216px"><input checked="" type="checkbox" /><input type="checkbox" /><input type="checkbox" /><input type="checkbox" /><input type="checkbox" /><input type="checkbox" /><input checked="" type="checkbox" /></p>
+</body>

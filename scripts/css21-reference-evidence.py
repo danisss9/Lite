@@ -64,8 +64,11 @@ def with_css(text: bytes, css: str) -> bytes:
     return text + sheet
 
 
-def page_url(path: str, *css: str | None, strip: bool = False) -> str:
-    """The page as the server alters it: more style sheets, or its own ones stripped."""
+def page_url(path: str, *css: str | None, strip: bool = False, own: str | None = None) -> str:
+    """The page as the server alters it: more style sheets, or its own ones stripped. A page with
+    a parameter of its own (it reads the whole query) is served unaltered."""
+    if own:
+        return f'{path}?{own}'
     query = [('css', c) for c in css if c] + ([('broken', '1')] if strip else [])
     return path + ('?' + urlencode(query) if query else '')
 
@@ -165,6 +168,11 @@ class Tab:
           if(!e)return null;const r=e.getBoundingClientRect();return [Math.round((r.left+r.right)/2),Math.round((r.top+r.bottom)/2)]})('''
                        + json.dumps(subject) + ')')
 
+    def release(self, width, height):
+        """Lets the button go off the subject, so nothing is activated."""
+        self.call('Input.dispatchMouseEvent', type='mouseMoved', x=width - 2, y=height - 2)
+        self.call('Input.dispatchMouseEvent', type='mouseReleased', x=width - 2, y=height - 2, button='left', clickCount=1)
+
     def scroll(self, to):
         if part := re.fullmatch(r'(page-)?y(\d+)', to):
             self.js(f'scrollTo(0,{part[2]})' if part[1] else SCROLL_BOX % f'boxes[0]?.scrollTo(0,{part[2]})')
@@ -191,8 +199,16 @@ def frames(tab: Tab, path: str, check: dict, width: int, height: int) -> dict:
             tab.scroll(scroll['then'])
     elif action := check.get('interaction'):
         out['before'] = tab.shot()
+        for i, script in enumerate(action.get('run', [])):
+            tab.js(script)
+            tab.js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))')
+            out[f'state-{i}' if i else 'final'] = tab.shot()
+        if action['action'] == 'script':
+            return out
         at = action.get('at') or tab.point(action.get('subject')) or (0, 0)
         for i in range(0, len(at), 2):
+            if i and action['action'] in ('active', 'hover-active'):
+                tab.release(width, height)
             x, y = at[i:i + 2]
             tab.call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y)
             if action['action'] in ('active', 'hover-active', 'click'):
@@ -204,8 +220,7 @@ def frames(tab: Tab, path: str, check: dict, width: int, height: int) -> dict:
             tab.js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))')
             out[f'state-{i // 2}' if i else 'final'] = tab.shot()
         if action['action'] in ('active', 'hover-active'):
-            tab.call('Input.dispatchMouseEvent', type='mouseMoved', x=width - 2, y=height - 2)
-            tab.call('Input.dispatchMouseEvent', type='mouseReleased', x=width - 2, y=height - 2, button='left', clickCount=1)
+            tab.release(width, height)
             tab.js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))')
             out['mid'] = tab.shot()
         return out
@@ -268,10 +283,11 @@ def main() -> int:
             # "css": a setting of both pages that Lite's text has and Edge's has not (no kerning).
             # "broken": the fault to plant where the case would hold without any style sheet.
             css, breaks = (check.get('evidence', {}).get(k) for k in ('css', 'broken'))
+            own = check.get('interaction', {}).get('query')
             found = []
             sizes = [tuple(map(int, v.split('x'))) for v in check.get('viewports', [])] or [(w, 2400) for w in check.get('resize', [])]
             for width, height in sizes or [(800, 600)]:
-                got = frames(tab, page_url(path, css), check, width, height)
+                got = frames(tab, page_url(path, css, own=own), check, width, height)
                 bad = frames(tab, page_url(path, breaks, strip=not breaks),
                              {k: v for k, v in check.items() if k == 'scroll'}, width, height)
                 wanted = {'final': check['target'], **check.get('frames', {})}
@@ -282,7 +298,7 @@ def main() -> int:
                         raise RuntimeError(f'no {name} frame')
                     n, most = compare(got[name], want)
                     if n:  # a window still resizing can repeat the page in one shot; a real difference repeats
-                        got = frames(tab, page_url(path, css), check, width, height)
+                        got = frames(tab, page_url(path, css, own=own), check, width, height)
                         want = frames(tab, page_url(reference, css), {'scroll': check['scroll']} if name == 'final' and check.get('scrollReference')
                                       else {}, width, height)['final']
                         n, most = compare(got[name], want)

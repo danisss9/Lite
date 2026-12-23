@@ -31,6 +31,9 @@ public static class BidiUbaTests
         return null;
     }
 
+    // Painted Arabic is in its joined shapes (Unicode presentation forms); the order is what counts here.
+    private static string Letters(string painted) => painted.Normalize(System.Text.NormalizationForm.FormKC);
+
     [Test]
     public static void Reorder_BaseLtr_ArabicIslandReverses()
     {
@@ -157,9 +160,9 @@ div { direction: rtl; font-size: 28px; }
         var visual = div.BidiVisualBlockText(div.Box.ContentBox.Width, font);
         // Base RTL: the whole line reverses, the latin islands stay logical (the reference
         // derivation's output for this input).
-        Equal("!i18n \u0637\u0627\u0634\u0646 W3C", Normalize(visual));
+        Equal("!i18n \u0637\u0627\u0634\u0646 W3C", Letters(Normalize(visual)));
         // The painter paints exactly this string (the judge's painted-order evidence).
-        True(div.RenderedText().Contains('\u0646'), "RenderedText stays logical for layout");
+        True(Letters(div.RenderedText()).Contains('\u0646'), "RenderedText stays logical for layout");
     }
 
     [Test]
@@ -306,7 +309,7 @@ div { direction: rtl; font-size: 28px; }
         True(span?.InlineFragments is { Count: > 0 } fragments,
             "the override span must paint a fragment");
         var text = string.Concat(span!.InlineFragments!.Select(f => f.Text));
-        Equal("\u0631\u0627\u0628\u062a\u062e\u0627 ,ytivitca n81i", text);
+        Equal("\u0631\u0627\u0628\u062a\u062e\u0627 ,ytivitca n81i", Letters(text));
     }
 
     [Test]

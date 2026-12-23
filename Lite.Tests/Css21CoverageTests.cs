@@ -1880,10 +1880,10 @@ public static class Css21CoverageTests
     [Test]
     public static void WptRunner_ManualPendingRouteRunsTheOracleButCannotPass()
     {
-        // A reviewed manual-pending entry with no machine check (link-visited-selector-002 needs
+        // A reviewed manual-pending entry with no machine check (link-visited-selector-001 needs
         // a browsing history) runs its WPT manual-kind copy through the fail-closed oracle: failure
         // red fails it, a clean render stays manual-pending. It is never "unexecuted".
-        const string pending = "css/CSS2/selectors/link-visited-selector-002.xht";
+        const string pending = "css/CSS2/selectors/link-visited-selector-001.xht";
         var manual = new WptCase(pending, pending, "manual", "window", false, false, []);
         True(SelfTestOracle.Condition(pending) is { ManualPending: true, Check: null });
         True(WptRunner.IsManualPendingRoute(manual, pending));

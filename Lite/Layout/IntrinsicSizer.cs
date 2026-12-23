@@ -69,7 +69,8 @@ internal static class IntrinsicSizer
             var iw = node.IntrinsicWidth > 0 ? node.IntrinsicWidth : node.Image?.Width ?? 0;
             var explicitImg = node.GetWidth(0);
             var w = explicitImg > 0 ? explicitImg : iw;
-            if (explicitImg <= 0f && BoxEngine.TryResolveReplacedSize(node, 0f,
+            if ((explicitImg <= 0f || node.Style.GetPropertyValueSafe("box-sizing") == "border-box") &&
+                BoxEngine.TryResolveReplacedSize(node, 0f,
                     BoxEngine.InlineContainingHeight(node, viewportHeight), viewportHeight) is { Width: > 0f } sized)
                 w = sized.Width;
             return (w, w);

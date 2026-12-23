@@ -93,7 +93,7 @@ internal static partial class BoxEngine
         // content-box, so the tag — not the display — decides.
         var isHtmlTable = node.TagName == "TABLE";
         var isBorderBoxW = node.Style.GetPropertyValueSafe("box-sizing") == "border-box" || isHtmlTable;
-        var contentW = (hasUsedW && !isBorderBoxW)
+        var contentW = replaced.HasValue || (hasUsedW && !isBorderBoxW)
             ? Math.Max(0f, usedW)
             : Math.Max(0f, boxWidth - border.Left - border.Right - padding.Left - padding.Right);
 
@@ -202,7 +202,7 @@ internal static partial class BoxEngine
         // root's containing block is the initial containing block, whose height is the viewport's
         // (§10.1), so the root's percentage DOES resolve (height-percentage-003a).
         var percentHeight = IsPercentValue(node, "height");
-        var heightBasis = node.TagName == "HTML" ? viewportHeight : parentContentHeight;
+        var heightBasis = IsRootBox(node) ? viewportHeight : parentContentHeight;
         var hasExplicitH = !node.IsAutoHeight() && !(percentHeight && heightBasis <= 0f);
         var explicitH = hasExplicitH ? node.GetHeight(heightBasis, 0, viewportHeight) : 0f;
         var knownContentH = hasExplicitH
@@ -240,11 +240,11 @@ internal static partial class BoxEngine
             var ownsFloatContext = establishesBfc || bfcFloats is null;
             // The root's initial containing block has the viewport height even when the root's
             // own height is auto. Its percentage-height children (notably body) need that size.
-            var childContainingH = node.TagName == "HTML" && !hasExplicitH ? viewportHeight : knownContentH;
+            var childContainingH = IsRootBox(node) && !hasExplicitH ? viewportHeight : knownContentH;
             // The document root is a block-formatting-context boundary: a top margin on BODY
             // (or any first child) must push the content down the canvas, not collapse through
             // the root and escape above the viewport.
-            var childBfc = establishesBfc || node.TagName == "HTML";
+            var childBfc = establishesBfc || IsRootBox(node);
             // §11.1.1 for 'auto': the vertical bar appears only once the content overflows the
             // fixed height; the content is then laid out again beside the bar's gutter (as
             // browsers do), so it neither paints under the bar nor reads as a sideways overflow.
@@ -351,7 +351,7 @@ internal static partial class BoxEngine
             && node.IsAutoHeight() && !establishesBfc
             // §8.3.1: the root element's margins do not collapse, so the body's bottom margin is
             // part of the root's height — a negative one shortens it (background-bg-pos-205).
-            && node.TagName != "HTML";
+            && !IsRootBox(node);
         // When the whole content self-collapsed into one chain (§8.3.1) and that chain escaped
         // through this box's TOP (no top border/padding, not a BFC: the first child's margins
         // adjoin this box's top margin), it is already spent above the box and must not open a
@@ -362,7 +362,7 @@ internal static partial class BoxEngine
         // height-block). A bordered box whose empty children's margins collapse to 1em + -1em
         // still renders its borders alone (margin-collapse-128).
         var chainStayedInside = chainHasCommittedContent || border.Top + padding.Top != 0f ||
-                                establishesBfc || node.TagName == "HTML";
+                                establishesBfc || IsRootBox(node);
         if (!collapseThroughCandidate && chainStayedInside)
             // §10.6.3: the auto height reaches the bottom edge of the last child's (possibly
             // collapsed) bottom margin — and a height is never negative: a net-negative chain
@@ -589,10 +589,14 @@ internal static partial class BoxEngine
         // attributes' (300x150 by default).
         node.TagName == "VIDEO" ||
         node.TagName == "SVG" ||
-        // An <object> whose data loaded as a bitmap or an SVG document (ruling 12, batch 7).
-        (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null)) ||
+        // §9.2.2: a frame is inline by default; it stands on the baseline like an image.
+        node.TagName == "IFRAME" ||
+        // An <object> whose data loaded as a bitmap, an SVG document (ruling 12, batch 7) or a page.
+        (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null || node.ChildPage != null)) ||
         (node.Image != null && node.TagName.StartsWith("#pseudo", StringComparison.Ordinal));
 
+    /// <remarks>The result is the CONTENT size: under 'box-sizing: border-box' the borders and
+    /// padding are already taken out of a specified width, height or limit.</remarks>
     internal static (float Width, float Height)? TryResolveReplacedSize(
         LayoutNode node, float cbWidth, float cbHeight, float viewportHeight)
     {
@@ -620,14 +624,20 @@ internal static partial class BoxEngine
         // width to resolve against computes to 'auto' (§10.3.2).
         var rawW = RawStyle(node, "width")?.Trim();
         var hasSpecW = !node.IsAutoWidth() && !(rawW?.EndsWith('%') == true && cbWidth <= 0f);
-        var specW = hasSpecW ? Math.Max(0f, node.GetWidth(cbWidth)) : 0f;
+        var (edgesW, edgesH) = BorderBoxEdges(node, cbWidth);
+        var specW = hasSpecW ? Math.Max(0f, node.GetWidth(cbWidth) - edgesW) : 0f;
         var rawH = RawStyle(node, "height")?.Trim();
-        var hasSpecH = !node.IsAutoHeight() && !(rawH?.EndsWith('%') == true && cbHeight <= 0f);
-        var specH = hasSpecH ? Math.Max(0f, node.GetHeight(cbHeight, 0, viewportHeight)) : 0f;
+        // §10.5: the containing block of an absolutely positioned box always has a height, 0 included.
+        var hasSpecH = !node.IsAutoHeight() && !(rawH?.EndsWith('%') == true && cbHeight <= 0f &&
+            node.GetPosition() is not (PositionType.Absolute or PositionType.Fixed));
+        var specH = hasSpecH ? Math.Max(0f, node.GetHeight(cbHeight, 0, viewportHeight) - edgesH) : 0f;
 
         if (node.Image is null && node.Vector is { } vector)
             return ResolveVectorSize(node, vector.IntrinsicWidth, vector.IntrinsicHeight, vector.Ratio,
                 hasSpecW, specW, hasSpecH, specH, cbWidth, cbHeight);
+        // §10.3.2, §10.6.2: a nested page has no intrinsic size and no ratio.
+        if (node.TagName == "IFRAME" || node is { TagName: "OBJECT", Image: null, ChildPage: not null })
+            return ResolveVectorSize(node, null, null, null, hasSpecW, specW, hasSpecH, specH, cbWidth, cbHeight);
         // An inline <svg> root is the same kind of replaced element as an SVG image: its
         // intrinsic width, height and ratio come from its own width/height/viewBox attributes
         // (§10.3.2, §10.6.2; SVG 1.1 §7.12), each of which may be missing.
@@ -645,6 +655,17 @@ internal static partial class BoxEngine
         else (w, h) = (iw, ih);
         return ConstrainReplaced(node, w, h, hasSpecW && hasSpecH, cbWidth, cbHeight,
                                  iw > 0 && ih > 0 ? ih / iw : 0f);
+    }
+
+    /// <summary>What a specified width and height include besides the content: the borders and padding
+    /// under 'box-sizing: border-box', otherwise nothing.</summary>
+    private static (float Width, float Height) BorderBoxEdges(LayoutNode node, float cbWidth)
+    {
+        if (node.Style.GetPropertyValueSafe("box-sizing") != "border-box") return default;
+        var border = node.GetBorderWidth();
+        var padding = node.GetPadding(cbWidth, 0, node.GetFontSize());
+        return (border.Left + border.Right + padding.Left + padding.Right,
+                border.Top + border.Bottom + padding.Top + padding.Bottom);
     }
 
     /// <summary>§10.3.2 and §10.6.2 for a vector image, whose intrinsic width, height and ratio
@@ -732,6 +753,10 @@ internal static partial class BoxEngine
     private static readonly (string Unit, float Factor)[] SvgAbsoluteUnits =
         [("px", 1f), ("pt", 4f / 3f), ("pc", 16f), ("in", 96f), ("cm", 96f / 2.54f), ("mm", 96f / 25.4f)];
 
+    /// <summary>The root element's box, whatever the document language calls it (an XML document's
+    /// own root contains its children's margins too: background-20.xml).</summary>
+    private static bool IsRootBox(LayoutNode node) => node.TagName == "HTML" || node.Parent is null && !node.TagName.StartsWith('#');
+
     /// <summary>§10.6.2, last rule: a replaced element with no intrinsic height and no intrinsic
     /// ratio whose 'height' computes to 'auto' is as tall as the largest 2:1 rectangle no taller
     /// than 150px and no wider than the device. An <c>&lt;iframe&gt;</c> is such an element (its
@@ -758,12 +783,13 @@ internal static partial class BoxEngine
         float ratio = 0f)
     {
         var fs = node.GetFontSize();
-        float Limit(string prop, float basis, float none, float value) =>
-            IsPercentValue(node, prop) && basis <= 0f ? none : value;
-        var maxW = Limit("max-width", cbWidth, float.PositiveInfinity, node.GetMaxWidth(cbWidth, fs));
-        var minW = Limit("min-width", cbWidth, 0f, node.GetMinWidth(cbWidth, fs));
-        var maxH = Limit("max-height", cbHeight, float.PositiveInfinity, node.GetMaxHeight(cbHeight, fs));
-        var minH = Limit("min-height", cbHeight, 0f, node.GetMinHeight(cbHeight, fs));
+        var (edgesW, edgesH) = BorderBoxEdges(node, cbWidth);
+        float Limit(string prop, float basis, float none, float value, float edges) =>
+            IsPercentValue(node, prop) && basis <= 0f ? none : edges > 0f ? Math.Max(0f, value - edges) : value;
+        var maxW = Limit("max-width", cbWidth, float.PositiveInfinity, node.GetMaxWidth(cbWidth, fs), edgesW);
+        var minW = Limit("min-width", cbWidth, 0f, node.GetMinWidth(cbWidth, fs), edgesW);
+        var maxH = Limit("max-height", cbHeight, float.PositiveInfinity, node.GetMaxHeight(cbHeight, fs), edgesH);
+        var minH = Limit("min-height", cbHeight, 0f, node.GetMinHeight(cbHeight, fs), edgesH);
         maxW = Math.Max(maxW, minW);
         maxH = Math.Max(maxH, minH);
         if (float.IsPositiveInfinity(maxW) && minW <= 0f && float.IsPositiveInfinity(maxH) && minH <= 0f)
@@ -1216,7 +1242,7 @@ internal static partial class BoxEngine
             }
             var pad = p.GetPadding(0f, 0f, p.GetFontSize());
             if (pad.Top != 0f || p.GetBorderWidth().Top != 0f) return true;
-            if (EstablishesBlockFormattingContext(p) || p.TagName == "HTML") return false;
+            if (EstablishesBlockFormattingContext(p) || IsRootBox(p)) return false;
         }
         return false;
     }

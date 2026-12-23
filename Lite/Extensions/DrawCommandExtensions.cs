@@ -107,7 +107,7 @@ public static class StyleExtensions
         raw = raw?.Trim() ?? "";
         if (raw is not ("table-column-group" or "table-column")) return raw;
         var replaced = node.TagName is "IMG" or "IFRAME" or "VIDEO" or "CANVAS" or "EMBED"
-            || (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null));
+            || (node.TagName == "OBJECT" && (node.Image != null || node.Vector != null || node.ChildPage != null));
         return replaced ? "inline" : raw;
     }
 
@@ -848,6 +848,7 @@ public static class StyleExtensions
         }
         else
             text = transform == TextTransform.None ? text : StyleExtensions.ApplyTextTransform(text, transform, node.GetLanguage());
+        text = Lite.Layout.ArabicJoining.Join(text, node);
         // Only an edge-bearing override scope keeps the legacy character reversal: an edge-less
         // scope's layout routes to the paragraph-level pass (Bidi.Reorder), which produces the
         // visual text itself, so reversing here too would double-reverse it.
@@ -2579,10 +2580,13 @@ public static class StyleExtensions
         // 'ex' is the element's own font's x-height (Ahem: 0.8em, border-top-width-083's 6ex).
         using var font = CssUnits.ForFont(node);
         var hintKey = node.HintAppliedProps.Contains(propertyName);
-        var overridden = node.StyleOverrides.TryGetValue(propertyName, out var inline) &&
+        // A :hover, :active or :focus rule's width stands while its state does (active-selector-002).
+        string? inline = null;
+        var overridden = node.DynamicStyles()?.TryGetValue(propertyName, out inline) == true ||
+                         node.StyleOverrides.TryGetValue(propertyName, out inline) &&
                          !node.CascadeAppliedProps.Contains(propertyName) &&
                          (!hintKey || !node.TagName.StartsWith("#"));
-        if (overridden)
+        if (overridden && inline is not null)
         {
             // Same conversions the node.Style path below applies, on the inline text.
             var text = inline.Trim().ToLowerInvariant();

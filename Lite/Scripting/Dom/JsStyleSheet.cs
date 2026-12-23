@@ -19,7 +19,7 @@ public class JsStyleSheet(Engine engine, ICssStyleSheet sheet)
             if (Sheet.IsDisabled == value) return;
             Sheet.IsDisabled = value;
             var owner = Sheet.OwnerNode as IElement;
-            if (owner is not null) Parser.OnStyleSheetToggled(owner);
+            if (owner is not null) Parser.OnStyleSheetToggled(owner, JsEngine.For(engine)?.DocumentState);
             JsEngine.For(engine)?.RecascadeAll();
         }
     }
@@ -33,7 +33,7 @@ public class JsStyleSheet(Engine engine, ICssStyleSheet sheet)
     public int insertRule(string rule, int index = 0)
     {
         var inserted = Sheet.Insert(rule, index);
-        if (Sheet.OwnerNode is IElement owner) Parser.OnStyleSheetToggled(owner);
+        if (Sheet.OwnerNode is IElement owner) Parser.OnStyleSheetToggled(owner, JsEngine.For(engine)?.DocumentState);
         JsEngine.For(engine)?.RecascadeAll();
         return inserted;
     }
@@ -41,7 +41,7 @@ public class JsStyleSheet(Engine engine, ICssStyleSheet sheet)
     public void deleteRule(int index)
     {
         Sheet.RemoveAt(index);
-        if (Sheet.OwnerNode is IElement owner) Parser.OnStyleSheetToggled(owner);
+        if (Sheet.OwnerNode is IElement owner) Parser.OnStyleSheetToggled(owner, JsEngine.For(engine)?.DocumentState);
         JsEngine.For(engine)?.RecascadeAll();
     }
 }
@@ -96,7 +96,7 @@ public class JsCssRule
     private void OnMutated()
     {
         if (_rule.Owner?.OwnerNode is IElement owner)
-            Parser.OnStyleSheetToggled(owner);
+            Parser.OnStyleSheetToggled(owner, JsEngine.For(_engine)?.DocumentState);
         JsEngine.For(_engine)?.RecascadeAll();
     }
 }
@@ -110,6 +110,19 @@ public class JsRuleStyle(ICssStyleDeclaration declaration, Action onMutate)
     {
         declaration.SetProperty(prop, value);
         onMutate();
+    }
+
+    public string getPropertyValue(string property) => Get(property);
+    public void setProperty(string property, string value, string? priority = null)
+    {
+        declaration.SetProperty(property, value, string.IsNullOrEmpty(priority) ? null : priority);
+        onMutate();
+    }
+    public string removeProperty(string property)
+    {
+        var old = declaration.RemoveProperty(property);
+        onMutate();
+        return old;
     }
 
     public string cssText

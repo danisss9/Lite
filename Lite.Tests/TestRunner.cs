@@ -49,6 +49,7 @@ public static class TestRunner
             var name = $"{method.DeclaringType!.Name}.{method.Name}";
             try
             {
+                Parser.ForgetCurrentDocument();
                 method.Invoke(null, null);
                 _passed++;
                 Console.WriteLine($"  PASS  {name}");

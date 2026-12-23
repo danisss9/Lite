@@ -17,6 +17,7 @@ internal static partial class BoxEngine
     public static void Layout(LayoutNode root, float viewportWidth, float viewportHeight)
     {
         Generation++;
+        Parser.RestyleIfSheetsChanged(root);
         Parser.RefreshDynamicPseudoElements(root);
         Parser.RefreshDynamicWhiteSpace(root);
         // Establish the root (html) font-size so `rem` units resolve correctly this pass.

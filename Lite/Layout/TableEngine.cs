@@ -1129,6 +1129,15 @@ internal static class TableEngine
             if (p.Col + p.ColSpan >= colCount) Mark("right");
             p.Cell.CollapsedOuterEdges = outer;
         }
+
+        // The vertical edges that come down to a cell's top corners, for the corners' own ties.
+        foreach (var p in placements)
+        {
+            EdgeBorder? Above(int col, string edge) =>
+                byPosition.TryGetValue((p.Row - 1, col), out var north) &&
+                north.Cell.CollapsedEdgeBorders?.TryGetValue(edge, out var border) == true ? border : null;
+            p.Cell.CollapsedEdgesAbove = (Above(p.Col, "left"), Above(p.Col + p.ColSpan - 1, "right"));
+        }
     }
 
 

@@ -44,6 +44,7 @@ internal static partial class Parser
         p { display: block; margin-top: 1em; margin-bottom: 1em; margin-left: 0px; margin-right: 0px; cursor: text; }
         h1, h2, h3, h4, h5, h6 { cursor: text; }
         a[href] { color: blue; text-decoration: underline; cursor: pointer; }
+        link { text-decoration: none; }
         img { display: inline; }
         marquee { display: inline-block; overflow: hidden !important; }
         input { display: inline-block; cursor: text; }
@@ -70,6 +71,8 @@ internal static partial class Parser
         ul, dir, menu { display: block; list-style-type: disc; margin-top: 1em; margin-bottom: 1em; margin-left: 0px; padding-left: 40px; }
         ol { list-style-type: decimal; margin-top: 1em; margin-bottom: 1em; margin-left: 0px; padding-left: 40px; }
         ul ul, ul ol, ol ul, ol ol { margin-top: 0px; margin-bottom: 0px; }
+        ol ul, ul ul { list-style-type: circle; }
+        ol ol ul, ol ul ul, ul ol ul, ul ul ul { list-style-type: square; }
         form { display: block; margin-top: 0px; margin-bottom: 1em; }
         fieldset { margin-top: 0px; margin-bottom: 0px; margin-left: 2px; margin-right: 2px; }
         li { display: list-item; }
@@ -789,6 +792,8 @@ internal static partial class Parser
         /// elements: they decide each collected rule's cascade origin (CSS 2.1 §6.4.1).</summary>
         internal IElement? UaStyleElement;
         internal List<IElement> UserStyleElements = [];
+        /// <summary>The owners of the sheets the rules were last collected from, in cascade order.</summary>
+        internal List<INode?>? CollectedSheets;
         /// <summary>The style sheets the document's HTTP 'Link' header names, and the elements
         /// that carry them; like the origin sheets, those are not part of the author's DOM.</summary>
         internal List<LinkHeader.Sheet> HeaderStyleSheets = [];
@@ -883,6 +888,9 @@ internal static partial class Parser
 
     [ThreadStatic] private static ParseState? _current;
     private static ParseState Current { get => _current ??= new(); set => _current = value; }
+    /// <summary>Forgets the document parsed last on this thread, whose rules otherwise go on applying
+    /// to boxes that belong to no document. For the test runner, between tests.</summary>
+    internal static void ForgetCurrentDocument() => _current = null;
     /// <summary>Whether the document being parsed was served as XML; type selectors match
     /// case-sensitively there (CSS 2.1 §5.1). Read by the selector engine.</summary>
     internal static bool IsXmlDocument => Current.IsXmlDocument;
@@ -1869,8 +1877,8 @@ internal static partial class Parser
         // <object>: a replaced element that renders its `data` resource, falling back to its
         // child content (which may be a nested <object>) when the resource cannot be displayed
         // (CSS2.1/HTML4 §13.3). Acid2's eyes are a 3-deep object chain: unknown type → 404 →
-        // the eyes PNG. We only render images here; any non-image `type` (e.g. text/html) or a
-        // resource that fails to decode falls through to the fallback content.
+        // the eyes PNG. We render images and, for an HTML `type`, the document in a page of its own;
+        // any other `type` or a resource that fails to load falls through to the fallback content.
         bool objectShowsImage = false;
         if (tag == "OBJECT")
         {
@@ -1894,6 +1902,28 @@ internal static partial class Parser
                     // 'height' properties like an img's (a pixel length or a percentage), so
                     // width="15%" sizes it against its containing block
                     // (inline-block-replaced-height-008).
+                    ApplyDimensionAttribute(element, node, "width", "width");
+                    ApplyDimensionAttribute(element, node, "height", "height");
+                }
+            }
+            else if (!string.IsNullOrEmpty(data) && type?.Trim().ToLowerInvariant() is "text/html" or "application/xhtml+xml")
+            {
+                // The document is laid out in the object's box like an <iframe>'s: its viewport is
+                // the box (root-canvas-001). With no size stated that is 300x150 (§10.3.2).
+                var documentUrl = ResolveUrl(data!) ?? data!;
+                node.IntrinsicWidth = 300;
+                node.IntrinsicHeight = 150;
+                try
+                {
+                    if (node.ChildPage is null && documentUrl != (_documentBaseUrl ?? _baseUrl))
+                        node.ChildPage = ParseChildPage(DataUri.TryDecodeText(documentUrl, out var inlineDocument, out _) ? inlineDocument : documentUrl,
+                            isSrcdoc: DataUri.IsDataUri(documentUrl), documentUrl, 300, 150,
+                            parentEngine: Current.ParsePhaseEngine, frameNode: node, frameElement: element);
+                }
+                catch (Exception ex) { Console.WriteLine($"[object load] {ex.Message}"); }
+                objectShowsImage = node.ChildPage is not null;
+                if (objectShowsImage)
+                {
                     ApplyDimensionAttribute(element, node, "width", "width");
                     ApplyDimensionAttribute(element, node, "height", "height");
                 }
@@ -2125,9 +2155,10 @@ internal static partial class Parser
             }
             var iframeWidth = IframeSize("width", 300);
             var iframeHeight = IframeSize("height", 150);
+            node.IntrinsicWidth = 300;
+            node.IntrinsicHeight = 150;
             int cw = iframeWidth is { } w0 && w0.EndsWith("px") && int.TryParse(w0[..^2], out var pw) ? pw : 300;
             int ch = iframeHeight is { } h0 && h0.EndsWith("px") && int.TryParse(h0[..^2], out var ph) ? ph : 150;
-            node.StyleOverrides["display"] = "block";
             if (iframeWidth is not null) node.StyleOverrides["width"] = iframeWidth;
             if (iframeHeight is not null) node.StyleOverrides["height"] = iframeHeight;
             foreach (var attr in new[] { "src", "srcdoc", "name", "sandbox" })
@@ -2755,7 +2786,7 @@ internal static partial class Parser
     /// <summary>Decomposes a `background` shorthand (§14.2.1) into its longhands, resetting every
     /// omitted component (including background-color) to its initial value. Returns null for
     /// 'inherit', which the cascade resolves on its own, and for an empty value.</summary>
-    private static List<(string Prop, string? Val)>? SplitBackgroundShorthand(string value)
+    internal static List<(string Prop, string? Val)>? SplitBackgroundShorthand(string value)
     {
         var v = value.Trim();
         if (v.Length == 0) return null;

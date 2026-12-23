@@ -18393,28 +18393,15 @@
     },
     {
       "path": "css/CSS2/box-display/root-canvas-001.xht",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.1.1, css21.10.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.9.1.1, css21.10.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.1",
         "css21.9.1.1"
-      ],
-      "noMachineOracle": {
-        "sentence": "The root element background propagates to the canvas over the embedded document.",
-        "reason": "Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
-        "attemptedChecks": [
-          "reftest reference walk",
-          "self-describing red-pixel diagnostic"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css/CSS2/box-display/three-block-in-inlines-cascading-margins.html",
@@ -18872,27 +18859,14 @@
     },
     {
       "path": "css/CSS2/cascade-import/cascade-import-dynamic-control.xht",
-      "classification": "no-machine-oracle",
+      "classification": "applicable",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.3"
       ],
-      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"cascade-import\" (the @import rule and cascade interaction). Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
-      "noMachineOracle": {
-        "sentence": "The dynamically controlled @import takes effect in the embedded document.",
-        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
-        "attemptedChecks": [
-          "reftest reference walk",
-          "self-describing oracle"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      "rationale": "Reviewed 2026-10-07: no resolvable anchor; classified by test cluster \"cascade-import\" (the @import rule and cascade interaction). Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix)."
     },
     {
       "path": "css/CSS2/cascade/at-import-001.xht",
@@ -19415,51 +19389,25 @@
     },
     {
       "path": "css/CSS2/cascade/html-attribute-021.xht",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ],
-      "noMachineOracle": {
-        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
-        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
-        "attemptedChecks": [
-          "self-describing text-in-corner oracle",
-          "maintained-twin reftest walk"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css/CSS2/cascade/html-attribute-022.xht",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.6.4.4. cites later specifications: http://www.w3.org/TR/css-cascade-3/#preshint; http://www.w3.org/TR/css-cascade-4/#preshint. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ],
-      "noMachineOracle": {
-        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
-        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
-        "attemptedChecks": [
-          "self-describing text-in-corner oracle",
-          "maintained-twin reftest walk"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css/CSS2/cascade/html-attribute-023.xht",
@@ -52099,26 +52047,14 @@
     },
     {
       "path": "css/CSS2/normal-flow/cross-domain-iframe-paint-order.sub.html",
-      "classification": "no-machine-oracle",
+      "classification": "applicable",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.E.2"
       ],
-      "rationale": "Reviewed 2026-10-07: Appendix E.2 painting order with replaced/atomic inline-level content; the element kinds are later HTML features but the stacking obligation is E.2. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
-      "noMachineOracle": {
-        "sentence": "The cross-domain iframe paints in Appendix E order.",
-        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting.",
-        "attemptedChecks": [
-          "reftest reference walk"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      "rationale": "Reviewed 2026-10-07: Appendix E.2 painting order with replaced/atomic inline-level content; the element kinds are later HTML features but the stacking obligation is E.2. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix)."
     },
     {
       "path": "css/CSS2/normal-flow/dynamic-percentage-height.html",
@@ -100683,51 +100619,25 @@
     },
     {
       "path": "css/CSS2/visufx/overflow-propagation-001b.html",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1"
-      ],
-      "noMachineOracle": {
-        "sentence": "The viewport overflow propagates from the embedded document in the script-driven scenario.",
-        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
-        "attemptedChecks": [
-          "reftest reference walk",
-          "self-describing oracle"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css/CSS2/visufx/overflow-propagation-001c.html",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-07: WPT css/CSS2 case classified applicable. maps to obligations css21.11.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.11.1"
-      ],
-      "noMachineOracle": {
-        "sentence": "The viewport overflow propagates from the embedded document in the script-driven scenario.",
-        "reason": "Script-driven iframe paint: the condition lives in embedded-document (HTML track) painting; 6,190 px wholesale mismatch.",
-        "attemptedChecks": [
-          "reftest reference walk",
-          "self-describing oracle"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css/CSS2/visufx/shape-spaces-001.xht",
@@ -165172,51 +165082,25 @@
     },
     {
       "path": "css21-official/html4/html-attribute-021.htm",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ],
-      "noMachineOracle": {
-        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
-        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
-        "attemptedChecks": [
-          "self-describing text-in-corner oracle",
-          "maintained-twin reftest walk"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css21-official/html4/html-attribute-022.htm",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.6.4.4. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.6.4.4"
-      ],
-      "noMachineOracle": {
-        "sentence": "The iframe marginheight/marginwidth hints place the green box below the instructions (text-in-corner check).",
-        "reason": "The pass condition reads an iframe element presentational-hint margin — embedded-document (HTML track) painting, not a CSS 2.1 box reading; the fail-closed text-in-corner oracle never sees its green box.",
-        "attemptedChecks": [
-          "self-describing text-in-corner oracle",
-          "maintained-twin reftest walk"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css21-official/html4/html-attribute-023.htm",
@@ -191275,28 +191159,15 @@
     },
     {
       "path": "css21-official/html4/root-canvas-001.htm",
-      "classification": "no-machine-oracle",
-      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.1.1, css21.10.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
+      "classification": "applicable",
+      "rationale": "Reviewed 2026-10-05: official-suite case classified applicable. maps to obligations css21.9.1.1, css21.10.1. Reviewed 2026-12-18 (user ruling, batch 10 sheet, row 1): no-machine-oracle — HTML track / embedded-document painting. Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch. Restored 2026-12-23: embedded documents are painted now, and the case is judged again (user ruling 2026-12-22: retest and fix).",
       "media": [
         "screen"
       ],
       "requirementIds": [
         "css21.10.1",
         "css21.9.1.1"
-      ],
-      "noMachineOracle": {
-        "sentence": "The root element background propagates to the canvas over the embedded document.",
-        "reason": "Root-canvas background propagation with embedded documents (HTML track); 25,600 px wholesale mismatch.",
-        "attemptedChecks": [
-          "reftest reference walk",
-          "self-describing red-pixel diagnostic"
-        ],
-        "ruling": {
-          "date": "2026-12-18",
-          "sheet": "docs/css21-phase6/rulings-batch10.md",
-          "row": "1"
-        }
-      }
+      ]
     },
     {
       "path": "css21-official/html4/row-visibility-001.htm",

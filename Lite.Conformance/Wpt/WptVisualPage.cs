@@ -102,7 +102,7 @@ internal static class WptVisualPage
             if (size.Length != 2 || !int.TryParse(size[0], out width) || !int.TryParse(size[1], out height) || width <= 0 || height <= 0)
                 throw new InvalidDataException("Invalid WPT viewport.");
         }
-        var url = ConformanceServer.TestUrl(path);
+        var url = ConformanceServer.TestUrl(path) + (interaction?.Query is { } query ? "?" + query : "");
         Lite.Models.LayoutNode root;
         Scripting.JsEngine engine;
         BrowserWindow? window = null;
@@ -249,7 +249,7 @@ internal static class WptVisualPage
         Func<(SKBitmap, IReadOnlyList<Lite.Rendering.PaintLog.Entry>)> draw, int width, int height)
     {
         var (atRest, _) = draw();
-        var subjects = interaction.At is not null ? [(root, null)]
+        var subjects = interaction.At is not null || interaction.Run is not null ? [(root, null)]
             : Css21.VisualChecks.InteractionSubjects(interaction, root, sentence);
         if (subjects.Count == 0)
         {
@@ -266,12 +266,21 @@ internal static class WptVisualPage
         var pressed = false;
         (int X, int Y)? at = null;
         var renders = new List<(string Name, SKBitmap Bitmap, IReadOnlyList<Lite.Rendering.PaintLog.Entry> Paint)>();
+        // Release off the subject: the press ends (:active clears) without activating it.
+        void Release()
+        {
+            window.OnMouseMove(farX, farY);
+            window.OnMouseUp(farX, farY);
+            pressed = false;
+            Settle();
+        }
         void Drive(string action, Lite.Models.LayoutNode pointer, Lite.Models.LayoutNode? focus)
         {
             var box = pointer.Box.BorderBox;
             var x = (int)MathF.Round((box.Left + box.Right) / 2);
             var y = (int)MathF.Round((box.Top + box.Bottom) / 2);
             if (at is { } stated) (x, y) = stated;
+            if (pressed) Release();
             switch (action)
             {
                 case "hover":
@@ -326,6 +335,17 @@ internal static class WptVisualPage
                 Drive("focus", pointer, focus ?? pointer);
                 Drive("active", pointer, focus);
             }
+            else if (interaction.Run is { } scripts)
+            {
+                foreach (var script in scripts)
+                {
+                    engine.Execute(script);
+                    window.RefreshFrame();
+                    Settle();
+                    var (bitmap, paint) = draw();
+                    renders.Add(("script", bitmap, paint));
+                }
+            }
             else if (interaction.At is { } points)
             {
                 foreach (var point in points.Chunk(2))
@@ -349,10 +369,7 @@ internal static class WptVisualPage
         SKBitmap? released = null;
         if (pressed)
         {
-            // Release off the subject: the press ends (:active clears) without activating it.
-            window.OnMouseMove(farX, farY);
-            window.OnMouseUp(farX, farY);
-            Settle();
+            Release();
             (released, _) = draw();
         }
         var states = renders.Skip(1).Select(r => (r.Name switch

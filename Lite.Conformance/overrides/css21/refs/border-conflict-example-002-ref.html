@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: border-conflict-example-002</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<div class="a" style="left: 8px; top: 8px; width: 49px; height: 43px; border: 3px solid black"></div>
+<div class="a" style="left: 34px; top: 31px; width: 29px; height: 3px; background: black"></div>
+<div class="a" style="left: 34px; top: 31px; width: 3px; height: 26px; background: black"></div>
+<div class="a" style="left: 12px; top: 13px">foo</div>
+<div class="a" style="left: 36.828125px; top: 12px">bar</div>
+<div class="a" style="left: 12px; top: 34px">foo</div>
+<div class="a" style="left: 38.328125px; top: 35px">bar</div>
+<div class="a" style="left: 8px; top: 73px">Test passes if the tables above has the same border outlines as the tables below. (Note: border and cell shading may vary</div>
+<div class="a" style="left: 8px; top: 91px">between the two tables.)</div>
+<div class="a" style="left: 8px; top: 125px"><img src="/css/CSS2/tables/support/border_conflict_example_002.png" alt=""></div>
+</body>

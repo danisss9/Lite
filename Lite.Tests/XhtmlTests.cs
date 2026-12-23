@@ -201,6 +201,17 @@ public static class XhtmlTests
         True(dark == 0, $"no UA-sheet text may paint, found {dark} dark pixels");
     }
 
+    [Test]
+    public static void AHeadScriptsAppend_GoesWhereTheParserStood()
+    {
+        // §6.4.1, cascade-import-dynamic-001: the page's later sheet still comes last.
+        using var server = new XmlTestServer();
+        using var session = new BrowserSession();
+        var page = Parser.TraversePage(new NavigationRequest(server.BaseUrl + "/append.xht"), 800, 600, session);
+        Equal("red,blue,green", page.Engine.RawEngine.Evaluate(
+            "Array.from(document.getElementsByTagName('style')).map(s => s.textContent.slice(11, -1)).join()").ToString());
+    }
+
     private sealed class XmlTestServer : IDisposable
     {
         private readonly WebApplication _app;
@@ -255,6 +266,16 @@ public static class XhtmlTests
                 {
                     await ctx.Response.WriteAsync(
                         "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div><![CDATA[E]]></div></body></html>");
+                    return;
+                }
+                if (ctx.Request.Path == "/append.xht")
+                {
+                    await ctx.Response.WriteAsync(
+                        "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>x</title><script>" +
+                        "['red', 'blue'].forEach(function (c) { var s = document.createElement('style');" +
+                        "s.appendChild(document.createTextNode('body{color:' + c + '}'));" +
+                        "document.getElementsByTagName('head')[0].appendChild(s); });</script>" +
+                        "<style>body{color:green}</style></head><body><p>x</p></body></html>");
                     return;
                 }
                 if (ctx.Request.Path == "/ua-sheet.xht")

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: border-conflict-example-001</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; }
+</style>
+<body>
+<div class="a" style="left: 13px; top: 79px; width: 202px; height: 1px; background: red"></div>
+<div class="a" style="left: 13px; top: 215px; width: 202px; height: 1px; background: red"></div>
+<div class="a" style="left: 13px; top: 280px; width: 202px; height: 1px; background: red"></div>
+<div class="a" style="left: 13px; top: 148px; width: 65px; height: 1px; background: red"></div>
+<div class="a" style="left: 148px; top: 13px; width: 1px; height: 332px; background: red"></div>
+<div class="a" style="left: 78px; top: 13px; width: 3px; height: 332px; background: black"></div>
+<div class="a" style="left: 8px; top: 8px; width: 202px; height: 332px; border: 5px solid yellow"></div>
+<div class="a" style="left: 77px; top: 77px; width: 69px; height: 72px; background: white"></div>
+<div class="a" style="left: 77px; top: 77px; width: 69px; height: 0; border-top: 5px dashed blue"></div>
+<div class="a" style="left: 77px; top: 146px; width: 69px; height: 0; border-top: 5px dashed blue"></div>
+<div class="a" style="left: 77px; top: 77px; width: 0; height: 74px; border-left: 5px dashed blue"></div>
+<div class="a" style="left: 146px; top: 77px; width: 64px; height: 64px; border: 5px solid lime; background: white"></div>
+<div class="a" style="left: 29px; top: 37px">1</div>
+<div class="a" style="left: 97px; top: 36px">2</div>
+<div class="a" style="left: 165px; top: 36px">3</div>
+<div class="a" style="left: 29px; top: 105px">4</div>
+<div class="a" style="left: 98px; top: 105px">5</div>
+<div class="a" style="left: 167px; top: 105px">6</div>
+<div class="a" style="left: 29px; top: 173px">7</div>
+<div class="a" style="left: 97px; top: 174px">8</div>
+<div class="a" style="left: 165px; top: 174px">9</div>
+<div class="a" style="left: 29px; top: 239px">10</div>
+<div class="a" style="left: 97px; top: 239px">11</div>
+<div class="a" style="left: 165px; top: 239px">12</div>
+<div class="a" style="left: 29px; top: 304px">13</div>
+<div class="a" style="left: 97px; top: 304px">14</div>
+<div class="a" style="left: 165px; top: 304px">15</div>
+<div class="a" style="left: 8px; top: 366px">Test passes if the table above has the same border colors and styles as the table below. (Note: colors in the bottom image</div>
+<div class="a" style="left: 8px; top: 384px">might appear slightly faded.)</div>
+<div class="a" style="left: 8px; top: 418px"><img src="/css/CSS2/tables/support/border_conflict_example_001.png" alt=""></div>
+</body>

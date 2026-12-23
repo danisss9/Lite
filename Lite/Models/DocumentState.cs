@@ -10,6 +10,7 @@ internal sealed class DocumentState(IDocument? document, string address, string 
 {
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<INode, LayoutNode> _layoutByDom = new();
     private LayoutNode? _renderRoot;
+    internal LayoutNode? RenderRoot => _renderRoot;
     internal IDocument? Document { get; } = document;
     internal Scripting.JsEngine? Engine { get; set; }
     internal LayoutNode? ActiveElement { get; set; }

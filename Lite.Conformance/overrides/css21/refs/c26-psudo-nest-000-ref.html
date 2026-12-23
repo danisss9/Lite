@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c26-psudo-nest-000</title>
+<style>
+body { color: blue; } p { white-space: nowrap; } .f0, .f1, .f2 { color: teal; } .f0 { font-size: 48px; } .g0 { color: aqua; font-size: 144px; } .f1 { font-variant: small-caps; } .g1 { color: aqua; font-size: 32px; } .g2 { color: aqua; }
+</style>
+<body>
+<p><span class="f0"><span class="g0">T</span>he <strong>first letter</strong> of this paragraph, and</span><br>
+only that one, should be <strong>600% bigger</strong> than the normal text and <strong>aqua</strong>, while the entire <strong>first line</strong> should be <strong>300% bigger</strong><br>
+than normal text and <strong>teal</strong>. If this precise combination does not occur, then the user agent has failed this test. Remember<br>
+that in order to ensure a complete test, the paragraph must be displayed on more than one line. (TEST1)</p>
+<p><span class="f1"><span class="g1">"T</span>est": The first <strong>two characters</strong> in this paragraph (a double-quote mark and a capital 'T') should be <strong>200%</strong></span><br>
+<strong>bigger</strong> than the rest of the paragraph, and <strong>aqua</strong>. In addition, the entire <strong>first line</strong> should be in a <strong>small-caps font and teal</strong>.<br>
+Remember that in order to ensure a complete test, the paragraph must be displayed on more than one line. (TEST2)</p>
+<p><span class="f2"><span class="g2">T</span>he <strong>first letter</strong> of this paragraph, and only that one, should be <strong>aqua</strong>, while the entire <strong>first line</strong> should be <strong>teal</strong>. If this</span><br>
+precise combination does not occur, then the user agent has failed this test. Remember that in order to ensure a complete<br>
+test, the paragraph must be displayed on more than one line. (TEST3)</p>
+<div>You should see the words <strong>"TEST1"</strong>, <strong>"TEST2"</strong>, and <strong>"TEST3"</strong> at the end of three paragraphs above.</div>
+</body>

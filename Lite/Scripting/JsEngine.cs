@@ -1588,6 +1588,8 @@ internal class JsEngine : IDisposable
         SyncWindowNamedProperties();
         var previousScript = CurrentScriptNode;
         CurrentScriptNode = FindScriptNode(script, sourceUrl, requestedUrl);
+        var previousFollowing = _parserFollowing;
+        _parserFollowing = ParserFollowing(CurrentScriptNode?.DomNode as IElement);
         try { _engine.Execute(script, sourceUrl); }
         catch (JavaScriptException ex) { ReportScriptError(ex.Error); }
         catch (QuickJsException ex)
@@ -1601,9 +1603,31 @@ internal class JsEngine : IDisposable
             // Restore (and clear for microtasks) before the checkpoint, matching the spec where
             // promise continuations queued by the script no longer see a current script.
             CurrentScriptNode = previousScript;
+            _parserFollowing = previousFollowing;
             FlushMicrotasks(); ScriptExecuted?.Invoke(this);
         }
     }
+
+    /// <summary>The scripts of an XML document run when all of it has been parsed, but each belongs at
+    /// its own place: what it appends to an element still open there comes before what the parser adds
+    /// next (cascade-import-dynamic-001: a style sheet appended by a script in the head stands before the
+    /// head's next one, §6.4.1). Per open element, the first node the parser added after the script.</summary>
+    private Dictionary<INode, INode>? _parserFollowing;
+
+    private Dictionary<INode, INode>? ParserFollowing(IElement? script)
+    {
+        if (script is null || DocumentState.ParserContext is not { IsXmlDocument: true } ||
+            script.HasAttribute("src") && (script.HasAttribute("defer") || script.HasAttribute("async"))) return null;
+        var following = new Dictionary<INode, INode>();
+        for (INode node = script; node.Parent is { } parent; node = parent)
+            if (node.NextSibling is { } next) following[parent] = next;
+        return following;
+    }
+
+    /// <summary>Where a node appended to <paramref name="parent"/> goes: before this node, or last when null.</summary>
+    internal INode? AppendBefore(INode parent, INode child) =>
+        _parserFollowing?.GetValueOrDefault(parent) is { } next && ReferenceEquals(next.Parent, parent) &&
+        !ReferenceEquals(next, child) ? next : null;
 
     private readonly Dictionary<string, JsValue> _eventHandlerAttributes = new(StringComparer.Ordinal);
 

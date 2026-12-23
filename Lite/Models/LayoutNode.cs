@@ -53,6 +53,10 @@ public class LayoutNode
     /// node's own border properties. Null outside collapsed tables.</summary>
     public Dictionary<string, EdgeBorder>? CollapsedEdgeBorders { get; internal set; }
 
+    /// <summary>In a collapsed table, the vertical borders that come down to this cell's top left
+    /// and top right corners from the row above.</summary>
+    internal (EdgeBorder? Left, EdgeBorder? Right) CollapsedEdgesAbove { get; set; }
+
     /// <summary>For a cell in a collapsed table: the outer edges (touching the table's border
     /// box boundary) whose §17.6.2.1 winning border paints in the TABLE's outer band rather
     /// than at the cell's own box edge (border-conflict-element-018/024).</summary>
@@ -480,6 +484,15 @@ public class LayoutNode
     /// is inside a block child, or it has none).
     /// </summary>
     public LineEdges? FirstLineEdges { get; set; }
+    /// <summary>§5.12.1: the stand-in that carries this inline text's style on its block's
+    /// ::first-line, and how many of its <see cref="InlineFragments"/> are on that line.</summary>
+    internal LayoutNode? FirstLineLook { get; set; }
+    internal int FirstLineFragments { get; set; }
+    /// <summary>Line layout decided what of this node is on a ::first-line, so the painter does not
+    /// have to work it out from the tree.</summary>
+    internal bool FirstLineKnown { get; set; }
+    /// <summary>The node whose style fragment <paramref name="index"/> is drawn in.</summary>
+    internal LayoutNode LookOfFragment(int index) => index < FirstLineFragments && FirstLineLook is { } look ? look : this;
     /// <summary>The image of a list item's 'outside' marker (§12.5.1). It stands on the baseline
     /// of the item's first line box, so that line is tall enough to hold it.</summary>
     internal SkiaSharp.SKBitmap? OutsideMarkerImage { get; set; }

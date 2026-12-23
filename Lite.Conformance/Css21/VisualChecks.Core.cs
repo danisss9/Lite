@@ -77,9 +77,12 @@ internal sealed record ScrollSpec(string To, string? Then = null);
 /// state; action <c>click</c> presses and releases there, so the
 /// element's activation behaviour and click listeners run. <c>Wait</c> lets that many
 /// milliseconds of the page's own timers run after the action ("then wait till it
-/// disappears").</summary>
+/// disappears"). Action <c>script</c> drives an animated page's clock: each entry of
+/// <c>Run</c> calls the page's own animation step a stated number of times and gives a state.
+/// <c>Query</c> is the page's own URL parameter (background-position-201 takes its timer
+/// interval there, and an interval that never comes due leaves the steps to <c>Run</c>).</summary>
 internal sealed record InteractionSpec(string Action, string? Subject = null, string? Rest = null,
-    bool Each = false, bool Bolder = false, List<int>? At = null, int Wait = 0);
+    bool Each = false, bool Bolder = false, List<int>? At = null, int Wait = 0, List<string>? Run = null, string? Query = null);
 
 /// <summary>The interaction protocol could not run (no subject to hover, press or focus).</summary>
 internal sealed class InteractionUnavailableException(string message) : Exception(message);
@@ -653,8 +656,26 @@ internal static partial class VisualChecks
         return lines;
     }
 
-    private static string NormalizeLine(string text) =>
-        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    internal static string NormalizeLine(string text) =>
+        string.Join(' ', Letters(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The letters of a painted line, in the same visual order. Arabic letters are painted in
+    /// their joined shapes (Lite.Layout.ArabicJoining), and a lam-alef pair as one glyph beside an
+    /// invisible joiner; the conditions name letters.</summary>
+    private static string Letters(string painted)
+    {
+        if (!painted.Any(c => c is >= '\uFB50' and <= '\uFEFC')) return painted;
+        var letters = new System.Text.StringBuilder();
+        foreach (var c in painted)
+        {
+            if (c == '\u200D') continue;
+            if (c is < '\uFB50' or > '\uFEFC') { letters.Append(c); continue; }
+            var shape = c.ToString().Normalize(System.Text.NormalizationForm.FormKC).ToCharArray();
+            Array.Reverse(shape);
+            letters.Append(shape);
+        }
+        return letters.ToString();
+    }
 
     private static string Truncate(string text) => text.Length <= 160 ? text : text[..157] + "...";
 

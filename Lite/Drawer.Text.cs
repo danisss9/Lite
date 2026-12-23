@@ -528,6 +528,14 @@ internal static partial class Drawer
         // exactly as layout measured it (BoxEngine's own-text wrap).
         var lines = TextMeasure.WrapTextWithFirstLine(text, firstLineTransform, node.GetLanguage(), maxWidth, font, whiteSpace,
                                           node.GetLineHeight(node.GetFontSize()), bands?.Select(b => b.Width).ToList(), node);
+        // Layout has already decided that a fragment of spaces has its place in the line; wrapping it
+        // alone would drop it, and with it the underline below (§16.3.1, c543-txt-decor-000).
+        if (lineAligned && text.Length > 0 && text.All(c => c == ' ') && lines.All(l => l.Text.Length == 0))
+        {
+            var width = TextMeasure.MeasureLaidOut(text, font, node);
+            var (height, ascent) = TextMeasure.NormalLineMetrics(text, font, node.GetLineHeight(node.GetFontSize()), node);
+            if (width <= maxWidth + 0.1f) lines = [new TextLine(text, width, height, ascent)];
+        }
         // §9.10 / UAX #9 §3.4: a wrapped bidi paragraph reorders LINE BY LINE — the break
         // positions come from the logical order, then each line box's content takes L1/L2 on
         // its own. Every line was painted in logical order (text-align-bidi-009/010).

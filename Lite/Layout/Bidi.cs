@@ -45,6 +45,8 @@ internal static class Bidi
 #if NET8_0_OR_GREATER
         var span = text.AsSpan();
         return span.IndexOfAnyInRange('\u0590', '\u08FF') >= 0 ||
+               span.IndexOfAnyInRange('\uFB1D', '\uFDFF') >= 0 ||
+               span.IndexOfAnyInRange('\uFE70', '\uFEFC') >= 0 ||
                span.IndexOfAnyInRange('\u200E', '\u200F') >= 0 ||
                span.IndexOfAnyInRange('\u202A', '\u202E') >= 0 ||
                span.IndexOfAnyInRange('\u2066', '\u2069') >= 0;
@@ -52,6 +54,8 @@ internal static class Bidi
         foreach (var c in text)
         {
             if ((c >= '\u0590' && c <= '\u08FF') ||
+                (c >= '\uFB1D' && c <= '\uFDFF') ||
+                (c >= '\uFE70' && c <= '\uFEFC') ||
                 (c >= '\u200E' && c <= '\u200F') ||
                 (c >= '\u202A' && c <= '\u202E') ||
                 (c >= '\u2066' && c <= '\u2069'))

@@ -252,11 +252,43 @@ internal static partial class Parser
 
     internal static void OnStyleSheetToggled(IElement styleElement, DocumentState? owner = null)
     {
+        // A script edits its own document's sheets whichever document was parsed last, or none is
+        // being parsed any more (background-position-201 edits a rule from its load handler).
+        if (owner?.ParserContext is { } context && !ReferenceEquals(context, Current))
+        {
+            var previous = Current;
+            Current = context;
+            try { OnStyleSheetToggled(styleElement, owner); }
+            finally { Current = previous; }
+            return;
+        }
         var document = styleElement.Owner ?? Document;
         if (document is null) return;
         CollectCssRules(document);
         var target = owner ?? (Current.Document == document ? Current.Session?.AttachedDocumentState : null);
         target?.RefreshStyleRules([.. CssRules]);
+    }
+
+    private static List<INode?> SheetOwners(IDocument document) =>
+        document.StyleSheets?.Select(s => (INode?)s.OwnerNode).ToList() ?? [];
+
+    /// <summary>§6.4: every sheet of the document takes part in the cascade, also one a script added or
+    /// took away after the page loaded (cascade-import-dynamic-control). Checked before each layout,
+    /// so that a script's many insertions cost one new cascade.</summary>
+    internal static void RestyleIfSheetsChanged(LayoutNode root)
+    {
+        if (root.DocumentState is not { Document: { } document, ParserContext: { CollectedSheets: { } collected } context } owner ||
+            owner.Engine is { LiveParserMode: true } || SheetOwners(document).SequenceEqual(collected)) return;
+        var previous = Current;
+        Current = context;
+        try
+        {
+            CollectCssRules(document);
+            owner.RefreshStyleRules([.. CssRules]);
+        }
+        finally { Current = previous; }
+        StyleResolver.RecascadeSubtree(root);
+        RefreshPseudoElementRulesAfterSheetChange(owner);
     }
 
     /// <summary>Core parse pipeline shared by the top-level load and child (iframe) loads. The
@@ -2800,6 +2832,7 @@ internal static partial class Parser
     {
         CssRules.Clear();
         CollectRawBackgrounds(document);
+        Current.CollectedSheets = SheetOwners(document);
         if (document.StyleSheets is null) return;
         foreach (var sheet in document.StyleSheets.OfType<ICssStyleSheet>())
         {

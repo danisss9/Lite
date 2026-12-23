@@ -313,8 +313,7 @@ public class JsDocument
     }
 
     public JsElement? querySelector(string selector) => _document is not null
-        ? _document.QuerySelector(selector) is { } element && !JsElement.IsOriginSheet(_engine, element)
-            ? Wrap(element) : null
+        ? JsElement.FirstMatch(_engine, _document, selector) is { } element ? Wrap(element) : null
         : SelectorEngine.QuerySelector(_root, selector, _engine);
 
     public JsNodeList querySelectorAll(string selector)
@@ -407,12 +406,10 @@ public class JsDocument
         // The CSSOM list carries author sheets only — the injected UA sheet (and user sheets)
         // never appear in document.styleSheets, or scripts mutating cssRules[0] would target
         // the wrong origin.
-        var ua = Parser.UaStyleSheetOwner;
-        var user = Parser.UserStyleSheetOwners;
         var list = _document is null ? null : _document.StyleSheets;
         if (list is null) return Enumerable.Empty<AngleSharp.Css.Dom.ICssStyleSheet>();
         return list.OfType<AngleSharp.Css.Dom.ICssStyleSheet>()
-            .Where(s => s.OwnerNode is not IElement owner || (owner != ua && !user.Contains(owner)));
+            .Where(s => s.OwnerNode is not IElement owner || !JsElement.IsOriginSheet(_engine, owner));
     });
 
     // ---- creation ----

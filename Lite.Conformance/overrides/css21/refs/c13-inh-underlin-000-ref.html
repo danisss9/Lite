@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>CSS 2.1 authored reference: c13-inh-underlin-000</title>
+<style>
+.a { position: absolute; } .a { white-space: nowrap; } i.u, i.o, i.t { position: absolute; left: 0; right: 0; height: 1px; background: navy; } .u { top: 15px; } .o { top: 0; } .t { top: 9px; } .x { position: relative; } body { color: navy; }
+</style>
+<body>
+<p><span class="x"><i class="u"></i>This should be blue and underlined.</span></p>
+<p><span class="x"><i class="u"></i>This sentence should be underlined, including <code>this part</code>, <cite>this part</cite>, <em>this part</em>, and <strong>this part</strong>.</span></p>
+<p style="font-style: italic"><span class="x"><i class="u"></i>This sentence should also be underlined, as well as italics, <strong>including this part</strong>.</span></p>
+<p>This sentence should be blue but not underlined, like <strong>this part</strong>, but <em><span class="x"><i class="u"></i>this part should be underlined</span></em>.</p>
+</body>

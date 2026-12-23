@@ -266,7 +266,7 @@ public sealed class Engine : IDisposable
         var hostType = value.GetType();
         var typeMembers = GetTypeMembers(hostType);
         var indexer = typeMembers.IntIndexer;
-        if (value is JsStyle)
+        if (value is JsStyle or JsRuleStyle)
         {
             // CSSOM's CSSStyleDeclaration is a named-property object: `style['margin-left']`
             // and `style.setProperty('margin-left', …)` are the same mutation, and the

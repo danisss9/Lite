@@ -20,6 +20,8 @@ internal static partial class BoxEngine
     internal static Dictionary<string, string>? FirstLineStylesOf(LayoutNode node, out bool appliesToAllLines)
     {
         appliesToAllLines = false;
+        // Line layout has settled which of its fragments are on the first line, and their style.
+        if (node.FirstLineKnown) return null;
         if (node.FirstLineStyles is { } own) return own;
 
         var cur = node;
@@ -237,6 +239,11 @@ internal static partial class BoxEngine
             nodes = nodes.AsEnumerable().Reverse().ToList();
         CollectInlineItems(nodes, items, firstW, viewportWidth, viewportHeight, containingBlockHeight);
 
+        // §5.12.1: the run that holds the block's first line starts out in the ::first-line styles.
+        var firstLineStyles = nodes.Count > 0 ? FirstLineStylesForRun(nodes[0].Parent) : null;
+        var onFirstLine = firstLineStyles is not null && firstLineOwner is not null;
+        if (onFirstLine) EnterFirstLine(items, nodes[0].Parent!, firstLineStyles!);
+
         // §16.2 / UAX #9: an RTL paragraph or an embed scope reorders its inline content
         // visually. The paragraph-level pass runs before the line loop — it engages only when
         // the composed run fits one band, because line breaking must stay on the logical order
@@ -310,7 +317,8 @@ internal static partial class BoxEngine
         // the strut's metrics come from the block, not from whatever lands on the line.
         var strutAbove = 0f;
         var strutBelow = 0f;
-        if (container is not null)
+        if (container is not null) MeasureStrut(onFirstLine ? FirstLineBox(container, firstLineStyles!) : container);
+        void MeasureStrut(LayoutNode container)
         {
             using var strutFont = TextMeasure.CreateFont(container);
             // §10.8.1's strut takes the container's line-height; under 'normal' that is the
@@ -381,9 +389,9 @@ internal static partial class BoxEngine
                     !IsBreakSpace(text[^1]) || it.Node.GetWhiteSpace() is WhiteSpace.Pre or WhiteSpace.PreWrap)
                     return;
                 var trimmedText = text.TrimEndCss();
-                using var trimFont = TextMeasure.CreateFont(it.Node);
-                var (trimLs, trimWsp) = TextMeasure.SpacingOf(it.Node);
-                var trimmedW = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, it.Node).Width;
+                using var trimFont = TextMeasure.CreateFont(it.Look);
+                var (trimLs, trimWsp) = TextMeasure.SpacingOf(it.Look);
+                var trimmedW = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, it.Look).Width;
                 var delta = it.Width - trimmedW;
                 if (delta <= 0f) return;
                 placed[k] = (it with { Text = trimmedText, Width = trimmedW, ContentW = trimmedW,
@@ -505,9 +513,9 @@ internal static partial class BoxEngine
                     it.Text is { Length: > 0 } lastText && IsBreakSpace(lastText[^1]) &&
                     it.Node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
                 {
-                    using var endFont = TextMeasure.CreateFont(it.Node);
-                    var (endLs, endWsp) = TextMeasure.SpacingOf(it.Node);
-                    lineRight = rx + TextMeasure.MeasureSingleLine(lastText.TrimEndCss(), endFont, -1f, endLs, endWsp, it.Node).Width;
+                    using var endFont = TextMeasure.CreateFont(it.Look);
+                    var (endLs, endWsp) = TextMeasure.SpacingOf(it.Look);
+                    lineRight = rx + TextMeasure.MeasureSingleLine(lastText.TrimEndCss(), endFont, -1f, endLs, endWsp, it.Look).Width;
                 }
                 break;
             }
@@ -598,6 +606,12 @@ internal static partial class BoxEngine
         var sourceIndex = 0;
         for (var itemIndex = 0; itemIndex < items.Count; itemIndex++)
         {
+            if (onFirstLine && hasCommittedLine)
+            {
+                onFirstLine = false;
+                for (var k = itemIndex; k < items.Count; k++) items[k] = LeaveFirstLine(items[k]);
+                MeasureStrut(container!);
+            }
             var item = items[itemIndex];
             while (placedSource.Count < placed.Count) placedSource.Add(sourceIndex);
             sourceIndex = itemIndex;
@@ -829,11 +843,11 @@ internal static partial class BoxEngine
                 (IsCssSpace(fitText[^1]) || fitAtLineStart || fitCollapsesLeading) &&
                 item.Node?.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
             {
-                using var fitFont = TextMeasure.CreateFont(item.Node);
-                var (fitLs, fitWsp) = TextMeasure.SpacingOf(item.Node);
+                using var fitFont = TextMeasure.CreateFont(item.Look);
+                var (fitLs, fitWsp) = TextMeasure.SpacingOf(item.Look);
                 var trimmed = fitText.TrimEndCss();
                 if (fitAtLineStart || fitCollapsesLeading) trimmed = trimmed.TrimStartCss();
-                fitWidth = TextMeasure.MeasureSingleLine(trimmed, fitFont, -1f, fitLs, fitWsp, item.Node).Width;
+                fitWidth = TextMeasure.MeasureSingleLine(trimmed, fitFont, -1f, fitLs, fitWsp, item.Look).Width;
             }
             if (Environment.GetEnvironmentVariable("LITE_TRACE_LINE") == "1")
                 File.AppendAllText("line-trace.txt",
@@ -991,7 +1005,7 @@ internal static partial class BoxEngine
                     // Re-measured WITH the node's letter/word spacing, like every other text
                     // measure — plain MeasureText dropped it, so a spaced 'T' ran into the next
                     // inline's first letter (text-transform-cap-002).
-                    var stripW = StrippedWidth(item.Node, stripped);
+                    var stripW = StrippedWidth(item.Look, stripped);
                     item = item with { Text = stripped, Width = stripW, ContentW = stripW,
                                        BidiRuns = SliceRuns(item, leading.Length - stripped.Length, stripped.Length) };
                     fitWidth = stripW;
@@ -1026,7 +1040,7 @@ internal static partial class BoxEngine
                             collapsedAway = true;
                             break;
                         }
-                        var stripW = StrippedWidth(item.Node, stripped);
+                        var stripW = StrippedWidth(item.Look, stripped);
                         item = item with { Text = stripped, Width = stripW, ContentW = stripW,
                                            BidiRuns = SliceRuns(item, lt.Length - stripped.Length, stripped.Length) };
                         fitWidth = stripW;
@@ -1044,9 +1058,9 @@ internal static partial class BoxEngine
             if (item.Kind == InlineItemKind.Text && item.Text is { } tabText && tabText.IndexOf('\t') >= 0 &&
                 lineX > bandLeft)
             {
-                using var tabFont = TextMeasure.CreateFont(item.Node);
-                var (tabLs, tabWsp) = TextMeasure.SpacingOf(item.Node);
-                var tabW = TextMeasure.MeasureWithSpacing(tabText, tabFont, tabLs, tabWsp, lineX - bandLeft, item.Node);
+                using var tabFont = TextMeasure.CreateFont(item.Look);
+                var (tabLs, tabWsp) = TextMeasure.SpacingOf(item.Look);
+                var tabW = TextMeasure.MeasureWithSpacing(tabText, tabFont, tabLs, tabWsp, lineX - bandLeft, item.Look);
                 item = item with { Width = tabW, ContentW = tabW };
                 effectiveItem = item;
                 fitWidth = tabW;
@@ -1077,9 +1091,9 @@ internal static partial class BoxEngine
                 else if (availW > 0 && fitWidth > availW + TextMeasure.WrapSlack &&
                          item.Node.GetWhiteSpace() is not (WhiteSpace.NoWrap or WhiteSpace.Pre))
                 {
-                    using var font = TextMeasure.CreateFont(item.Node);
+                    using var font = TextMeasure.CreateFont(item.Look);
                     var ws = item.Node.GetWhiteSpace();
-                    var lh = item.Node.GetLineHeight(item.Node.GetFontSize());
+                    var lh = item.Look.GetLineHeight(item.Look.GetFontSize());
                     // The paragraph wraps line by line against the band each line actually has:
                     // beside a float the first lines are narrow and the ones below it are not.
                     var bands = LineBandsFor(floats, originX + lineX, originY + lineY, lh,
@@ -1098,7 +1112,7 @@ internal static partial class BoxEngine
                         };
                     }
                     var wrapLines = TextMeasure.WrapText(item.Text, Math.Max(availW, 1f), font, ws, lh,
-                                                         bands?.Select(b => b.Width).ToList(), node: item.Node);
+                                                         bands?.Select(b => b.Width).ToList(), node: item.Look);
                     var wrappedH = wrapLines.Sum(l => l.Height);
                     var usedW = wrapLines.Count > 0 ? wrapLines.Max(l => l.Width) : availW;
                     item.Node.LineBands = bands?.Select(b => (b.X - (originX + lineX), b.Width)).ToList();
@@ -1171,6 +1185,8 @@ internal static partial class BoxEngine
         foreach (var (item, _, _) in placed)
         {
             item.Node.InlineFragments = null;
+            (item.Node.FirstLineLook, item.Node.FirstLineFragments) = (null, 0);
+            item.Node.FirstLineKnown = firstLineStyles is not null;
             for (var a = item.Node; a is not null; a = a.Parent)
             {
                 if (a != item.Node && a.GetDisplay() != DisplayType.Inline) break;
@@ -1195,9 +1211,9 @@ internal static partial class BoxEngine
                 item.Node.GetWhiteSpace() is not (WhiteSpace.Pre or WhiteSpace.PreWrap))
             {
                 var trimmedText = t.TrimEndCss();
-                using var trimFont = TextMeasure.CreateFont(item.Node);
-                var (trimLs, trimWsp) = TextMeasure.SpacingOf(item.Node);
-                var trimmed = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, item.Node).Width;
+                using var trimFont = TextMeasure.CreateFont(item.Look);
+                var (trimLs, trimWsp) = TextMeasure.SpacingOf(item.Look);
+                var trimmed = TextMeasure.MeasureSingleLine(trimmedText, trimFont, -1f, trimLs, trimWsp, item.Look).Width;
                 folded = item with { Text = trimmedText, Width = trimmed, ContentW = trimmed, BidiRuns = SliceRuns(item, 0, trimmedText.Length) };
             }
             if (wordGap != 0f && Stretches(folded))
@@ -1315,7 +1331,8 @@ internal static partial class BoxEngine
         var ownContent = item.Kind == InlineItemKind.Strut ||
                          item.Kind == InlineItemKind.Text && !item.Node.TagName.StartsWith('#') &&
                          string.IsNullOrEmpty(item.Node.DisplayText);
-        for (var node = ownContent ? item.Node : item.Node.Parent; node is not null; node = node.Parent)
+        var look = ownContent ? item.FirstLine : item.FirstLine?.Parent;
+        for (var node = ownContent ? item.Node : item.Node.Parent; node is not null; node = node.Parent, look = look?.Parent)
         {
             // Anonymous boxes (synthesized text) resolve
             // their styles from the element that produced them — folding the host's border onto
@@ -1336,7 +1353,7 @@ internal static partial class BoxEngine
             if (item.Kind is InlineItemKind.Text or InlineItemKind.Strut ||
                 IsAtomicInline(item) && item.Node.GetVerticalAlign() == VerticalAlignType.Baseline)
             {
-                var (ascent, descent) = ContentAreaMetrics(node);
+                var (ascent, descent) = ContentAreaMetrics(look ?? node);
                 var baseline = absY + item.Ascent;
                 folded = new SKRect(rect.Left, baseline - ascent, rect.Right, baseline + descent);
             }
@@ -1364,13 +1381,12 @@ internal static partial class BoxEngine
         // (TextMeasure.NormalLineHeight) and centring it in the line moves nothing. A gap-less
         // content area centred in the taller line box put an inline's border and background one
         // device row off its float twin (inline-formatting-context-004..007, display-008/009/012).
+        // It is the same under any other line-height (content-height-001).
         // No em box (§15.7) is no content area either: the font's own box is zero, not Skia's
         // 1px-floor metrics (TextMeasure.HasNoEm).
         if (TextMeasure.HasNoEm(font)) return (0f, 0f);
         var gap = TextMeasure.LineGap(font);
-        // A stated line-height leaves the gap out of the line, so none of it goes above the text:
-        // Consolas' reached a row into the line before (table-margin-001).
-        var above = node.IsNormalLineHeight() ? MathF.Floor(gap / 2f) : 0f;
+        var above = MathF.Floor(gap / 2f);
         var (ascent, descent) = TextMeasure.LayoutVerticalMetrics(font);
         return (ascent + above, descent + gap - above);
     }
@@ -1630,15 +1646,14 @@ internal static partial class BoxEngine
 
     private static float AboveBaselineComponent(InlineItem item, VerticalAlignType vAlign)
     {
-        var fontSize = item.Node.GetFontSize();
         var above = vAlign switch
         {
-            VerticalAlignType.Middle => item.Height / 2f + HalfParentXHeight(item.Node),
+            VerticalAlignType.Middle => item.Height / 2f + HalfParentXHeight(item.Look),
             // §10.8.1: 'text-top'/'text-bottom' align with the PARENT's content area (its font's
             // ascent above / descent below the baseline) — baseline-relative, not the line box's
             // top/bottom they were treated as (vertical-align-117a, vertical-align-top-bottom-001).
-            VerticalAlignType.TextTop => ParentContentArea(item.Node).Ascent,
-            VerticalAlignType.TextBottom => item.Height - ParentContentArea(item.Node).Descent,
+            VerticalAlignType.TextTop => ParentContentArea(item.Look).Ascent,
+            VerticalAlignType.TextBottom => item.Height - ParentContentArea(item.Look).Descent,
             // §10.8.1 leaves the sub/super shift to the UA, and a UA raises the box by a
             // fraction of the PARENT's font size, not of the box's own: a 0.4em run raised by
             // 0.15 of itself moves 3.8px where the 4em block's line-through sits 19.2px above
@@ -1646,12 +1661,12 @@ internal static partial class BoxEngine
             // 0.15 of itself moves 7.5px where a 50px image on the same baseline reaches 10px
             // higher (c544-valgn-000). One third up and one fifth down of the parent's font is
             // the browser convention and satisfies both: 16.7px and 10px at 50px/1in.
-            VerticalAlignType.Sub => item.Ascent - ParentFontSize(item.Node) * SubShiftEm,
-            VerticalAlignType.Super => item.Ascent + ParentFontSize(item.Node) * SuperShiftEm,
+            VerticalAlignType.Sub => item.Ascent - ParentFontSize(item.Look) * SubShiftEm,
+            VerticalAlignType.Super => item.Ascent + ParentFontSize(item.Look) * SuperShiftEm,
             _ => item.Ascent, // baseline
         };
         if (vAlign is VerticalAlignType.Length or VerticalAlignType.Percentage)
-            above += item.Node.GetVerticalAlignOffset();
+            above += item.Look.GetVerticalAlignOffset();
         return above;
     }
 
@@ -1735,9 +1750,9 @@ internal static partial class BoxEngine
         var text = item.Text ?? "";
         var spaces = text.Length - text.TrimStartCss().Length;
         if (spaces == 0) return 0f;
-        using var font = TextMeasure.CreateFont(item.Node);
-        var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
-        return TextMeasure.MeasureSingleLine(text[..spaces], font, -1f, ls, wsp, item.Node).Width;
+        using var font = TextMeasure.CreateFont(item.Look);
+        var (ls, wsp) = TextMeasure.SpacingOf(item.Look);
+        return TextMeasure.MeasureSingleLine(text[..spaces], font, -1f, ls, wsp, item.Look).Width;
     }
 
     private static bool BreakAllowedBefore(List<(InlineItem item, float relX, float relY)> placed, int lineStart, InlineItem next)
@@ -1846,13 +1861,13 @@ internal static partial class BoxEngine
         while (end < text.Length && IsBreakSpace(text[end])) end++;
         if (end >= text.Length) return false;
 
-        using var font = TextMeasure.CreateFont(item.Node);
-        var lh = item.Node.GetLineHeight(item.Node.GetFontSize());
-        var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
+        using var font = TextMeasure.CreateFont(item.Look);
+        var lh = item.Look.GetLineHeight(item.Look.GetFontSize());
+        var (ls, wsp) = TextMeasure.SpacingOf(item.Look);
         var head = text[..end];
         var tail = text[end..];
-        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
-        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
+        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Look);
+        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Look);
         items[index] = item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha,
                                    BidiRuns = SliceRuns(item, 0, end) };
         items.Insert(index + 1, item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta,
@@ -1913,10 +1928,10 @@ internal static partial class BoxEngine
                 var end = 0;
                 while (end < t.Length && !IsBreakSpace(t[end])) end++;
                 if (end >= t.Length) { width += it.Width; continue; }
-                using var font = TextMeasure.CreateFont(it.Node);
-                var lh = it.Node.GetLineHeight(it.Node.GetFontSize());
-                var (ls, wsp) = TextMeasure.SpacingOf(it.Node);
-                width += TextMeasure.MeasureSingleLine(t[..end], font, lh, ls, wsp, it.Node).Item1;
+                using var font = TextMeasure.CreateFont(it.Look);
+                var lh = it.Look.GetLineHeight(it.Look.GetFontSize());
+                var (ls, wsp) = TextMeasure.SpacingOf(it.Look);
+                width += TextMeasure.MeasureSingleLine(t[..end], font, lh, ls, wsp, it.Look).Item1;
                 break;
             }
             if (IsAtomicInline(it) && WrapsLines(it.Node.Parent ?? it.Node)) break;
@@ -1929,7 +1944,7 @@ internal static partial class BoxEngine
     /// <see cref="SplitToFit"/>) rather than being re-measured as one wrapped block.</summary>
     private static bool SplitsPerLine(InlineItem item) =>
         item.Kind == InlineItemKind.Text && WrapsLines(item.Node) &&
-        item.Node.GetWhiteSpace() == WhiteSpace.Normal;
+        (item.FirstLine is not null || item.Node.GetWhiteSpace() == WhiteSpace.Normal);
 
     /// <summary>CSS Text 3 §7.2 'text-align-last': how the last line of a block container's
     /// run, and a line ended by a forced break, is aligned. The property inherits; the vendored
@@ -1970,9 +1985,9 @@ internal static partial class BoxEngine
     private static (InlineItem Head, InlineItem Tail)? SplitToFit(InlineItem item, float availW, bool requireFit = false)
     {
         if (item.Text is not { Length: > 1 } text) return null;
-        using var font = TextMeasure.CreateFont(item.Node);
-        var lh = item.Node.GetLineHeight(item.Node.GetFontSize());
-        var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
+        using var font = TextMeasure.CreateFont(item.Look);
+        var lh = item.Look.GetLineHeight(item.Look.GetFontSize());
+        var (ls, wsp) = TextMeasure.SpacingOf(item.Look);
         var start = 0;
         while (start < text.Length && IsBreakSpace(text[start])) start++;   // leading spaces are no opportunity
         var cut = -1;
@@ -1982,7 +1997,7 @@ internal static partial class BoxEngine
             var wordEnd = i;
             while (i < text.Length && IsBreakSpace(text[i])) i++;
             if (i >= text.Length) break;                                    // trailing spaces only
-            var width = TextMeasure.MeasureSingleLine(text[..wordEnd], font, lh, ls, wsp, item.Node).Width;
+            var width = TextMeasure.MeasureSingleLine(text[..wordEnd], font, lh, ls, wsp, item.Look).Width;
             if (width > availW + 0.01f)
             {
                 if (cut < 0 && !requireFit) cut = i;   // not even the first word fits: it overflows alone
@@ -1994,8 +2009,8 @@ internal static partial class BoxEngine
         if (cut <= 0 || cut >= text.Length) return null;
         var head = text[..cut];
         var tail = text[cut..];
-        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
-        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
+        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Look);
+        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Look);
         return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha, WrappedLines = null,
                             BidiRuns = SliceRuns(item, 0, cut) },
                 item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta, WrappedLines = null,
@@ -2035,13 +2050,13 @@ internal static partial class BoxEngine
     private static bool IsSingleLineText(InlineItem item)
     {
         if (item.Kind != InlineItemKind.Text || item.WrappedLines is not null) return false;
-        var lineHeight = item.Node.GetLineHeight(item.Node.GetFontSize());
+        var lineHeight = item.Look.GetLineHeight(item.Look.GetFontSize());
         if (item.Height <= lineHeight + 0.5f) return true;
         // One line that used a fallback face is taller than the node's own line (§10.8.1): its
         // trailing space was kept as if the text had wrapped (c5519-brdr-r-001's arrows).
-        if (!item.Node.IsNormalLineHeight() || item.Text is not { Length: > 0 } text) return false;
-        using var font = TextMeasure.CreateFont(item.Node);
-        return item.Height <= TextMeasure.NormalLineMetrics(text, font, lineHeight, item.Node).Height + 0.5f;
+        if (!item.Look.IsNormalLineHeight() || item.Text is not { Length: > 0 } text) return false;
+        using var font = TextMeasure.CreateFont(item.Look);
+        return item.Height <= TextMeasure.NormalLineMetrics(text, font, lineHeight, item.Look).Height + 0.5f;
     }
 
     /// <summary>Splits a single-line, wrapping text item after its LAST run of break spaces
@@ -2059,13 +2074,13 @@ internal static partial class BoxEngine
         var spacesStart = start;
         while (spacesStart > 0 && IsBreakSpace(text[spacesStart - 1])) spacesStart--;
         if (spacesStart == 0) return null;                       // only leading spaces
-        using var font = TextMeasure.CreateFont(item.Node);
-        var lh = item.Node.GetLineHeight(item.Node.GetFontSize());
-        var (ls, wsp) = TextMeasure.SpacingOf(item.Node);
+        using var font = TextMeasure.CreateFont(item.Look);
+        var lh = item.Look.GetLineHeight(item.Look.GetFontSize());
+        var (ls, wsp) = TextMeasure.SpacingOf(item.Look);
         var head = text[..start];
         var tail = text[start..];
-        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Node);
-        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Node);
+        var (hw, hh, ha) = TextMeasure.MeasureSingleLine(head, font, lh, ls, wsp, item.Look);
+        var (tw, th, ta) = TextMeasure.MeasureSingleLine(tail, font, lh, ls, wsp, item.Look);
         return (item with { Text = head, Width = hw, Height = hh, ContentW = hw, ContentH = hh, Ascent = ha,
                             BidiRuns = SliceRuns(item, 0, start) },
                 item with { Text = tail, Width = tw, Height = th, ContentW = tw, ContentH = th, Ascent = ta,
@@ -3053,7 +3068,7 @@ internal static partial class BoxEngine
 
     private static float MeasureSlice(InlineItem source, string slice)
     {
-        if (source.Node is not { } node) return 0f;
+        if (source.Look is not { } node) return 0f;
         using var font = TextMeasure.CreateFont(node);
         var (ls, wsp) = TextMeasure.SpacingOf(node);
         return TextMeasure.MeasureSingleLine(slice, font, -1f, ls, wsp, node).Width;
@@ -3827,7 +3842,7 @@ internal static partial class BoxEngine
                     // background and borders.
                     // Geometry only: its background, padding and borders paint through the
                     // per-line wrapper fragments the strut folds (AccumulateWrapperFragment).
-                    var (strutAscent, strutDescent) = ContentAreaMetrics(node);
+                    var (strutAscent, strutDescent) = ContentAreaMetrics(item.Look);
                     var strutBaseline = absY + item.Ascent;
                     if (node.Children.Count == 0)
                         node.Box = new BoxDimensions
@@ -3894,6 +3909,7 @@ internal static partial class BoxEngine
                     if (item.Kind == InlineItemKind.Text)
                     {
                         (node.InlineFragments ??= []).Add((rect, item.Text ?? "", item.WordGap));
+                        if (item.FirstLine is { } look) (node.FirstLineLook, node.FirstLineFragments) = (look, node.InlineFragments.Count);
                         if (node.InlineFragments.Count > 1) rect = SKRect.Union(node.Box.ContentBox, rect);
                     }
                     // The line already reserved this box's horizontal padding and border (§8.4),
@@ -3951,8 +3967,14 @@ internal static partial class BoxEngine
         IReadOnlyList<(string Text, float X, float Width, float Height)>? WrappedLines = null,
         bool SpacesCollapsed = false,
         IReadOnlyList<BidiRun>? BidiRuns = null,
-        float WordGap = 0f
-    );
+        float WordGap = 0f,
+        LayoutNode? FirstLine = null,
+        string? RestText = null
+    )
+    {
+        /// <summary>The node whose style the text has: its own, or on a ::first-line its stand-in.</summary>
+        public LayoutNode Look => FirstLine ?? Node;
+    }
 
     /// <summary>One homogeneous level run of a text item in the per-line bidi mode:
     /// <see cref="Start"/>/<see cref="Length"/> are char offsets into the item's CURRENT

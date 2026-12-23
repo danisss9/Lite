@@ -777,6 +777,7 @@ internal class JsWindow
     {
         // getComputedStyle reports used values for layout properties (margins/padding/width/...),
         // so the box must be laid out first.
+        if (element.Node.DocumentState?.RenderRoot is { } root) Parser.RestyleIfSheetsChanged(root);
         JsEngine.Instance?.EnsureLayout();
         return new JsComputedStyle(element.Node);
     }

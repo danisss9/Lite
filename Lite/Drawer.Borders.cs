@@ -148,18 +148,31 @@ internal static partial class Drawer
             // wins the junction, so the vertical stops at the horizontal band's edge instead of
             // painting through it (collapsing-table-borders-011..014: each 1px black inner cell
             // edge crossed the 10px blue row-group border at every column junction).
-            float VTop(float side) => topE.width > side && topE.style is not (BorderStyle.None or BorderStyle.Hidden)
-                ? g.Top + topE.width / 2 : g.Top - topE.width / 2;
-            float VBottom(float side) => bottomE.width > side && bottomE.style is not (BorderStyle.None or BorderStyle.Hidden)
-                ? g.Bottom - bottomE.width / 2 : g.Bottom + bottomE.width / 2;
-            DrawBorderSide(canvas, g.Left - leftE.width / 2, g.Top, g.Right + rightE.width / 2, g.Top,
-                            topE.width, topE.color, topE.style, leading: true, collapsed: true);
-            DrawBorderSide(canvas, g.Right, VTop(rightE.width), g.Right, VBottom(rightE.width),
-                            rightE.width, rightE.color, rightE.style, leading: false, collapsed: true);
+            static bool Wider((float width, BorderStyle style, SKColor color) h, float side) =>
+                h.width > side && h.style is not (BorderStyle.None or BorderStyle.Hidden);
+            // Of equal borders the one further to the top wins (§17.6.2.1), and that is the corner's
+            // colour as well: a vertical edge below a horizontal one that goes on in the colour of
+            // the vertical edge above starts under it (border-conflict-element-021a's row groups).
+            bool Continues((float width, BorderStyle style, SKColor color) side, EdgeBorder? above) =>
+                topE.width == side.width && topE.style == BorderStyle.Solid && side.style == BorderStyle.Solid && topE.color != side.color &&
+                above is { } over && over.Style == BorderStyle.Solid && over.Width == side.width && over.Color == topE.color;
+            float VTop((float width, BorderStyle style, SKColor color) side, EdgeBorder? above) =>
+                Wider(topE, side.width) || Continues(side, above) ? g.Top + topE.width / 2 : g.Top - topE.width / 2;
+            float VBottom(float side) => Wider(bottomE, side) ? g.Bottom - bottomE.width / 2 : g.Bottom + bottomE.width / 2;
+            // The same at the end of a horizontal edge under a wider vertical one from the row above
+            // (border-conflict-example-001: a 1px red line under the corner of a 5px blue cell).
+            bool Yields(EdgeBorder? above) =>
+                above is { } over && over.Width > topE.width && over.Style is not (BorderStyle.None or BorderStyle.Hidden);
+            var (aboveLeft, aboveRight) = node.CollapsedEdgesAbove;
+            DrawBorderSide(canvas, Yields(aboveLeft) ? g.Left + aboveLeft!.Value.Width / 2 : g.Left - leftE.width / 2, g.Top,
+                            Yields(aboveRight) ? g.Right - aboveRight!.Value.Width / 2 : g.Right + rightE.width / 2, g.Top,
+                            topE.width, topE.color, topE.style, leading: true, collapsed: true, dashesFrom: g.Left - topE.width / 2);
+            DrawBorderSide(canvas, g.Right, VTop(rightE, node.CollapsedEdgesAbove.Right), g.Right, VBottom(rightE.width),
+                            rightE.width, rightE.color, rightE.style, leading: false, collapsed: true, dashesFrom: g.Top - rightE.width / 2);
             DrawBorderSide(canvas, g.Left - leftE.width / 2, g.Bottom, g.Right + rightE.width / 2, g.Bottom,
-                            bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: true);
-            DrawBorderSide(canvas, g.Left, VTop(leftE.width), g.Left, VBottom(leftE.width),
-                            leftE.width, leftE.color, leftE.style, leading: true, collapsed: true);
+                            bottomE.width, bottomE.color, bottomE.style, leading: false, collapsed: true, dashesFrom: g.Left - bottomE.width / 2);
+            DrawBorderSide(canvas, g.Left, VTop(leftE, node.CollapsedEdgesAbove.Left), g.Left, VBottom(leftE.width),
+                            leftE.width, leftE.color, leftE.style, leading: true, collapsed: true, dashesFrom: g.Top - leftE.width / 2);
             return;
         }
 
@@ -203,10 +216,13 @@ internal static partial class Drawer
     /// <param name="collapsed">The side is a border of the collapsing model (§17.6.3).</param>
     /// <param name="innerStart">How far the inner line of a 'double' side stays from its start.</param>
     /// <param name="innerEnd">How far the inner line of a 'double' side stays from its end.</param>
+    /// <param name="dashesFrom">Where the first dash starts, if not at the side's start. Both cells beside
+    /// a collapsed border draw it, over lengths that depend on the borders each meets, and their
+    /// dashes have to fall on each other (border-conflict-example-001).</param>
     private static void DrawBorderSide(SKCanvas canvas, float x1, float y1, float x2, float y2,
                                         float width, SKColor color, BorderStyle style,
                                         bool leading = false, bool collapsed = false,
-                                        float innerStart = 0f, float innerEnd = 0f)
+                                        float innerStart = 0f, float innerEnd = 0f, float? dashesFrom = null)
     {
         if (width <= 0 || style == BorderStyle.None || style == BorderStyle.Hidden) return;
 
@@ -311,7 +327,9 @@ internal static partial class Drawer
         }
 
         using var paint = new SKPaint { Color = color, StrokeWidth = width, IsAntialias = true };
-        ApplyBorderStyle(paint, style);
+        var phase = dashesFrom is { } origin ? (Math.Abs(y1 - y2) < 0.01f ? x1 : y1) - origin : 0f;
+        var period = width * (style == BorderStyle.Dotted ? 2 : 5);
+        ApplyBorderStyle(paint, style, (phase % period + period) % period);
         canvas.DrawLine(x1, y1, x2, y2, paint);
     }
 

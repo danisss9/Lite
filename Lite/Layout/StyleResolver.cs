@@ -405,6 +405,14 @@ internal static class StyleResolver
                 winners[prop] = (tier, rule.Specificity, rule.Order, val);
             }
 
+        // A shorthand sets its longhands at its own place in the cascade, so it beats a weaker rule's
+        // longhand: '.ahem { font: … }' over the user-agent sheet's 'pre { font-family: … }'
+        // (floats-137). The longhand then reads the fresh computed style.
+        foreach (var (prop, win) in winners.ToList())
+            if (winners.Any(w => prop.StartsWith(w.Key + "-", StringComparison.OrdinalIgnoreCase) &&
+                    (w.Value.Tier, w.Value.Specificity, w.Value.Order).CompareTo((win.Tier, win.Specificity, win.Order)) > 0))
+                winners.Remove(prop);
+
         // Tiers 0-2 (UA/user/author normal) lose to an inline style (whether in StyleOverrides
         // or still in the element's static style="" attribute); the important tiers (3-4)
         // override even normal inline styles (§6.4.3).
@@ -417,6 +425,16 @@ internal static class StyleResolver
                 (inlineDecl is not null && inlineDecl.ContainsKey(prop)))) continue;
             node.StyleOverrides[prop] = win.Value;
             node.CascadeAppliedProps.Add(prop);
+            // The 'background' getters read the longhands (background-position-201 edits the rule's
+            // position, and its 'no-repeat' has to stay). A stronger longhand is still a winner here.
+            if (prop != "background" || Parser.SplitBackgroundShorthand(win.Value) is not { } longhands) continue;
+            foreach (var (longhand, value) in longhands)
+            {
+                if (value is null || winners.ContainsKey(longhand) || node.StyleOverrides.ContainsKey(longhand) ||
+                    win.Tier < 3 && inlineDecl?.ContainsKey(longhand) == true) continue;
+                node.StyleOverrides[longhand] = value;
+                node.CascadeAppliedProps.Add(longhand);
+            }
         }
 
         // Resolve the cascade-wide keywords initial / inherit / unset against PropertyTable.
@@ -544,7 +562,7 @@ internal static class StyleResolver
     /// pixels, and a declared value with a font-relative or percentage unit is not copied
     /// verbatim (a child re-resolving "2em" would double it) — the getters already resolve
     /// those against the declaring element.</summary>
-    private static string? EffectiveValue(LayoutNode node, string prop)
+    internal static string? EffectiveValue(LayoutNode node, string prop)
     {
         if (prop == "font-size")
             return node.GetFontSize().ToString(System.Globalization.CultureInfo.InvariantCulture) + "px";

@@ -393,7 +393,7 @@ internal static partial class BoxEngine
         if (hasExplicitW)
         {
             var isBB = child.Style.GetPropertyValueSafe("box-sizing") == "border-box";
-            childContentW = isBB
+            childContentW = isBB && !replaced.HasValue
                 ? Math.Max(0, explicitW - border.Left - border.Right - padding.Left - padding.Right)
                 : explicitW;
         }
@@ -707,7 +707,7 @@ internal static partial class BoxEngine
         float wantedW;
         if (replaced.HasValue)
         {
-            wantedW = (isBB ? Math.Max(0f, replaced.Value.Width - horizBp) : replaced.Value.Width) + horizBp;
+            wantedW = replaced.Value.Width + horizBp;
         }
         else if (!child.IsAutoWidth())
         {

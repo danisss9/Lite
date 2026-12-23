@@ -597,7 +597,13 @@ internal static class TextMeasure
         var unitsPerEm = headTable[18] << 8 | headTable[19];
         if (unitsPerEm <= 0) return 0f;
         var gap = (short)(hheaTable[8] << 8 | hheaTable[9]);
-        return gap <= 0 ? 0f : gap / (float)unitsPerEm;
+        if (gap <= 0) return 0f;
+        // The ascent and descent in use may already hold the gap: Windows' are the OS/2 table's, and
+        // Consolas' are taller than its 'hhea' ones by exactly its gap. Only the rest is extra.
+        short Hhea(int at) => (short)(hheaTable[at] << 8 | hheaTable[at + 1]);
+        using var em = new SKFont(typeface, unitsPerEm);
+        var inUse = em.Metrics.Descent - em.Metrics.Ascent;
+        return MathF.Max(0f, gap - MathF.Max(0f, inUse - (Hhea(4) - Hhea(6)))) / unitsPerEm;
     }
 
     /// <summary>The vertical metrics layout reads off a font — the distances above and below

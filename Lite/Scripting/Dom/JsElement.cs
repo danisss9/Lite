@@ -2107,7 +2107,12 @@ public class JsElement
     }
 
     // ---- style ----
-    public JsStyle style => _style ??= new JsStyle(Node);
+    /// <summary>CSSOM §6.6: 'style' forwards an assignment to its cssText ([PutForwards=cssText]).</summary>
+    public object style
+    {
+        get => _style ??= new JsStyle(Node);
+        set => ((JsStyle)style).cssText = value?.ToString() ?? "";
+    }
     public string className
     {
         get => Node.Attributes.GetValueOrDefault("class", string.Empty);
@@ -2909,7 +2914,8 @@ public class JsElement
             // block <h6> into the new wrapper and left it also under the old span, so the same
             // LayoutNode appeared twice and the margin chain never terminated).
             var previousDomParent = childDom.Parent;
-            parentDom.AppendChild(childDom);
+            if (JsEngine.For(_engine)?.AppendBefore(parentDom, childDom) is { } next) parentDom.InsertBefore(childDom, next);
+            else parentDom.AppendChild(childDom);
             ReProjectAfterMutation();
             ReProjectPreviousParent(previousDomParent, parentDom);
             var idx = Node.Children.IndexOf(child.Node);
@@ -2968,7 +2974,7 @@ public class JsElement
             if (refNode?.DomNode is { } reference && !ReferenceEquals(reference.Parent, parentDom))
                 ThrowDom("NotFoundError", "Reference node not found");
             var previousDomParent = childDom.Parent;
-            parentDom.InsertBefore(childDom, refNode?.DomNode);
+            parentDom.InsertBefore(childDom, refNode is null ? JsEngine.For(_engine)?.AppendBefore(parentDom, childDom) : refNode.DomNode);
             ReProjectAfterMutation();
             ReProjectPreviousParent(previousDomParent, parentDom);
             StyleResolver.ApplyTree(newNode.Node);
@@ -4019,12 +4025,23 @@ public class JsElement
     {
         var evt = new JsEvent();
         evt.Init("click", true, true);
-        dispatchEvent(evt);
 
-        // Activation behavior for input elements (§4.10.5.3): runs as the default action
-        // AFTER the click event dispatch. If the event was canceled (preventDefault), the
-        // activation behavior does not run — the checkbox/radio state is left unchanged.
-        if (evt.defaultPrevented) return;
+        // An input's legacy-pre-activation behavior (HTML §4.10.5.3) runs BEFORE the event is
+        // dispatched, so a listener reads the new state (inline-formatting-context-010b); a
+        // canceled event puts the old state back.
+        var before = FormState.CheckedBoxes.ToArray();
+        PreActivate();
+        var after = FormState.CheckedBoxes.ToHashSet();
+        dispatchEvent(evt);
+        if (!evt.defaultPrevented) return;
+        after.SymmetricExceptWith(before);
+        foreach (var key in after)
+            if (before.Contains(key)) FormState.CheckedBoxes.Add(key);
+            else FormState.CheckedBoxes.Remove(key);
+    }
+
+    private void PreActivate()
+    {
         if (Node.TagName == "INPUT" && !Node.Attributes.ContainsKey("disabled"))
         {
             var type = InputType;
@@ -4062,8 +4079,14 @@ public class JsElement
     }
 
     // ---- querySelector on element / DocumentFragment (ParentNode) ----
+    /// <summary>The first match that belongs to the page: 'style' finds the engine's own sheets first.</summary>
+    internal static IElement? FirstMatch(Engine engine, IParentNode parent, string selector) =>
+        parent.QuerySelector(selector) is { } first && IsOriginSheet(engine, first)
+            ? parent.QuerySelectorAll(selector).FirstOrDefault(e => !IsOriginSheet(engine, e))
+            : parent.QuerySelector(selector);
+
     public JsElement? querySelector(string selector) => DomNode is IParentNode parent
-        ? parent.QuerySelector(selector) is { } found && !IsOriginSheet(_engine, found) ? Wrap(found) : null
+        ? FirstMatch(_engine, parent, selector) is { } found ? Wrap(found) : null
         : SelectorEngine.QuerySelector(Node, selector, _engine);
 
     public JsNodeList querySelectorAll(string selector)
