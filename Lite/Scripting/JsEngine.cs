@@ -102,6 +102,31 @@ internal class JsEngine : IDisposable
         TaskEnqueued?.Invoke();
     }
 
+    // Work on a pool thread that will queue a macrotask when it finishes (fetch, XHR, worker and
+    // script loads). Raised before the work starts and lowered after its task is queued, so a
+    // reader that sees zero here also sees that task in the queue.
+    private int _backgroundWork;
+
+    /// <summary>Runs <paramref name="work"/> on a pool thread and counts it as pending until it
+    /// ends. Work that reports back to the page must queue its macrotask before returning.</summary>
+    internal void RunInBackground(Func<Task> work)
+    {
+        Interlocked.Increment(ref _backgroundWork);
+        _ = Task.Run(async () =>
+        {
+            try { await work().ConfigureAwait(false); }
+            finally { Interlocked.Decrement(ref _backgroundWork); }
+        });
+    }
+
+    private readonly List<WeakReference<Media.IMediaBackend>> _media = [];
+
+    /// <summary>Remembers a media element's backend: a playing one dispatches events on its own.</summary>
+    internal void TrackMedia(Media.IMediaBackend backend) => _media.Add(new(backend));
+
+    private bool HasActiveMedia => _media.Any(reference =>
+        reference.TryGetTarget(out var backend) && (!backend.Paused || backend.ReadyState == 0));
+
     internal bool HasPendingTasks => !_macrotasks.IsEmpty || _imports.Count > 0 || _moduleLoader.HasPendingLoads;
 
     /// <summary>
@@ -2368,6 +2393,38 @@ internal class JsEngine : IDisposable
 
     /// <summary>True if this engine or any nested iframe engine has pending macrotasks.</summary>
     internal bool HasPendingTreeTasks => HasPendingTasks || NestedEngines().Any(e => e.HasPendingTreeTasks);
+
+    /// <summary>What can still change this page without outside input, or null when nothing can: no
+    /// queued or background work, animation frame, playing media, worker timer or timer, here or in
+    /// a nested context. A conformance-harness probe; it changes nothing. Call it between turns on
+    /// the engine's thread. <paramref name="exceptTimer"/> names one of this window's timers to
+    /// overlook (the test harness's own timeout).</summary>
+    internal string? PendingActivity(int? exceptTimer = null)
+    {
+        // Read before the task queue: finished work has already queued its task (RunInBackground).
+        if (Volatile.Read(ref _backgroundWork) != 0) return "background";
+        if (HasPendingTasks) return "task";
+        if (HasPendingRAF) return "animation-frame";
+        if (HasActiveMedia) return "media";
+        if (_workers.Any(worker => worker.HasTimers)) return "worker-timer";
+        if (_jsWindow.HasTimersExcept(exceptTimer)) return "timer";
+        foreach (var child in NestedEngines())
+            if (child.PendingActivity() is { } activity)
+                return activity.StartsWith("nested-", StringComparison.Ordinal) ? activity : "nested-" + activity;
+        return null;
+    }
+
+    /// <summary>This window's only pending timer, when it has exactly one and it is a timeout.</summary>
+    internal (int Id, int DelayMs)? SoleTimeout => _jsWindow.SoleTimeout;
+
+    /// <summary>The script text of this window's pending timer, or null.</summary>
+    internal string? TimerSource(int id) => _jsWindow.TimerSource(id);
+
+    /// <summary>Whether this window's timer is still pending.</summary>
+    internal bool HasTimer(int id) => _jsWindow.HasTimer(id);
+
+    /// <summary>Makes a pending timer due now; it then fires through the ordinary timer path.</summary>
+    internal void ExpireTimer(int id) => _jsWindow.ExpireTimer(id);
 
     /// <summary>Milliseconds until this window's earliest pending one-shot timer, or null with
     /// none (a harness probe, <see cref="Dom.JsWindow.NextOneShotTimerMs"/>).</summary>

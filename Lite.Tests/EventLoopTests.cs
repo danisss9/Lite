@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Lite;
+using Lite.Conformance.Harness;
 using Lite.Models;
 using Lite.Scripting;
 using static Lite.Tests.TestRunner;
@@ -121,6 +122,111 @@ public static class EventLoopTests
         e.DrainTasks();
         Equal(1, Convert.ToInt32(Global(e, "__ran")));
         True(e.NextOneShotTimerMs is null, "the timeout ran and left nothing pending");
+    }
+
+    [Test]
+    public static void PendingActivity_NamesWhatCanStillRunScript()
+    {
+        var e = NewEngine();
+        void Settles(string after) => True(WaitFor(() => { e.DrainTasks(); return e.PendingActivity() is null; }),
+            $"nothing should be left after {after} ({e.PendingActivity()})");
+
+        Settles("creation");
+        e.EnqueueMacrotask(() => { });
+        Equal("task", e.PendingActivity());
+        Settles("the task");
+        e.Execute("globalThis.__id = setTimeout(function () {}, 60000);");
+        Equal("timer", e.PendingActivity());
+        True(e.PendingActivity(e.SoleTimeout?.Id) is null, "the excepted timer does not count");
+        e.Execute("setInterval(function () {}, 60000);");
+        Equal("timer", e.PendingActivity(Convert.ToInt32(Global(e, "__id"))));
+        True(e.SoleTimeout is null, "two timers are pending");
+        e.Execute("for (var i = 0; i < 9; i++) clearTimeout(i);");
+        Settles("the timers were cleared");
+        e.Execute("requestAnimationFrame(function () {});");
+        Equal("animation-frame", e.PendingActivity());
+        e.FlushRAFTree(16);
+        Settles("the frame");
+    }
+
+    [Test]
+    public static void PendingActivity_CoversBackgroundWorkUntilItsTaskIsQueued()
+    {
+        var e = NewEngine();
+        var gate = new TaskCompletionSource();
+        e.RunInBackground(async () =>
+        {
+            await gate.Task;
+            e.EnqueueMacrotask(() => e.Execute("globalThis.__landed = 1;"));
+        });
+        Equal("background", e.PendingActivity());
+        gate.SetResult();
+        // A reader may see the work or its task, but never neither.
+        True(WaitFor(() =>
+        {
+            var activity = e.PendingActivity();
+            True(activity is "background" or "task", $"work in flight read as {activity ?? "nothing"}");
+            return activity == "task";
+        }), "the finished work should queue its task");
+        e.DrainTasks();
+        Equal(1, Convert.ToInt32(Global(e, "__landed")));
+        True(WaitFor(() => e.PendingActivity() is null), "the work is over");
+
+        e.RunInBackground(() => throw new InvalidOperationException("expected"));
+        True(WaitFor(() => e.PendingActivity() is null), "failed work must not stay pending");
+        e.Execute("fetch('data:text/plain,x').then(function () { globalThis.__fetched = 1; });");
+        True(e.PendingActivity() is "background" or "task", $"a fetch is pending ({e.PendingActivity()})");
+    }
+
+    private const string HarnessTimeout =
+        "var this_obj = { timeout: function () { globalThis.__end = 'timeout'; } }; setTimeout(function () { this_obj.timeout(); }, 10000);";
+
+    [Test]
+    public static void StalledPage_GetsItsHarnessTimeoutEarly()
+    {
+        var e = NewEngine();
+        e.Execute(HarnessTimeout);
+        var clock = Stopwatch.StartNew();
+        True(HeadlessPage.PumpUntilStalled(e, () => Global(e, "__end") is not null, 20_000, StallMode.Stop), "the timeout should fire");
+        Equal("timeout", Global(e, "__end")?.ToString());
+        True(clock.ElapsedMilliseconds is >= 900 and < 8_000, $"fired after {clock.ElapsedMilliseconds} ms");
+        // With nothing left at all there is no report to wait for.
+        clock.Restart();
+        True(!HeadlessPage.PumpUntilStalled(e, () => false, 20_000, StallMode.Stop), "no report");
+        True(clock.ElapsedMilliseconds < 8_000, $"gave up after {clock.ElapsedMilliseconds} ms");
+    }
+
+    [Test]
+    public static void SlowPage_IsNotStalled()
+    {
+        // A response slower than the stall grace still decides the page's result.
+        var e = NewEngine();
+        e.Execute(HarnessTimeout);
+        e.RunInBackground(async () =>
+        {
+            await Task.Delay(2_500);
+            e.EnqueueMacrotask(() => e.Execute("globalThis.__end = 'response';"));
+        });
+        True(HeadlessPage.PumpUntilStalled(e, () => Global(e, "__end") is not null, 20_000, StallMode.Stop), "the response should arrive");
+        Equal("response", Global(e, "__end")?.ToString());
+
+        // A page's own long timer is not the harness's: it is never fired early.
+        var own = NewEngine();
+        own.Execute("setTimeout(function () { globalThis.__end = 'own'; }, 10000);");
+        True(!HeadlessPage.PumpUntilStalled(own, () => Global(own, "__end") is not null, 2_000, StallMode.Stop), "not due yet");
+    }
+
+    [Test]
+    public static void StallAudit_WaitsAndReportsLateActivity()
+    {
+        var e = NewEngine();
+        e.Execute(HarnessTimeout);
+        var lines = new List<string>();
+        // Queued behind the probe's back, as an uncounted source of work would be.
+        using var hidden = new Timer(_ => e.EnqueueMacrotask(() => e.Execute("globalThis.__end = 'late';")), null, 2_000, Timeout.Infinite);
+        True(HeadlessPage.PumpUntilStalled(e, () => Global(e, "__end") is not null, 20_000, StallMode.Audit, lines.Add), "the page should finish");
+        Equal("late", Global(e, "__end")?.ToString());
+        True(lines.Count == 1 && lines[0].StartsWith("BROKEN", StringComparison.Ordinal), string.Join('|', lines));
     }
 
     [Test]

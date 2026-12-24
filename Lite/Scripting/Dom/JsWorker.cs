@@ -15,6 +15,10 @@ internal sealed class JsWorker
     private int _nextTimerId;
     private readonly Dictionary<int, System.Threading.Timer> _timers = [];
 
+    /// <summary>Whether a worker timer is pending: with none, the worker only runs when the page
+    /// posts to it. Its script load counts as the owner's background work.</summary>
+    internal bool HasTimers => _timers.Count > 0;
+
     public JsValue? onmessage { get; set; }
     public JsValue? onerror { get; set; }
 
@@ -32,7 +36,7 @@ internal sealed class JsWorker
     {
         _owner = owner;
         var url = owner.ResolveAgainstCurrent(source) ?? source;
-        _ = Task.Run(async () =>
+        owner.RunInBackground(async () =>
         {
             try
             {

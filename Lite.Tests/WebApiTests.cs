@@ -35,6 +35,39 @@ public static class WebApiTests
     }
 
     [Test]
+    public static void PendingActivity_SeesWorkersAndNestedPages()
+    {
+        var page = Parser.ParseChildPage("<!doctype html><title>stall</title><iframe srcdoc='<p>child</p>'></iframe>", true,
+            "http://worker.test/", 400, 200);
+        bool Reaches(string? expected)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < 5_000)
+            {
+                page.Engine.DrainTree();
+                page.Engine.FlushRAFTree(0);
+                if (page.Engine.PendingActivity() == expected) return true;
+                Thread.Sleep(5);
+            }
+            return false;
+        }
+
+        True(Reaches(null), $"the loaded page should settle ({page.Engine.PendingActivity()})");
+        var source = Uri.EscapeDataString("self.onmessage = () => { self.t = setInterval(() => {}, 1000); }; ");
+        page.Engine.Execute($"globalThis.worker = new Worker('data:text/javascript,{source}');");
+        True(page.Engine.PendingActivity() is "background" or "task", "a worker script is loading");
+        True(Reaches(null), "a worker that only listens cannot act alone");
+        page.Engine.Execute("worker.postMessage(1);");
+        True(Reaches("worker-timer"), $"the worker's interval is pending ({page.Engine.PendingActivity()})");
+        page.Engine.Execute("worker.terminate();");
+        True(Reaches(null), $"a terminated worker is over ({page.Engine.PendingActivity()})");
+
+        var child = page.Engine.NestedEngines().Single();
+        child.Execute("setTimeout(function () {}, 60000);");
+        Equal("nested-timer", page.Engine.PendingActivity());
+    }
+
+    [Test]
     public static void Worker_TransfersMessagePortToPage()
     {
         var page = Parser.ParseChildPage("<!doctype html><title>worker port</title>", true,

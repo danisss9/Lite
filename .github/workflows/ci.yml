@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      stalls:
+        description: "HTML 5.0 pages with nothing left to run: stop them early, audit that verdict, or wait"
+        type: choice
+        options: [stop, audit, wait]
+        default: stop
   schedule:
     - cron: "23 3 * * *"
 
@@ -347,7 +353,11 @@ jobs:
         shell: pwsh
         run: tar -xzf html5-runner-build.tar.gz
 
+      # LITE_WPT_STALLS=audit waits like a browser would and records whether any page did
+      # something after the runner would have stopped it (WptRunner.Stalls).
       - name: HTML 5.0 reviewed assertions (shard ${{ matrix.shard }}/16)
+        env:
+          LITE_WPT_STALLS: ${{ inputs.stalls || 'stop' }}
         run: dotnet Lite.Conformance/bin/Release/net8.0/Lite.Conformance.dll --suite html5 --shard ${{ matrix.shard }}/16 --parallel 2 --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-16.json
 
       - name: Upload shard evidence
@@ -355,7 +365,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: html5-shard-${{ matrix.shard }}
-          path: Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-16.json
+          path: |
+            Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-16.json
+            Lite.Conformance/artifacts/stall-audit-*.tsv
           if-no-files-found: warn
 
   # Every push and pull request runs the whole reviewed no-regression baseline, and only that:

@@ -821,6 +821,20 @@ internal static class WptRunner
         };
     }
 
+    /// <summary>LITE_WPT_STALLS: unset or "stop" ends a stalled page early, "wait" waits out its timeout,
+    /// and "audit" waits and records whether the page did anything after it was called stalled
+    /// (artifacts\stall-audit-*.tsv; a BROKEN line is a gap in JsEngine.PendingActivity).</summary>
+    private static readonly StallMode Stalls = Environment.GetEnvironmentVariable("LITE_WPT_STALLS") switch
+    {
+        null or "" or "stop" => StallMode.Stop,
+        "audit" => StallMode.Audit,
+        "wait" => StallMode.Wait,
+        var other => throw new InvalidDataException($"LITE_WPT_STALLS: unknown mode '{other}'"),
+    };
+
+    private static string StallAuditFile =>
+        Path.Combine(ConformancePaths.EnsureArtifacts(), $"stall-audit-{Environment.ProcessId}.tsv");
+
     private static RunResult RunInProcess(string url, bool testDriver = false)
     {
         string? reportJson = null;
@@ -861,7 +875,8 @@ internal static class WptRunner
             }
             if (engine is null)
                 return new RunResult(Cat.Crash, "page load produced no JS engine", 0, 0);
-            HeadlessPage.PumpUntil(engine, () => reports.ContainsKey(engine), TestTimeoutMs * 6);
+            HeadlessPage.PumpUntilStalled(engine, () => reports.ContainsKey(engine), TestTimeoutMs * 6, Stalls,
+                Stalls == StallMode.Audit ? line => File.AppendAllText(StallAuditFile, $"{line}\t{url}\n") : null);
             reports.TryGetValue(engine, out reportJson);
         }
         catch (Exception ex)
