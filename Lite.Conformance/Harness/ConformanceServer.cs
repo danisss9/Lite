@@ -52,15 +52,18 @@ internal static class ConformanceServer
 
     private const string LocalBaseVariable = "LITE_LOCAL_BASE_URL";
 
+    /// <summary>The server of this repository's own pages. A worker's own base is its test's origin, which
+    /// may be the upstream server; the pages only this repository has (the authored references) still
+    /// come from the local one it inherits.</summary>
+    internal static string LocalBaseUrl =>
+        Environment.GetEnvironmentVariable(LocalBaseVariable) is { Length: > 0 } inherited ? inherited : BaseUrl;
+
     internal static string TestUrl(string path)
     {
         var upstream = Environment.GetEnvironmentVariable("LITE_WPT_BASE_URL");
         var local = path.StartsWith("lite/", StringComparison.Ordinal) || path.StartsWith("css21/", StringComparison.Ordinal) ||
             path.StartsWith(OfficialCatalog.UrlPrefix, StringComparison.Ordinal);
-        // A worker's own base is its test's origin, which may be the upstream server; the pages only
-        // this repository has (the authored references) still come from the local one it inherits.
-        var localBase = Environment.GetEnvironmentVariable(LocalBaseVariable) is { Length: > 0 } inherited ? inherited : BaseUrl;
-        return $"{(local ? localBase : string.IsNullOrWhiteSpace(upstream) ? BaseUrl : upstream.TrimEnd('/'))}/{path.TrimStart('/')}";
+        return $"{(local ? LocalBaseUrl : string.IsNullOrWhiteSpace(upstream) ? BaseUrl : upstream.TrimEnd('/'))}/{path.TrimStart('/')}";
     }
 
     public static void Start(bool cssRegressionMode = true)
@@ -89,6 +92,12 @@ internal static class ConformanceServer
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
 
         var app = builder.Build();
+
+        // An outside site two CSS 2.1 cases depend on; by host, so it shadows no test path.
+        app.Use(async (ctx, next) =>
+        {
+            if (!await DelayedFile.TryHandleAsync(ctx)) await next();
+        });
 
         var contentTypes = new FileExtensionContentTypeProvider();
         contentTypes.Mappings[".any.js"] = "text/javascript";
