@@ -240,6 +240,10 @@ The phases, in order:
     its support sheet. On a mismatch, an unreachable server or a non-HTTP URL, the run
     refuses to start rather than stamp `upstream-wpt`. Pinned by
     `Css21CoverageTests.UpstreamProbe_AcceptsOnlyAServerThatServesThePinnedCheckout`.
+  - **Outside site answered locally (24 December).** `cascade-import-003` and `-004` load their
+    sheets from `http://software.hixie.ch/utilities/cgi/test-tools/delayed-file`, and CI failed
+    both when it could not reach that site. `Harness/DelayedFile.cs` now returns the same bytes
+    after the same pause, and `Css21FullRunner.LoopbackPort` sends that host to it.
   - **Routing checked.** With the base URL set, the parent hands each worker the upstream
     URL, and WPT pages, their references and twin reads all resolve through
     `ConformanceServer.TestUrl`. Official and curated cases stay on the local server.

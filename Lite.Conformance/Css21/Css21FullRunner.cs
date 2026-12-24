@@ -16,12 +16,20 @@ internal static class Css21FullRunner
 
     /// <summary>The upstream server names its second origin www.not-web-platform.test, which WPT expects in
     /// the hosts file. The complete run finds those reserved names on this machine by itself
-    /// (cross-domain-iframe-paint-order). The variable carries the setting to the worker processes.</summary>
+    /// (cross-domain-iframe-paint-order), and the outside site two cases load their sheets from
+    /// (<see cref="DelayedFile"/>). The variable carries the setting to the worker processes.</summary>
     internal static void MapWptHosts(bool enable = false)
     {
         if (enable) Environment.SetEnvironmentVariable(WptHostsVariable, "1");
-        if (Environment.GetEnvironmentVariable(WptHostsVariable) == "1") Lite.Network.BrowserSession.LoopbackHost = IsWptHost;
+        if (Environment.GetEnvironmentVariable(WptHostsVariable) == "1") Lite.Network.BrowserSession.LoopbackPort = LoopbackPort;
     }
+
+    /// <summary>WPT's own hosts keep their port, where the upstream server listens; the delayed-file site
+    /// is the local server, whatever port it got.</summary>
+    internal static int? LoopbackPort(System.Net.DnsEndPoint address) =>
+        IsWptHost(address.Host) ? address.Port
+        : DelayedFile.IsSite(address.Host) && address.Port == 80 ? new Uri(ConformanceServer.LocalBaseUrl).Port
+        : null;
 
     internal static bool IsWptHost(string host) =>
         new[] { "web-platform.test", "not-web-platform.test" }.Any(domain =>

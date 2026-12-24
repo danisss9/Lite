@@ -242,13 +242,43 @@ public static class XhtmlTests
         using var server = new XmlTestServer();
         try
         {
-            BrowserSession.LoopbackHost = Lite.Conformance.Css21.Css21FullRunner.IsWptHost;
+            BrowserSession.LoopbackPort = Lite.Conformance.Css21.Css21FullRunner.LoopbackPort;
             using var session = new BrowserSession();
             var address = server.BaseUrl.Replace("127.0.0.1", "www.not-web-platform.test").Replace("localhost", "www.not-web-platform.test");
             var page = Parser.TraversePage(new NavigationRequest(address + "/append.xht"), 800, 600, session);
             Equal("www.not-web-platform.test x", page.Engine.RawEngine.Evaluate("location.hostname + ' ' + document.querySelector('p').textContent").ToString());
         }
-        finally { BrowserSession.LoopbackHost = null; }
+        finally { BrowserSession.LoopbackPort = null; }
+    }
+
+    [Test]
+    public static void DelayedStyleSheets_ComeFromTheRunnerInsteadOfTheirSite()
+    {
+        // cascade-import-003/004: every sheet comes from software.hixie.ch, a run that missed it failed both.
+        Lite.Conformance.Harness.ConformanceServer.Start(cssRegressionMode: false);
+        try
+        {
+            var redirect = Lite.Conformance.Css21.Css21FullRunner.LoopbackPort;
+            True(redirect(new("example.com", 80)) is null && redirect(new("software.hixie.ch", 443)) is null, "other addresses are left alone");
+            True(redirect(new("www.not-web-platform.test", 8000)) == 8000, "WPT's own hosts keep their port");
+            True(redirect(new("software.hixie.ch", 80)) == new Uri(Lite.Conformance.Harness.ConformanceServer.BaseUrl).Port, "the site is the local server");
+
+            BrowserSession.LoopbackPort = redirect;
+            using var session = new BrowserSession();
+            const string site = "http://software.hixie.ch/utilities/cgi/test-tools/";
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            using var sheet = session.Client.GetAsync(site + "delayed-file?pause=0.3&mime=text%2Fcss&text=.a+%7B+color%3A+green%3B+%7D%0D%0A.b+%7B+%7D").GetAwaiter().GetResult();
+            Equal(".a { color: green; }\r\n.b { }", sheet.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+            Equal("text/css", sheet.Content.Headers.ContentType!.ToString());
+            True(watch.ElapsedMilliseconds >= 250, $"the pause is kept, answered after {watch.ElapsedMilliseconds} ms");
+            using var unknown = session.Client.GetAsync(site + "echo").GetAwaiter().GetResult();
+            True(unknown.StatusCode == System.Net.HttpStatusCode.NotFound, "the rest of the site is not made up");
+        }
+        finally
+        {
+            BrowserSession.LoopbackPort = null;
+            Lite.Conformance.Harness.ConformanceServer.Stop();
+        }
     }
 
     private sealed class XmlTestServer : IDisposable

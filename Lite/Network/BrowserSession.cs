@@ -58,9 +58,10 @@ internal sealed class BrowserSession : IDisposable
         NoCookieModuleClient = CreateClient(allowAutoRedirect: false, useCookies: false);
     }
 
-    /// <summary>Host names that sessions created from now on find on this machine, without a name
-    /// lookup: the conformance runner's counterpart of a browser's --host-resolver-rules.</summary>
-    internal static Func<string, bool>? LoopbackHost { get; set; }
+    /// <summary>The port of this machine where sessions created from now on find an address, without a
+    /// name lookup; null leaves the address alone. The conformance runner's counterpart of a browser's
+    /// --host-resolver-rules.</summary>
+    internal static Func<DnsEndPoint, int?>? LoopbackPort { get; set; }
 
     private HttpClient CreateClient(bool allowAutoRedirect, bool useCookies)
     {
@@ -76,13 +77,13 @@ internal sealed class BrowserSession : IDisposable
             AllowAutoRedirect = allowAutoRedirect,
             ConnectTimeout = TimeSpan.FromSeconds(2),
         };
-        if (LoopbackHost is { } loopback)
+        if (LoopbackPort is { } loopback)
             handler.ConnectCallback = async (context, cancel) =>
             {
                 var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
                 try
                 {
-                    if (loopback(context.DnsEndPoint.Host)) await socket.ConnectAsync(IPAddress.Loopback, context.DnsEndPoint.Port, cancel);
+                    if (loopback(context.DnsEndPoint) is { } port) await socket.ConnectAsync(IPAddress.Loopback, port, cancel);
                     else await socket.ConnectAsync(context.DnsEndPoint, cancel);
                     return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
                 }
