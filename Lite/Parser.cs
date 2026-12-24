@@ -872,9 +872,9 @@ internal static partial class Parser
         /// jump must account for it (the fork's index restore re-reads from the original
         /// insertion point, so only relative positions matter).</summary>
         internal long SyncFlushInserted;
-        /// <summary>Elements whose initial parsed &lt;details open&gt; toggle notification has
-        /// already been queued (before a live script ran), so post-parse QueueParsedDetailsNotifications
-        /// does not double-queue them.</summary>
+        /// <summary>The &lt;details&gt; elements whose toggle notification was already queued during
+        /// the parse, for a parsed 'open' attribute or by a live script's change, so that the later
+        /// parse passes do not queue it a second time.</summary>
         internal HashSet<IElement> QueuedDetailsElements = [];
         /// <summary>True once InjectOriginSheetsDom has run on this document (avoids duplicate
         /// UA sheet injection if RefreshLiveProjection ran mid-parse before ParseOpenedDocument).</summary>

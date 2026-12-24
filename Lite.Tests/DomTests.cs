@@ -130,6 +130,36 @@ public static class DomTests
     }
 
     [Test]
+    public static void Details_ToggleQueuedByAParserScriptKeepsItsTaskPosition()
+    {
+        // HTML 5.0 §4.11.1: the toggle task is queued when 'open' changes. The pass after the
+        // parse used to queue it again for a <details> a parser-inserted script had opened, which
+        // cancelled the first task and moved the event behind everything queued since: a 20 ms
+        // timeout that expired before the parse ended ran first (lite/html5/details-toggle.html).
+        // A message posted right after the change stands in for that timeout, without the clock.
+        const string html = """
+            <!doctype html><body><details id="parsed"></details>
+            <script>
+            var order = [];
+            function log(name) { return function () { order.push(name); }; }
+            window.addEventListener('message', function (e) { order.push(e.data); });
+            var created = document.createElement('details');
+            document.body.appendChild(created);
+            created.addEventListener('toggle', log('created'));
+            created.open = true;
+            var parsed = document.getElementById('parsed');
+            parsed.addEventListener('toggle', log('parsed'));
+            parsed.setAttribute('open', '');
+            window.postMessage('message', '*');
+            </script>
+            <script>order.push('script');</script>
+            """;
+        var engine = Parser.ParseChildPage(html, true, "http://details-order.test/", 800, 600).Engine!;
+        for (var turn = 0; turn < 3; turn++) engine.DrainTasks();
+        Equal("script,created,parsed,message", engine.RawEngine.Evaluate("order.join(',')").ToString());
+    }
+
+    [Test]
     public static void EventHandlerAttribute_ReceivesEventParameterAndElementThis()
     {
         // HTML 8.1.5.1: the attribute value is a function body whose formal parameter is named

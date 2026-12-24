@@ -2510,6 +2510,11 @@ public class JsElement
 
     internal static void QueueDetailsToggle(LayoutNode node, JsEngine engine)
     {
+        // The parse passes queue the initial notification of each <details open> they have not seen
+        // yet. One that a parser-inserted script opened is queued here already; queuing it again
+        // would cancel this task and move the event behind the timers that expired meanwhile.
+        if (engine.LiveParserMode && node.DomNode is AngleSharp.Dom.IElement element)
+            engine.DocumentState.ParserContext?.QueuedDetailsElements.Add(element);
         var version = ++node.DetailsToggleVersion;
         engine.EnqueueMacrotask(() =>
         {
