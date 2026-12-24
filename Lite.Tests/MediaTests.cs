@@ -24,13 +24,28 @@ public static class MediaTests
 
     private static void Pump(JsEngine e)
     {
-        // The simulated timeline ticks in real time (10 ms), so a tight drain loop would never
-        // reach 'ended'; pump for up to 500 ms while sleeping between empty turns.
+        // A fixed 500 ms, for asserting that something does not happen; see PumpUntil otherwise.
         var sw = System.Diagnostics.Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < 500)
         {
             e.DrainTree();
             e.FlushMicrotasksTree();
+            Thread.Sleep(1);
+        }
+    }
+
+    /// <summary>Pumps until the script condition holds. The timeline's 10 ms ticks come from a
+    /// thread-pool timer, so on a loaded machine they can arrive seconds late: a test that expects
+    /// playback to finish waits for it, and only gives up after 30 s.</summary>
+    private static void PumpUntil(JsEngine e, string condition)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            e.DrainTree();
+            e.FlushMicrotasksTree();
+            e.Execute($"globalThis.__done = !!({condition});");
+            if ((bool)Val(e, "__done")! || sw.ElapsedMilliseconds >= 30_000) return;
             Thread.Sleep(1);
         }
     }
@@ -97,7 +112,7 @@ public static class MediaTests
             "['loadedmetadata','canplay','play','playing','timeupdate','pause','ended']" +
             ".forEach(function(t){v.addEventListener(t,function(){window.__ev.push(t);});});" +
             "v.play();</script>");
-        Pump(e);
+        PumpUntil(e, "__ev.indexOf('ended') >= 0");
 
         var ev = ((object[])Val(e, "__ev")!).Select(o => (string)o).ToList();
         var order = string.Join(",", ev);
@@ -141,7 +156,7 @@ public static class MediaTests
     public static void Media_AutoplayStartsPlayback()
     {
         var (e, root) = Load("<video id='v' autoplay data-duration='2' src='m.mp4'></video>");
-        Pump(e);
+        PumpUntil(e, "document.getElementById('v').ended");
         e.Execute("globalThis.ended = document.getElementById('v').ended;");
         Equal(true, (bool)Val(e, "ended")!);
     }
