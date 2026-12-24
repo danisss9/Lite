@@ -39,7 +39,7 @@ namespace AngleSharp.Css.Dom
         {
             var keyword = CssKeywords.BangImportant;
 
-            if (value.EndsWith(keyword))
+            if (value.EndsWith(keyword, StringComparison.Ordinal))
             {
                 return value.Remove(value.Length - keyword.Length).Trim();
             }

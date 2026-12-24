@@ -857,7 +857,7 @@ internal static partial class BoxEngine
 
     /// <summary>True when the property's value is a percentage (e.g. "100%").</summary>
     private static bool IsPercentValue(LayoutNode node, string prop)
-        => RawStyle(node, prop)?.TrimEnd().EndsWith("%") == true;
+        => RawStyle(node, prop)?.TrimEnd().EndsWith('%') == true;
 
     /// <summary>
     /// The margin that collapses outward at a block's TOP edge (CSS 2.1 §8.3.1): the block's own

@@ -25,7 +25,7 @@ namespace AngleSharp.Css.Values
 
         public ICssValue? Resolve(String name)
         {
-            if (name.StartsWith("--"))
+            if (name.StartsWith("--", StringComparison.Ordinal))
             {
                 var property = _properties.FirstOrDefault(m => m.Name.Equals(name, StringComparison.Ordinal));
                 return property?.RawValue;

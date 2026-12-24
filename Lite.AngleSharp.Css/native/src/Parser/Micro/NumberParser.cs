@@ -170,7 +170,7 @@ namespace AngleSharp.Css.Parser
                     return new CssIntegerValue(result);
                 }
 
-                var negative = value.StartsWith("-");
+                var negative = value.StartsWith("-", StringComparison.Ordinal);
                 var allNumbers = true;
                 var start = negative ? 1 : 0;
 

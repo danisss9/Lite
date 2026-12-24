@@ -31,8 +31,8 @@ namespace AngleSharp.Css.Dom
         {
             _name = new CssAnyValue(name);
             _value = value;
-            _min = name.StartsWith("min-");
-            _max = name.StartsWith("max-");
+            _min = name.StartsWith("min-", StringComparison.Ordinal);
+            _max = name.StartsWith("max-", StringComparison.Ordinal);
         }
 
         internal MediaFeature(String name, ICssValue value, String op)
