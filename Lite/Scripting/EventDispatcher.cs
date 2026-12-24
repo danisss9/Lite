@@ -278,9 +278,19 @@ internal static class EventDispatcher
     }
 
     /// <summary>Invokes a DOM EventListener (function or { handleEvent } object) with the
-    /// spec's <c>this</c> binding and <c>window.event</c> saved/restored around lookup+call.</summary>
+    /// spec's <c>this</c> binding and <c>window.event</c> saved/restored around lookup+call.
+    /// A listener another same-origin page added runs in that page's runtime, which also gets its
+    /// errors and runs its promise jobs; once that page is gone the listener does nothing.</summary>
     internal static void InvokeListener(JsEngine? engine, Engine raw, JsValue handler, object? currentTarget, JsValue evtVal)
     {
+        if (handler.Engine is { } own && !ReferenceEquals(own, raw))
+        {
+            if (JsEngine.For(own) is not { } owner) return;
+            try { InvokeListener(owner, own, handler, currentTarget, evtVal); }
+            catch (Exception ex) { owner.ReportListenerError(ex); }
+            owner.FlushMicrotasks();
+            return;
+        }
         var prevEvent = raw.GetValue("event");
         raw.SetValue("event", evtVal);
         try

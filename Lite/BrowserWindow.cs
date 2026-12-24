@@ -1619,8 +1619,9 @@ public class BrowserWindow
             click.pageY = (int)pageY;
             click.button = 0;
             click.isTrusted = true;
-            click.target = Scripting.Dom.JsElement.For(page.Engine.RawEngine, node);
-            EventDispatcher.DispatchEvent(node, click, page.Engine);
+            var element = Scripting.Dom.JsElement.For(page.Engine.RawEngine, node);
+            click.target = element;
+            element.DispatchClick(click, page.Engine);
             _host.PostTask();
         }
         (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
