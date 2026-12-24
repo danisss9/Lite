@@ -54,11 +54,25 @@ internal static class FormState
         return TextInputValues.GetValueOrDefault(key, string.Empty);
     }
 
+    /// <summary>Controls whose checkedness no longer takes its default: it was applied by a read, or
+    /// a write replaced it. Separate from <see cref="_initialized"/>, because reading a checkbox's
+    /// value says nothing about its checkedness.</summary>
+    private static readonly HashSet<Guid> _checkednessInitialized = [];
+
     public static bool IsChecked(Guid key, bool defaultChecked)
     {
-        if (_initialized.Add(key) && defaultChecked)
+        if (_checkednessInitialized.Add(key) && defaultChecked)
             CheckedBoxes.Add(key);
         return CheckedBoxes.Contains(key);
+    }
+
+    /// <summary>Sets a control's checkedness, so that a later first read does not apply the default
+    /// over it.</summary>
+    public static void SetChecked(Guid key, bool value)
+    {
+        _checkednessInitialized.Add(key);
+        if (value) CheckedBoxes.Add(key);
+        else CheckedBoxes.Remove(key);
     }
 
     /// <summary>Registers a radio button in a named group.</summary>

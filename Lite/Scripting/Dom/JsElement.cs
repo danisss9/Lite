@@ -1327,11 +1327,7 @@ public class JsElement
     public bool @checked
     {
         get => FormState.IsChecked(Node.NodeKey, Node.Attributes.ContainsKey("checked"));
-        set
-        {
-            if (value) FormState.CheckedBoxes.Add(Node.NodeKey);
-            else FormState.CheckedBoxes.Remove(Node.NodeKey);
-        }
+        set => FormState.SetChecked(Node.NodeKey, value);
     }
 
     /// <summary>LinkStyle.sheet (CSSOM / HTML §4.2.6): returns the associated CSSStyleSheet
@@ -4138,28 +4134,34 @@ public class JsElement
         // An input's legacy-pre-activation behavior (HTML §4.10.5.3) runs BEFORE the event is
         // dispatched, so a listener reads the new state (inline-formatting-context-010b); a
         // canceled event puts the old state back.
-        var before = FormState.CheckedBoxes.ToArray();
-        PreActivate();
-        var after = FormState.CheckedBoxes.ToHashSet();
+        var changed = new List<(Guid Key, bool Old)>();
+        PreActivate(changed);
         dispatchEvent(evt);
         if (!evt.defaultPrevented) return;
-        after.SymmetricExceptWith(before);
-        foreach (var key in after)
-            if (before.Contains(key)) FormState.CheckedBoxes.Add(key);
-            else FormState.CheckedBoxes.Remove(key);
+        foreach (var (key, old) in changed) FormState.SetChecked(key, old);
     }
 
-    private void PreActivate()
+    /// <summary>Applies the click's new checkedness and lists the controls it changed with their old state.</summary>
+    private void PreActivate(List<(Guid Key, bool Old)> changed)
     {
+        // The default checkedness counts as the old state even when nothing has read it yet. A
+        // control without one is left alone, so its checked attribute still works if set later.
+        static bool IsChecked(LayoutNode n) => n.Attributes.ContainsKey("checked")
+            ? FormState.IsChecked(n.NodeKey, defaultChecked: true)
+            : FormState.CheckedBoxes.Contains(n.NodeKey);
+        void Set(LayoutNode n, bool value)
+        {
+            if (IsChecked(n) == value) return;
+            FormState.SetChecked(n.NodeKey, value);
+            changed.Add((n.NodeKey, !value));
+        }
+
         if (Node.TagName == "INPUT" && !Node.Attributes.ContainsKey("disabled"))
         {
             var type = InputType;
             if (type == "checkbox")
             {
-                if (FormState.CheckedBoxes.Contains(Node.NodeKey))
-                    FormState.CheckedBoxes.Remove(Node.NodeKey);
-                else
-                    FormState.CheckedBoxes.Add(Node.NodeKey);
+                Set(Node, !IsChecked(Node));
             }
             else if (type == "radio")
             {
@@ -4179,10 +4181,10 @@ public class JsElement
                         if (!string.Equals(n.Attributes.GetValueOrDefault("name", ""), name,
                                 StringComparison.Ordinal)) continue;
                         if (!ReferenceEquals(FormValidation.FindFormOwner(n), formOwner)) continue;
-                        FormState.CheckedBoxes.Remove(n.NodeKey);
+                        Set(n, false);
                     }
                 }
-                FormState.CheckedBoxes.Add(Node.NodeKey);
+                Set(Node, true);
             }
         }
     }
