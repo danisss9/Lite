@@ -22,7 +22,8 @@ public readonly record struct LineEdges(float BandLeft, float BandRight, float C
 /// compound — <c>textarea:focus + span</c> styles the span while the textarea has focus.
 /// <paramref name="Style"/>, <paramref name="Specificity"/>, <paramref name="Order"/> and
 /// <paramref name="Origin"/> place it in the §6.4.1 cascade: the parser drops declarations a
-/// static rule outranks, and the live merge applies the rest in cascade order.</summary>
+/// static rule outranks, and the live merge applies the rest in cascade order, except what the
+/// style attribute, which scripts change, outranks at that time.</summary>
 internal sealed record DynamicRule(AngleSharp.Dom.IElement Element, string Selector, Dictionary<string, string> Properties,
     AngleSharp.Css.Dom.ICssStyleDeclaration Style, AngleSharp.Css.Priority Specificity, int Order, int Origin);
 
@@ -185,7 +186,7 @@ public class LayoutNode
     /// recomputed once per <see cref="Interaction.PseudoClassState.Epoch"/>.</summary>
     internal Dictionary<string, string>? DynamicStyles()
     {
-        if (!Interaction.PseudoClassState.AnyDynamicRules) return null;
+        if (!Interaction.PseudoClassState.AnyDynamicRules || Interaction.PseudoClassState.AtRest) return null;
         var epoch = Interaction.PseudoClassState.Epoch;
         if (_dynamicEpoch == epoch) return _dynamicStyles;
         // Marked first: resolving an inherited value reads this node's other properties.
@@ -209,7 +210,7 @@ public class LayoutNode
             catch { matches = false; }
             if (!matches) continue;
             merged ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (prop, value) in rule.Properties) merged[prop] = value;
+            foreach (var (prop, value) in Parser.NotInStyleAttribute(rule)) merged[prop] = value;
         }
         _dynamicStyles = merged;
         _dynamicEpoch = epoch;
@@ -275,12 +276,28 @@ public class LayoutNode
     /// </summary>
     public bool NeedsStyleResolution { get; set; }
 
+    /// <summary>True for an element or text that already has its style and that a script has put in
+    /// another place: the rules that match its subtree and the values it inherits may be others
+    /// there. <see cref="Lite.Layout.StyleResolver.ApplyTree"/> styles the subtree again once it is in the
+    /// document, and clears this.</summary>
+    internal bool Moved { get; private set; }
+
+    /// <summary>The rules on the order of siblings that this style was computed with, when it was
+    /// computed since the last <see cref="Layout.SiblingStyles"/> pass; the second for its generated boxes.</summary>
+    internal Layout.SiblingStyles.Matched? SiblingRules { get; set; }
+    internal Layout.SiblingStyles.Matched? SiblingPseudoRules { get; set; }
+
+    internal void MarkMoved() => Moved = !NeedsStyleResolution;
+
+    internal void ClearMoved() => Moved = false;
+
     /// <summary>
     /// Resolves a CSS property considering pseudo-class state and media overrides.
     /// Priority: :active (media > base) > :focus (media > base) > :hover (media > base) > media overrides > style overrides.
     /// </summary>
     public bool TryResolveStyle(string prop, out string val)
     {
+        if (Interaction.PseudoClassState.AtRest) return TryResolveRestingStyle(prop, out val);
         val = null!;
         // Animation/transition overrides have highest priority (live interpolated values)
         if (AnimationOverrides.TryGetValue(prop, out var va)) { val = ResolveVarRefs(va); return true; }
@@ -362,12 +379,23 @@ public class LayoutNode
         return sb.ToString();
     }
 
+    /// <summary>Forgets the :hover, :focus and :active rules of @media blocks.</summary>
+    internal void ClearMediaStateStyles()
+    {
+        MediaConditionalStyles.RemoveAll(style => style.Target != "override");
+        MediaHoverStyles.Clear();
+        MediaFocusStyles.Clear();
+        MediaActiveStyles.Clear();
+    }
+
     /// <summary>
     /// Re-evaluates all stored media-conditional styles against the given viewport dimensions
     /// and rebuilds the Media* dictionaries. Call this on every viewport resize.
     /// </summary>
     public void ReapplyMediaStyles(int viewportWidth, int viewportHeight)
     {
+        // Rules a script makes match later are tested against the same viewport.
+        if (Parent is null) Parser.OnViewportResized(OwningDocument, viewportWidth, viewportHeight);
         MediaOverrides.Clear();
         MediaHoverStyles.Clear();
         MediaFocusStyles.Clear();

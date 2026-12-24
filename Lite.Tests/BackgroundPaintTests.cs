@@ -652,6 +652,95 @@ public static class BackgroundPaintTests
     }
 
     [Test]
+    public static void InlineBackground_FollowsScriptedStyles()
+    {
+        var inline = $"background:{GreenTile()} 30px 20px no-repeat";
+        PaintsInline(new SKRectI(0, 20, 60, 35), inline, script: "el.style.backgroundRepeat = 'repeat-x';");
+        PaintsInline(new SKRectI(5, 5, 20, 20), inline, script: "el.style.backgroundPosition = '5px 5px';");
+        PaintsInline(new SKRectI(5, 5, 20, 20), $"background-image:{GreenTile()}",
+            script: "el.style.backgroundPosition = '5px 5px'; el.style.setProperty('background-repeat', 'no-repeat');");
+    }
+
+    [Test]
+    public static void InlineBackground_LeavesWithTheRemovedDeclaration()
+    {
+        // CSSOM §6.6.1: removing a declaration takes it out of the style attribute, so the cascade
+        // runs without it.
+        var inline = $"background:{GreenTile()} 30px 20px no-repeat";
+        PaintsInline(SKRectI.Empty, "background-color:red;width:20px", script: "el.style.backgroundColor = ''; el.style.width = '';");
+        PaintsInline(SKRectI.Empty, inline, script: "el.style.background = '';");
+        PaintsInline(SKRectI.Empty, inline, script: "el.style.removeProperty('background');");
+        PaintsInline(SKRectI.Empty, inline, script: "el.style.cssText = '';");
+        PaintsInline(SKRectI.Empty, inline, script: "el.removeAttribute('style');");
+        // The rule the declaration hid applies again.
+        PaintsInline(new SKRectI(0, 0, 60, 60), "background-color:white", "#t{background-color:red}", "el.style.backgroundColor = '';");
+        PaintsInline(new SKRectI(5, 5, 20, 20), inline, $"#t{{background:{GreenTile()} 5px 5px no-repeat}}", "el.style.background = '';");
+        // One longhand of a shorthand: the rest of the shorthand stays.
+        PaintsInline(new SKRectI(0, 20, 60, 35), $"background:{GreenTile()} 0 20px no-repeat", script: "el.style.backgroundRepeat = 'repeat-x';");
+        PaintsInline(new SKRectI(30, 20, 45, 35), inline + " red", script: "el.style.backgroundColor = '';");
+    }
+
+    [Test]
+    public static void InlineBackground_ScriptedShorthandReplacesEveryLonghand()
+    {
+        var inline = $"background:{GreenTile()} 30px 20px no-repeat";
+        foreach (var write in new[] { "el.style.background = 'green';", "el.style.setProperty('background', 'green');",
+                     "el.style.cssText = 'background: green';" })
+        {
+            using var bitmap = RenderInline(inline, script: write);
+            foreach (var (x, y) in new[] { (2, 2), (35, 25), (57, 57) })
+                True(bitmap.GetPixel(x, y) == new SKColor(0, 128, 0), $"{write} paints the whole box green, got {bitmap.GetPixel(x, y)} at {x},{y}");
+        }
+        PaintsInline(new SKRectI(5, 5, 20, 20), "background-color:red;background-size:40px 40px",
+            script: $"el.style.background = '{GreenTile()} 5px 5px no-repeat';");
+        PaintsInline(new SKRectI(5, 5, 25, 25), "", script: $"el.style.background = '{Ramp} 5px 5px / 20px 20px no-repeat';");
+        PaintsInline(new SKRectI(30, 20, 50, 40), "background-color:red",
+            script: $"el.style.background = 'url(x.png), {Ramp} 30px 20px / 20px 20px no-repeat';");
+        // A later longhand write goes on top of the shorthand.
+        PaintsInline(new SKRectI(5, 0, 20, 60), "",
+            script: $"el.style.background = '{GreenTile()} 5px 0 no-repeat'; el.style.backgroundRepeat = 'repeat-y';");
+    }
+
+    [Test]
+    public static void InlineBackground_FollowsTheStyleAttribute()
+    {
+        using (var bitmap = RenderInline("", script: "el.setAttribute('style', 'background-color:blue;width:20px');"))
+            True(bitmap.GetPixel(10, 30) == SKColors.Blue && bitmap.GetPixel(30, 30) == SKColors.White,
+                $"the new attribute paints 20px of blue, got {bitmap.GetPixel(10, 30)} and {bitmap.GetPixel(30, 30)}");
+        PaintsInline(new SKRectI(5, 5, 20, 20), "background-color:red;width:20px",
+            script: $"el.setAttribute('style', 'background:{GreenTile()} 5px 5px no-repeat');");
+        PaintsInline(new SKRectI(0, 0, 20, 60), $"background:{GreenTile()} 30px 20px no-repeat",
+            script: "el.style.backgroundColor = 'red'; el.setAttribute('style', 'background-color:blue;width:20px');");
+    }
+
+    [Test]
+    public static void InlineBackground_BeatsARuleThatStartsToMatch()
+    {
+        var inline = $"background:{GreenTile()} 30px 20px no-repeat";
+        const string rule = ".a{background-repeat:repeat;background-position:0 0}";
+        PaintsInline(new SKRectI(30, 20, 45, 35), inline, rule, "el.className = 'a';");
+        PaintsInline(new SKRectI(30, 20, 45, 35), "", rule, $"el.style.background = '{GreenTile()} 30px 20px no-repeat'; el.className = 'a';");
+        PaintsInline(new SKRectI(30, 20, 45, 35), "", rule, $"el.setAttribute('style', '{inline}'); el.className = 'a';");
+        // CSS 2.1 §6.4.2: an !important attribute declaration also beats an !important rule.
+        PaintsInline(new SKRectI(30, 20, 45, 35), inline + "!important",
+            ".a{background-repeat:repeat!important;background-position:0 0!important}", "el.className = 'a';");
+    }
+
+    [Test]
+    public static void InlineBackground_ScriptedStylesLoseToImportantRules()
+    {
+        const string blue = "#t{background-color:blue!important}";
+        foreach (var write in new[] { "el.style.backgroundColor = 'red';", "el.style.background = 'red';",
+                     "el.style.backgroundColor = 'red'; el.style.backgroundColor = '';", "el.setAttribute('style', 'background:red');" })
+        {
+            using var bitmap = RenderInline("background-color:yellow", blue, write);
+            True(bitmap.GetPixel(30, 30) == SKColors.Blue, $"{write} must not beat the !important rule, got {bitmap.GetPixel(30, 30)}");
+        }
+        using var important = RenderInline("", blue, "el.style.setProperty('background-color', 'red', 'important');");
+        True(important.GetPixel(30, 30) == SKColors.Red, $"an !important inline declaration wins, got {important.GetPixel(30, 30)}");
+    }
+
+    [Test]
     public static void TinyTiles_PaintInsteadOfRepeatingWithoutEnd()
     {
         foreach (var image in new[] { "linear-gradient(lime, lime)", GreenTile() })

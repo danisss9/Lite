@@ -756,7 +756,7 @@ public static class GeneratedContentTests
 
     /// <summary>Serves an XHTML document as application/xhtml+xml and hands the laid-out page
     /// to <paramref name="check"/>.</summary>
-    private static void WithXhtmlPage(string head, string body, Action<Page> check)
+    internal static void WithXhtmlPage(string head, string body, Action<Page> check)
     {
         var app = TestWebServer.CreateBuilder().Build();
         app.Run(async ctx =>

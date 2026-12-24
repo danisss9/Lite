@@ -48,23 +48,20 @@ internal static class SelectorEngine
         switch (combinator)
         {
             case ' ': // descendant
-                for (var p = node.Parent; p != null; p = p.Parent)
+                for (var p = ParentOf(node); p != null; p = ParentOf(p))
                     if (MatchSequence(p, parts, index - 1)) return true;
                 return false;
 
             case '>': // child
-                return node.Parent != null && MatchSequence(node.Parent, parts, index - 1);
+                return ParentOf(node) is { } parent && MatchSequence(parent, parts, index - 1);
 
             case '+': // adjacent sibling
                 var prev = GetPreviousElementSibling(node);
                 return prev != null && MatchSequence(prev, parts, index - 1);
 
             case '~': // general sibling
-                if (node.Parent == null) return false;
-                var siblings = node.Parent.Children;
-                var myIdx = siblings.IndexOf(node);
-                for (int i = myIdx - 1; i >= 0; i--)
-                    if (siblings[i].TagName != "#text" && MatchSequence(siblings[i], parts, index - 1)) return true;
+                for (var sibling = GetPreviousElementSibling(node); sibling != null; sibling = GetPreviousElementSibling(sibling))
+                    if (MatchSequence(sibling, parts, index - 1)) return true;
                 return false;
 
             default:
@@ -135,9 +132,9 @@ internal static class SelectorEngine
             case ":enabled":
                 return !node.Attributes.ContainsKey("disabled") &&
                        node.TagName is "INPUT" or "BUTTON" or "SELECT" or "TEXTAREA";
-            case ":hover": return node.IsHovered;
-            case ":focus": return node.IsFocused;
-            case ":active": return node.IsActive;
+            case ":hover": return AngleSharp.Dom.DynamicPseudoState.AssumeAll || node.IsHovered && !PseudoClassState.AtRest;
+            case ":focus": return AngleSharp.Dom.DynamicPseudoState.AssumeAll || node.IsFocused && !PseudoClassState.AtRest;
+            case ":active": return AngleSharp.Dom.DynamicPseudoState.AssumeAll || node.IsActive && !PseudoClassState.AtRest;
             // Links: :link = unvisited hyperlink; :visited is never matched (no history tracking).
             case ":link": return node.TagName == "A" && node.Attributes.ContainsKey("href");
             case ":visited": return false;
@@ -148,45 +145,67 @@ internal static class SelectorEngine
             case ":invalid": return FormValidation.IsCandidate(node) && !FormValidation.GetValidity(node).valid;
         }
 
-        // Structural pseudo-classes — require a parent to inspect siblings.
-        if (node.Parent == null) return false;
-        var siblings = node.Parent.Children.Where(c => c.TagName != "#text").ToList();
-        var sameType = siblings.Where(c => c.TagName == node.TagName).ToList();
-        var index = siblings.IndexOf(node);
-        var typeIndex = sameType.IndexOf(node);
+        // Structural pseudo-classes — require a parent to inspect siblings. The document has the order:
+        // layout puts anonymous boxes between a parent and its children, and leaves some out.
+        int index, count, typeIndex, typeCount;
+        if (node.DomNode is AngleSharp.Dom.IElement { ParentElement: { } domParent } element)
+        {
+            index = count = typeIndex = typeCount = 0;
+            for (var i = 0; i < domParent.ChildNodes.Length; i++)
+            {
+                if (domParent.ChildNodes[i] is not AngleSharp.Dom.IElement sibling) continue;
+                var sameName = sibling.LocalName == element.LocalName && sibling.NamespaceUri == element.NamespaceUri;
+                if (ReferenceEquals(sibling, element)) (index, typeIndex) = (count, typeCount);
+                count++;
+                if (sameName) typeCount++;
+            }
+        }
+        else
+        {
+            if (node.Parent == null) return false;
+            var siblings = node.Parent.Children.Where(c => c.TagName != "#text").ToList();
+            var sameType = siblings.Where(c => c.TagName == node.TagName).ToList();
+            (index, count, typeIndex, typeCount) = (siblings.IndexOf(node), siblings.Count, sameType.IndexOf(node), sameType.Count);
+        }
 
         return pseudo switch
         {
             ":first-child" => index == 0,
-            ":last-child" => index == siblings.Count - 1,
-            ":only-child" => siblings.Count == 1,
+            ":last-child" => index == count - 1,
+            ":only-child" => count == 1,
             ":first-of-type" => typeIndex == 0,
-            ":last-of-type" => typeIndex == sameType.Count - 1,
-            ":only-of-type" => sameType.Count == 1,
+            ":last-of-type" => typeIndex == typeCount - 1,
+            ":only-of-type" => typeCount == 1,
             _ when pseudo.StartsWith(":nth-child(") => MatchNth(pseudo[11..^1], index + 1),
-            _ when pseudo.StartsWith(":nth-last-child(") => MatchNth(pseudo[16..^1], siblings.Count - index),
+            _ when pseudo.StartsWith(":nth-last-child(") => MatchNth(pseudo[16..^1], count - index),
             _ when pseudo.StartsWith(":nth-of-type(") => MatchNth(pseudo[13..^1], typeIndex + 1),
-            _ when pseudo.StartsWith(":nth-last-of-type(") => MatchNth(pseudo[18..^1], sameType.Count - typeIndex),
+            _ when pseudo.StartsWith(":nth-last-of-type(") => MatchNth(pseudo[18..^1], typeCount - typeIndex),
             _ => false,
         };
     }
 
-    private static bool MatchNth(string expr, int position)
-    {
-        expr = expr.Trim();
-        if (expr == "odd") return position % 2 == 1;
-        if (expr == "even") return position % 2 == 0;
-        if (int.TryParse(expr, out var num)) return position == num;
+    private static bool MatchNth(string expr, int position) =>
+        ParseNth(expr) is var (step, offset) && IsNth(step, offset, position);
 
-        // Parse An+B
-        var nIdx = expr.IndexOf('n');
-        if (nIdx < 0) return false;
-        var aStr = expr[..nIdx].Trim();
-        var bStr = expr[(nIdx + 1)..].Trim().Replace("+", "").Trim();
-        int a = aStr switch { "" or "+" => 1, "-" => -1, _ => int.TryParse(aStr, out var av) ? av : 0 };
-        int b = string.IsNullOrEmpty(bStr) ? 0 : int.TryParse(bStr, out var bv) ? bv : 0;
-        if (a == 0) return position == b;
-        return (position - b) % a == 0 && (position - b) / a >= 0;
+    internal static bool IsNth(int step, int offset, int position) => step == 0
+        ? position == offset
+        : (position - offset) % step == 0 && (position - offset) / step >= 0;
+
+    /// <summary>Reads An+B; null when it is something else.</summary>
+    internal static (int Step, int Offset)? ParseNth(string expr)
+    {
+        expr = expr.Replace(" ", "").ToLowerInvariant();
+        if (expr == "odd") return (2, 1);
+        if (expr == "even") return (2, 0);
+        if (int.TryParse(expr, out var number)) return (0, number);
+        var n = expr.IndexOf('n');
+        if (n < 0) return null;
+        int step, offset = 0;
+        if (expr[..n] is "" or "+") step = 1;
+        else if (expr[..n] == "-") step = -1;
+        else if (!int.TryParse(expr[..n], out step)) return null;
+        if (n + 1 < expr.Length && !int.TryParse(expr[(n + 1)..], out offset)) return null;
+        return (step, offset);
     }
 
     private static bool MatchAttribute(LayoutNode node, string attrSelector)
@@ -253,7 +272,7 @@ internal static class SelectorEngine
 
     // ---- Parsing helpers ----
 
-    private static List<string> SplitOnCommas(string selector)
+    internal static List<string> SplitOnCommas(string selector)
     {
         var result = new List<string>();
         int depth = 0, start = 0;
@@ -272,7 +291,7 @@ internal static class SelectorEngine
     }
 
     /// <summary>Parses "div > p.foo + span" into [(nul, "div"), ('>', "p.foo"), ('+', "span")].</summary>
-    private static List<(char Combinator, string Selector)> ParseCombinatorSequence(string selector)
+    internal static List<(char Combinator, string Selector)> ParseCombinatorSequence(string selector)
     {
         var result = new List<(char, string)>();
         var tokens = new List<string>();
@@ -394,8 +413,14 @@ internal static class SelectorEngine
 
     private static bool IsIdentChar(char c) => char.IsLetterOrDigit(c) || c == '-' || c == '_';
 
+    /// <summary>The parent in the document, past the anonymous boxes layout puts in between.</summary>
+    private static LayoutNode? ParentOf(LayoutNode node) =>
+        node.DomNode?.ParentElement is { } parent && node.OwningDocument?.FindBound(parent) is { } bound ? bound : node.Parent;
+
     private static LayoutNode? GetPreviousElementSibling(LayoutNode node)
     {
+        if (node.DomNode is AngleSharp.Dom.IElement { ParentElement: not null } element && node.OwningDocument is { RenderRoot: not null } owner)
+            return element.PreviousElementSibling is { } previous ? owner.ForDomNode(previous) : null;
         if (node.Parent == null) return null;
         var siblings = node.Parent.Children;
         var idx = siblings.IndexOf(node);

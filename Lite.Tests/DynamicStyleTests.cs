@@ -127,7 +127,7 @@ public static class DynamicStyleTests
             "the script must reach its last statement (a style write threw or the loop never ended)");
     }
 
-    private static LayoutNode? FindTagOrId(LayoutNode node, string id)
+    internal static LayoutNode? FindTagOrId(LayoutNode node, string id)
     {
         if (node.Id == id) return node;
         foreach (var c in node.Children)
@@ -312,5 +312,204 @@ public static class DynamicStyleTests
         var after = q2.Children.FirstOrDefault(c => c.TagName == "#pseudo-after");
         Equal("<1>", before?.DisplayText ?? "<null>");
         Equal("</1>", after?.DisplayText ?? "<null>");
+    }
+
+    /// <summary>Runs <paramref name="script"/> with <c>el</c> bound to #t and returns the page root
+    /// laid out afterwards, with the script's last expression as text.</summary>
+    internal static (LayoutNode Root, string Result) Scripted(string html, string script)
+    {
+        var page = Parser.ParseChildPage(html, isSrcdoc: true, "http://test/", 800, 600);
+        var result = page.Engine!.RawEngine.Evaluate($"{{ const el = document.getElementById('t'); {script} }}").ToString();
+        BoxEngine.Layout(page.Root, 800, 600);
+        return (page.Root, result);
+    }
+
+    private static string InlineText(string style, string script) =>
+        Scripted($"<!DOCTYPE html><body><div id=t style=\"{style}\"></div></body>", script).Result;
+
+    [Test]
+    public static void InlineStyle_KeepsTheAttributeAndTheDeclarationsInStep()
+    {
+        // CSSOM §6.6.1: a write updates the style attribute, and the attribute is the declaration block.
+        Equal("color: red; width: 5px", InlineText("color:red", "el.style.width = '5px'; el.getAttribute('style')"));
+        Equal("color: blue", InlineText("color:red;width:3px", "el.style.width = ''; el.style.color = 'blue'; el.style.cssText"));
+        Equal("7px|", InlineText("width:3px;color:red", "el.setAttribute('style', 'width:7px'); el.style.width + '|' + el.style.color"));
+        Equal("|", InlineText("width:3px", "el.removeAttribute('style'); el.style.width + '|' + el.style.cssText"));
+        Equal("false", InlineText("width:3px", "el.removeAttribute('style'); el.style.color = ''; String(el.hasAttribute('style'))"));
+        // A semicolon inside url() or a string does not end a declaration.
+        Equal("url(data:image/png;base64,AA)", InlineText("", "el.style.cssText = 'background-image: url(data:image/png;base64,AA)'; el.style.backgroundImage"));
+        // A value that would end the declaration, or carries a priority, is not a value.
+        Equal("color: red", InlineText("color:red", "el.style.color = 'blue; width: 5px'; el.style.color = 'blue !important'; el.style.cssText"));
+        Equal("color: red !important", InlineText("", "el.style.setProperty('color', 'red', 'important'); el.style.cssText"));
+    }
+
+    [Test]
+    public static void InlineStyle_ReadsAndRemovesTheLonghandsOfAShorthand()
+    {
+        Equal("no-repeat|green", InlineText("background:url(x.png) 1px 2px no-repeat green",
+            "el.style.getPropertyValue('background-repeat') + '|' + el.style.backgroundColor"));
+        Equal("green||", InlineText("background-image:url(x.png)",
+            "el.style.background = 'green'; el.style.backgroundColor + '|' + (el.style.getPropertyValue('background-image') === 'none' ? '' : 'image') + '|'"));
+        Equal("1px||3px", InlineText("margin:1px 2px 3px",
+            "el.style.marginRight = ''; el.style.marginTop + '|' + el.style.marginRight + '|' + el.style.marginBottom"));
+        Equal("", InlineText("margin-left:1px;margin-top:2px", "el.style.margin = ''; el.style.cssText"));
+        // The last declaration wins, in the order of the block.
+        Equal("blue", InlineText("background-color:red;background:green;background-color:blue", "el.style.backgroundColor"));
+        Equal("green", InlineText("background-color:red;background:green", "el.style.backgroundColor"));
+        // A rule's value is not an inline declaration.
+        Equal("", Scripted("<!DOCTYPE html><style>.a{color:red;background:blue}</style><body><div id=t></div></body>",
+            "el.className = 'a'; el.style.color + el.style.background + el.style.cssText").Result);
+    }
+
+    [Test]
+    public static void RemovedInlineDeclaration_FallsBackToTheCascade()
+    {
+        // The value underneath is the rule's, the hint's, the parent's or the default sheet's; not
+        // always the initial one.
+        const string sheet = "<!DOCTYPE html><style>body{margin:0;font:20px/1 Ahem;color:green}.w{width:70px}</style><body>";
+        LayoutNode Box(string html, string script) => FindTagOrId(Scripted(sheet + html, script).Root, "t")!;
+        void Width(float expected, string html, string script)
+        {
+            var width = Box(html, script).Box.BorderBox.Width;
+            True(MathF.Abs(width - expected) < 0.01f, $"{html} {script}: expected {expected}, got {width}");
+        }
+        Width(70f, "<div id=t class=w style='width:20px'></div>", "el.style.width = ''");
+        Width(800f, "<div id=t style='width:20px'></div>", "el.style.width = ''");
+        Width(800f, "<div id=t style='display:none'></div>", "el.style.display = ''");
+        Width(800f, "<div id=t style='display:inline-block'></div>", "el.removeAttribute('style')");
+        Width(50f, "<table id=t width=50 cellspacing=0 style='width:20px'><tr><td></table>", "el.style.width = ''");
+        Width(50f, "<img id=t src='x.png' width=50 height=5 style='width:20px'>", "el.style.width = ''");
+        Width(800f, "<div id=t style='border:3px solid;width:10px'></div>", "el.style.border = ''; el.style.width = ''");
+        Width(30f, "<div id=t style='padding:5px;width:20px;border:3px solid'></div>", "el.style.border = ''");
+        Width(40f, "<div><span id=t style='font-size:50px'>ab</span></div>", "el.style.fontSize = ''");
+        Width(40f, "<div><span id=t style='font:50px Ahem'>ab</span></div>", "el.style.font = ''");
+        True(Box("<div id=t style='color:red'>x</div>", "el.style.color = ''").GetColor() == new SkiaSharp.SKColor(0, 128, 0),
+            "the parent's color is inherited again");
+        True(Box("<div style='color:red' id=p><div id=t>x</div></div>", "document.getElementById('p').style.color = ''")
+            .GetColor() == new SkiaSharp.SKColor(0, 128, 0), "and by the descendants too");
+        True(Box("<div id=t style='color:red'><b id=u>x</b></div>", "el.setAttribute('style', 'color:blue')")
+            .Children[0].GetColor() == SkiaSharp.SKColors.Blue, "a new attribute's color is inherited");
+    }
+
+    [Test]
+    public static void MovedElement_TakesTheStyleOfItsNewPlace()
+    {
+        // §6.4 and §6.2: rules and inherited values depend on the ancestors the element has now.
+        const string sheet = "<!DOCTYPE html><style>body{margin:0;color:black} #a{color:red;font-size:10px;letter-spacing:3px} " +
+            "#b{color:blue;font-size:30px} #a p{width:20px;text-transform:uppercase;border:1px solid;background:red} #b p{width:70px;padding-left:5px} " +
+            ".own{color:lime;font-size:2em}</style><body><div id=a><p id=t>x<b id=u>y</b><i id=v class=own style='width:9px'>z</i></p><p id=w>w</p></div><div id=b></div></body>";
+        const string expected = "70|5|Transparent|none|0|blue|30|30|lime|60";
+        string Describe(LayoutNode root)
+        {
+            LayoutNode Id(string id) => FindTagOrId(root, id)!;
+            var (t, u, v) = (Id("t"), Id("u"), Id("v"));
+            string Name(SkiaSharp.SKColor c) => c == SkiaSharp.SKColors.Blue ? "blue" : c == SkiaSharp.SKColors.Lime ? "lime" : c == SkiaSharp.SKColors.Transparent ? "Transparent" : c.ToString();
+            return string.Join("|", t.Box.ContentBox.Width, t.GetPadding().Left, Name(t.GetBackgroundColor()), t.GetTextTransform().ToString().ToLowerInvariant(),
+                u.GetLetterSpacing(), Name(u.GetColor()), t.GetFontSize(), u.GetFontSize(), Name(v.GetColor()), v.GetFontSize());
+        }
+        foreach (var move in new[]
+        {
+            "b.appendChild(el)", "b.insertBefore(el, null)", "b.append(el)", "b.prepend(el)", "b.insertAdjacentElement('beforeend', el)",
+            "b.innerHTML = '<s></s>'; b.replaceChild(el, b.firstChild)", "b.innerHTML = '<s></s>'; b.firstChild.replaceWith(el)",
+            "b.innerHTML = '<s></s>'; b.firstChild.before(el)", "el.remove(); b.appendChild(el)", "el.parentNode.removeChild(el); b.appendChild(el)",
+            "const f = document.createDocumentFragment(); f.appendChild(el); b.appendChild(f)",
+            "const d = document.createElement('div'); d.appendChild(el); b.appendChild(d)",
+        })
+        {
+            string got;
+            try { got = Describe(Scripted(sheet, "const b = document.getElementById('b'); " + move).Root); }
+            catch (Exception e) { got = e.Message; }
+            True(got == expected, $"{move}: expected {expected}, got {got}");
+        }
+        // An element that was parsed while detached.
+        Equal(expected, Describe(Scripted(sheet, "const d = document.createElement('div'); d.innerHTML = el.outerHTML; el.remove(); document.getElementById('b').appendChild(d)").Root));
+        // A move within the parent keeps the style, but not what a selector reads from the order.
+        var root = Scripted("<!DOCTYPE html><style>p{color:blue} p:first-child{color:red}</style><body><div><p id=t>x</p><p>y</p></div></body>", "el.parentNode.appendChild(el)").Root;
+        True(FindTagOrId(root, "t")!.GetColor() == SkiaSharp.SKColors.Blue, "no longer the first child");
+    }
+
+    [Test]
+    public static void MovedElement_KeepsItsInlineStyleAndHints()
+    {
+        const string html = "<!DOCTYPE html><style>#b *{color:lime}</style><body><div id=a><table id=t width=50 cellspacing=0 style='color:red'><tr><td id=c bgcolor=blue>x</table></div><div id=b></div></body>";
+        var root = Scripted(html, "document.getElementById('b').appendChild(el)").Root;
+        var (t, c) = (FindTagOrId(root, "t")!, FindTagOrId(root, "c")!);
+        True(t.GetColor() == SkiaSharp.SKColors.Red, $"the inline colour stays, got {t.GetColor()}");
+        True(MathF.Abs(t.Box.BorderBox.Width - 50) < 0.01f, $"the width attribute stays, got {t.Box.BorderBox.Width}");
+        True(c.GetBackgroundColor() == SkiaSharp.SKColors.Blue, $"the bgcolor attribute stays, got {c.GetBackgroundColor()}");
+        True(c.GetColor() == SkiaSharp.SKColors.Lime, $"the new place's rule applies inside, got {c.GetColor()}");
+    }
+
+    [Test]
+    public static void MovedElement_ChangesItsGeneratedContentAndDynamicRules()
+    {
+        const string html = "<!DOCTYPE html><style>#a p::before{content:'A'} #b p::before{content:'B'} #b p:focus{color:lime}</style><body><div id=a><p id=t>x</p></div><div id=b></div></body>";
+        foreach (var move in new[] { "appendChild", "append" })
+        {
+            var root = Scripted(html, $"document.getElementById('b').{move}(el)").Root;
+            var t = FindTagOrId(root, "t")!;
+            Equal("B", string.Concat(t.Children.Where(child => child.TagName == "#pseudo-before").Select(child => child.DisplayText)));
+            Lite.Interaction.PseudoClassState.SetFocus(t);
+            True(t.GetColor() == SkiaSharp.SKColors.Lime, $"{move}: '#b p:focus' applies after the move");
+            Lite.Interaction.PseudoClassState.SetFocus(null);
+        }
+    }
+
+    [Test]
+    public static void InsertionMethods_KeepTheOrderInTheDom()
+    {
+        const string html = "<!DOCTYPE html><style></style><body><div id=t><i>1</i><i>2</i></div><b id=m>m</b></body>";
+        string Order(string script) => string.Concat(FindTagOrId(Scripted(html, "const m = document.getElementById('m'), n = document.createElement('u'); n.textContent = 'n'; " + script).Root, "t") is { } t
+            ? ((AngleSharp.Dom.IElement)t.Parent!.DomNode!).TextContent : "");
+        Equal("mn12", Order("el.prepend(m, n)"));
+        Equal("21m", Order("el.prepend(el.lastChild)"));
+        Equal("m12", Order("el.insertAdjacentElement('afterbegin', m)"));
+        Equal("12m", Order("el.insertAdjacentElement('beforeend', m)"));
+        Equal("m12", Order("el.insertAdjacentElement('beforebegin', m)"));
+        Equal("12nm", Order("el.insertAdjacentElement('afterend', n)"));
+    }
+
+    [Test]
+    public static void RestyledElement_IgnoresMediaRulesThatDoNotMatch()
+    {
+        const string sheet = "<!DOCTYPE html><style>@media print{p{color:red}} @media (max-width:50px){.q{color:red}} @media screen{#a p{color:lime} .w{color:blue}}</style>" +
+            "<body><div id=a><p id=t style='width:9px'>x</p></div><div id=b></div></body>";
+        SkiaSharp.SKColor After(string script) => FindTagOrId(Scripted(sheet, script).Root, "t")!.GetColor();
+        Equal(SkiaSharp.SKColors.Lime.ToString(), After("el.className = 'q'").ToString());
+        Equal(SkiaSharp.SKColors.Lime.ToString(), After("el.style.width = ''").ToString());
+        Equal(SkiaSharp.SKColors.Black.ToString(), After("document.getElementById('b').appendChild(el)").ToString());
+        Equal(SkiaSharp.SKColors.Blue.ToString(), After("el.className = 'w'; document.getElementById('b').appendChild(el)").ToString());
+    }
+
+    [Test]
+    public static void InlineStyle_SurvivesCloningAndReinsertion()
+    {
+        const string html = "<!DOCTYPE html><style>body{margin:0;color:green}</style><body><p id=p></p><div id=t style='width:20px;color:red'>x</div></body>";
+        var clone = FindTagOrId(Scripted(html, "el.style.width = '30px'; const c = el.cloneNode(true); c.id = 'c'; document.body.appendChild(c); ''").Root, "c")!;
+        True(clone.Box.BorderBox.Width == 30f && clone.GetColor() == SkiaSharp.SKColors.Red,
+            $"the clone carries the inline style, got {clone.Box.BorderBox.Width} {clone.GetColor()}");
+        // Changed while detached, then put back.
+        var moved = FindTagOrId(Scripted(html, "el.remove(); el.style.width = ''; el.style.color = ''; document.body.appendChild(el); ''").Root, "t")!;
+        True(moved.Box.BorderBox.Width == 800f && moved.GetColor() == new SkiaSharp.SKColor(0, 128, 0),
+            $"a detached element's removals hold after insertion, got {moved.Box.BorderBox.Width} {moved.GetColor()}");
+    }
+
+    [Test]
+    public static void InlineStyleWrite_IsAnAttributeMutation()
+    {
+        // CSSOM §6.6.1: the write sets the style attribute, so observers and [style] rules see it.
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>[style*='width: 7px']{height:9px}</style><body><div id=t></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.Execute("""
+            globalThis.seen = '';
+            const el = document.getElementById('t');
+            new MutationObserver(l => { for (const r of l) seen += r.attributeName + ':' + r.oldValue + ';'; })
+                .observe(el, { attributes: true, attributeOldValue: true });
+            el.style.width = '5px'; el.style.width = '7px';
+            """);
+        page.Engine.FlushMicrotasksTree();
+        Equal("style:null;style:width: 5px;", page.Engine.RawEngine.Evaluate("seen").ToString());
+        BoxEngine.Layout(page.Root, 800, 600);
+        True(FindTagOrId(page.Root, "t")!.Box.BorderBox.Height == 9f, "the attribute selector matches the written style");
     }
 }

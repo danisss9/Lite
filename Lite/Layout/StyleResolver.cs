@@ -34,20 +34,42 @@ internal static class StyleResolver
         var top = root;
         while (top.Parent is { } up) top = up;
         if (top.TagName is not ("HTML" or "#document")) return;
-        var stack = new Stack<LayoutNode>();
-        stack.Push(root);
+        using var rest = Interaction.PseudoClassState.Rest();
+        var stack = new Stack<(LayoutNode Node, bool Moved)>();
+        stack.Push((root, false));
         while (stack.Count > 0)
         {
-            var node = stack.Pop();
+            var (node, moved) = stack.Pop();
+            moved |= node.Moved;
+            node.ClearMoved();
             if (node.Parent?.OwningDocument is { } document) node.DocumentState = document;
             if (node.NeedsStyleResolution)
             {
                 Apply(node, null, created: true);
                 node.NeedsStyleResolution = false;
             }
+            else if (moved) RestyleMoved(node);
             else if (node.TagName == "#text") InheritIntoText(node);
             foreach (var child in node.Children)
-                stack.Push(child);
+                stack.Push((child, moved));
+        }
+    }
+
+    /// <summary>Styles a node of a moved subtree again, after its ancestors: what it had from the old
+    /// place's rules and parent goes, its own attributes' values stay.</summary>
+    private static void RestyleMoved(LayoutNode node)
+    {
+        foreach (var prop in node.InheritedChannelProps) node.StyleOverrides.Remove(prop);
+        node.InheritedChannelProps.Clear();
+        if (node.TagName == "#text")
+        {
+            foreach (var prop in InheritedProperties) node.StyleOverrides.Remove(prop);
+            InheritIntoText(node);
+        }
+        else if (!node.TagName.StartsWith('#'))
+        {
+            Apply(node);
+            Parser.RefreshComputedFont(node);
         }
     }
 
@@ -218,11 +240,97 @@ internal static class StyleResolver
     /// A NON-inherited property reaches only the children that declare 'inherit' for it (and
     /// on down while each says 'inherit'): `#red { top: inherit }` kept the 'top' its parent had
     /// at the first layout after `parent.style.top = '50px'` (dynamic-top-change-005).</summary>
-    internal static void PropagateScriptedInherited(LayoutNode node, string prop)
+    internal static void PropagateScriptedInherited(LayoutNode node, IReadOnlyCollection<string> props)
     {
-        var inheritedProperty = PropertyTable.IsInherited(prop);
+        if (props.Count == 0) return;
         foreach (var child in node.Children.ToList())
-            PropagateInheritedInto(node, child, prop, inheritedProperty);
+            PropagateInheritedInto(node, child, props);
+    }
+
+    /// <summary>Restyles an element after its <c>style</c> attribute changed from
+    /// <paramref name="oldText"/>, by <c>element.style</c> or as an attribute. A new or changed
+    /// declaration goes to the override channel, where the getters look first. That is all a plain
+    /// write needs. A removed declaration uncovers whatever is next in the cascade (a rule, a
+    /// presentational hint, the parent's value), and an !important rule beats a new one (§6.4.2), so
+    /// those run the cascade again with the attribute as it is now.</summary>
+    internal static void InlineStyleChanged(LayoutNode node, string? oldText)
+    {
+        if (node.TagName.StartsWith('#')) return;
+        var before = InlineDeclarations.Parse(oldText).Declared();
+        var now = InlineDeclarations.Of(node).Declared();
+        var removed = before.Keys.Union(node.JsInlineStyleProps, StringComparer.OrdinalIgnoreCase)
+            .Where(prop => !now.ContainsKey(prop)).ToList();
+        var changed = now.Values.Where(d => !before.TryGetValue(d.Property, out var old) || old != d).ToList();
+        if (removed.Count == 0 && changed.Count == 0) return;
+        // The attribute takes part in the cascade of the :hover, :active and :focus rules.
+        Interaction.PseudoClassState.Invalidate();
+        using var rest = Interaction.PseudoClassState.Rest();
+
+        // The computed style of an HTML or SVG element includes the attribute. It keeps every layer
+        // of a 'background', which the override channel cannot.
+        var computed = node.DomNode is AngleSharp.Html.Dom.IHtmlElement or AngleSharp.Svg.Dom.ISvgElement;
+        var backgroundFromStyle = computed && changed.Any(d => d.Property == "background" &&
+            !d.Value.Contains("var(", StringComparison.OrdinalIgnoreCase)) &&
+            ((IElement)node.DomNode!).GetStyle()?.GetPropertyValueSafe("background-image") is { Length: > 0 };
+        var recascade = removed.Count > 0 || backgroundFromStyle ||
+            changed.Any(d => d.Important || d.Value.Length == 0 || InlineDeclarations.IsCssWideKeyword(d.Value) ||
+                             before.TryGetValue(d.Property, out var old) && old.Important) ||
+            ImportantRuleSets(node, changed);
+        var names = removed.Concat(changed.Select(d => d.Property)).ToList();
+        var inherited = recascade ? InheritedProperties.Select(prop => EffectiveValue(node, prop)).ToArray() : [];
+
+        foreach (var prop in names)
+        {
+            node.StyleOverrides.Remove(prop);
+            node.JsInlineStyleProps.Remove(prop);
+            node.CascadeAppliedProps.Remove(prop);
+            node.HintAppliedProps.Remove(prop);
+            node.InheritedChannelProps.Remove(prop);
+        }
+        foreach (var (prop, value, _) in changed)
+        {
+            if (value.Length == 0 ||
+                backgroundFromStyle && prop.StartsWith("background", StringComparison.Ordinal)) continue;
+            node.StyleOverrides[prop] = value;
+            node.JsInlineStyleProps.Add(prop);
+        }
+
+        if (recascade)
+        {
+            // Resolved when it is inserted (ApplyTree).
+            if (!IsRendered(node)) node.NeedsStyleResolution = true;
+            else
+            {
+                if (removed.Count > 0) Parser.RestorePresentationalHints(node, removed);
+                Apply(node, computed ? null : removed, sameRules: true);
+                if (names.Any(prop => prop.StartsWith("font", StringComparison.Ordinal) || prop == "line-height"))
+                    Parser.RefreshComputedFont(node);
+                names.RemoveAll(PropertyTable.IsInherited);
+                names.AddRange(InheritedProperties.Where((prop, i) => EffectiveValue(node, prop) != inherited[i]));
+            }
+        }
+        // §6.2.1: descendants that do not specify an inherited property take the new value.
+        PropagateScriptedInherited(node, names);
+    }
+
+    private static bool IsRendered(LayoutNode node)
+    {
+        while (node.Parent is { } up) node = up;
+        return node.TagName is "HTML" or "#document";
+    }
+
+    /// <summary>Whether an !important rule that matches the element sets one of the properties.</summary>
+    private static bool ImportantRuleSets(LayoutNode node, List<InlineDeclarations.Declaration> declarations)
+    {
+        HashSet<string>? leaves = null;
+        foreach (var rule in node.OwningDocument?.ImportantStyleRules ?? Parser.CssRules)
+        {
+            leaves ??= new(declarations.SelectMany(d => InlineDeclarations.Leaves(d.Property)), StringComparer.OrdinalIgnoreCase);
+            if (!rule.ImportantProps.Any(prop => InlineDeclarations.Leaves(prop).Any(leaves.Contains))) continue;
+            try { if (SelectorEngine.Matches(node, rule.Selector)) return true; }
+            catch { /* a selector the engine cannot read matches nothing */ }
+        }
+        return false;
     }
 
     /// <summary>Re-cascades an element after a script changed an attribute, and hands each inherited
@@ -231,51 +339,60 @@ internal static class StyleResolver
     /// (visibility-collapse-001).</summary>
     internal static void ApplyAndPropagate(LayoutNode node, List<string>? alsoRetract)
     {
+        using var rest = Interaction.PseudoClassState.Rest();
         var before = InheritedProperties.Select(prop => EffectiveValue(node, prop)).ToArray();
         Apply(node, alsoRetract);
-        for (var i = 0; i < before.Length; i++)
-            if (EffectiveValue(node, InheritedProperties[i]) != before[i])
-                PropagateScriptedInherited(node, InheritedProperties[i]);
+        PropagateScriptedInherited(node,
+            InheritedProperties.Where((prop, i) => EffectiveValue(node, prop) != before[i]).ToList());
     }
 
-    private static void PropagateInheritedInto(LayoutNode parent, LayoutNode child, string prop, bool inheritedProperty)
+    private static void PropagateInheritedInto(LayoutNode parent, LayoutNode child, IReadOnlyCollection<string> props)
     {
-        if (inheritedProperty ? DeclaresOwnValue(child, prop) : !DeclaresInherit(child, prop)) return;
+        // One cascade pass answers for every property.
+        var own = new Lazy<ICssStyleDeclaration?>(() =>
+            child.DomNode is IElement element ? Parser.ComputeExplicitStyleFor(element) : null);
+        var carried = props.Where(prop => PropagateInheritedValue(parent, child, prop, own)).ToList();
+        if (carried.Count == 0) return;
+        foreach (var grandchild in child.Children.ToList())
+            PropagateInheritedInto(child, grandchild, carried);
+    }
+
+    /// <summary>Hands one property down to a child. False when the child does not take it, so its
+    /// own descendants do not either.</summary>
+    private static bool PropagateInheritedValue(LayoutNode parent, LayoutNode child, string prop,
+        Lazy<ICssStyleDeclaration?> explicitStyle)
+    {
+        if (PropertyTable.IsInherited(prop) ? DeclaresOwnValue(child, prop, explicitStyle) : !DeclaresInherit(child, prop, explicitStyle))
+            return false;
         var inherited = parent.StyleOverrides.TryGetValue(prop, out var own) && !string.IsNullOrWhiteSpace(own)
             ? ComputedForInheritance(parent, prop, own)
             : EffectiveValue(parent, prop);
         // A css-wide keyword the script wrote has not been resolved on the parent: leave the
         // subtree as it is rather than copy the raw keyword down.
-        if (inherited is not null && inherited.Trim().ToLowerInvariant() is "inherit" or "initial" or "unset" or "revert")
-            return;
+        if (inherited is not null && InlineDeclarations.IsCssWideKeyword(inherited)) return false;
+        var retracted = false;
         if (inherited is null)
         {
-            if (!child.CascadeAppliedProps.Contains(prop)) return;
-            child.StyleOverrides.Remove(prop);
-            child.CascadeAppliedProps.Remove(prop);
+            if (retracted = child.CascadeAppliedProps.Remove(prop)) child.StyleOverrides.Remove(prop);
+            // The child's computed style may still hold what the parent had when it was parsed.
+            if (EffectiveValue(child, prop) is not null) inherited = PropertyTable.InitialValue(prop);
+            if (string.IsNullOrEmpty(inherited)) return retracted;
         }
-        else
-        {
-            child.StyleOverrides[prop] = inherited;
-            if (!child.TagName.StartsWith('#')) child.CascadeAppliedProps.Add(prop);
-        }
-        foreach (var grandchild in child.Children.ToList())
-            PropagateInheritedInto(child, grandchild, prop, inheritedProperty);
+        child.StyleOverrides[prop] = inherited;
+        if (!child.TagName.StartsWith('#')) child.CascadeAppliedProps.Add(prop);
+        return true;
     }
 
     /// <summary>Whether an element's own cascade gives <paramref name="prop"/> the value
     /// 'inherit' (§6.2.1): its style attribute, a stylesheet declaration, or an engine rule.</summary>
-    private static bool DeclaresInherit(LayoutNode node, string prop)
+    private static bool DeclaresInherit(LayoutNode node, string prop, Lazy<ICssStyleDeclaration?> explicitStyle)
     {
         if (node.TagName.StartsWith('#') || node.JsInlineStyleProps.Contains(prop)) return false;
         static bool IsInherit(string? value) => string.Equals(value?.Trim(), "inherit", StringComparison.OrdinalIgnoreCase);
         if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } inline &&
             Parser.ParseDeclarations(inline).Item1.TryGetValue(prop, out var inlineValue))
             return IsInherit(inlineValue);
-        if (node.DomNode is IElement element &&
-            Parser.ComputeExplicitStyleFor(element) is { } explicitStyle &&
-            explicitStyle.GetPropertyValueSafe(prop) is { Length: > 0 } declared)
-            return IsInherit(declared);
+        if (explicitStyle.Value?.GetPropertyValueSafe(prop) is { Length: > 0 } declared) return IsInherit(declared);
         return false;
     }
 
@@ -285,7 +402,7 @@ internal static class StyleResolver
     /// engine-side rule (:lang/:link/dynamic) that wrote through the override channel. A
     /// declared 'inherit' inherits. Text and anonymous boxes never declare anything; a
     /// generated box declares what its pseudo-element rule stored on it.</summary>
-    internal static bool DeclaresOwnValue(LayoutNode node, string prop)
+    internal static bool DeclaresOwnValue(LayoutNode node, string prop, Lazy<ICssStyleDeclaration?>? explicitStyle = null)
     {
         if (node.TagName == "#text" || node.TagName.StartsWith("#anon", StringComparison.Ordinal)) return false;
         if (node.TagName.StartsWith('#'))
@@ -297,8 +414,8 @@ internal static class StyleResolver
             Parser.ParseDeclarations(inline).Item1.TryGetValue(prop, out var inlineValue) && Specified(inlineValue))
             return true;
         if (node.DomNode is IElement element &&
-            Parser.ComputeExplicitStyleFor(element) is { } explicitStyle &&
-            Specified(explicitStyle.GetPropertyValueSafe(prop)))
+            (explicitStyle is null ? Parser.ComputeExplicitStyleFor(element) : explicitStyle.Value) is { } specified &&
+            Specified(specified.GetPropertyValueSafe(prop)))
             return true;
         if (node.StyleOverrides.ContainsKey(prop) && node.CascadeAppliedProps.Contains(prop))
             foreach (var rule in node.OwningDocument?.StyleRules ?? Parser.CssRules)
@@ -330,6 +447,7 @@ internal static class StyleResolver
     /// stylesheet's text is edited at runtime (CSS 2.1 §6.4, first-letter-dynamic-002).</summary>
     internal static void RecascadeSubtree(LayoutNode root)
     {
+        using var rest = Interaction.PseudoClassState.Rest();
         var stack = new Stack<LayoutNode>();
         stack.Push(root);
         while (stack.Count > 0)
@@ -358,9 +476,15 @@ internal static class StyleResolver
     /// its specified and inherited values (inline style attribute included), so only the
     /// override channel is inherited — stamping the parent's values there would override
     /// what the node declares itself (Acid2's nested font sizes).</param>
-    internal static void Apply(LayoutNode node, List<string>? alsoRetract, bool created = false)
+    /// <param name="sameRules">True when nothing a selector reads has changed, so the element keeps
+    /// its dynamic rules.</param>
+    internal static void Apply(LayoutNode node, List<string>? alsoRetract, bool created = false, bool sameRules = false)
     {
         if (node.TagName.StartsWith('#')) return; // text / fragment / document nodes
+        // The cascade stores resting values; the dynamic rules are merged in when a style is read.
+        using var rest = Interaction.PseudoClassState.Rest();
+        if (!sameRules) Parser.RefreshDynamicRules(node);
+        node.OwningDocument?.SiblingStyles?.RecordStyle(node);
         RefreshComputedStyle(node);
 
         var previouslyApplied = new List<string>(node.CascadeAppliedProps);
@@ -414,15 +538,19 @@ internal static class StyleResolver
                 winners.Remove(prop);
 
         // Tiers 0-2 (UA/user/author normal) lose to an inline style (whether in StyleOverrides
-        // or still in the element's static style="" attribute); the important tiers (3-4)
-        // override even normal inline styles (§6.4.3).
-        Dictionary<string, string>? inlineDecl = null;
-        if (node.Attributes.GetValueOrDefault("style") is { Length: > 0 } styleAttr)
-            inlineDecl = Parser.ParseDeclarations(styleAttr).Item1;
+        // or in the element's style="" attribute, whose shorthands cover their longhands); the
+        // important tiers (3-4) override even normal inline styles (§6.4.3), and only a user
+        // !important declaration (4) beats an !important inline one.
+        var inline = InlineDeclarations.Of(node).Declared();
         foreach (var (prop, win) in winners)
         {
-            if (win.Tier < 3 && (node.StyleOverrides.ContainsKey(prop) ||
-                (inlineDecl is not null && inlineDecl.ContainsKey(prop)))) continue;
+            if (win.Tier < 3 && (node.StyleOverrides.ContainsKey(prop) || inline.Covers(prop)) ||
+                win.Tier == 3 && inline.Covers(prop, importantOnly: true)) continue;
+            // The inline longhands an !important shorthand beats.
+            if (win.Tier >= 3)
+                foreach (var longhand in InlineDeclarations.LonghandsOf(prop))
+                    if (inline.ContainsKey(longhand) && !(win.Tier == 3 && inline.Covers(longhand, importantOnly: true)))
+                        node.StyleOverrides.Remove(longhand);
             node.StyleOverrides[prop] = win.Value;
             node.CascadeAppliedProps.Add(prop);
             // The 'background' getters read the longhands (background-position-201 edits the rule's
@@ -431,7 +559,7 @@ internal static class StyleResolver
             foreach (var (longhand, value) in longhands)
             {
                 if (value is null || winners.ContainsKey(longhand) || node.StyleOverrides.ContainsKey(longhand) ||
-                    win.Tier < 3 && inlineDecl?.ContainsKey(longhand) == true) continue;
+                    inline.Covers(longhand, importantOnly: win.Tier == 3) && win.Tier < 4) continue;
                 node.StyleOverrides[longhand] = value;
                 node.CascadeAppliedProps.Add(longhand);
             }
@@ -447,6 +575,8 @@ internal static class StyleResolver
             foreach (var prop in InheritedProperties)
             {
                 if (node.StyleOverrides.ContainsKey(prop)) continue;
+                // The computed style has what the attribute declares.
+                if (inline.TryGetValue(prop, out var own) && !InlineDeclarations.IsCssWideKeyword(own.Value)) continue;
                 if ((created ? EffectiveValue(parent, prop) : OverrideValue(parent, prop)) is { } inherited)
                 {
                     node.StyleOverrides[prop] = inherited;
@@ -463,7 +593,7 @@ internal static class StyleResolver
         // properties, so the override channel carries the real cascade result.
         foreach (var prop in previouslyApplied)
         {
-            if (winners.ContainsKey(prop) || node.StyleOverrides.ContainsKey(prop)) continue;
+            if (winners.ContainsKey(prop) || node.StyleOverrides.ContainsKey(prop) || inline.Covers(prop)) continue;
             // A winning SHORTHAND covers its longhands ('background: green' declares
             // background-color): stamping their initial value here would defeat the fresh
             // declaration the longhand now falls through to (background-root-101/-102).

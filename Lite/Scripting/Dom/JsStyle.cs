@@ -1,14 +1,15 @@
+using Lite.Layout;
 using Lite.Models;
 
 namespace Lite.Scripting.Dom;
 
-/// <summary>CSS style declaration proxy — writes into LayoutNode.StyleOverrides.</summary>
+/// <summary><c>element.style</c> (CSSOM §6.6.1): edits the declarations of the element's
+/// <c>style</c> attribute, and <see cref="StyleResolver.InlineStyleChanged"/> restyles the box from
+/// it. A node with no DOM element has no attribute, so its declarations live in
+/// <see cref="LayoutNode.StyleOverrides"/>.</summary>
 public class JsStyle
 {
     private readonly LayoutNode _node;
-    /// <summary>Inline properties a script removed (removeProperty, or set to ''): the
-    /// <c>style</c> attribute still declares them, but they are no longer in cssText.</summary>
-    private readonly HashSet<string> _removedInline = new(StringComparer.OrdinalIgnoreCase);
     public JsStyle(LayoutNode node) => _node = node;
 
     // ---- colour ----
@@ -102,138 +103,72 @@ public class JsStyle
     public string columnGap { get => Get("column-gap"); set => Set("column-gap", value); }
 
     // ---- cssText ----
+    /// <summary>CSSOM §6.6.1: the inline declarations only. What the stylesheet cascade and the
+    /// presentational hints give the element is not part of style.cssText
+    /// (block-in-inline-hittest-relpos-zindex names its subtests by it).</summary>
     public string cssText
     {
-        get => string.Join("; ", InlineDeclarations().Select(kv => $"{kv.Key}: {kv.Value}"));
+        get => HasAttribute
+            ? InlineDeclarations.Of(_node).ToString()
+            : string.Join("; ", _node.StyleOverrides.Select(kv => $"{kv.Key}: {kv.Value}"));
         set
         {
+            var block = InlineDeclarations.Parse(value);
+            if (HasAttribute)
+            {
+                Commit(block);
+                return;
+            }
             _node.StyleOverrides.Clear();
             _node.CascadeAppliedProps.Clear();
-            // The new text replaces every inline declaration; the ones it sets again un-remove.
-            if (_node.DomNode is AngleSharp.Dom.IElement element)
-                _removedInline.UnionWith(Parser.ParseDeclarations(element.GetAttribute("style") ?? "").Props.Keys);
-            foreach (var declaration in value.Split(';', StringSplitOptions.RemoveEmptyEntries))
-            {
-                var parts = declaration.Split(':', 2);
-                if (parts.Length == 2)
-                    Set(parts[0].Trim(), parts[1].Trim());
-            }
+            foreach (var (property, declaration) in block.Declared()) Set(property, declaration.Value);
         }
     }
 
-    /// <summary>CSSOM §6.6.1: cssText serializes the element's inline style declarations, not
-    /// every value in <see cref="LayoutNode.StyleOverrides"/>: that store also holds what the
-    /// stylesheet cascade and the presentational hints stamped onto the element (a class rule's
-    /// background is not part of style.cssText; block-in-inline-hittest-relpos-zindex names its
-    /// subtests by it). The declarations are the <c>style</c> attribute's, at their current
-    /// value (a script write replaces one, removeProperty drops it), then the properties a
-    /// script added. An element with no DOM element keeps the whole store.</summary>
-    private List<KeyValuePair<string, string>> InlineDeclarations()
-    {
-        if (_node.DomNode is not AngleSharp.Dom.IElement element)
-            return _node.StyleOverrides.ToList();
-        var result = new List<KeyValuePair<string, string>>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var (declared, _) = Parser.ParseDeclarations(element.GetAttribute("style") ?? "");
-        foreach (var (property, value) in declared)
-        {
-            if (_removedInline.Contains(property)) continue;
-            result.Add(new(property, _node.StyleOverrides.GetValueOrDefault(property, value)));
-            seen.Add(property);
-        }
-        foreach (var (property, value) in _node.StyleOverrides)
-            if (_node.JsInlineStyleProps.Contains(property) && seen.Add(property))
-                result.Add(new(property, value));
-        return result;
-    }
-
-    /// <summary>A script changed the element's <c>style</c> attribute where nothing keeps the
-    /// element's inline style live (a generic element of a document parsed as XML): the old
-    /// attribute's declarations leave the inline channel and the new ones enter it, exactly as
-    /// <c>element.style</c> writes them (§6.4.3: inline declarations are author declarations
-    /// that outrank every normal rule). Returns the properties the change removed, so the
-    /// caller can let the cascade fill them again.</summary>
-    internal List<string> ApplyStyleAttribute(string? oldText, string? newText)
-    {
-        var (oldProps, _) = Parser.ParseDeclarations(oldText ?? "");
-        var (newProps, _) = Parser.ParseDeclarations(newText ?? "");
-        var removed = new List<string>();
-        foreach (var property in oldProps.Keys)
-        {
-            if (newProps.ContainsKey(property)) continue;
-            removed.Add(property);
-            removed.AddRange(Expand(property, oldProps[property]).Select(e => e.Property));
-            Set(property, "");
-        }
-        foreach (var (property, value) in newProps) Set(property, value);
-        return removed;
-    }
+    private bool HasAttribute => _node.DomNode is AngleSharp.Dom.IElement;
 
     /// <summary>Generic setter — mirrors the JS <c>element.style.setProperty()</c> method.</summary>
-    public void setProperty(string property, string value, string? priority = null) => Set(property, value);
+    public void setProperty(string property, string value, string? priority = null) =>
+        Set(property, value, string.Equals(priority, "important", StringComparison.OrdinalIgnoreCase));
 
     public string getPropertyValue(string property) => Get(property);
 
     public string removeProperty(string property)
     {
-        _removedInline.Add(property);
         var old = Get(property);
-        _node.StyleOverrides.Remove(property);
-        foreach (var (longhand, _) in Expand(property, Get(property)))
-            _node.StyleOverrides.Remove(longhand);
-        _node.CascadeAppliedProps.Remove(property);
+        Set(property, "");
         return old;
     }
 
-    /// <summary>CSSOM §6.6.1: the declaration block reflects the element's <c>style</c>
-    /// attribute. Properties the parser leaves to AngleSharp's own cascade ('display') never
-    /// reach the override channel, so <c>style="display: none"</c> read back as "" and a
-    /// script's `r.style.display == 'none'` toggle inverted every step
-    /// (table-anonymous-objects-008 ended with its row hidden). A value in the channel (a
-    /// script write) still wins; a removed declaration stays removed.</summary>
-    private string Get(string property)
+    private string Get(string property) => HasAttribute
+        ? InlineDeclarations.Of(_node).Get(property)
+        : _node.StyleOverrides.GetValueOrDefault(property, string.Empty);
+
+    private void Set(string property, string value, bool important = false)
     {
-        if (_node.StyleOverrides.TryGetValue(property, out var value)) return value;
-        if (_removedInline.Contains(property) || _node.DomNode is not AngleSharp.Dom.IElement element)
-            return string.Empty;
-        var (declared, _) = Parser.ParseDeclarations(element.GetAttribute("style") ?? "");
-        return declared.GetValueOrDefault(property, string.Empty);
+        property = property.Trim().ToLowerInvariant();
+        value = value?.Trim() ?? "";
+        if (HasAttribute)
+        {
+            var block = InlineDeclarations.Of(_node);
+            if (value.Length == 0 ? block.Remove(property) : block.Set(property, value, important)) Commit(block);
+            return;
+        }
+        // A shorthand is stored with its longhands: every reader queries those.
+        foreach (var name in InlineDeclarations.LonghandsOf(property).Prepend(property)) _node.StyleOverrides.Remove(name);
+        if (value.Length > 0)
+            foreach (var (name, part) in Expand(property, value).Prepend((property, value))) _node.StyleOverrides[name] = part;
+        _node.CascadeAppliedProps.Remove(property);
+        StyleResolver.PropagateScriptedInherited(_node, [property]);
     }
 
-    private void Set(string property, string value)
+    private void Commit(InlineDeclarations block)
     {
-        if (string.IsNullOrEmpty(value))
-        {
-            _removedInline.Add(property);
-            _node.StyleOverrides.Remove(property);
-            _node.JsInlineStyleProps.Remove(property);
-            foreach (var (longhand, _) in Expand(property, Get(property)))
-            {
-                _node.StyleOverrides.Remove(longhand);
-                _node.JsInlineStyleProps.Remove(longhand);
-            }
-        }
-        else
-        {
-            _removedInline.Remove(property);
-            _node.StyleOverrides[property] = value;
-            _node.JsInlineStyleProps.Add(property);
-            // The cascade store keeps shorthands expanded into longhands; every reader (border
-            // widths/colors, margins, the table's §17.6.2.1 conflict resolution) queries the
-            // longhands, so a shorthand mutation must expand or it never shows — the
-            // border-collapse-dynamic families read stale green through exactly this gap.
-            foreach (var (longhand, longhandValue) in Expand(property, value))
-            {
-                _node.StyleOverrides[longhand] = longhandValue;
-                _node.JsInlineStyleProps.Add(longhand);
-            }
-        }
-        // This is now an author *inline* style: drop any cascade marking so a later
-        // re-resolution treats it as inline (normal rules can't override it; it isn't
-        // retracted) per CSS 2.1 §6.4.3.
-        _node.CascadeAppliedProps.Remove(property);
-        // §6.2.1: descendants that do not specify an inherited property take the new value.
-        Lite.Layout.StyleResolver.PropagateScriptedInherited(_node, property);
+        var old = ((AngleSharp.Dom.IElement)_node.DomNode!).GetAttribute("style");
+        var text = block.ToString();
+        if (text == (old ?? "")) return;
+        _node.Attributes["style"] = text;
+        JsElement.OnInlineStyleWritten(_node, old);
     }
 
     private static readonly Dictionary<string, string[]> ShorthandLonghands = new(StringComparer.Ordinal)
@@ -296,6 +231,14 @@ public class JsStyle
             yield return (longhands[1], right);
             yield return (longhands[2], bottom);
             yield return (longhands[3], left);
+            yield break;
+        }
+        // §14.2.1: the shorthand also resets what it does not name.
+        if (property == "background")
+        {
+            var layers = Parser.SplitBackgroundShorthand(value) ?? [];
+            foreach (var (longhand, part) in layers) yield return (longhand, part ?? "initial");
+            if (layers.Count > 0 && layers.All(l => l.Prop != "background-size")) yield return ("background-size", "auto");
             yield break;
         }
         // 'border' sets all four sides; 'border-top' / '-right' / '-bottom' / '-left' set one

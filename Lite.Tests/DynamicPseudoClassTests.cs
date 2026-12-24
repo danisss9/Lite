@@ -231,6 +231,271 @@ public static class DynamicPseudoClassTests
         True(Color(b) == Green, $"an !important :hover declaration outranks a normal style attribute, got {Color(b)}");
     }
 
+    /// <summary>The colour of #t at rest and while focused, after a script ran on it.</summary>
+    private static (SKColor AtRest, SKColor Focused) FocusColors(string css, string style, string script, string color = "color")
+    {
+        var page = Parser.ParseChildPage($"<!DOCTYPE html><style>{css}</style><body><div id=t tabindex=0 style='{style}'><b id=c>x</b></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        PseudoClassState.SetFocus(null);
+        page.Engine!.RawEngine.Execute($"{{ const el = document.getElementById('t'); {script} }}");
+        Drawer.Draw(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+        var t = ById(page.Root, "t");
+        SKColor Read() => color == "color" ? Color(t) : t.GetBackgroundColor();
+        var rest = Read();
+        PseudoClassState.SetFocus(t);
+        var focused = Read();
+        if (color == "color") True(Color(ById(page.Root, "c")) == focused, $"{script}: the child inherits {focused}, got {Color(ById(page.Root, "c"))}");
+        PseudoClassState.SetFocus(null);
+        True(Read() == rest, $"{script}: the resting colour returns, got {Read()}");
+        return (rest, focused);
+    }
+
+    [Test]
+    public static void ScriptedInlineStyle_CascadesAgainstDynamicRules()
+    {
+        // CSS 2.1 §6.4.3: the style attribute, as it is now, beats a normal :focus rule.
+        const string rule = "#t:focus { color: green }";
+        void Colors(SKColor rest, SKColor focused, string css, string style, string script)
+        {
+            var got = FocusColors(css, style, script);
+            True(got == (rest, focused), $"style='{style}' {css} {script}: expected {rest}/{focused}, got {got}");
+        }
+        Colors(Blue, Blue, rule, "color:blue", "");
+        Colors(Blue, Blue, rule, "", "el.style.color = 'blue';");
+        Colors(Blue, Blue, rule, "", "el.setAttribute('style', 'color:blue');");
+        Colors(SKColors.Black, Green, rule, "color:blue", "el.style.color = '';");
+        Colors(SKColors.Black, Green, rule, "color:blue", "el.removeAttribute('style');");
+        Colors(SKColors.Black, Green, rule, "", "el.style.color = 'blue'; el.style.color = '';");
+        // An unrelated declaration takes nothing from the rule.
+        Colors(SKColors.Black, Green, rule, "", "el.style.width = '50px';");
+        // §6.4.2: !important, on either side.
+        Colors(Blue, Green, "#t:focus { color: green !important }", "", "el.style.color = 'blue';");
+        Colors(Blue, Blue, "#t:focus { color: green !important }", "", "el.style.setProperty('color', 'blue', 'important');");
+        // An invalid value declares nothing.
+        Colors(SKColors.Black, Green, rule, "color:bogus", "");
+        // A static rule that outranks the dynamic one still does.
+        Colors(Blue, Blue, rule + " #t#t { color: blue }", "color:red", "el.style.color = '';");
+    }
+
+    [Test]
+    public static void ScriptedInlineShorthand_CascadesAgainstDynamicRules()
+    {
+        const string rule = "#t:focus { background: green }";
+        True(FocusColors(rule, "", "el.style.background = 'blue';", "background") == (Blue, Blue), "an inline shorthand beats the rule's");
+        True(FocusColors(rule, "", "el.style.backgroundColor = 'blue';", "background") == (Blue, Blue), "so does its longhand");
+        True(FocusColors(rule, "background:blue", "el.style.background = '';", "background").Focused == Green, "removed, the rule applies");
+        // 'text-decoration' reaches the painter through longhands as well.
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>#t:focus{text-decoration:underline}</style><body><a id=t>x</a></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute("document.getElementById('t').style.textDecoration = 'none';");
+        var t = ById(page.Root, "t");
+        PseudoClassState.SetFocus(t);
+        True(t.DynamicStyles()?.Keys.Any(prop => prop.StartsWith("text-decoration")) != true, "inline 'none' leaves nothing of the rule's underline");
+        page.Engine!.RawEngine.Execute("document.getElementById('t').style.textDecoration = '';");
+        True(t.DynamicStyles()?.Keys.Any(prop => prop.StartsWith("text-decoration")) == true, "the underline returns");
+        page.Engine!.RawEngine.Execute("const s = document.getElementById('t').style; s.textDecoration = 'underline red'; globalThis.got = s.textDecoration;");
+        Equal("underline red", page.Engine!.RawEngine.Evaluate("got").ToString());
+        PseudoClassState.SetFocus(null);
+    }
+
+    [Test]
+    public static void ScriptedInlineStyle_LeavesNoFocusValueBehind()
+    {
+        // Removing the declaration while the state holds shows the rule's value, which must go
+        // again with the state, on the element and on what inherits from it.
+        foreach (var state in new[] { "focus", "hover", "active" })
+        {
+            var root = Load($"#t:{state} {{ font-size: 30px; letter-spacing: 5px }}",
+                "<div id=t style='font-size:20px; letter-spacing:2px'><i id=i><b id=c>x</b></i></div>");
+            var (t, c) = (ById(root, "t"), ById(root, "c"));
+            var box = t.Box.BorderBox;
+            if (state == "focus") PseudoClassState.SetFocus(t);
+            else if (state == "hover") PseudoClassState.UpdateHover(root, box.Left + 2, box.Top + 2);
+            else PseudoClassState.SetActive(root, box.Left + 2, box.Top + 2);
+            True((t.GetFontSize(), c.GetFontSize()) == (20f, 20f), $"{state}: the inline size wins, got {(t.GetFontSize(), c.GetFontSize())}");
+            root.OwningDocument!.Engine!.RawEngine.Execute("const s = document.getElementById('t').style; s.fontSize = ''; s.letterSpacing = '';");
+            True((t.GetFontSize(), c.GetFontSize()) == (30f, 30f), $"{state}: the rule's size shows, got {(t.GetFontSize(), c.GetFontSize())}");
+            True((t.GetLetterSpacing(), c.GetLetterSpacing()) == (5f, 5f), $"{state}: the rule's spacing shows, got {(t.GetLetterSpacing(), c.GetLetterSpacing())}");
+            PseudoClassState.SetFocus(null);
+            PseudoClassState.ClearHover();
+            PseudoClassState.ClearActive();
+            True((t.GetFontSize(), c.GetFontSize()) == (16f, 16f), $"{state} over: the initial size, got {(t.GetFontSize(), c.GetFontSize())}");
+            True((t.GetLetterSpacing(), c.GetLetterSpacing()) == (0f, 0f), $"{state} over: no spacing, got {(t.GetLetterSpacing(), c.GetLetterSpacing())}");
+        }
+    }
+
+    [Test]
+    public static void ScriptedInlineStyle_CascadesAgainstDynamicRulesInXhtml() =>
+        // The elements of an XML document have no style object that follows the attribute.
+        GeneratedContentTests.WithXhtmlPage("<style>#t:focus { color: green }</style>", "<body><p id=\"t\" style=\"color:blue\">x</p></body>", page =>
+        {
+            var t = ById(page.Root, "t");
+            PseudoClassState.SetFocus(t);
+            True(Color(t) == Blue, $"the style attribute wins, got {Color(t)}");
+            page.Engine!.RawEngine.Execute("document.getElementById('t').style.color = ''");
+            True(Color(t) == Green, $"removed, the rule applies, got {Color(t)}");
+            page.Engine!.RawEngine.Execute("document.getElementById('t').style.color = 'blue'");
+            True(Color(t) == Blue, $"written again, it wins, got {Color(t)}");
+            PseudoClassState.SetFocus(null);
+        });
+
+    /// <summary>Checks #t's colour at rest, hovered and at rest again, after a script ran. With
+    /// <paramref name="hoverFirst"/> the script runs while the pointer is over #at.</summary>
+    private static void HoverColors(SKColor rest, SKColor hovered, string css, string body, string script, string at = "t", bool hoverFirst = false)
+    {
+        var root = Load(css + " div, p { height: 40px }", body);
+        var what = $"{css} | {body} | {script}{(hoverFirst ? " (while hovered)" : "")}";
+        void Run()
+        {
+            root.OwningDocument!.Engine!.RawEngine.Execute($"{{ const at = document.getElementById('{at}'); {script} }}");
+            Drawer.Draw(800, 600, root, new Viewport { ViewportHeight = 600 });
+        }
+        if (hoverFirst) HoverOver(root, ById(root, at));
+        Run();
+        if (!hoverFirst)
+        {
+            True(Color(ById(root, "t")) == rest, $"{what}: at rest expected {rest}, got {Color(ById(root, "t"))}");
+            HoverOver(root, ById(root, at));
+        }
+        True(Color(ById(root, "t")) == hovered, $"{what}: hovered expected {hovered}, got {Color(ById(root, "t"))}");
+        PseudoClassState.ClearHover();
+        True(Color(ById(root, "t")) == rest, $"{what}: at rest again expected {rest}, got {Color(ById(root, "t"))}");
+    }
+
+    [Test]
+    public static void ScriptedClass_StartsAndStopsDynamicRules()
+    {
+        foreach (var hoverFirst in new[] { false, true })
+        {
+            void Colors(SKColor rest, SKColor hovered, string css, string body, string script, string at = "t") =>
+                HoverColors(rest, hovered, css, body, script, at, hoverFirst);
+            var black = SKColors.Black;
+            Colors(black, Green, ".a:hover { color: green }", "<div id=t>x</div>", "at.className = 'a'");
+            Colors(black, black, ".a:hover { color: green }", "<div id=t class=a>x</div>", "at.className = ''");
+            Colors(black, Green, "[data-on]:hover { color: green }", "<div id=t>x</div>", "at.setAttribute('data-on', '')");
+            // The class may sit on an ancestor or an earlier sibling.
+            Colors(black, Green, ".a:hover p { color: green }", "<div id=o><p id=t>x</p></div>", "at.className = 'a'", "o");
+            Colors(black, black, ".a:hover p { color: green }", "<div id=o class=a><p id=t>x</p></div>", "at.className = ''", "o");
+            Colors(black, Green, ".a:hover + p { color: green }", "<div id=o>o</div><p id=t>x</p>", "at.className = 'a'", "o");
+            Colors(black, Green, ".a p:hover { color: green }", "<div id=o><p id=t>x</p></div>", "document.getElementById('o').className = 'a'");
+            // §6.4: the rule still competes with the static ones, those of the new class included.
+            Colors(Blue, Blue, "div:hover { color: green } .a.a { color: blue }", "<div id=t>x</div>", "at.className = 'a'");
+            Colors(Blue, Green, ".a:hover { color: green } .a { color: blue }", "<div id=t>x</div>", "at.className = 'a'");
+            Colors(Blue, Green, "* { color: blue } div:hover { color: green } #t.a:hover { color: red }", "<div id=t>x</div>", "at.className = 'b'");
+            Colors(Blue, Blue, ".a:hover { color: green }", "<div id=t style='color:blue'>x</div>", "at.className = 'a'");
+            Colors(black, Green, "@media screen { .a:hover { color: green } }", "<div id=t>x</div>", "at.className = 'a'");
+            Colors(black, black, "@media screen { .a:hover { color: green } }", "<div id=t class=a>x</div>", "at.className = ''");
+        }
+    }
+
+    [Test]
+    public static void ScriptedElements_TakeDynamicRules()
+    {
+        const string rule = "p:hover { color: green }";
+        var black = SKColors.Black;
+        void Colors(SKColor hovered, string css, string body, string script) => HoverColors(black, hovered, css, body, script);
+        Colors(Green, rule, "<div id=o></div>", "const p = document.createElement('p'); p.id = 't'; p.textContent = 'x'; document.getElementById('o').appendChild(p)");
+        Colors(Green, ".a:hover { color: green }", "<div id=o></div>", "const p = document.createElement('p'); p.id = 't'; p.className = 'a'; p.textContent = 'x'; document.body.insertBefore(p, document.getElementById('o'))");
+        Colors(Green, rule, "<div id=o></div>", "document.getElementById('o').innerHTML = '<p id=t>x</p>'");
+        Colors(Green, rule, "<div id=o></div>", "document.getElementById('o').insertAdjacentHTML('beforeend', '<p id=t>x</p>')");
+        Colors(Green, rule, "<p id=s>x</p>", "const c = document.getElementById('s').cloneNode(true); c.id = 't'; document.body.appendChild(c)");
+        Colors(Green, rule, "<div id=o><p>x</p></div>", "const c = document.getElementById('o').cloneNode(true); c.id = 'c'; c.firstChild.id = 't'; document.body.appendChild(c)");
+        Colors(Green, "@media screen { p:hover { color: green } }", "<div id=o></div>", "const p = document.createElement('p'); p.id = 't'; p.textContent = 'x'; document.body.appendChild(p)");
+        // A rule in a sheet the script adds.
+        Colors(Green, "", "<p id=t>x</p>", "const s = document.createElement('style'); s.textContent = 'p:hover { color: green }'; document.head.appendChild(s)");
+    }
+
+    [Test]
+    public static void BareDynamicPseudoClass_MatchesAnyElementAfterACombinator()
+    {
+        var black = SKColors.Black;
+        void Colors(SKColor hovered, string css, string body = "<div class=m id=o><p id=t>x</p></div>", string at = "t") =>
+            HoverColors(black, hovered, css, body, "", at);
+        Colors(Green, ".m :hover { color: green }");
+        Colors(Green, ".m > :hover { color: green }");
+        Colors(Green, ".m>:hover{color:green}");
+        Colors(Green, ".m > :hover:not(.z) { color: green }");
+        Colors(Green, ":hover > p { color: green }");
+        Colors(Green, ".z, .m :hover { color: green }");
+        Colors(Green, ":hover, .z { color: green }");
+        Colors(Green, "@media screen { .m :hover { color: green } }");
+        Colors(black, ".z :hover { color: green }");
+        Colors(black, ".m :hover { color: green }", "<div id=o><p id=t class=m>x</p></div>");
+        Colors(Green, ":hover + p { color: green }", "<div id=o>o</div><p id=t>x</p>", "o");
+        // :link and :lang() alone after a combinator are universal too.
+        True(Color(ById(Load(".m :lang(fr) { color: green }", "<div class=m><p id=t lang=fr>x</p></div>"), "t")) == Green, ".m :lang(fr)");
+        True(Color(ById(Load(".m :lang(fr) { color: green }", "<p id=t class=m lang=fr>x</p>"), "t")) == black, ".m itself is no descendant of .m");
+        True(Color(ById(Load(".m :link { color: green }", "<p class=m><a id=t href='http://test/x'>x</a></p>"), "t")) == Green, ".m :link");
+        True(Color(ById(Load(".m :link { color: green }", "<p><a id=t class=m href='http://test/x'>x</a></p>"), "t")) != Green, "a.m itself is no descendant of .m");
+    }
+
+    [Test]
+    public static void ScriptedClass_TestsMediaRulesAgainstTheResizedViewport()
+    {
+        var root = Load("@media (max-width: 500px) { .a:hover { color: green } }", "<div id=t>x</div>");
+        var t = ById(root, "t");
+        root.ReapplyMediaStyles(400, 600);
+        root.OwningDocument!.Engine!.RawEngine.Execute("document.getElementById('t').className = 'a'");
+        HoverOver(root, t);
+        True(Color(t) == Green, $"400px wide: expected green, got {Color(t)}");
+        root.ReapplyMediaStyles(800, 600);
+        True(Color(t) != Green, "800px wide: the rule does not apply");
+        PseudoClassState.ClearHover();
+    }
+
+    [Test]
+    public static void ScriptedClass_ChangesDynamicPseudoElements()
+    {
+        var root = Load(".a:hover::before { content: 'B' }", "<div id=t>x</div>");
+        var t = ById(root, "t");
+        root.OwningDocument!.Engine!.RawEngine.Execute("document.getElementById('t').className = 'a'");
+        bool Shown()
+        {
+            Drawer.Draw(800, 600, root, new Viewport { ViewportHeight = 600 });
+            return t.Children.Any(child => child.DisplayText == "B");
+        }
+        True(!Shown(), "not hovered");
+        HoverOver(root, t);
+        True(Shown(), "hovered: the ::before box appears");
+        PseudoClassState.ClearHover();
+        True(!Shown(), "the pointer left: it goes");
+    }
+
+    [Test]
+    public static void ScriptedClass_LeavesNoHoverValueBehind()
+    {
+        var root = Load("#t:hover { font-size: 30px } .a { letter-spacing: 1em }", "<div id=t><b id=c>x</b></div>");
+        var (t, c) = (ById(root, "t"), ById(root, "c"));
+        HoverOver(root, t);
+        root.OwningDocument!.Engine!.RawEngine.Execute("document.getElementById('t').className = 'a'");
+        True((t.GetFontSize(), c.GetFontSize()) == (30f, 30f), $"still hovered, got {(t.GetFontSize(), c.GetFontSize())}");
+        PseudoClassState.ClearHover();
+        True((t.GetFontSize(), c.GetFontSize()) == (16f, 16f), $"no hovered size stays, got {(t.GetFontSize(), c.GetFontSize())}");
+        True(c.GetLetterSpacing() == 16f, $"1em of the resting size, got {c.GetLetterSpacing()}");
+    }
+
+    [Test]
+    public static void ScriptedInlineStyle_ChangesTheFocusedElementAtOnce()
+    {
+        // The style changes while the state holds, as in a focus handler.
+        var page = Parser.ParseChildPage("<!DOCTYPE html><style>#t:focus { color: green }</style><body><div id=t><i id=i><b id=c>x</b></i></div></body>",
+            isSrcdoc: true, "http://test/", 800, 600);
+        Drawer.Draw(800, 600, page.Root, new Viewport { ViewportHeight = 600 });
+        var (t, c) = (ById(page.Root, "t"), ById(page.Root, "c"));
+        PseudoClassState.SetFocus(t);
+        void Run(string script, SKColor own, SKColor inherited)
+        {
+            page.Engine!.RawEngine.Execute(script);
+            True(Color(t) == own && Color(c) == inherited, $"{script}: expected {own}/{inherited}, got {Color(t)}/{Color(c)}");
+        }
+        Run("", Green, Green);
+        Run("document.getElementById('t').style.color = 'blue'", Blue, Blue);
+        Run("document.getElementById('t').style.color = ''", Green, Green);
+        Run("document.getElementById('i').style.color = 'blue'", Green, Blue);
+        Run("document.getElementById('i').style.color = ''", Green, Green);
+        PseudoClassState.SetFocus(null);
+    }
+
     [Test]
     public static void Lang_IgnoresANoNamespaceXmlLangInHtml()
     {

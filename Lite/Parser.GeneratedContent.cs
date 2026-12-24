@@ -290,12 +290,13 @@ internal static partial class Parser
     private static List<LayoutNode> CollectUnresolvedElements(LayoutNode root)
     {
         var found = new List<LayoutNode>();
-        var pending = new Stack<LayoutNode>();
-        pending.Push(root);
-        while (pending.TryPop(out var node))
+        var pending = new Stack<(LayoutNode Node, bool Moved)>();
+        pending.Push((root, false));
+        while (pending.TryPop(out var next))
         {
-            if (node.NeedsStyleResolution && node.DomNode is IElement) found.Add(node);
-            foreach (var child in node.Children) pending.Push(child);
+            var (node, moved) = (next.Node, next.Moved || next.Node.Moved);
+            if ((node.NeedsStyleResolution || moved) && node.DomNode is IElement) found.Add(node);
+            foreach (var child in node.Children) pending.Push((child, moved));
         }
         return found;
     }
@@ -393,6 +394,7 @@ internal static partial class Parser
         node.BeforeStyles = node.AfterStyles = null;
         node.FirstLetterStyles = node.FirstLineStyles = null;
         ApplyPseudoElementRules(element, node);
+        node.OwningDocument?.SiblingStyles?.RecordPseudoStyle(node);
         var changes = PseudoChanges.None;
         if (!SameStyles(before, node.BeforeStyles) || !SameStyles(after, node.AfterStyles))
             changes |= PseudoChanges.Generated;

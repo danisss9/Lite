@@ -18,6 +18,7 @@ internal static partial class BoxEngine
     {
         Generation++;
         Parser.RestyleIfSheetsChanged(root);
+        SiblingStyles.Refresh(root);
         Parser.RefreshDynamicPseudoElements(root);
         Parser.RefreshDynamicWhiteSpace(root);
         // Establish the root (html) font-size so `rem` units resolve correctly this pass.

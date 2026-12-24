@@ -34,15 +34,30 @@ internal static class PseudoClassState
     {
         _dynamicRules++;
         if (DynamicPseudoState.Hover is not null) return;
-        DynamicPseudoState.Hover = element => _hoveredDom.Contains(element);
-        DynamicPseudoState.Active = element => _activeDom.Contains(element);
-        DynamicPseudoState.Focus = element => ReferenceEquals(_focusedDom, element);
+        DynamicPseudoState.Hover = element => !AtRest && _hoveredDom.Contains(element);
+        DynamicPseudoState.Active = element => !AtRest && _activeDom.Contains(element);
+        DynamicPseudoState.Focus = element => !AtRest && ReferenceEquals(_focusedDom, element);
     }
 
     /// <summary>Drops cached dynamic-rule matches (the DOM may have changed under them).</summary>
     public static void Invalidate() => Epoch++;
 
     internal static bool AnyDynamicRules => _dynamicRules > 0;
+
+    [ThreadStatic] private static int _resting;
+
+    /// <summary>Whether styles are read as if nothing were hovered, pressed or focused.</summary>
+    internal static bool AtRest => _resting > 0;
+
+    /// <summary>Reads styles at rest until disposed. A cascade that runs while a state holds
+    /// stores what it computes, on the element and its descendants; a value of the state's rules
+    /// would stay there after the state has gone.</summary>
+    internal static RestScope Rest() { _resting++; return default; }
+
+    internal readonly struct RestScope : IDisposable
+    {
+        public void Dispose() => _resting--;
+    }
 
     /// <summary>The DOM node a layout node renders; an inline piece renders its source's.</summary>
     private static INode? DomOf(LayoutNode node) => node.DomNode ?? node.SplitFrom?.DomNode;

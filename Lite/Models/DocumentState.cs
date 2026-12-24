@@ -56,7 +56,38 @@ internal sealed class DocumentState(IDocument? document, string address, string 
     /// (a style sheet toggled disabled, a host control), so the dynamic resolver follows.</summary>
     internal IReadOnlyList<Parser.CssRule> StyleRules { get; private set; } = styleRules;
 
-    internal void RefreshStyleRules(IReadOnlyList<Parser.CssRule> rules) => StyleRules = rules;
+    internal void RefreshStyleRules(IReadOnlyList<Parser.CssRule> rules)
+    {
+        StyleRules = rules;
+        _importantStyleRules = null;
+        _styleAttributeIsSelected = null;
+        SheetRules = null;
+        SiblingStyles = Layout.SiblingStyles.For(this, SiblingStyles);
+    }
+
+    /// <summary>Restyles the neighbours of the elements a script adds, removes or moves; null when no
+    /// selector reads the order of siblings.</summary>
+    internal Layout.SiblingStyles? SiblingStyles { get; private set; }
+
+    /// <summary>Called when the elements have just been styled for the first time.</summary>
+    internal void TrackSiblings() => SiblingStyles = Layout.SiblingStyles.For(this);
+
+    /// <summary>The style rules of the document's sheets that <see cref="Parser.RefreshDynamicRules"/>
+    /// reads, collected once per rule set.</summary>
+    internal List<Parser.SheetRule>? SheetRules { get; set; }
+
+    private IReadOnlyList<Parser.CssRule>? _importantStyleRules;
+    private bool? _styleAttributeIsSelected;
+
+    // Every element.style write asks these two, so they are answered once per rule set.
+
+    /// <summary>The rules with an !important declaration.</summary>
+    internal IReadOnlyList<Parser.CssRule> ImportantStyleRules =>
+        _importantStyleRules ??= StyleRules.Where(rule => rule.ImportantProps.Count > 0).ToList();
+
+    /// <summary>Whether a selector reads the 'style' attribute.</summary>
+    internal bool StyleAttributeIsSelected =>
+        _styleAttributeIsSelected ??= StyleRules.Any(rule => Scripting.Dom.JsElement.SelectorReadsAttribute(rule.Selector, "style"));
 
     internal void Bind(LayoutNode root)
     {

@@ -514,6 +514,15 @@ public class JsElement
     /// </summary>
     public void insertAdjacentHTML(string position, string html)
     {
+        if (DomNode is IElement element && State is not null)
+        {
+            var place = position?.ToLowerInvariant();
+            if (place is "afterbegin" or "beforeend")
+                InsertMarkup(element, () => element.Insert(place == "afterbegin" ? AdjacentPosition.AfterBegin : AdjacentPosition.BeforeEnd, html ?? string.Empty));
+            else if (place is "beforebegin" or "afterend" && element.ParentElement is { } parent)
+                InsertMarkup(parent, () => element.Insert(place == "beforebegin" ? AdjacentPosition.BeforeBegin : AdjacentPosition.AfterEnd, html ?? string.Empty));
+            return;
+        }
         var context = position?.ToLowerInvariant() is "afterbegin" or "beforeend" ? Node : Node.Parent ?? Node;
         var nodes = Parser.ParseFragment(html ?? string.Empty, context.TagName, Node.OwningDocument);
         switch (position?.ToLowerInvariant())
@@ -547,7 +556,20 @@ public class JsElement
     /// <summary>Inserts an element at the given position relative to this element.</summary>
     public JsElement? insertAdjacentElement(string position, JsElement element)
     {
+        if (DomNode is { } dom && element.DomNode is not null)
+        {
+            switch (position?.ToLowerInvariant())
+            {
+                case "afterbegin": return insertBefore(element, dom.FirstChild is { } first ? Wrap(first) : null);
+                case "beforeend": return appendChild(element);
+                case "beforebegin" when dom.Parent is IElement parent: return Wrap(parent)!.insertBefore(element, this);
+                case "afterend" when dom.Parent is IElement parent:
+                    return Wrap(parent)!.insertBefore(element, dom.NextSibling is { } next ? Wrap(next) : null);
+                default: return null;
+            }
+        }
         element.Node.Parent?.Children.Remove(element.Node);
+        element.Node.MarkMoved();
         InsertAdjacentNode(position, element.Node);
         StyleResolver.ApplyTree(element.Node);
         return element;
@@ -567,8 +589,27 @@ public class JsElement
         }
     }
 
+    /// <summary>Lets the document parse markup into <paramref name="parent"/>, then projects it.</summary>
+    private void InsertMarkup(IElement parent, Action insert)
+    {
+        var known = parent.QuerySelectorAll("script").ToHashSet();
+        insert();
+        // Such <script> elements never execute (HTML §4.11.1), as for innerHTML.
+        if (State?.ParserContext is { LiveParserScripts: true } context)
+            foreach (var script in parent.QuerySelectorAll("script"))
+                if (!known.Contains(script)) context.LiveExecutedScripts.Add(script);
+        Parser.ReProjectChildren(parent, State!);
+        JsEngine.For(_engine)?.SyncWindowNamedProperties();
+    }
+
     private void ReplaceSelfWithFragment(string html)
     {
+        if (DomNode is IElement { ParentElement: { } parent } element && State is not null)
+        {
+            InsertMarkup(parent, () => element.OuterHtml = html);
+            Node.Parent = null;
+            return;
+        }
         if (Node.Parent is null) return;
         var nodes = Parser.ParseFragment(html, Node.Parent.TagName, Node.OwningDocument);
         InsertNodesBefore(nodes, Node);
@@ -2263,17 +2304,38 @@ public class JsElement
             else element.RemoveAttribute(name);
         }
         if (IsPresentationalHintAttribute(name)) Parser.RefreshPresentationalHints(node);
-        // §6.4.3: an HTML element's inline style follows its 'style' attribute live, but a
-        // generic element of a document parsed as XML has no such hookup, so a script's
-        // setAttribute('style', …) never reached the box (before-after-dynamic-restyle-001's
-        // XHTML body kept no border). Its declarations go through the inline channel instead.
-        if (name == "style" && node.DomNode is IElement styled && styled is not AngleSharp.Html.Dom.IHtmlElement &&
-            node.OwningDocument?.ParserContext?.IsXmlDocument == true)
+        // The attribute is the element's inline style (CSSOM §6.6.1).
+        if (name == "style") StyleResolver.InlineStyleChanged(node, oldValue);
+        RecascadeForAttribute(node, name, oldValue);
+        // CSS 2.1 §12.2: attr() reads the attribute's current value, so a generated box whose
+        // 'content' uses attr() must re-evaluate its text after the change
+        // (before-after-dynamic-attr-001).
+        if (!name.StartsWith('_')) Parser.RefreshGeneratedAttributeContent(node, name);
+        if ((node.OwningDocument?.Engine ?? JsEngine.Instance) is { } eng)
         {
-            node.Attributes.TryGetValue("style", out var styleText);
-            var removed = new JsStyle(node).ApplyStyleAttribute(oldValue, styleText);
-            StyleResolver.Apply(node, removed);
+            MutationObserverRegistry.NotifyAttribute(eng.RawEngine, node, name, oldValue);
+            if (node.TagName == "DETAILS" && name == "open" &&
+                (oldValue is not null) != node.Attributes.ContainsKey("open"))
+                QueueDetailsToggle(node, eng);
+            if (node.TagName == "IFRAME" && name is "src" or "srcdoc")
+                For(eng.RawEngine, node).LoadInsertedIframe();
         }
+    }
+
+    /// <summary><c>element.style</c> wrote the style attribute (CSSOM §6.6.1 "update style
+    /// attribute for"): the side effects of <see cref="OnAttributeChanged"/> that such a frequent
+    /// write needs.</summary>
+    internal static void OnInlineStyleWritten(LayoutNode node, string? oldValue)
+    {
+        StyleResolver.InlineStyleChanged(node, oldValue);
+        if (node.OwningDocument?.StyleAttributeIsSelected == true) RecascadeForAttribute(node, "style", oldValue);
+        if ((node.OwningDocument?.Engine ?? JsEngine.Instance) is { } eng)
+            MutationObserverRegistry.NotifyAttribute(eng.RawEngine, node, "style", oldValue);
+    }
+
+    private static void RecascadeForAttribute(LayoutNode node, string name, string? oldValue)
+    {
+        node.OwningDocument?.SiblingStyles?.AttributeChanged(node.DomNode);
         // CSS 2.1 §5.8.1: attribute selectors are matched against the CURRENT attribute
         // values, so a changed attribute that a selector reads must re-run the cascade — not
         // only class/id/data-* (html[lang="en-after"] > body must restyle the body when the
@@ -2286,6 +2348,7 @@ public class JsElement
             // (table-anonymous-objects-053's cell stayed display:table-cell after its id
             // went away).
             var lost = new List<string>();
+            using var rest = Interaction.PseudoClassState.Rest();
             if (!string.IsNullOrEmpty(oldValue))
             {
                 // The new value is already in place; recreate the OLD value just long enough
@@ -2305,19 +2368,6 @@ public class JsElement
             StyleResolver.ApplyAndPropagate(node, lost.Distinct().ToList());
             RecascadeDependents(node, name, oldValue);
         }
-        // CSS 2.1 §12.2: attr() reads the attribute's current value, so a generated box whose
-        // 'content' uses attr() must re-evaluate its text after the change
-        // (before-after-dynamic-attr-001).
-        if (!name.StartsWith('_')) Parser.RefreshGeneratedAttributeContent(node, name);
-        if ((node.OwningDocument?.Engine ?? JsEngine.Instance) is { } eng)
-        {
-            MutationObserverRegistry.NotifyAttribute(eng.RawEngine, node, name, oldValue);
-            if (node.TagName == "DETAILS" && name == "open" &&
-                (oldValue is not null) != node.Attributes.ContainsKey("open"))
-                QueueDetailsToggle(node, eng);
-            if (node.TagName == "IFRAME" && name is "src" or "srcdoc")
-                For(eng.RawEngine, node).LoadInsertedIframe();
-        }
     }
 
     /// <summary>The attributes the presentational-hint pass reads: changing one re-runs the
@@ -2334,7 +2384,7 @@ public class JsElement
         (node.OwningDocument?.StyleRules ?? Parser.CssRules)
             .Any(rule => SelectorReadsAttribute(rule.Selector, name));
 
-    private static bool SelectorReadsAttribute(string selector, string name) =>
+    internal static bool SelectorReadsAttribute(string selector, string name) =>
         selector.Contains("[" + name, StringComparison.OrdinalIgnoreCase) ||
         selector.Contains("|" + name, StringComparison.OrdinalIgnoreCase) ||
         (name.Equals("lang", StringComparison.OrdinalIgnoreCase) &&
@@ -2381,20 +2431,31 @@ public class JsElement
         if (node.Parent is { } parent)
             foreach (var sibling in parent.Children.SkipWhile(c => !ReferenceEquals(c, node)).Skip(1)) Collect(sibling);
 
-        List<Parser.CssRule> Matching(LayoutNode target) => relevant.Where(r =>
+        static List<Parser.CssRule> MatchingOf(List<Parser.CssRule> rules, LayoutNode target) => rules.Where(r =>
         {
             try { return SelectorEngine.Matches(target, r.Selector); }
             catch { return false; }
         }).ToList();
+        List<Parser.CssRule> Matching(LayoutNode target) => MatchingOf(relevant, target);
+
+        // A :hover, :active or :focus rule matches nothing at rest: whether it could apply counts.
+        var dynamic = relevant.Where(r => Parser.IsDynamicSelector(r.Selector)).ToList();
+        bool CouldMatch(LayoutNode target)
+        {
+            if (dynamic.Count == 0) return false;
+            using (AngleSharp.Dom.DynamicPseudoState.AssumingAll()) return MatchingOf(dynamic, target).Count > 0;
+        }
 
         foreach (var target in candidates)
         {
             var now = Matching(target);
+            var restyle = CouldMatch(target);
             // Re-create the old attribute state to see what matched before the change.
             if (oldValue is null) node.Attributes.Remove(name); else node.Attributes[name] = oldValue;
             var before = Matching(target);
+            restyle |= CouldMatch(target);
             if (newValue is null) node.Attributes.Remove(name); else node.Attributes[name] = newValue;
-            if (now.Count == 0 && before.Count == 0) continue;
+            if (now.Count == 0 && before.Count == 0 && !restyle) continue;
             StyleResolver.ApplyAndPropagate(target, before.Except(now).SelectMany(r => r.Properties.Keys).Distinct().ToList());
         }
     }
@@ -3068,7 +3129,8 @@ public class JsElement
                 DetachInsertionNode(layout, dom);
                 Node.AddChild(layout);
                 MirrorAppend(dom);
-                StyleResolver.ApplyTree(layout);
+                // Else the re-projection styles it, generated content included.
+                if (dom is null || DomNode is null) StyleResolver.ApplyTree(layout);
                 inserted.Add(layout);
             }
             // The splices above placed every node; the re-projection restores DOM order for the
@@ -3085,9 +3147,11 @@ public class JsElement
             {
                 DetachInsertionNode(layout, dom);
                 layout.Parent = Node;
-                Node.Children.Insert(0, layout);
-                MirrorInsertAt(DomNode, dom, Node, 0);
-                StyleResolver.ApplyTree(layout);
+                var index = inserted.Count;
+                Node.Children.Insert(index, layout);
+                // Before what follows the node in the layout tree, where it already is.
+                MirrorInsertAt(DomNode, dom, Node, index + 1);
+                if (dom is null || DomNode is null) StyleResolver.ApplyTree(layout);
                 inserted.Add(layout);
             }
             ReProjectAfterMutation();
@@ -3226,7 +3290,7 @@ public class JsElement
                 }
                 else if (anchor is not null) domParent.InsertBefore(dom, anchor);
                 else domParent.AppendChild(dom);
-                StyleResolver.ApplyTree(layout);
+                if (dom is null || state is null) StyleResolver.ApplyTree(layout);
                 inserted.Add(layout);
             }
             if (state is not null) Parser.ReProjectChildren(domParent, state);
@@ -3256,6 +3320,7 @@ public class JsElement
         {
             layout.Parent?.Children.Remove(layout);
             layout.Parent = null;
+            layout.MarkMoved();
             if (dom?.Parent is { } domParent) domParent.RemoveChild(dom);
     }
 

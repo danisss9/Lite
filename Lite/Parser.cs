@@ -761,6 +761,8 @@ internal static partial class Parser
         internal int SourceCursor;
         internal IDocument? Document;
         internal int ViewportWidth = 800, ViewportHeight = 600, InlineModuleCounter;
+        /// <summary>Whether <see cref="CssRules"/> depends on the viewport.</summary>
+        internal bool HasMediaRules;
         /// <summary>§12.3.2 quote nesting depth, advanced in document order by every
         /// open-quote/no-open-quote and close-quote/no-close-quote.</summary>
         internal int QuoteDepth;
@@ -1189,6 +1191,7 @@ internal static partial class Parser
         var state = new DocumentState(document, address, _documentBaseUrl ?? address, CssRules.ToArray())
         { ParserContext = Current, Session = Session, Charset = Current.Charset, MediaType = Current.MediaType };
         Session?.Attach(state);
+        state.TrackSiblings();
         var jsEngine = Current.ParsePhaseEngine is { } liveEngine
             ? liveEngine.Adopt(root, state)
             : JsEngine.Create(root, viewportWidth, viewportHeight, state);
@@ -1647,6 +1650,7 @@ internal static partial class Parser
             {
                 var inline = element.GetStyle();
                 var savedLineHeightCss = inline.CssText;
+                var savedAttribute = element.GetAttribute("style");
                 try
                 {
                     inline.SetProperty(PropertyNames.LineHeight, "normal", "important");
@@ -1662,6 +1666,10 @@ internal static partial class Parser
                 finally
                 {
                     inline.CssText = savedLineHeightCss;
+                    // The declaration writes its own serialization to the attribute; the
+                    // attribute keeps the text the author or a script gave it.
+                    if (savedAttribute is null) element.RemoveAttribute("style");
+                    else element.SetAttribute("style", savedAttribute);
                 }
             }
 
@@ -2109,22 +2117,14 @@ internal static partial class Parser
             // (inline-block-replaced-width-002, inline-replaced-width-002).
             if (tag == "SVG")
             {
-                var svgW = element.GetAttribute("width");
-                var svgH = element.GetAttribute("height");
-                // A bare number is px; a percentage or unit length stays as written ('50%px' was invalid).
-                static string Length(string v) => double.TryParse(v, System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out _) ? v + "px" : v;
                 // The attributes are presentational hints: an author 'width'/'height' wins
                 // (absolute-replaced-width-003's svg { height: 100px } with no height attribute
                 // kept the 150px default). A MISSING attribute is no hint at all: the dimension
                 // stays 'auto' and replaced sizing (BoxEngine.SvgRootIntrinsics) takes it from
                 // the viewBox ratio, else §10.3.2/§10.6.2's 300x150. Writing 300/150 in its place
                 // made a viewBox-only svg 300px wide instead of its containing block's width.
-                static bool Declared(string? v) => !string.IsNullOrWhiteSpace(v) && v.Trim() != "auto";
-                if (!string.IsNullOrWhiteSpace(svgW) && !Declared(elementStyle.GetPropertyValueSafe("width")))
-                    node.StyleOverrides["width"] = Length(svgW.Trim());
-                if (!string.IsNullOrWhiteSpace(svgH) && !Declared(elementStyle.GetPropertyValueSafe("height")))
-                    node.StyleOverrides["height"] = Length(svgH.Trim());
+                foreach (var property in new[] { "width", "height" })
+                    if (SizeHint(element, tag, property) is { } hint) node.StyleOverrides[property] = hint;
             }
         }
 
@@ -2157,20 +2157,8 @@ internal static partial class Parser
             // width/height attributes are presentational hints (a pixel length or a percentage)
             // that author CSS overrides; with neither, 'auto' resolves to the 300x150 default
             // object size of a replaced element with no intrinsic dimensions (§10.3.2, §10.6.2).
-            var iframeStyle = ComputeCurrentStyle(element);
-            string? IframeSize(string attribute, int fallback)
-            {
-                var declared = iframeStyle.GetPropertyValueSafe(attribute)?.Trim();
-                if (!string.IsNullOrEmpty(declared) && declared != "auto") return null;
-                var raw = element.GetAttribute(attribute)?.Trim();
-                if (raw is { Length: > 1 } && raw.EndsWith('%') &&
-                    float.TryParse(raw[..^1], System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out var pct))
-                    return $"{pct.ToString(System.Globalization.CultureInfo.InvariantCulture)}%";
-                return int.TryParse(raw?.Replace("px", ""), out var px) && px >= 0 ? $"{px}px" : $"{fallback}px";
-            }
-            var iframeWidth = IframeSize("width", 300);
-            var iframeHeight = IframeSize("height", 150);
+            var iframeWidth = SizeHint(element, tag, "width");
+            var iframeHeight = SizeHint(element, tag, "height");
             node.IntrinsicWidth = 300;
             node.IntrinsicHeight = 150;
             int cw = iframeWidth is { } w0 && w0.EndsWith("px") && int.TryParse(w0[..^2], out var pw) ? pw : 300;
@@ -2952,6 +2940,62 @@ internal static partial class Parser
         foreach (var property in node.HintAppliedProps) node.StyleOverrides.Remove(property);
         node.HintAppliedProps.Clear();
         ApplyPresentationalHints(element, node, node.TagName);
+    }
+
+    /// <summary>Gives a box back the presentational hints that its removed inline declarations had
+    /// overridden (§6.4.4), the size attributes of replaced elements included.</summary>
+    internal static void RestorePresentationalHints(LayoutNode node, List<string> removed)
+    {
+        if (node.DomNode is not IElement element) return;
+        RefreshPresentationalHints(node);
+        foreach (var property in new[] { "width", "height" })
+        {
+            if (!removed.Contains(property, StringComparer.OrdinalIgnoreCase)) continue;
+            if (node.TagName == "IMG" ||
+                node.TagName == "OBJECT" && (node.Image ?? (object?)node.Vector ?? node.ChildPage) is not null)
+                ApplyDimensionAttribute(element, node, property, property);
+            else if (node.TagName is "SVG" or "IFRAME" && SizeHint(element, node.TagName, property) is { } hint)
+                node.StyleOverrides[property] = hint;
+        }
+    }
+
+    /// <summary>The 'width' or 'height' that an &lt;svg&gt; root's or an &lt;iframe&gt;'s attribute
+    /// gives it, or null when an author declaration (or, for an svg, no attribute) leaves it none.</summary>
+    private static string? SizeHint(IElement element, string tag, string property)
+    {
+        var declared = ComputeCurrentStyle(element).GetPropertyValueSafe(property)?.Trim();
+        if (!string.IsNullOrEmpty(declared) && declared != "auto") return null;
+        var raw = element.GetAttribute(property)?.Trim();
+        if (tag == "SVG")
+            // A bare number is px; a percentage or unit length stays as written ('50%px' was invalid).
+            return string.IsNullOrEmpty(raw) ? null
+                : double.TryParse(raw, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out _) ? raw + "px" : raw;
+        if (raw is { Length: > 1 } && raw.EndsWith('%') &&
+            float.TryParse(raw[..^1], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var pct))
+            return $"{pct.ToString(System.Globalization.CultureInfo.InvariantCulture)}%";
+        return int.TryParse(raw?.Replace("px", ""), out var px) && px >= 0 ? $"{px}px" : property == "width" ? "300px" : "150px";
+    }
+
+    /// <summary>Resolves the element's computed font size and weight (§15.6, §15.7), and the line
+    /// height of a 'font' shorthand (§15.8), again after its inline declarations changed.</summary>
+    internal static void RefreshComputedFont(LayoutNode node)
+    {
+        if (node.DomNode is not IElement element || node.OwningDocument?.ParserContext is not { } context) return;
+        var previous = Current;
+        Current = context;
+        try
+        {
+            using (CssUnits.ForFont(node.Parent))
+                node.ComputedFontSize = ResolveOwnFontSize(element, node.Parent?.GetFontSize() ?? DefaultFontSizePx);
+            node.ComputedFontWeight = TextMeasure.ResolveFontWeight(OwnFontWeightDeclaration(element),
+                node.Parent is null ? TextMeasure.NormalWeight : TextMeasure.ComputedFontWeight(node.Parent));
+            if (OwnFontLineHeightDeclaration(element) is { } lineHeight &&
+                node.StyleOverrides.TryAdd(PropertyNames.LineHeight, lineHeight))
+                node.CascadeAppliedProps.Add(PropertyNames.LineHeight);
+        }
+        finally { Current = previous; }
     }
 
     private static void ApplyTableSpacingAttributes(IElement element, LayoutNode node)
@@ -3858,9 +3902,17 @@ internal static partial class Parser
                     result.Add(projection);
                 }
                 else if (child is IElement element)
-                    result.Add(Traverse(element, 0));
+                {
+                    var projection = Traverse(element, 0);
+                    if (!IsConnected(element)) projection.MarkMoved();
+                    result.Add(projection);
+                }
             }
-            foreach (var node in result) owner.Bind(node);
+            foreach (var node in result)
+            {
+                owner.Bind(node);
+                owner.SiblingStyles?.RecordTree(node);
+            }
             return result;
         }
         finally
@@ -3953,7 +4005,7 @@ internal static partial class Parser
             // re-projection keeps the boxes, so the containing blocks must rebuild it.
             RefreshFirstLetterForAncestors(layout);
             // §12.1/§12.4: the inserted elements' generated boxes, and every counter after them.
-            RefreshGeneratedContentAfterMutation(owner, unresolved.Where(n => !n.NeedsStyleResolution));
+            RefreshGeneratedContentAfterMutation(owner, unresolved.Where(n => !n.NeedsStyleResolution && !n.Moved));
         }
         finally
         {
@@ -3973,6 +4025,15 @@ internal static partial class Parser
     {
         var tag = TagOf(element);
         return tag != "SCRIPT" && !SkipTags.Contains(tag);
+    }
+
+    /// <summary>Whether a box still hangs under its element's parent, looking through the anonymous
+    /// boxes and split pieces the normalizers put between them.</summary>
+    private static bool IsProjectedUnder(LayoutNode node, LayoutNode parent)
+    {
+        for (var up = node.Parent; up is not null; up = up.SplitFrom ?? up.Parent)
+            if (up.DomNode is not null) return ReferenceEquals(up.DomNode, parent.DomNode);
+        return false;
     }
 
     private static void ReProjectInto(LayoutNode layout, IElement dom, DocumentState owner)
@@ -4044,6 +4105,7 @@ internal static partial class Parser
                     }
                     if (owner.FindBound(element) is { } bound && ReferenceEquals(bound.DomNode, element))
                     {
+                        if (!IsProjectedUnder(bound, layout)) bound.MarkMoved();
                         // Recurse: the reused subtree's child lists are the thing that went
                         // stale (splits hoisted its children into anonymous pieces).
                         ReProjectInto(bound, element, owner);
@@ -4057,7 +4119,10 @@ internal static partial class Parser
                         // Traverse does. The default 16px basis rendered the cells of a row
                         // cloned into a 2em container at half size (table-anonymous-objects-041).
                         var fresh = Traverse(element, 0, layout.ComputedFontSize ?? DefaultFontSizePx, layout);
+                        // Styled outside the document: the selectors saw no ancestor of its later place.
+                        if (!IsConnected(element)) fresh.MarkMoved();
                         owner.Bind(fresh);
+                        owner.SiblingStyles?.RecordTree(fresh);
                         rebuilt.Add(fresh);
                     }
                     break;

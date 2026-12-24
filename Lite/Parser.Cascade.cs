@@ -45,6 +45,7 @@ internal static partial class Parser
     /// <summary>The pseudo-classes whose match follows the live interaction state.</summary>
     private static readonly Regex DynamicStateRegex =
         new(":(hover|focus|active)\\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    internal static bool IsDynamicSelector(string selector) => DynamicStateRegex.IsMatch(selector);
     private static readonly Regex LangPseudoRegex =
         new(":lang\\s*\\(\\s*[^)]*\\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex XmlDeclarationRegex =
@@ -267,6 +268,28 @@ internal static partial class Parser
         CollectCssRules(document);
         var target = owner ?? (Current.Document == document ? Current.Session?.AttachedDocumentState : null);
         target?.RefreshStyleRules([.. CssRules]);
+    }
+
+    /// <summary>The rules for later cascades follow the size of the window.</summary>
+    internal static void OnViewportResized(DocumentState? owner, int width, int height)
+    {
+        if (owner is not { ParserContext: { } context } || (context.ViewportWidth, context.ViewportHeight) == (width, height)) return;
+        (context.ViewportWidth, context.ViewportHeight) = (width, height);
+        if (!context.HasMediaRules || owner.Document is not { } document) return;
+        var previous = Current;
+        Current = context;
+        // A sheet added since then still has to be noticed (RestyleIfSheetsChanged).
+        var collected = context.CollectedSheets;
+        try
+        {
+            CollectCssRules(document);
+            owner.RefreshStyleRules([.. CssRules]);
+        }
+        finally
+        {
+            context.CollectedSheets = collected;
+            Current = previous;
+        }
     }
 
     private static List<INode?> SheetOwners(IDocument document) =>
@@ -1487,10 +1510,12 @@ internal static partial class Parser
     /// <summary>The dynamic (:hover/:active/:focus) and :link/:lang rules leave AngleSharp's
     /// cascade and reach the style through Lite's own channels, which outrank every rule
     /// AngleSharp cascades. So each declaration is checked against the static rules that
-    /// match the element, and against its style attribute: one that loses the §6.4.1 cascade
-    /// to them is dropped (c21-pseu-cls-000: 'a:hover { color: red }' loses to the later
-    /// 'a.test { color: green }' of equal specificity, so hovering leaves the link green).
-    /// The surviving dynamic rules are kept in cascade order for the live merge.</summary>
+    /// match the element: one that loses the §6.4.1 cascade to them is dropped
+    /// (c21-pseu-cls-000: 'a:hover { color: red }' loses to the later 'a.test { color: green }'
+    /// of equal specificity, so hovering leaves the link green).
+    /// The surviving dynamic rules are kept in cascade order for the live merge, which checks
+    /// them against the style attribute of that moment (<see cref="NotInStyleAttribute"/>);
+    /// the :link/:lang ones are checked against it here.</summary>
     private static void ApplyCascadeToExtractedRules(IElement element, LayoutNode node)
     {
         if (node.DynamicRules is not { Count: > 0 } && _pendingLinkOverrides.Count == 0) return;
@@ -1500,9 +1525,6 @@ internal static partial class Parser
         catch { inline = null; }
         var inlineNames = inline is null ? null : DeclaredNames(inline);
 
-        bool Shadowed(string property, CascadeEntry entry) =>
-            IsShadowed(property, entry, statics, inline, inlineNames);
-
         if (node.DynamicRules is { Count: > 0 } rules)
         {
             var kept = new List<DynamicRule>(rules.Count);
@@ -1510,7 +1532,7 @@ internal static partial class Parser
             {
                 var entry = new CascadeEntry(rule.Style, rule.Specificity, rule.Order, rule.Origin);
                 foreach (var property in rule.Properties.Keys.ToList())
-                    if (Shadowed(property, entry)) rule.Properties.Remove(property);
+                    if (IsShadowed(property, entry, statics, null, null)) rule.Properties.Remove(property);
                 if (rule.Properties.Count > 0) kept.Add(rule);
             }
             kept.Sort((a, b) => a.Specificity.CompareTo(b.Specificity) is var c and not 0 ? c : a.Order.CompareTo(b.Order));
@@ -1520,7 +1542,7 @@ internal static partial class Parser
         foreach (var pending in _pendingLinkOverrides
                      .OrderBy(p => p.Entry.Specificity).ThenBy(p => p.Entry.Order))
             foreach (var (property, value) in pending.Properties)
-                if (!Shadowed(property, pending.Entry))
+                if (!IsShadowed(property, pending.Entry, statics, inline, inlineNames))
                     node.StyleOverrides[property] = value;
         _pendingLinkOverrides.Clear();
     }
@@ -1549,6 +1571,21 @@ internal static partial class Parser
     }
 
     private static readonly List<(CascadeEntry Entry, HashSet<string> Names)> s_noStatics = [];
+
+    /// <summary>The declarations of a matching dynamic rule that the element's style attribute, as
+    /// scripts have left it, does not outrank.</summary>
+    internal static IEnumerable<KeyValuePair<string, string>> NotInStyleAttribute(DynamicRule rule)
+    {
+        var element = rule.Element;
+        if (element.GetAttribute("style") is not { Length: > 0 } text) return rule.Properties;
+        // AngleSharp follows the attribute on HTML and SVG elements only.
+        var inline = element is AngleSharp.Html.Dom.IHtmlElement or AngleSharp.Svg.Dom.ISvgElement
+            ? element.GetStyle() : new AngleSharp.Css.Parser.CssParser().ParseDeclaration(text);
+        if (inline is null) return rule.Properties;
+        var names = DeclaredNames(inline);
+        var entry = new CascadeEntry(rule.Style, rule.Specificity, rule.Order, rule.Origin);
+        return rule.Properties.Where(p => !IsShadowed(p.Key, entry, s_noStatics, inline, names));
+    }
 
     /// <summary>The element's style attribute and the property names it declares, cached per
     /// element for the rule loop (null when it has none or it does not parse).</summary>
@@ -1641,6 +1678,86 @@ internal static partial class Parser
         _pendingAlignContentRescues.Clear();
     }
 
+    /// <summary>A style rule of a document's sheets: its place in the source order, the condition
+    /// of the @media block around it, and whether a :hover, :active or :focus decides it.</summary>
+    internal sealed record SheetRule(ICssStyleRule Rule, int Order, string? MediaText, bool IsDynamic);
+
+    private static List<SheetRule> CollectSheetRules(IDocument document)
+    {
+        var collected = new List<SheetRule>();
+        var order = 0;
+        foreach (var sheet in document.StyleSheets.OfType<ICssStyleSheet>())
+            Collect(sheet.Rules, null, sheet.OwnerNode is IElement owner && Current.SuspendedSheets.Contains(owner));
+        return collected;
+
+        void Collect(ICssRuleList rules, string? mediaText, bool suspended)
+        {
+            foreach (var rule in rules)
+            {
+                if (rule is ICssMediaRule media) Collect(media.Rules, media.Media.MediaText, suspended);
+                if (rule is not ICssStyleRule style) continue;
+                order++;
+                if (suspended || style.SelectorText is not { Length: > 0 } selector || PseudoElementRegex.IsMatch(selector)) continue;
+                var dynamic = DynamicStateRegex.IsMatch(selector);
+                // A :link or :lang rule takes part in the cascade elsewhere.
+                if (dynamic || !DynamicPseudoRegex.IsMatch(selector)) collected.Add(new(style, order, mediaText, dynamic));
+            }
+        }
+    }
+
+    /// <summary>§5.11.3: collects again the :hover, :active and :focus rules that can apply to an
+    /// element. The parser did it for the page as it was loaded; a script that changes a class, an
+    /// attribute or the tree, or creates the element, changes which ones can.</summary>
+    internal static void RefreshDynamicRules(LayoutNode node)
+    {
+        if (node.DomNode is not IElement element || element.Owner is not { } document ||
+            node.OwningDocument is not { ParserContext: { } context } owner) return;
+        var previous = Current;
+        Current = context;
+        try
+        {
+            var rules = owner.SheetRules ??= CollectSheetRules(document);
+            var had = node.DynamicRules is not null;
+            node.DynamicRules = null;
+            node.ClearMediaStateStyles();
+            if (node.MediaConditionalStyles.Count > 0) DropUnmatchedMediaStyles(element, node, rules);
+            foreach (var (rule, order, mediaText, dynamic) in rules)
+            {
+                if (!dynamic) continue;
+                _ruleOrder = order;
+                TryExtractPseudoClassRule(element, node, rule, mediaText);
+            }
+            if (node.DynamicRules is not null)
+            {
+                _staticMatches.Clear();
+                foreach (var (rule, order, mediaText, dynamic) in rules)
+                {
+                    if (dynamic || mediaText is not null || !StaticRuleMatches(element, rule.SelectorText)) continue;
+                    _staticMatches.Add(new CascadeEntry(rule.Style, SpecificityFor(rule, element), order, OriginOf(rule)));
+                }
+                _pendingLinkOverrides.Clear();
+                ApplyCascadeToExtractedRules(element, node);
+            }
+            if (had || node.DynamicRules is not null) Interaction.PseudoClassState.Invalidate();
+        }
+        finally { Current = previous; }
+    }
+
+    /// <summary>Takes back what the parser stored for @media rules that no longer match the element.
+    /// One that matches only now reaches it through the cascade (<see cref="CssRules"/>).</summary>
+    private static void DropUnmatchedMediaStyles(IElement element, LayoutNode node, List<SheetRule> rules)
+    {
+        var kept = new HashSet<(string, string, string)>();
+        foreach (var (rule, _, mediaText, dynamic) in rules)
+            if (!dynamic && mediaText is not null && StaticRuleMatches(element, rule.SelectorText))
+                foreach (var (prop, value) in MediaDeclarations(rule.Style.CssText, rule.Style))
+                    kept.Add((mediaText, prop, value));
+        if (node.MediaConditionalStyles.RemoveAll(style => !kept.Contains((style.MediaText, style.Property, style.Value))) == 0) return;
+        node.MediaOverrides.Clear();
+        foreach (var style in node.MediaConditionalStyles)
+            if (MediaQueryEvaluator.Matches(style.MediaText, ViewportWidth, ViewportHeight)) node.MediaOverrides[style.Property] = style.Value;
+    }
+
     /// <summary>
     /// Recursively processes a rule list, descending into @media blocks.
     /// <paramref name="mediaText"/> is non-null when inside a media rule.
@@ -1670,11 +1787,7 @@ internal static partial class Parser
 
             var selectorText = styleRule.SelectorText;
             if (string.IsNullOrWhiteSpace(selectorText)) continue;
-            // In XML documents type selectors are case-sensitive (§5.2, via §4.1.3's
-            // document-language rule): 'DIV' does not match <div> (case-sensitive-007).
-            if (Current.IsXmlDocument && !XmlTypeSelectorMatches(element, selectorText)) continue;
-            try { if (!element.Matches(selectorText)) continue; }
-            catch { continue; } // malformed selector
+            if (!StaticRuleMatches(element, selectorText)) continue;
 
             if (mediaText is null)
             {
@@ -1691,6 +1804,15 @@ internal static partial class Parser
                 StoreMediaProps(node, mediaText, styleRule.Style.CssText, styleRule.Style, target: "override");
             }
         }
+    }
+
+    private static bool StaticRuleMatches(IElement element, string selectorText)
+    {
+        // In XML documents type selectors are case-sensitive (§5.2, via §4.1.3's
+        // document-language rule): 'DIV' does not match <div> (case-sensitive-007).
+        if (Current.IsXmlDocument && !XmlTypeSelectorMatches(element, selectorText)) return false;
+        try { return element.Matches(selectorText); }
+        catch { return false; } // malformed selector
     }
 
     /// <summary>Copies the declarations AngleSharp's own cascade does not carry from one matching
@@ -1767,13 +1889,8 @@ internal static partial class Parser
             node.AnimationSpecs.AddRange(ParseAnimationValue(rawAnim));
     }
 
-    /// <summary>
-    /// Stores all properties from a media-conditional style rule on the node.
-    /// Each property is saved into MediaConditionalStyles so it can be re-evaluated on resize,
-    /// and applied immediately if the media query currently matches.
-    /// </summary>
-    private static void StoreMediaProps(LayoutNode node, string mediaText, string cssText,
-        ICssStyleDeclaration style, string target)
+    /// <summary>The declarations of an @media rule, shorthands the painters do not read expanded.</summary>
+    private static Dictionary<string, string> MediaDeclarations(string cssText, ICssStyleDeclaration style)
     {
         var props = new Dictionary<string, string>();
 
@@ -1809,6 +1926,18 @@ internal static partial class Parser
                 if (val is not null) props[prop] = val;
         }
 
+        return props;
+    }
+
+    /// <summary>
+    /// Stores all properties from a media-conditional style rule on the node.
+    /// Each property is saved into MediaConditionalStyles so it can be re-evaluated on resize,
+    /// and applied immediately if the media query currently matches.
+    /// </summary>
+    private static void StoreMediaProps(LayoutNode node, string mediaText, string cssText,
+        ICssStyleDeclaration style, string target)
+    {
+        var props = MediaDeclarations(cssText, style);
         if (props.Count == 0) return;
 
         var matches = MediaQueryEvaluator.Matches(mediaText, ViewportWidth, ViewportHeight);
@@ -2414,6 +2543,13 @@ internal static partial class Parser
         return handled;
     }
 
+    /// <summary>Takes pseudo-classes out of a selector. §5.3: where nothing else is left of a simple
+    /// selector, the universal one was meant ('.menu :hover' is '.menu *:hover'). Without it the rest
+    /// is another selector: '.menu', which does not match the descendants.</summary>
+    private static string StripPseudoClasses(string selector, Regex pseudoClass) =>
+        pseudoClass.Replace(selector, match =>
+            match.Index == 0 || char.IsWhiteSpace(selector[match.Index - 1]) || ">+~,(".Contains(selector[match.Index - 1]) ? "*" : "");
+
     /// <summary>
     /// Detects pseudo-class selectors (:hover, :focus, :active), strips them,
     /// matches the base selector, and stores properties in the appropriate dict.
@@ -2439,7 +2575,7 @@ internal static partial class Parser
         // Strip pseudo-classes to get the base selector. The :lang(...) form goes whole and
         // FIRST — stripping the bare name first would leave its argument behind as a base
         // fragment that matches nothing.
-        var baseSelector = DynamicPseudoRegex.Replace(LangPseudoRegex.Replace(selector, ""), "").Trim();
+        var baseSelector = StripPseudoClasses(StripPseudoClasses(selector, LangPseudoRegex), DynamicPseudoRegex).Trim();
 
         // ':link'/':visited' are Lite's own matching: AngleSharp's cascade skips rules carrying
         // dynamic pseudo-classes entirely and its Matches never reports the link state, so a
@@ -2452,8 +2588,6 @@ internal static partial class Parser
         var href = element.GetAttribute("href");
         var isLink = element.LocalName is "a" or "area" or "link" && href is not null;
         var isVisited = isLink && IsSameDocumentLink(element);
-        var hasLinkPseudo = selector.Contains(":link", StringComparison.OrdinalIgnoreCase);
-        var hasVisitedPseudo = selector.Contains(":visited", StringComparison.OrdinalIgnoreCase);
         bool PartCanMatch(string part)
         {
             if (part.Contains(":link", StringComparison.OrdinalIgnoreCase) && (!isLink || isVisited)) return false;
@@ -2481,18 +2615,6 @@ internal static partial class Parser
                 catch { return true; }
             }
             if (anyPart && !matched) return true;
-        }
-        else if (!hasLinkPseudo && !hasVisitedPseudo && baseSelector.Length == 0 && !LangPseudoRegex.IsMatch(selector))
-        {
-            // A bare dynamic pseudo-class rule ('X:link', ':lAnG(en)', ':AcTiVe') that Lite does
-            // not evaluate itself: AngleSharp's matching decides — with :hover/:active/:focus
-            // assumed to hold, since the live state is re-matched at style resolution (at
-            // parse time nothing is hovered, so pseudo-010's ':AcTiVe' never reached it).
-            using (DynamicStateRegex.IsMatch(selector) ? AngleSharp.Dom.DynamicPseudoState.AssumingAll() : null)
-            {
-                try { if (!element.Matches(selector)) return true; }
-                catch { /* apply universally when the engine cannot evaluate it */ }
-            }
         }
 
         // Extract all CSS properties from this rule
@@ -2549,7 +2671,7 @@ internal static partial class Parser
             // part that also needs :visited never applies, since every link is unvisited.
             var live = string.Join(", ", selector.Split(',')
                 .Where(PartCanMatch)
-                .Select(part => LinkStateStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
+                .Select(part => StripPseudoClasses(StripPseudoClasses(part, LangPseudoRegex), LinkStateStripRegex).Trim())
                 .Where(part => part.Length > 0));
             if ((hasHover || hasFocus || hasActive) && live.Length > 0)
             {
@@ -2578,8 +2700,8 @@ internal static partial class Parser
                 // pseudo-class was decided above.
                 var staticLive = string.Join(", ", selector.Split(',')
                     .Where(PartCanMatch)
-                    .Select(part => LinkStateStripRegex.Replace(LangPseudoRegex.Replace(part, ""), "").Trim())
-                    .Select(part => part.Length > 0 ? part : "*"));
+                    .Select(part => StripPseudoClasses(StripPseudoClasses(part, LangPseudoRegex), LinkStateStripRegex).Trim())
+                    .Where(part => part.Length > 0));
                 bool liveMatches;
                 try { liveMatches = staticLive.Length > 0 && element.Matches(staticLive); }
                 catch { liveMatches = false; }
@@ -2831,6 +2953,7 @@ internal static partial class Parser
     private static void CollectCssRules(AngleSharp.Dom.IDocument document)
     {
         CssRules.Clear();
+        Current.HasMediaRules = false;
         CollectRawBackgrounds(document);
         Current.CollectedSheets = SheetOwners(document);
         if (document.StyleSheets is null) return;
@@ -3301,7 +3424,9 @@ internal static partial class Parser
         {
             if (rule is ICssMediaRule mediaRule)
             {
-                CollectRulesFromSheet(mediaRule.Rules, origin);
+                Current.HasMediaRules = true;
+                if (MediaQueryEvaluator.Matches(mediaRule.Media.MediaText, ViewportWidth, ViewportHeight))
+                    CollectRulesFromSheet(mediaRule.Rules, origin);
                 continue;
             }
             if (rule is not ICssStyleRule styleRule) continue;
@@ -3438,7 +3563,19 @@ internal static partial class Parser
     {
         var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var important = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrEmpty(cssText)) return (props, important);
+        foreach (var (property, value, isImportant) in EnumerateDeclarations(cssText))
+        {
+            props[property] = value;
+            if (isImportant) important.Add(property);
+        }
+        return (props, important);
+    }
+
+    /// <summary>The legal declarations of a block in source order, duplicates included (see
+    /// <see cref="ParseDeclarations"/>).</summary>
+    internal static IEnumerable<(string Property, string Value, bool Important)> EnumerateDeclarations(string cssText)
+    {
+        if (string.IsNullOrEmpty(cssText)) yield break;
 
         foreach (var decl in SplitCssDeclarations(cssText))
         {
@@ -3469,18 +3606,15 @@ internal static partial class Parser
             if (ShorthandLonghands.TryGetValue(prop, out var longhands) &&
                 raw.Trim() is "inherit" or "initial" or "unset")
             {
-                foreach (var longhand in longhands)
-                {
-                    props[longhand] = raw;
-                    if (importantCandidate) important.Add(longhand);
-                }
+                foreach (var longhand in longhands) yield return (longhand, raw, importantCandidate);
                 continue;
             }
-            props[prop] = raw;
-            if (importantCandidate) important.Add(prop);
+            yield return (prop, raw, importantCandidate);
         }
-        return (props, important);
     }
+
+    /// <summary>The longhands of a CSS 2.1 shorthand; none for any other property.</summary>
+    internal static string[] LonghandsOf(string property) => ShorthandLonghands.GetValueOrDefault(property, []);
 
     /// <summary>CSS 2.1's shorthands and the PropertyTable longhands each expands to when its
     /// value is a css-wide keyword. Longhands the engine does not track are omitted — the
