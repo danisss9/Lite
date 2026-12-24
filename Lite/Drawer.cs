@@ -2387,10 +2387,6 @@ internal static partial class Drawer
 
     private static void PaintRadio(SKCanvas canvas, LayoutNode node, SKRect rect)
     {
-        // Register in radio group
-        var groupName = node.Attributes.GetValueOrDefault("name", "default");
-        FormState.RegisterRadio(node.NodeKey, groupName);
-
         var cx = rect.MidX;
         var cy = rect.MidY;
         var radius = Math.Min(rect.Width, rect.Height) / 2f;

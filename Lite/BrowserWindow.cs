@@ -656,18 +656,9 @@ public class BrowserWindow
                 break;
             }
 
-            if (region.InputAction == InputAction.Checkbox)
+            if (region.InputAction is InputAction.Checkbox or InputAction.Radio)
             {
-                if (!FormState.CheckedBoxes.Remove(region.NodeKey))
-                    FormState.CheckedBoxes.Add(region.NodeKey);
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
-                handled = true;
-                break;
-            }
-
-            if (region.InputAction == InputAction.Radio)
-            {
-                FormState.SelectRadio(region.NodeKey);
+                // The dispatch itself changes the checkedness, as it does for script click().
                 DispatchClickWithCoords(region.NodeKey, x, y, contentY);
                 handled = true;
                 break;
@@ -1704,8 +1695,9 @@ public class BrowserWindow
         evt.pageY = (int)contentY;
         evt.button = 0;
         evt.isTrusted = true; // user-agent-generated: the activation step of a real (or injected) click
-        evt.target = Scripting.Dom.JsElement.For(engine.RawEngine, node);
-        return EventDispatcher.DispatchEvent(node, evt, engine);
+        var element = Scripting.Dom.JsElement.For(engine.RawEngine, node);
+        evt.target = element;
+        return element.DispatchClick(evt, engine);
     }
 
     /// <summary>Resolves a DOM <c>key</c> value (or its left/right modifier variant) to the

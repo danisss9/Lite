@@ -1327,7 +1327,14 @@ public class JsElement
     public bool @checked
     {
         get => FormState.IsChecked(Node.NodeKey, Node.Attributes.ContainsKey("checked"));
-        set => FormState.SetChecked(Node.NodeKey, value);
+        set
+        {
+            FormState.SetChecked(Node.NodeKey, value);
+            // Checking a radio unchecks the rest of its group (HTML §4.10.5.1.16).
+            if (!value || InputType != "radio") return;
+            foreach (var other in OtherRadiosInGroup())
+                if (CurrentChecked(other)) FormState.SetChecked(other.NodeKey, false);
+        }
     }
 
     /// <summary>LinkStyle.sheet (CSSOM / HTML §4.2.6): returns the associated CSSStyleSheet
@@ -4130,62 +4137,71 @@ public class JsElement
     {
         var evt = new JsEvent();
         evt.Init("click", true, true);
+        evt.target = this;
+        if (JsEngine.For(_engine) is { } engine) DispatchClick(evt, engine);
+    }
 
-        // An input's legacy-pre-activation behavior (HTML §4.10.5.3) runs BEFORE the event is
-        // dispatched, so a listener reads the new state (inline-formatting-context-010b); a
-        // canceled event puts the old state back.
-        var changed = new List<(Guid Key, bool Old)>();
-        PreActivate(changed);
-        dispatchEvent(evt);
-        if (!evt.defaultPrevented) return;
-        foreach (var (key, old) in changed) FormState.SetChecked(key, old);
+    /// <summary>Dispatches a click, from script or from the mouse, with the checkbox and radio
+    /// activation around it. An input's legacy-pre-activation behavior (HTML §4.10.5.3) runs BEFORE
+    /// the event is dispatched, so a listener reads the new state (inline-formatting-context-010b);
+    /// a canceled event puts the old state back. Returns whether a listener handled the event.</summary>
+    internal bool DispatchClick(JsEvent evt, JsEngine engine)
+    {
+        var changed = PreActivate();
+        var handled = EventDispatcher.DispatchEvent(Node, evt, engine);
+        if (evt.defaultPrevented)
+            foreach (var (key, old) in changed) FormState.SetChecked(key, old);
+        return handled;
     }
 
     /// <summary>Applies the click's new checkedness and lists the controls it changed with their old state.</summary>
-    private void PreActivate(List<(Guid Key, bool Old)> changed)
+    private List<(Guid Key, bool Old)> PreActivate()
     {
-        // The default checkedness counts as the old state even when nothing has read it yet. A
-        // control without one is left alone, so its checked attribute still works if set later.
-        static bool IsChecked(LayoutNode n) => n.Attributes.ContainsKey("checked")
-            ? FormState.IsChecked(n.NodeKey, defaultChecked: true)
-            : FormState.CheckedBoxes.Contains(n.NodeKey);
+        var changed = new List<(Guid Key, bool Old)>();
         void Set(LayoutNode n, bool value)
         {
-            if (IsChecked(n) == value) return;
+            if (CurrentChecked(n) == value) return;
             FormState.SetChecked(n.NodeKey, value);
             changed.Add((n.NodeKey, !value));
         }
 
-        if (Node.TagName == "INPUT" && !Node.Attributes.ContainsKey("disabled"))
+        if (Node.Attributes.ContainsKey("disabled")) return changed;
+        switch (InputType)
         {
-            var type = InputType;
-            if (type == "checkbox")
-            {
-                Set(Node, !IsChecked(Node));
-            }
-            else if (type == "radio")
-            {
-                // Uncheck every other radio in the same group (same name + same form owner),
-                // discovered dynamically so removal/insertion is reflected immediately.
-                var name = Node.Attributes.GetValueOrDefault("name", "");
-                if (name.Length > 0)
-                {
-                    var formOwner = FormValidation.FindFormOwner(ProjectedNode);
-                    var root = Node;
-                    while (root.Parent is not null) root = root.Parent;
-                    foreach (var n in DescendantsOf(root))
-                    {
-                        if (n.TagName != "INPUT" || ReferenceEquals(n, Node)) continue;
-                        if (!string.Equals(n.Attributes.GetValueOrDefault("type", "text"), "radio",
-                                StringComparison.OrdinalIgnoreCase)) continue;
-                        if (!string.Equals(n.Attributes.GetValueOrDefault("name", ""), name,
-                                StringComparison.Ordinal)) continue;
-                        if (!ReferenceEquals(FormValidation.FindFormOwner(n), formOwner)) continue;
-                        Set(n, false);
-                    }
-                }
+            case "checkbox":
+                Set(Node, !CurrentChecked(Node));
+                break;
+            case "radio":
+                foreach (var other in OtherRadiosInGroup()) Set(other, false);
                 Set(Node, true);
-            }
+                break;
+        }
+        return changed;
+    }
+
+    /// <summary>A control's checkedness with its default counted even when nothing has read it yet. A
+    /// control without a default is left alone, so its checked attribute still works if set later.</summary>
+    private static bool CurrentChecked(LayoutNode n) => n.Attributes.ContainsKey("checked")
+        ? FormState.IsChecked(n.NodeKey, defaultChecked: true)
+        : FormState.CheckedBoxes.Contains(n.NodeKey);
+
+    /// <summary>The other radios in this radio's group (HTML §4.10.5.1.16): same non-empty name and
+    /// same form owner, discovered dynamically so removal/insertion is reflected immediately.</summary>
+    private IEnumerable<LayoutNode> OtherRadiosInGroup()
+    {
+        var name = Node.Attributes.GetValueOrDefault("name", "");
+        if (name.Length == 0) yield break;
+        var formOwner = FormValidation.FindFormOwner(ProjectedNode);
+        var root = Node;
+        while (root.Parent is not null) root = root.Parent;
+        foreach (var n in DescendantsOf(root))
+        {
+            if (n.TagName != "INPUT" || ReferenceEquals(n, Node)) continue;
+            if (!string.Equals(n.Attributes.GetValueOrDefault("type", "text"), "radio",
+                    StringComparison.OrdinalIgnoreCase)) continue;
+            if (!string.Equals(n.Attributes.GetValueOrDefault("name", ""), name,
+                    StringComparison.Ordinal)) continue;
+            if (ReferenceEquals(FormValidation.FindFormOwner(n), formOwner)) yield return n;
         }
     }
 
