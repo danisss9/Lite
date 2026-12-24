@@ -107,10 +107,28 @@ namespace AngleSharp.Css.Dom
         /// <returns>The enumeration over all stylesheets.</returns>
         public static IEnumerable<IStyleSheet> GetStyleSheets(this INode parent)
         {
-            if (parent.ChildNodes.Length == 0)
+            // Lite patch 024: every style computation asks for the document's sheets, and walking
+            // the whole tree each time makes styling quadratic in the document size. Only the
+            // owners are remembered; which sheet each one has right now is read on every call.
+            var owners = parent is Document document ? document.StyleSheetOwners : parent.CollectStyleSheetOwners();
+
+            foreach (var owner in owners)
             {
-                yield break;
+                var sheet = owner.Sheet;
+
+                if (sheet != null && !sheet.IsDisabled)
+                {
+                    yield return sheet;
+                }
             }
+        }
+
+        /// <summary>
+        /// Collects the descendant elements that can have a style sheet, in tree order.
+        /// </summary>
+        internal static List<ILinkStyle> CollectStyleSheetOwners(this INode parent)
+        {
+            var owners = new List<ILinkStyle>();
 
             var st = new Stack<INode>();
             for (var i = parent.ChildNodes.Length - 1; i >= 0; i--)
@@ -122,17 +140,9 @@ namespace AngleSharp.Css.Dom
             {
                 var child = st.Pop();
 
-                if (child.NodeType == NodeType.Element)
+                if (child.NodeType == NodeType.Element && child is ILinkStyle linkStyle)
                 {
-                    if (child is ILinkStyle linkStyle)
-                    {
-                        var sheet = linkStyle.Sheet;
-
-                        if (sheet != null && !sheet.IsDisabled)
-                        {
-                            yield return sheet;
-                        }
-                    }
+                    owners.Add(linkStyle);
                 }
 
                 for (var i = child.ChildNodes.Length - 1; i >= 0; i--)
@@ -140,6 +150,8 @@ namespace AngleSharp.Css.Dom
                     st.Push(child.ChildNodes[i]);
                 }
             }
+
+            return owners;
         }
 
         /// <summary>

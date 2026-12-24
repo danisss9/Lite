@@ -58,6 +58,7 @@ namespace AngleSharp.Dom
         private HtmlCollection<IElement>? _commands;
         private HtmlCollection<IElement>? _links;
         private IStyleSheetList? _styleSheets;
+        private Tuple<Int64, List<ILinkStyle>>? _styleSheetOwners;
         private HttpStatusCode _statusCode;
         private HashSet<Uri>? _importedUris;
 
@@ -873,6 +874,28 @@ namespace AngleSharp.Dom
         internal void AddScript(HtmlScriptElement script)
         {
             _loadingScripts.Enqueue(script);
+        }
+
+        /// <summary>
+        /// Gets the elements that can have a style sheet, in tree order. The list is only
+        /// rebuilt after a child list changed (Lite patch 024).
+        /// </summary>
+        internal List<ILinkStyle> StyleSheetOwners
+        {
+            get
+            {
+                // The version is read before the walk, so a change during it is not missed.
+                var version = TreeVersion.Current;
+                var known = _styleSheetOwners;
+
+                if (known is null || known.Item1 != version)
+                {
+                    known = Tuple.Create(version, this.CollectStyleSheetOwners());
+                    _styleSheetOwners = known;
+                }
+
+                return known.Item2;
+            }
         }
 
         internal Boolean IsInBrowsingContext => _context.Active != null;
