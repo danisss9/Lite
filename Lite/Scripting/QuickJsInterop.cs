@@ -141,6 +141,25 @@ public sealed class Engine : IDisposable
         finally { foreach (var arg in nativeArgs) arg.Dispose(); }
     }
 
+    /// <summary>The values another page's runtime can share with this one: primitives, the host
+    /// objects both can wrap (elements, documents, events), and its window as this page's WindowProxy
+    /// for it. Null for a page's own JavaScript objects and functions.</summary>
+    private QuickJsValue? ConvertFromPage(Engine page, QuickJsValue native)
+    {
+        switch (native.Kind)
+        {
+            case QuickJsKind.Undefined: return _realm.Undefined();
+            case QuickJsKind.Null: return _realm.Null();
+            case QuickJsKind.Boolean: return _realm.Bool(native.AsBoolean());
+            case QuickJsKind.Number: return _realm.Number(native.AsNumber());
+            case QuickJsKind.String: return _realm.String(native.AsString());
+        }
+        if (page.UnwrapHost(native) is { } host) return ConvertToNative(host);
+        using var window = page._realm.Global();
+        return native.SameValue(window) && JsEngine.For(this) is { } reader && JsEngine.For(page) is { } owner
+            ? ConvertToNative(reader.GetWindowProxy(owner)) : null;
+    }
+
     internal QuickJsValue ConvertToNative(object? value)
     {
         if (value is JsValue js)
@@ -154,7 +173,8 @@ public sealed class Engine : IDisposable
                     // the calling realm instead of faulting the host boundary.
                     if (native.IsError)
                         return MaterializeErrorInThisRealm(native).Native!.Clone();
-                    throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
+                    return ConvertFromPage(js.Engine!, native)
+                        ?? throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
                 }
                 return native.Clone();
             }
