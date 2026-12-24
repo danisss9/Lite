@@ -141,11 +141,28 @@ public sealed class Engine : IDisposable
         finally { foreach (var arg in nativeArgs) arg.Dispose(); }
     }
 
-    /// <summary>The values another page's runtime can share with this one: primitives, the host
-    /// objects both can wrap (elements, documents, events), and its window as this page's WindowProxy
-    /// for it. Null for a page's own JavaScript objects and functions.</summary>
-    private QuickJsValue? ConvertFromPage(Engine page, QuickJsValue native)
+    /// <summary>This page's versions of the functions and plain objects it read from other pages, by
+    /// the value read, so that reading one event's detail twice gives the same object.</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<JsValue, QuickJsValue> _fromPages = new();
+    private QuickJsValue? _isPageObject;
+
+    /// <summary>A function telling whether a value is a host object or this page's window: what
+    /// another page can use as it is.</summary>
+    internal QuickJsValue IsPageObjectFunction => _isPageObject ??= _realm.HostFunction("isPageObject", 1,
+        (_, args) => _realm.Bool(UnwrapHost(args[0]) is not null || IsWindow(args[0])));
+
+    private bool IsWindow(QuickJsValue value)
     {
+        using var window = _realm.Global();
+        return value.SameValue(window);
+    }
+
+    /// <summary>A value that belongs to another page's runtime, as this page sees it: primitives, host
+    /// objects (elements, documents, events) and windows are the same thing in both, a function calls
+    /// the original in its own page, and any other object is a copy.</summary>
+    private QuickJsValue ConvertFromPage(Engine page, JsValue value)
+    {
+        var native = value.Native!;
         switch (native.Kind)
         {
             case QuickJsKind.Undefined: return _realm.Undefined();
@@ -155,9 +172,17 @@ public sealed class Engine : IDisposable
             case QuickJsKind.String: return _realm.String(native.AsString());
         }
         if (page.UnwrapHost(native) is { } host) return ConvertToNative(host);
-        using var window = page._realm.Global();
-        return native.SameValue(window) && JsEngine.For(this) is { } reader && JsEngine.For(page) is { } owner
-            ? ConvertToNative(reader.GetWindowProxy(owner)) : null;
+        if (JsEngine.For(this) is not { } reader || JsEngine.For(page) is not { } owner)
+            throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
+        if (page.IsWindow(native)) return ConvertToNative(reader.GetWindowProxy(owner));
+        if (!_fromPages.TryGetValue(value, out var converted))
+        {
+            converted = native.Kind == QuickJsKind.Function
+                ? JsWindowProxy.MarshalAcrossRealms(value, page, this, _realm)
+                : StructuredClone.CopyToPage(page, native, this);
+            _fromPages.Add(value, converted);
+        }
+        return converted.Clone();
     }
 
     internal QuickJsValue ConvertToNative(object? value)
@@ -173,8 +198,7 @@ public sealed class Engine : IDisposable
                     // the calling realm instead of faulting the host boundary.
                     if (native.IsError)
                         return MaterializeErrorInThisRealm(native).Native!.Clone();
-                    return ConvertFromPage(js.Engine!, native)
-                        ?? throw new InvalidOperationException("JavaScript values cannot cross page runtimes");
+                    return ConvertFromPage(js.Engine!, js);
                 }
                 return native.Clone();
             }

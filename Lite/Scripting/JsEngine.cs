@@ -1315,14 +1315,21 @@ internal class JsEngine : IDisposable
           // Anything outside the clonable set — functions, symbols, DOM wrappers, instances of
           // page classes — throws the clone sentinel, which StructuredClone.Clone turns into
           // DataCloneError (the JSON route dropped functions and leaked source-realm handles).
-          globalThis.__liteCloneSerialize = function (value) {
+          // StructuredClone.CopyToPage passes 'shared' and 'isShared': functions and page objects
+          // then travel beside the table in that array, and nothing is refused.
+          globalThis.__liteCloneSerialize = function (value, shared, isShared) {
             var table = [];
             var seen = new Map();
             function ser(v) {
               if (v === null) return { t: 'null' };
               var tv = typeof v;
-              if (tv === 'string' || tv === 'number' || tv === 'boolean') return { t: tv, v: v };
-              if (tv === 'undefined') return { t: 'undefined' };
+              if (tv === 'number') return { t: tv, v: isFinite(v) ? v : String(v) }; // JSON has no NaN
+              if (tv === 'string' || tv === 'boolean') return { t: tv, v: v };
+              if (tv === 'undefined' || (shared && tv === 'symbol')) return { t: 'undefined' };
+              if (shared && (tv === 'function' || (tv === 'object' && isShared(v)))) {
+                var at = shared.indexOf(v);
+                return { t: 'shared', i: at < 0 ? shared.push(v) - 1 : at };
+              }
               if (tv === 'function' || tv === 'symbol') throw { __liteClone: true };
               if (typeof BigInt !== 'undefined' && tv === 'bigint') return { t: 'bigint', v: String(v) };
               if (seen.has(v)) return { t: 'ref', i: seen.get(v) };
@@ -1357,7 +1364,7 @@ internal class JsEngine : IDisposable
                 for (var i = 0; i < v.length; i++) node.p[String(i)] = ser(v[i]);
                 return { t: 'node', i: index };
               }
-              if (v.constructor === Object || v.constructor === undefined) {
+              if (shared || v.constructor === Object || v.constructor === undefined) {
                 table.push({ t: 'obj', p: {} });
                 var node = table[index];
                 var keys = Object.keys(v);
@@ -1369,7 +1376,7 @@ internal class JsEngine : IDisposable
             var root = ser(value);
             return JSON.stringify({ root: root, table: table });
           };
-          globalThis.__liteCloneMaterialize = function (json) {
+          globalThis.__liteCloneMaterialize = function (json, shared) {
             var data = JSON.parse(json);
             var table = data.table, root = data.root;
             var made = new Array(table.length);
@@ -1379,6 +1386,8 @@ internal class JsEngine : IDisposable
               if (d.t === 'null') return null;
               if (d.t === 'undefined') return undefined;
               if (d.t === 'bigint') return BigInt(d.v);
+              if (d.t === 'number') return +d.v;
+              if (d.t === 'shared') return shared[d.i];
               return d.v;
             }
             function build(i) {

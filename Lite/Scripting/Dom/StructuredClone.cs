@@ -36,4 +36,29 @@ internal static class StructuredClone
         using var result = materialize.Call(arguments: [jsonString]);
         return new JsValue(target, result.Clone());
     }
+
+    /// <summary>Copies an object one page reads from another, such as a custom event's detail. Unlike
+    /// <see cref="Clone"/> it refuses nothing: elements and other page objects stay themselves,
+    /// functions become wrappers that call the original, and a class instance becomes a plain object
+    /// with its own properties.</summary>
+    internal static QuickJsValue CopyToPage(Engine source, QuickJsValue value, Engine target)
+    {
+        using var sourceGlobal = source.Realm.Global();
+        using var serialize = sourceGlobal.Get("__liteCloneSerialize");
+        using var shared = source.Realm.Eval("[]");
+        using var serialized = serialize.Call(arguments: [value, shared, source.IsPageObjectFunction]);
+        using var count = shared.Get("length");
+
+        using var targetGlobal = target.Realm.Global();
+        using var materialize = targetGlobal.Get("__liteCloneMaterialize");
+        using var json = target.Realm.String(serialized.AsString());
+        using var received = target.Realm.Eval("[]");
+        for (var i = 0; i < (int)count.AsNumber(); i++)
+        {
+            var index = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            using var item = target.ConvertToNative(new JsValue(source, shared.Get(index)));
+            received.Set(index, item);
+        }
+        return materialize.Call(arguments: [json, received]);
+    }
 }

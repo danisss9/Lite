@@ -153,4 +153,70 @@ public static class CrossFrameListenerTests
         Equal("parent", pages.Seen);
         Equal("", Errors(pages.Parent));
     }
+
+    /// <summary>What a parent listener logs about the detail of a custom event the frame sends.</summary>
+    private static string LogOfDetail(string detail, string log)
+    {
+        var pages = Load($"d.addEventListener('note', e => seen.push({log}));");
+        pages.Child.Execute($"c.dispatchEvent(new CustomEvent('note', {{ bubbles: true, detail: {detail} }}));");
+        Equal("", Errors(pages.Child) + Errors(pages.Parent));
+        return pages.Seen;
+    }
+
+    [Test]
+    public static void Detail_ObjectsAndArraysAreReadable()
+    {
+        Equal("""{"a":1,"b":[true,null,"x"],"c":{"d":2}}""",
+            LogOfDetail("{ a: 1, b: [true, null, 'x'], c: { d: 2 } }", "JSON.stringify(e.detail)"));
+        Equal("true,3", LogOfDetail("[1, 2, 3]", "[Array.isArray(e.detail), e.detail.length]"));
+        Equal("1970,v,true,true", LogOfDetail("{ when: new Date(0), map: new Map([['k', 'v']]), nan: NaN, inf: -Infinity }",
+            "[e.detail.when.getUTCFullYear(), e.detail.map.get('k'), Number.isNaN(e.detail.nan), e.detail.inf === -Infinity]"));
+        Equal("true", LogOfDetail("(() => { const o = {}; o.self = o; return o; })()", "e.detail.self === e.detail"));
+        Equal("7", LogOfDetail("new (class Point { x = 7; s = Symbol(); })()", "e.detail.x"));
+    }
+
+    [Test]
+    public static void Detail_KeepsElementsAndWindows() =>
+        Equal("true,true,true", LogOfDetail("{ el: c, list: [document], win: window }",
+            "[e.detail.el === c, e.detail.list[0] === d, e.detail.win === f.contentWindow]"));
+
+    [Test]
+    public static void Detail_FunctionsRunInTheirOwnPage()
+    {
+        var pages = Load("d.addEventListener('note', e => seen.push(e.detail.add(2, 3), e.detail.tag(c)));");
+        pages.Child.Execute("""
+            globalThis.calls = 0;
+            c.dispatchEvent(new CustomEvent('note', { bubbles: true, detail: { add(a, b) { calls++; return a + b; }, tag: el => el === c } }));
+            """);
+        Equal("5,true", pages.Seen);
+        Equal("1", pages.Child.RawEngine.Evaluate("calls").ToString());
+        Equal("9", LogOfDetail("x => x * x", "e.detail(3)"));
+    }
+
+    [Test]
+    public static void Detail_IsOneCopyPerEvent()
+    {
+        // The parent's listeners share the copy; the frame keeps its own object.
+        var pages = Load("""
+            c.addEventListener('note', e => { e.detail.n++; seen.push(e.detail === e.detail); });
+            d.addEventListener('note', e => seen.push(e.detail.n));
+            """);
+        pages.Child.Execute("""
+            globalThis.sent = { n: 1 };
+            document.addEventListener('note', e => { globalThis.same = e.detail === sent; });
+            for (let i = 0; i < 2; i++) { c.dispatchEvent(new CustomEvent('note', { bubbles: true, detail: sent })); sent.n = 10; }
+            """);
+        Equal("true,2,true,11", pages.Seen);
+        Equal("true,10", pages.Child.RawEngine.Evaluate("[same, sent.n].join()").ToString());
+    }
+
+    [Test]
+    public static void Detail_FromTheParentIsReadableInTheFrame()
+    {
+        var pages = Load("");
+        pages.Child.Execute("globalThis.seen = []; c.addEventListener('note', e => seen.push(e.detail.a.b, e.detail.el === c, e.detail.twice(4)));");
+        pages.Parent.Execute("c.dispatchEvent(new CustomEvent('note', { detail: { a: { b: 'deep' }, el: c, twice: n => n * 2 } }));");
+        Equal("deep,true,8", pages.Child.RawEngine.Evaluate("seen.join()").ToString());
+        Equal("", Errors(pages.Child) + Errors(pages.Parent));
+    }
 }
