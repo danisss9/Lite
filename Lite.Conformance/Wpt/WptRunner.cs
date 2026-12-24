@@ -821,6 +821,20 @@ internal static class WptRunner
         };
     }
 
+    /// <summary>LITE_WPT_STALLS: unset or "stop" ends a stalled page early, "wait" waits out its timeout,
+    /// and "audit" waits and records whether the page did anything after it was called stalled
+    /// (artifacts\stall-audit-*.tsv; a BROKEN line is a gap in JsEngine.PendingActivity).</summary>
+    private static readonly StallMode Stalls = Environment.GetEnvironmentVariable("LITE_WPT_STALLS") switch
+    {
+        null or "" or "stop" => StallMode.Stop,
+        "audit" => StallMode.Audit,
+        "wait" => StallMode.Wait,
+        var other => throw new InvalidDataException($"LITE_WPT_STALLS: unknown mode '{other}'"),
+    };
+
+    private static string StallAuditFile =>
+        Path.Combine(ConformancePaths.EnsureArtifacts(), $"stall-audit-{Environment.ProcessId}.tsv");
+
     private static RunResult RunInProcess(string url, bool testDriver = false)
     {
         string? reportJson = null;
@@ -861,7 +875,8 @@ internal static class WptRunner
             }
             if (engine is null)
                 return new RunResult(Cat.Crash, "page load produced no JS engine", 0, 0);
-            HeadlessPage.PumpUntil(engine, () => reports.ContainsKey(engine), TestTimeoutMs * 6);
+            HeadlessPage.PumpUntilStalled(engine, () => reports.ContainsKey(engine), TestTimeoutMs * 6, Stalls,
+                Stalls == StallMode.Audit ? line => File.AppendAllText(StallAuditFile, $"{line}\t{url}\n") : null);
             reports.TryGetValue(engine, out reportJson);
         }
         catch (Exception ex)
@@ -1096,6 +1111,8 @@ internal static class WptRunner
         private Task<string>? _stderr;
         private int _count;
         private bool _deadlineExpired;
+        private long _peakBytes;
+        private string _peakPath = "";
 
         /// <summary>True when the most recent Run returned null because the PARENT deadline
         /// expired (the worker was alive but had not replied within the budget) — as opposed
@@ -1141,10 +1158,20 @@ internal static class WptRunner
                         Console.Error.WriteLine($"wpt-worker: skipped non-reply output: {line.Result}");
                         continue;
                     }
+                    RecordPeak(path);
                     return JsonSerializer.Deserialize<RunResult>(line.Result, Wire);
                 }
             }
             catch (Exception ex) { Console.Error.WriteLine($"wpt-worker: {ex.Message}"); Stop(); return null; }
+        }
+
+        /// <summary>The peak decides how many workers a CI runner's memory holds.</summary>
+        private void RecordPeak(string path)
+        {
+            _process!.Refresh();
+            if (_process.PeakPagedMemorySize64 <= _peakBytes) return;
+            _peakBytes = _process.PeakPagedMemorySize64;
+            _peakPath = path;
         }
 
         private void Start()
@@ -1163,6 +1190,10 @@ internal static class WptRunner
             _process.Dispose(); _process = null;
         }
 
-        public void Dispose() => Stop();
+        public void Dispose()
+        {
+            if (_peakBytes > 0) Console.WriteLine($"[worker] peak {_peakBytes / (1 << 20)} MB, reached on {_peakPath}");
+            Stop();
+        }
     }
 }

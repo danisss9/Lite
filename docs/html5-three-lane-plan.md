@@ -53,7 +53,7 @@ against stale numbers past Wave 0.
 | `html5-parse` gate (10 Dec) | 1,746 pass + 141 ledger-accepted AngleSharp-dependency cases (ledger: 141 accepted, 0 stale, 0 mismatched, 0 unreviewed) | current |
 | `html5-tokenizer` gate (10 Dec) | 7,053 runs, 6,619 pass, 403 `errors-differ` (reviewed error-stream readings), 31 token failures, 30 ledger-pass, 1 pinned runner exclusion | current |
 | Units (16 Dec) | 1,148 pass, 0 fail — run did not finalise, so it is not banked evidence. A full run today stalls after `Es2020Tests` and never reaches the CSS/HTML fixtures; the stall is a P1 under §5.4, not a failure | needs a fix, then a re-run |
-| CI | 16-shard `html5-baseline` + aggregator gate (`--queue`, the expanded list the runner writes) | current |
+| CI | 8-shard `html5-baseline` + aggregator gate (`--queue`, the expanded list the runner writes) | current |
 
 Per-package queue, from the stale run (this is the shape of the work, not the current score):
 
@@ -168,7 +168,7 @@ the same commit. Never rebase the fork inside a conformance batch.
 ### 4.4 Integration cadence
 
 After every landed batch pair, one identity runs: units, `html5-parse`, `html5-tokenizer`, the
-16-shard `html5` queue with `--baseline Wpt/html5-baseline-passes.txt`, `aggregate-html5-baseline.py --gate`,
+8-shard `html5` queue with `--baseline Wpt/html5-baseline-passes.txt`, `aggregate-html5-baseline.py --gate`,
 `--suite profile`, and `run-es2020.py --require-ready` (K1 touches script scheduling).
 
 Merge order: **A → C → B**. Spine first (everything rebases on the parser), paint second
@@ -326,7 +326,7 @@ No batch closes on a filtered run. No batch closes without the canary.
 **Wave 0 — spine and truth (serial; all three lanes contribute read-only).**
 Land or park the in-flight cross-lane work; settle the native bridge stamp, because an
 uncommitted `litequickjs.dll.build.json` makes every identity unreproducible; build once; run
-units (to completion), parse, tokenizer, the 16-shard queue, aggregate `--gate`, and
+units (to completion), parse, tokenizer, the 8-shard queue, aggregate `--gate`, and
 `--suite profile`; run `scripts/split-html5-lanes.py` (routing table in the script, emitted
 lists in `artifacts/lanes/html5/`); triage the non-fail outcomes; produce the lane blocker
 ledger by routing each `missing-or-failing-evidence` path to its lane.
@@ -395,8 +395,8 @@ dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5-tok
 
 # the queue, one shard per process, then the gate
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --list-queue Lite.Conformance/artifacts/html5-queue.txt
-dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --shard 0/16 --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-results-0-of-16.json
-python scripts/aggregate-html5-baseline.py Lite.Conformance/artifacts/html5-results-*-of-16.json --gate --queue Lite.Conformance/artifacts/html5-queue.txt --output Lite.Conformance/artifacts/html5-baseline.md --evidence Lite.Conformance/artifacts/html5-results.json
+dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --shard 0/8 --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-results-0-of-8.json
+python scripts/aggregate-html5-baseline.py Lite.Conformance/artifacts/html5-results-*-of-8.json --gate --queue Lite.Conformance/artifacts/html5-queue.txt --output Lite.Conformance/artifacts/html5-baseline.md --evidence Lite.Conformance/artifacts/html5-results.json
 
 # a lane cluster: --filter takes '^prefix' (start-anchored) and '@file' (one term per line)
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --filter "@Lite.Conformance/artifacts/lanes/html5/A.terms" --baseline Lite.Conformance/artifacts/lanes/html5/A-pass.txt --report Lite.Conformance/artifacts/lane-a-run.json
@@ -420,7 +420,7 @@ The remaining steps need a quiet tree and the toolchain:
    stamp and DLL or restore the pinned hash; the no-toolchain route is `LiteQuickJsPrebuilt=true`
    plus `verify-quickjs-prebuilt.ps1`.
 3. Build once; run units to completion, parse, tokenizer; record the identity.
-4. Run the 16-shard queue and aggregate; commit nothing but the refreshed baseline pass list.
+4. Run the 8-shard queue and aggregate; commit nothing but the refreshed baseline pass list.
 5. Re-run `scripts/split-html5-lanes.py` on that report — every queue number above is stale
    until this happens.
 6. Run `--suite profile`; route every blocker line to a lane; write the ledger.

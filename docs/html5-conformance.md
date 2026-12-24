@@ -120,7 +120,7 @@ dotnet run --project Lite.Conformance -c Release --no-build -- --suite profile -
 ```
 
 The reviewed gate expands to 7,342 paths (`--list-queue` writes them). Run it in memory-bounded phases
-(the `encoding/legacy-mb` pages hold ~3.9 GB each, so one 8-way pass does not fit in 32 GB) and
+(a worker on the `encoding/legacy-mb` pages can still peak near 3 GB, so watch memory in an 8-way pass) and
 merge the phase reports; keep the working tree unchanged for the whole run, because the evidence
 identity hashes every tracked and untracked source file:
 
@@ -132,15 +132,25 @@ identity hashes every tracked and untracked source file:
 ./scripts/run-html5-baseline.ps1 -Aggregate -Gate
 ```
 
-CI runs the complete queue on the nightly schedule and on `workflow_dispatch` as a 16-shard
+CI runs the complete queue on the nightly schedule and on `workflow_dispatch` as an 8-shard
 matrix of independent Windows runners, each with two workers (`--parallel 2`) that drain one
 shared queue, longest page first. Shards are balanced by the measured cost in
 `Wpt/html5-durations.json`; refresh it from a full run with
-`aggregate-html5-baseline.py --write-durations`. Stale weights only unbalance the shards, they
-never change what runs. One build is packaged and shared by every shard, because the evidence
+`aggregate-html5-baseline.py --write-durations`, or commit the `html5-durations` artifact every full
+run uploads; the merge warns when one shard takes over 1.5 times the median. Stale weights only
+unbalance the shards, they never change what runs. One build is packaged and shared by every shard, because the evidence
 identity hashes the loaded assemblies and the native QuickJS DLL. The prepare job also writes the
 expanded queue (`--suite html5 --list-queue <file>`), and the merge fails (`--queue <file>`) when a
 queued path did not run or an unqueued one did.
+
+About 900 reviewed pages wait for an event Lite does not send. The runner does not sit out their 10 or
+60 s: `JsEngine.PendingActivity` names whatever can still run script (tasks, background loads, timers,
+animation frames, media, workers, nested pages), and once only testharness's own timeout has been left
+for a second, that timeout fires at once. The page reports the same unfinished subtests. New engine work
+that finishes on a pool thread must start through `JsEngine.RunInBackground`, or its page can be stopped
+before the result arrives. `LITE_WPT_STALLS=audit` (the `stalls` input of a manual CI run) checks this:
+pages wait as before, and a `BROKEN` line in `artifacts/stall-audit-*.tsv` names a page that did
+something after it was called stalled. `LITE_WPT_STALLS=wait` turns the early stop off.
 
 A page that spends its whole kill budget is a timeout and is not run again; only a crashed worker
 earns an isolated second attempt. Known hangs keep their reviewed budgets in

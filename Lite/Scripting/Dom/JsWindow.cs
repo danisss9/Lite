@@ -26,6 +26,7 @@ internal class JsWindow
         public required int Id { get; init; }
         public required long Due { get; set; }
         public required int Period { get; init; }
+        public required int DelayMs { get; init; }
         public JsValue? Fn { get; init; }
         public string? SourceCode { get; init; }
         public bool OneShot => Period <= 0;
@@ -498,6 +499,7 @@ internal class JsWindow
                 Id = id,
                 Due = Stopwatch.GetTimestamp() + MsToTicks(delayMs),
                 Period = period,
+                DelayMs = delayMs,
                 Fn = isString ? null : fn,
                 SourceCode = isString ? fn.AsString() : null,
             };
@@ -607,6 +609,48 @@ internal class JsWindow
                     if (timer.OneShot && (due is null || timer.Due < due)) due = timer.Due;
                 return due is { } d ? Math.Max(0, (d - Stopwatch.GetTimestamp()) * 1000.0 / Stopwatch.Frequency) : null;
             }
+        }
+    }
+
+    /// <summary>Whether a timer other than <paramref name="id"/> is pending.</summary>
+    internal bool HasTimersExcept(int? id)
+    {
+        lock (_timerLock) return _timers.Count > (id is { } known && _timers.ContainsKey(known) ? 1 : 0);
+    }
+
+    /// <summary>Whether a timer is still waiting for its deadline. Past it, the wake-up queues a
+    /// task while the timer is still listed.</summary>
+    internal bool IsTimerWaiting(int id)
+    {
+        lock (_timerLock) return _timers.TryGetValue(id, out var timer) && timer.Due > Stopwatch.GetTimestamp();
+    }
+
+    /// <summary>The only pending timer, when there is exactly one and it is a timeout.</summary>
+    internal (int Id, int DelayMs)? SoleTimeout
+    {
+        get
+        {
+            lock (_timerLock)
+                return _timers.Count == 1 && _timers.Values.First() is { OneShot: true } timer
+                    ? (timer.Id, timer.DelayMs) : null;
+        }
+    }
+
+    /// <summary>The script text of a pending timer's handler, or null.</summary>
+    internal string? TimerSource(int id)
+    {
+        TimerEntry? timer;
+        lock (_timerLock) _timers.TryGetValue(id, out timer);
+        return timer?.SourceCode ?? timer?.Fn?.AsString();
+    }
+
+    internal void ExpireTimer(int id)
+    {
+        lock (_timerLock)
+        {
+            if (!_timers.TryGetValue(id, out var timer)) return;
+            timer.Due = Stopwatch.GetTimestamp();
+            ArmTimerLocked();
         }
     }
 

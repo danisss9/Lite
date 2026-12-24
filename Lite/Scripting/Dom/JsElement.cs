@@ -1591,6 +1591,7 @@ public class JsElement
                 schedule: a => eng.EnqueueMacrotask(a),
                 dispatch: evtName => EventDispatcher.DispatchToNode(node, evtName, eng));
             Node.Media = backend;
+            eng.TrackMedia(backend);
             backend.Load(currentSrc, MediaDurationHint(), Node.Attributes.ContainsKey("loop"));
         }
         return Node.Media;
@@ -2837,7 +2838,7 @@ public class JsElement
             if (url is null) return;
             var session = js.DocumentState.Session;
             if (session is null) return;
-            _ = System.Threading.Tasks.Task.Run(async () =>
+            js.RunInBackground(async () =>
             {
                 string code;
                 try { code = await session.Client.GetStringAsync(url).ConfigureAwait(false); }

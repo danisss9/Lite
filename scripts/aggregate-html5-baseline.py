@@ -39,7 +39,9 @@ import csv
 import json
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
+from statistics import median
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = ROOT / "Lite.Conformance" / "artifacts"
@@ -148,6 +150,15 @@ def refreshed_durations(known: dict[str, int], tests: list[dict], queue: list[st
             if merged[path] >= SLOW_MS and (queued is None or path in queued)}
 
 
+def shard_minutes(reports: list[dict]) -> dict[str, float]:
+    """Wall minutes of each report."""
+    def at(report: dict, key: str) -> datetime:
+        # .NET writes seven fractional digits; fromisoformat accepted at most six before 3.11.
+        return datetime.fromisoformat(report[key][:19])
+    return {report["_name"]: (at(report, "finishedUtc") - at(report, "startedUtc")).total_seconds() / 60
+            for report in reports if report.get("startedUtc") and report.get("finishedUtc")}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", nargs="+", type=Path, help="html5 shard evidence JSON files")
@@ -198,6 +209,15 @@ def main() -> int:
             print(f"problem: {problem}", file=sys.stderr)
         print("no html5 evidence reports found", file=sys.stderr)
         return 2
+
+    minutes = shard_minutes(reports)
+    if len(minutes) > 1:
+        slowest, longest, typical = max(minutes, key=minutes.get), max(minutes.values()), median(minutes.values())
+        print(f"shards: {len(minutes)}; median {typical:.1f} min; slowest {longest:.1f} min ({slowest})")
+        if longest > 1.5 * typical:
+            # "::warning::" is GitHub's annotation syntax and reads as plain text elsewhere.
+            print(f"::warning::{slowest} took {longest:.1f} min against a median of {typical:.1f}: refresh "
+                  "Wpt/html5-durations.json from this run (artifact html5-durations)")
 
     identity = reports[0].get("identity")
     for report in reports:

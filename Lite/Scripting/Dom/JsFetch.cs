@@ -64,7 +64,7 @@ internal static class JsFetch
         FetchResult? preResolved = url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)
             ? FromBlobUrl(url, method)
             : null;
-        System.Threading.Tasks.Task.Run(() =>
+        engine.RunInBackground(() =>
         {
             var result = preResolved ?? Execute(url, method, requestBody, baseUrl, engine.DocumentState.Session,
                 engine.DocumentState.Address, credentials, mode);
@@ -74,6 +74,7 @@ internal static class JsFetch
                 try { engine.RawEngine.Invoke(callback, JsValue.FromObject(engine.RawEngine, result)); }
                 catch (Exception ex) { Console.WriteLine($"[fetch callback] {ex.Message}"); }
             });
+            return Task.CompletedTask;
         });
     }
 

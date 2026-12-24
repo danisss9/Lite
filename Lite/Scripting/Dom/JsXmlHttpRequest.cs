@@ -79,10 +79,11 @@ public class JsXmlHttpRequest
         if (_async)
         {
             // HTTP on a pool thread; all engine interaction is marshalled back via the macrotask queue.
-            Task.Run(() =>
+            _owner.RunInBackground(() =>
             {
                 var result = DoHttp(body);
                 _owner.EnqueueMacrotask(() => Deliver(result));
+                return Task.CompletedTask;
             });
         }
         else
