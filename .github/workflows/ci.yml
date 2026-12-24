@@ -466,8 +466,18 @@ jobs:
           $reports = @(Get-ChildItem Lite.Conformance/artifacts/html5-shards/*.json -ErrorAction SilentlyContinue)
           Write-Host "downloaded $($reports.Count) shard reports"
           if ($reports.Count -eq 0) { throw 'No shard evidence was downloaded.' }
-          python scripts/aggregate-html5-baseline.py @($reports.FullName) --gate --queue Lite.Conformance/artifacts/html5-queue.txt --output Lite.Conformance/artifacts/html5-baseline.md --evidence Lite.Conformance/artifacts/html5-results.json
+          python scripts/aggregate-html5-baseline.py @($reports.FullName) --gate --queue Lite.Conformance/artifacts/html5-queue.txt --write-durations --output Lite.Conformance/artifacts/html5-baseline.md --evidence Lite.Conformance/artifacts/html5-results.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The shard weights as this run measured them: commit the file over
+      # Lite.Conformance/Wpt/html5-durations.json when the merge warns about a slow shard.
+      - name: Upload the measured shard weights
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: html5-durations
+          path: Lite.Conformance/Wpt/html5-durations.json
+          if-no-files-found: warn
 
       - name: Upload merged baseline
         if: always()
