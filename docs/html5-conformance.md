@@ -119,7 +119,7 @@ dotnet run --project Lite.Conformance -c Release --no-build -- --suite wpt --rep
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite profile --evidence Lite.Conformance/artifacts/unit-results.json --evidence Lite.Conformance/artifacts/html5-results.json --evidence Lite.Conformance/artifacts/wpt-results.json
 ```
 
-The reviewed gate is 5,849 entries expanding to 7,837 paths. Run it in memory-bounded phases
+The reviewed gate expands to 7,342 paths (`--list-queue` writes them). Run it in memory-bounded phases
 (the `encoding/legacy-mb` pages hold ~3.9 GB each, so one 8-way pass does not fit in 32 GB) and
 merge the phase reports; keep the working tree unchanged for the whole run, because the evidence
 identity hashes every tracked and untracked source file:
@@ -133,15 +133,23 @@ identity hashes every tracked and untracked source file:
 ```
 
 CI runs the complete queue on the nightly schedule and on `workflow_dispatch` as a 16-shard
-matrix of independent Windows runners. Each shard is one process, so a ~4 GB encoding page is
-the only heavy page that runner holds; position-based sharding interleaves the sorted queue, so
-every shard gets the same mix of heavy pages instead of one shard owning the encoding family.
-One build is packaged and shared by every shard, because the evidence identity hashes the
-loaded assemblies and the native QuickJS DLL. The reviewed timeout budgets cap every
-never-completing page the baseline measured (143 paths at 10-30 s instead of the ~600 s
-two-attempt default), so known hangs cost minutes, not hours. Pull requests and pushes run a
-~200-path smoke slice (`lite/`, the DOM collection/list/traversal tests, the editing and
-selection crashtests, and `html/obsolete`) rather than the full multi-hour queue.
+matrix of independent Windows runners, each with two workers (`--parallel 2`) that drain one
+shared queue, longest page first. Shards are balanced by the measured cost in
+`Wpt/html5-durations.json`; refresh it from a full run with
+`aggregate-html5-baseline.py --write-durations`. Stale weights only unbalance the shards, they
+never change what runs. One build is packaged and shared by every shard, because the evidence
+identity hashes the loaded assemblies and the native QuickJS DLL. The prepare job also writes the
+expanded queue (`--suite html5 --list-queue <file>`), and the merge fails (`--queue <file>`) when a
+queued path did not run or an unqueued one did.
+
+A page that spends its whole kill budget is a timeout and is not run again; only a crashed worker
+earns an isolated second attempt. Known hangs keep their reviewed budgets in
+`Wpt/test-timeouts.txt`. The report override (`overrides/resources/testharnessreport.js`) turns
+testharness's own results table off, as wptrunner does: drawing one row per subtest is quadratic in
+Lite, and pages with thousands of subtests spent minutes on it or never finished.
+
+Every pull request and push runs the whole no-regression baseline (`--baseline-only`, two shards)
+in the `html5-pr-gate` job. That run also fails when a listed path has left the reviewed queue.
 
 The CI gate is a no-regression gate, not an all-green gate. `Wpt/html5-baseline-passes.txt`
 lists the 1,426 expanded paths that passed in the banked 12 November run (including the

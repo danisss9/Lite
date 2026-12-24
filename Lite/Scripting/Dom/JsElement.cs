@@ -1031,7 +1031,7 @@ public class JsElement
             if (Node.TagName != "INPUT") return null;
             var listId = Node.Attributes.GetValueOrDefault("list", "");
             if (listId.Length == 0) return null;
-            var root = Node;
+            var root = ProjectedNode;
             while (root.Parent is not null) root = root.Parent;
             foreach (var n in DescendantsOf(root))
                 if (n.TagName == "DATALIST" && n.Attributes.GetValueOrDefault("id", "") == listId)
@@ -1958,25 +1958,37 @@ public class JsElement
         set { if (Node.TagName == "FRAMESET") SetReflectedString("rows", value); }
     }
 
+    /// <summary>The node with its projected relatives current, for APIs that walk the
+    /// projection instead of the DOM (see <see cref="JsEngine.EnsureLiveProjection"/>).</summary>
+    private LayoutNode ProjectedNode
+    {
+        get
+        {
+            JsEngine.For(_engine)?.EnsureLiveProjection();
+            return Node;
+        }
+    }
+
     // ---- HTMLTableElement / HTMLTableSectionElement / HTMLTableRowElement (HTML §4.9) ----
     public JsElement[] tableRows
     {
         get
         {
             if (Node.TagName != "TABLE") return [];
+            var children = ProjectedNode.Children;
             var result = new List<JsElement>();
-            foreach (var child in Node.Children)
+            foreach (var child in children)
                 if (child.TagName == "THEAD")
                     foreach (var r in child.Children)
                         if (r.TagName == "TR") result.Add(For(_engine, r));
-            foreach (var child in Node.Children)
+            foreach (var child in children)
             {
                 if (child.TagName == "TR") result.Add(For(_engine, child));
                 else if (child.TagName == "TBODY")
                     foreach (var r in child.Children)
                         if (r.TagName == "TR") result.Add(For(_engine, r));
             }
-            foreach (var child in Node.Children)
+            foreach (var child in children)
                 if (child.TagName == "TFOOT")
                     foreach (var r in child.Children)
                         if (r.TagName == "TR") result.Add(For(_engine, r));
@@ -1985,24 +1997,24 @@ public class JsElement
     }
 
     public JsElement[] tableBodies => Node.TagName == "TABLE"
-        ? Node.Children.Where(c => c.TagName == "TBODY").Select(c => For(_engine, c)).ToArray()
+        ? ProjectedNode.Children.Where(c => c.TagName == "TBODY").Select(c => For(_engine, c)).ToArray()
         : [];
 
-    public JsElement? tableHead => Node.TagName == "TABLE" && Node.Children.FirstOrDefault(c => c.TagName == "THEAD") is { } th
+    public JsElement? tableHead => Node.TagName == "TABLE" && ProjectedNode.Children.FirstOrDefault(c => c.TagName == "THEAD") is { } th
         ? For(_engine, th) : null;
 
-    public JsElement? tableFoot => Node.TagName == "TABLE" && Node.Children.FirstOrDefault(c => c.TagName == "TFOOT") is { } tf
+    public JsElement? tableFoot => Node.TagName == "TABLE" && ProjectedNode.Children.FirstOrDefault(c => c.TagName == "TFOOT") is { } tf
         ? For(_engine, tf) : null;
 
-    public JsElement? tableCaption => Node.TagName == "TABLE" && Node.Children.FirstOrDefault(c => c.TagName == "CAPTION") is { } cap
+    public JsElement? tableCaption => Node.TagName == "TABLE" && ProjectedNode.Children.FirstOrDefault(c => c.TagName == "CAPTION") is { } cap
         ? For(_engine, cap) : null;
 
     public JsElement[] tableSectionRows => Node.TagName is "TBODY" or "THEAD" or "TFOOT"
-        ? Node.Children.Where(c => c.TagName == "TR").Select(c => For(_engine, c)).ToArray()
+        ? ProjectedNode.Children.Where(c => c.TagName == "TR").Select(c => For(_engine, c)).ToArray()
         : [];
 
     public JsElement[] tableRowCells => Node.TagName == "TR"
-        ? Node.Children.Where(c => c.TagName is "TD" or "TH").Select(c => For(_engine, c)).ToArray()
+        ? ProjectedNode.Children.Where(c => c.TagName is "TD" or "TH").Select(c => For(_engine, c)).ToArray()
         : [];
 
     public string frameName
@@ -2077,8 +2089,8 @@ public class JsElement
         set { if (Node.TagName == "FONT") SetReflectedString("size", value); }
     }
 
-    public bool willValidate => FormValidation.IsCandidate(Node);
-    public ValidityState validity => FormValidation.GetValidity(Node);
+    public bool willValidate => FormValidation.IsCandidate(ProjectedNode);
+    public ValidityState validity => FormValidation.GetValidity(ProjectedNode);
 
     /// <summary>checkValidity() (HTML §4.10.21.3): returns true when the control is valid;
     /// fires a cancelable invalid event at the control when it is not. For a form element,
@@ -2100,7 +2112,7 @@ public class JsElement
     private bool FormCheckValidity(bool fireInvalid)
     {
         bool allValid = true;
-        foreach (var ctrl in FormDescendants(Node))
+        foreach (var ctrl in FormDescendants(ProjectedNode))
         {
             if (ctrl.TagName is not ("INPUT" or "SELECT" or "TEXTAREA" or "BUTTON")) continue;
             if (!FormValidation.IsCandidate(ctrl)) continue;
@@ -4156,7 +4168,7 @@ public class JsElement
                 var name = Node.Attributes.GetValueOrDefault("name", "");
                 if (name.Length > 0)
                 {
-                    var formOwner = FormValidation.FindFormOwner(Node);
+                    var formOwner = FormValidation.FindFormOwner(ProjectedNode);
                     var root = Node;
                     while (root.Parent is not null) root = root.Parent;
                     foreach (var n in DescendantsOf(root))

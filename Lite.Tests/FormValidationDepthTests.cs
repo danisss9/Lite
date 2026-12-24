@@ -24,6 +24,45 @@ public static class FormValidationDepthTests
 
     private static object? Global(JsEngine e, string name) => e.RawEngine.GetValue(name).ToObject();
 
+    // ---- scripts that run while the page is still parsing ----
+
+    [Test]
+    public static void InlineScript_SeesTheRadioGroupAndTableParsedSoFar()
+    {
+        // Both APIs walk the projection, which holds only the elements a script asked for until
+        // parsing ends (radio-valueMissing.html, getElementsByClassName-20.htm).
+        var page = Parser.ParseChildPage("""
+            <!doctype html><title>t</title>
+            <form><input type=radio name=g required id=a><input type=radio name=g id=b></form>
+            <table><tr><td>1</td></tr><tr><td>2</td></tr></table>
+            <script>
+            var table = document.getElementsByTagName('table')[0];
+            globalThis.out = [a.validity.valueMissing, b.validity.valueMissing,
+                document.forms[0].checkValidity(), table.tBodies.length, table.rows.length,
+                table.tBodies[0].rows[1].cells[0].textContent].join('|');
+            </script>
+            """, isSrcdoc: true, "http://test/", 800, 600);
+        Equal("true|true|false|1|2|2", page.Engine!.RawEngine.Evaluate("out").ToString());
+    }
+
+    [Test]
+    public static void InlineScript_SeesTheDatalistFrameAndRadiosParsedSoFar()
+    {
+        var page = Parser.ParseChildPage("""
+            <!doctype html><title>t</title>
+            <input id=i list=l><datalist id=l></datalist>
+            <iframe name=f srcdoc="<p>x"></iframe>
+            <input type=radio name=g id=a checked><input type=radio name=g id=b>
+            <script>
+            var before = a.checked;
+            b.click();
+            globalThis.out = [i.list === document.getElementById('l'), window.f === frames[0],
+                before, a.checked, b.checked, document.all['l'] === i.list].join('|');
+            </script>
+            """, isSrcdoc: true, "http://test/", 800, 600);
+        Equal("true|true|true|false|true|true", page.Engine!.RawEngine.Evaluate("out").ToString());
+    }
+
     // ---- ValidityState flags exist and project to JS ----
 
     [Test]

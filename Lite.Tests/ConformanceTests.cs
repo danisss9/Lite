@@ -147,6 +147,31 @@ public static class ConformanceTests
     }
 
     [Test]
+    public static void WptBaseline_SelectsVariantsAndReportsPathsOutsideTheQueue()
+    {
+        var baseline = new HashSet<string>(StringComparer.Ordinal) { "a.html?1-1000", "b.html", "gone.html" };
+        var selected = WptRunner.SelectBaseline(["a.html?1-1000", "a.html?1001-last", "b.html", "c.html"],
+            baseline, out var unqueued);
+        Equal("a.html?1-1000|b.html", string.Join('|', selected));
+        Equal("gone.html", string.Join('|', unqueued));
+    }
+
+    [Test]
+    public static void ShardSpec_WeightedSplitCoversEveryPathOnceAndBalances()
+    {
+        var paths = Enumerable.Range(0, 500).Select(i => $"t{i:D3}.html").ToArray();
+        long Weight(string path) => int.Parse(path[1..4]) is var i && i % 25 == 0 ? 60_000 + i : 500;
+        var shards = Enumerable.Range(0, 7).Select(i => new ShardSpec(i, 7).ApplyWeighted(paths, Weight)).ToArray();
+        Equal(string.Join('|', paths), string.Join('|', shards.SelectMany(s => s).OrderBy(p => p, StringComparer.Ordinal)));
+        // The input order must not change the split: every runner computes it alone.
+        Equal(string.Join('|', shards[3]), string.Join('|',
+            new ShardSpec(3, 7).ApplyWeighted(Enumerable.Reverse(paths).ToArray(), Weight).OrderBy(p => p, StringComparer.Ordinal)));
+        var loads = shards.Select(s => s.Sum(Weight)).ToArray();
+        True(loads.Max() - loads.Min() <= 60_500, string.Join(',', loads));
+        Equal(500, ShardSpec.All.ApplyWeighted(paths, Weight).Count);
+    }
+
+    [Test]
     public static void ManualEvidence_RequiresArtifactsAndRejectsTampering()
     {
         var identity = ExecutionEvidence.CaptureIdentity();
@@ -371,6 +396,19 @@ public static class ConformanceTests
     {
         True(ConformanceServer.ResolveFile("../../Directory.Packages.props") is null);
         True(ConformanceServer.ResolveFile("../Profile/lite-html5-css21-es2020-profile.json") is null);
+    }
+
+    [Test]
+    public static void WptWorker_RetriesACrashButNotAnExpiredBudget()
+    {
+        var retries = 0;
+        WptRunner.RunResult Isolated() { retries++; return new(WptRunner.Cat.Crash, "isolated", 0, 0); }
+        var timeout = WptRunner.AfterWorkerFailure(deadlineExpired: true, 300_000, Isolated);
+        True(timeout.Cat == WptRunner.Cat.Timeout, timeout.Cat.ToString());
+        True(timeout.Detail.Contains("300000 ms", StringComparison.Ordinal), timeout.Detail);
+        Equal(0, retries);
+        Equal("isolated", WptRunner.AfterWorkerFailure(deadlineExpired: false, 300_000, Isolated).Detail);
+        Equal(1, retries);
     }
 
     [Test]

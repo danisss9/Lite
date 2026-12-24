@@ -60,6 +60,7 @@ internal sealed class JsHtmlAllCollection
 
     private List<LayoutNode> Elements()
     {
+        JsEngine.For(_engine)?.EnsureLiveProjection();
         var result = new List<LayoutNode>();
         var stack = new Stack<LayoutNode>();
         for (var i = _root.Children.Count - 1; i >= 0; i--) stack.Push(_root.Children[i]);

@@ -53,7 +53,7 @@ against stale numbers past Wave 0.
 | `html5-parse` gate (10 Dec) | 1,746 pass + 141 ledger-accepted AngleSharp-dependency cases (ledger: 141 accepted, 0 stale, 0 mismatched, 0 unreviewed) | current |
 | `html5-tokenizer` gate (10 Dec) | 7,053 runs, 6,619 pass, 403 `errors-differ` (reviewed error-stream readings), 31 token failures, 30 ledger-pass, 1 pinned runner exclusion | current |
 | Units (16 Dec) | 1,148 pass, 0 fail — run did not finalise, so it is not banked evidence. A full run today stalls after `Es2020Tests` and never reaches the CSS/HTML fixtures; the stall is a P1 under §5.4, not a failure | needs a fix, then a re-run |
-| CI | 16-shard `html5-baseline` + aggregator gate (`--expected 8177`, re-derive after any suite bump) | current |
+| CI | 16-shard `html5-baseline` + aggregator gate (`--queue`, the expanded list the runner writes) | current |
 
 Per-package queue, from the stale run (this is the shape of the work, not the current score):
 
@@ -350,7 +350,7 @@ cleanup with the CSS track. Duty: C.
 *Exit:* every lane queue is 0 engine cases; remaining entries are reviewed reclassifications or
 K4-recorded manual verdicts.
 
-**Wave 4 — closure.** Re-derive `--expected`; re-bank `html5-baseline-passes.txt` at the full
+**Wave 4 — closure.** Re-bank `html5-baseline-passes.txt` at the full
 included set; run the full unfiltered queue without `--baseline`; drain the last
 `no-mapped-evidence` requirements; land K4 evidence for both tracks.
 *Exit:* zero blockers from `EvaluateHtmlReadiness` on one identity.
@@ -394,8 +394,9 @@ dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5-par
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5-tokenizer --report Lite.Conformance/artifacts/html5-tokenizer-gate.json
 
 # the queue, one shard per process, then the gate
+dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --list-queue Lite.Conformance/artifacts/html5-queue.txt
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --shard 0/16 --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-results-0-of-16.json
-python scripts/aggregate-html5-baseline.py Lite.Conformance/artifacts/html5-results-*-of-16.json --gate --expected 8177 --output Lite.Conformance/artifacts/html5-baseline.md --evidence Lite.Conformance/artifacts/html5-results.json
+python scripts/aggregate-html5-baseline.py Lite.Conformance/artifacts/html5-results-*-of-16.json --gate --queue Lite.Conformance/artifacts/html5-queue.txt --output Lite.Conformance/artifacts/html5-baseline.md --evidence Lite.Conformance/artifacts/html5-results.json
 
 # a lane cluster: --filter takes '^prefix' (start-anchored) and '@file' (one term per line)
 dotnet run --project Lite.Conformance -c Release --no-build -- --suite html5 --filter "@Lite.Conformance/artifacts/lanes/html5/A.terms" --baseline Lite.Conformance/artifacts/lanes/html5/A-pass.txt --report Lite.Conformance/artifacts/lane-a-run.json
