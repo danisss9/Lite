@@ -14,6 +14,9 @@ internal sealed class DocumentState(IDocument? document, string address, string 
     internal IDocument? Document { get; } = document;
     internal Scripting.JsEngine? Engine { get; set; }
     internal LayoutNode? ActiveElement { get; set; }
+    /// <summary>The element that shows this document inside another one, set when it is painted;
+    /// null for the top page.</summary>
+    internal LayoutNode? FrameNode { get; set; }
     /// <summary>Whether the window hosting this document is the focused window — the state
     /// document.hasFocus() reports (HTML §7.4.1). Headless ruling: the conformance harness
     /// runs a single window that is always focused, so this defaults true; a host with real

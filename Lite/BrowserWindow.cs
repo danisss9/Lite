@@ -394,10 +394,9 @@ public class BrowserWindow
     internal void OnMouseDown(int x, int y)
     {
         if (_loading != null) return;
-        // A new press starts: anything the previous one held is stale (its release never came, or
-        // it went to a frame), and a stale target would become the ancestor of some later click.
+        // A new press starts: anything the previous one held is stale (its release never came),
+        // and a stale target would become the ancestor of some later click.
         _pressTarget = null;
-        if (HandleFramePointer("mousedown", x, y)) return;
 
         if (_viewport.HitThumb(x, y, _width))
         {
@@ -419,9 +418,10 @@ public class BrowserWindow
         {
             // Set :active on the node under cursor
             var contentY = y + _viewport.ScrollY;
+            var pressed = PointerAt(TopRegionAt(x, contentY), x, y);
             if (_rootNode != null)
                 AnimationEngine.SnapshotForTransition(_rootNode);
-            if (PseudoClassState.SetActive(_rootNode, x, contentY) && _rootNode != null)
+            if (PseudoClassState.SetActive(pressed.Root, pressed.X, pressed.ContentY) && _rootNode != null)
             {
                 if (AnimationEngine.DetectAndStartTransitions(_rootNode))
                     StartAnimationTimer();
@@ -432,35 +432,26 @@ public class BrowserWindow
             // Dispatch mousedown event with coordinates. A press enters the element first, so the
             // boundary events fire before mousedown exactly as they do in a real browser (no
             // mousemove: the pointer is already where it is).
-            if (_rootNode != null && JsEngine.Instance is { } enterEngine)
+            if (_rootNode != null && !pressed.InFrame && JsEngine.Instance is { } enterEngine)
                 DispatchPointerBoundary(x, y, contentY, enterEngine);
-            if (_rootNode != null)
+            if (TopRegionAt(x, contentY) is >= 0 and var downIndex)
             {
-                var jsEngine = JsEngine.Instance;
-                for (int ri = _hitRegions.Count - 1; ri >= 0; ri--)
-                {
-                    var region = _hitRegions[ri];
-                    if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
-                    if (!RegionClaimsPoint(region, x, contentY)) continue;
-                    var mdNode = FindNodeByKey(_rootNode, region.NodeKey);
-                    _pressTarget = mdNode;
-                    if (jsEngine != null && mdNode != null)
-                        DispatchMouseEvent("mousedown", mdNode, x, y, contentY, jsEngine);
-                    break;
-                }
+                var at = PointerAt(downIndex, x, y);
+                _pressTarget = FindNodeByKey(at.Root, _hitRegions[downIndex].NodeKey);
+                if (at.Engine != null && _pressTarget != null)
+                    DispatchMouseEvent("mousedown", _pressTarget, at.X, at.Y, at.ContentY, at.Engine);
             }
 
             // Start range drag if clicking on a range slider
             if (_rootNode != null)
             {
-                for (int ri = _hitRegions.Count - 1; ri >= 0; ri--)
+                if (TopRegionAt(x, contentY) is >= 0 and var ri)
                 {
                     var region = _hitRegions[ri];
-                    if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
-                    if (!RegionClaimsPoint(region, x, contentY)) continue;
+                    var at = PointerAt(ri, x, y);
                     if (region.InputAction == InputAction.Range)
                     {
-                        var node = FindNodeByKey(_rootNode, region.NodeKey);
+                        var node = FindNodeByKey(at.Root, region.NodeKey);
                         if (node != null)
                         {
                             node.Attributes.TryGetValue("min", out var minStr);
@@ -486,15 +477,15 @@ public class BrowserWindow
                                 newVal == Math.Floor(newVal)
                                     ? ((int)newVal).ToString()
                                     : newVal.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                            EventDispatcher.Dispatch(node.NodeKey, "input", _rootNode);
+                            DispatchToControl(node.NodeKey, "input");
                             (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
                             _host.Invalidate();
                         }
                     }
                     else if (region.InputAction == InputAction.MediaToggle)
                     {
-                        var node = FindNodeByKey(_rootNode, region.NodeKey);
-                        if (node != null && JsEngine.Instance is { } mediaEngine)
+                        var node = FindNodeByKey(at.Root, region.NodeKey);
+                        if (node != null && at.Engine is { } mediaEngine)
                         {
                             var el = Scripting.Dom.JsElement.For(mediaEngine.RawEngine, node);
                             if (el.paused) el.play(); else el.pause();
@@ -503,8 +494,14 @@ public class BrowserWindow
                             _host.Invalidate();
                         }
                     }
-                    break;
                 }
+            }
+
+            // A listener in a frame may have changed what the frame shows.
+            if (pressed.InFrame && _rootNode != null)
+            {
+                (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
+                _host.Invalidate();
             }
         }
     }
@@ -533,7 +530,7 @@ public class BrowserWindow
                 newVal == Math.Floor(newVal)
                     ? ((int)newVal).ToString()
                     : newVal.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            EventDispatcher.Dispatch(_draggingRange.Value, "input", _rootNode);
+            DispatchToControl(_draggingRange.Value, "input");
             (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
             _host.Invalidate();
         }
@@ -568,7 +565,6 @@ public class BrowserWindow
     internal void OnMouseUp(int x, int y)
     {
         if (_loading != null) return;
-        if (HandleFramePointer("mouseup", x, y)) return;
         // Release range drag
         _draggingRange = null;
 
@@ -594,25 +590,11 @@ public class BrowserWindow
         var clickedOnDropdown = false;
 
         // Dispatch mouseup event with coordinates
-        var upIndex = -1;
-        if (_rootNode != null)
-        {
-            var jsEngine = JsEngine.Instance;
-            for (int ri = _hitRegions.Count - 1; ri >= 0; ri--)
-            {
-                var region = _hitRegions[ri];
-                if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
-                if (!RegionClaimsPoint(region, x, contentY)) continue;
-                upIndex = ri;
-                if (jsEngine != null)
-                {
-                    var node = FindNodeByKey(_rootNode, region.NodeKey);
-                    if (node != null)
-                        DispatchMouseEvent("mouseup", node, x, y, contentY, jsEngine);
-                }
-                break;
-            }
-        }
+        var upIndex = TopRegionAt(x, contentY);
+        // The click target shares a document with the release point, so this holds for both.
+        var at = PointerAt(upIndex, x, y);
+        if (upIndex >= 0 && at.Engine != null && FindNodeByKey(at.Root, _hitRegions[upIndex].NodeKey) is { } upNode)
+            DispatchMouseEvent("mouseup", upNode, at.X, at.Y, at.ContentY, at.Engine);
 
         // The click is targeted at the nearest common inclusive ancestor of the mousedown and
         // mouseup targets, and the activation behaviour that follows belongs to that same
@@ -625,7 +607,7 @@ public class BrowserWindow
         {
             // The click target's own box does not answer at the release point — a container the
             // pointer reached only through a descendant, say. It is still the click's target.
-            DispatchClickWithCoords(clickTarget.NodeKey, x, y, contentY);
+            DispatchClickWithCoords(clickTarget.NodeKey, at);
             handled = true;
         }
 
@@ -636,12 +618,15 @@ public class BrowserWindow
             // Interaction focus (HTML §3.2.2): activating a form control focuses it, mirroring
             // HTMLElement.focus() — the document's activeElement moves and focus/focusin fire
             // (blur/focusout on the previous element), not just the layout focus state.
-            if (region.InputAction != InputAction.None && JsEngine.Instance is { } focusEngine)
-                FocusNode(FindNodeByKey(_rootNode!, region.NodeKey), focusEngine);
+            if (region.InputAction != InputAction.None && at.Engine is { } focusEngine)
+                FocusNode(FindNodeByKey(at.Root, region.NodeKey), focusEngine);
 
             if (region.Href != null)
             {
-                Navigate(region.Href);
+                if (!at.InFrame)
+                    Navigate(region.Href);
+                else if (clickTarget is { } link && !ClickIsCanceled(link.NodeKey, at))
+                    Scripting.Dom.BrowsingContextNavigation.FollowFrameLink(link, at.Engine!, region.Href);
                 handled = true;
                 break;
             }
@@ -651,7 +636,7 @@ public class BrowserWindow
                 FormState.FocusedInput = region.NodeKey;
                 // Activation dispatches click on form controls too (the §4.11.5.3 input
                 // event sequence ends in a click on the control), not only on buttons/links.
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
+                DispatchClickWithCoords(region.NodeKey, at);
                 handled = true;
                 break;
             }
@@ -659,14 +644,14 @@ public class BrowserWindow
             if (region.InputAction is InputAction.Checkbox or InputAction.Radio)
             {
                 // The dispatch itself changes the checkedness, as it does for script click().
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
+                DispatchClickWithCoords(region.NodeKey, at);
                 handled = true;
                 break;
             }
 
             if (region.InputAction == InputAction.NumberUp || region.InputAction == InputAction.NumberDown)
             {
-                var node = FindNodeByKey(_rootNode, region.NodeKey);
+                var node = FindNodeByKey(at.Root, region.NodeKey);
                 if (node != null)
                 {
                     node.Attributes.TryGetValue("step", out var stepStr);
@@ -691,9 +676,9 @@ public class BrowserWindow
                         curVal == Math.Floor(curVal)
                             ? ((int)curVal).ToString()
                             : curVal.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    EventDispatcher.Dispatch(node.NodeKey, "input", _rootNode);
+                    DispatchToControl(node.NodeKey, "input");
                 }
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
+                DispatchClickWithCoords(region.NodeKey, at);
                 handled = true;
                 break;
             }
@@ -701,7 +686,7 @@ public class BrowserWindow
             if (region.InputAction == InputAction.Range)
             {
                 // Range click is handled in OnMouseDown; the click event still fires.
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
+                DispatchClickWithCoords(region.NodeKey, at);
                 handled = true;
                 break;
             }
@@ -712,7 +697,7 @@ public class BrowserWindow
                 // Check if this is a dropdown option click
                 if (FormState.OpenDropdown == region.NodeKey && Drawer.SelectOptionMap.TryGetValue(ri, out var optIdx))
                 {
-                    var node = FindNodeByKey(_rootNode, region.NodeKey);
+                    var node = FindNodeByKey(at.Root, region.NodeKey);
                     if (node != null)
                     {
                         node.Attributes.TryGetValue("_optionValues", out var optValStr);
@@ -735,16 +720,17 @@ public class BrowserWindow
                     // Open dropdown
                     FormState.OpenDropdown = region.NodeKey;
                 }
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
+                DispatchClickWithCoords(region.NodeKey, at);
                 handled = true;
                 break;
             }
 
             if (region.InputAction == InputAction.Button)
             {
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
-                var btn = FindNodeByKey(_rootNode, region.NodeKey);
-                if (btn != null && IsSubmitControl(btn) && FindAncestorForm(btn) is { } submitForm)
+                var canceled = ClickIsCanceled(region.NodeKey, at);
+                var btn = FindNodeByKey(at.Root, region.NodeKey);
+                // The top page submits even when a listener canceled the click.
+                if (!(canceled && at.InFrame) && btn != null && IsSubmitControl(btn) && FindAncestorForm(btn) is { } submitForm)
                     SubmitForm(submitForm, btn);
                 handled = true;
                 break;
@@ -753,12 +739,12 @@ public class BrowserWindow
             if (region.InputAction == InputAction.FileOpen)
             {
                 OpenFilePicker(region.NodeKey);
-                DispatchClickWithCoords(region.NodeKey, x, y, contentY);
+                DispatchClickWithCoords(region.NodeKey, at);
                 handled = true;
                 break;
             }
 
-            if (DispatchClickWithCoords(region.NodeKey, x, y, contentY))
+            if (DispatchClickWithCoords(region.NodeKey, at))
             {
                 handled = true;
                 break;
@@ -775,17 +761,18 @@ public class BrowserWindow
         var focusChanged = !handled && FormState.FocusedInput != null;
         if (focusChanged)
         {
+            var focused = FocusedNode();
             FormState.FocusedInput = null;
             // Clicking non-focusable content moves focus to the body: the active element
             // blurs (focus leaves it), mirroring script-initiated blur().
-            if (_rootNode?.DocumentState is { } blurState && blurState.ActiveElement is { } blurred)
+            if (focused is { } blurred)
             {
-                if (JsEngine.Instance is { } blurEngine)
+                if (EngineOf(blurred) is { } blurEngine)
                 {
                     EventDispatcher.DispatchToNode(blurred, "blur", blurEngine, trusted: true);
                     EventDispatcher.DispatchToNode(blurred, "focusout", blurEngine, bubbles: true, trusted: true);
                 }
-                blurState.ActiveElement = null;
+                ClearActiveElements(blurred);
                 PseudoClassState.SetFocus(null);
             }
         }
@@ -795,7 +782,7 @@ public class BrowserWindow
         {
             var currentVal = FormState.TextInputValues.GetValueOrDefault(prevFocus.Value, "");
             if (currentVal != (_focusedValueSnapshot ?? ""))
-                EventDispatcher.Dispatch(prevFocus.Value, "change", _rootNode);
+                DispatchToControl(prevFocus.Value, "change");
         }
 
         // Snapshot value for newly focused input
@@ -809,12 +796,13 @@ public class BrowserWindow
         {
             if (_rootNode != null)
                 AnimationEngine.SnapshotForTransition(_rootNode);
-            PseudoClassState.UpdateFocus(_rootNode, FormState.FocusedInput);
+            PseudoClassState.SetFocus(FormState.FocusedInput is { } focusedKey ? FindInPages(_rootNode, focusedKey) : null);
             if (_rootNode != null && AnimationEngine.DetectAndStartTransitions(_rootNode))
                 StartAnimationTimer();
         }
 
-        if ((handled || focusChanged || activeChanged) && _rootNode != null)
+        if (at.InFrame) _host.PostTask();
+        if ((handled || focusChanged || activeChanged || at.InFrame) && _rootNode != null)
         {
             (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
             _host.Invalidate();
@@ -837,7 +825,7 @@ public class BrowserWindow
         // Handle Enter in single-line input → submit
         if (down && vk == 0x0D && FormState.FocusedInput != null)
         {
-            var focNode = FindNodeByKey(_rootNode, FormState.FocusedInput.Value);
+            var focNode = FindInPages(_rootNode, FormState.FocusedInput.Value);
             if (focNode != null && focNode.TagName == "INPUT")
             {
                 // Walk up to find <form>, then submit (dispatch + navigate).
@@ -947,15 +935,29 @@ public class BrowserWindow
     /// <summary>Interaction focus: mirrors <c>HTMLElement.focus()</c> from the input pipeline —
     /// the previous active element blurs (blur, focusout), the document's activeElement moves,
     /// and the new element receives focus/focusin (HTML §3.2.2, DOM focus events).</summary>
-    private static void FocusNode(LayoutNode? node, JsEngine engine)
+    /// <remarks>One element has the focus across the page and its frames: focus that moves to
+    /// another document leaves the old one, and the elements that hold the new one's frame become
+    /// their own documents' active elements.</remarks>
+    private void FocusNode(LayoutNode? node, JsEngine engine)
     {
-        if (node?.DocumentState is not { } state || ReferenceEquals(state.ActiveElement, node)) return;
-        if (state.ActiveElement is { } previous)
+        if (node?.DocumentState is not { } state) return;
+        var previous = FocusedNode();
+        var leavesDocument = previous is not null && !ReferenceEquals(EngineOf(previous), engine);
+        if (!leavesDocument) previous = state.ActiveElement;
+        if (ReferenceEquals(previous, node)) return;
+        if (previous is not null && EngineOf(previous) is { } previousEngine)
         {
-            EventDispatcher.DispatchToNode(previous, "blur", engine, trusted: true);
-            EventDispatcher.DispatchToNode(previous, "focusout", engine, bubbles: true, trusted: true);
+            EventDispatcher.DispatchToNode(previous, "blur", previousEngine, trusted: true);
+            EventDispatcher.DispatchToNode(previous, "focusout", previousEngine, bubbles: true, trusted: true);
+        }
+        if (leavesDocument)
+        {
+            ClearActiveElements(previous!);
+            if (FormState.FocusedInput == previous!.NodeKey) FormState.FocusedInput = null;
         }
         state.ActiveElement = node;
+        for (var frame = state.FrameNode; frame?.DocumentState is { } outer; frame = outer.FrameNode)
+            outer.ActiveElement = frame;
         PseudoClassState.SetFocus(node);
         EventDispatcher.DispatchToNode(node, "focus", engine, trusted: true);
         EventDispatcher.DispatchToNode(node, "focusin", engine, bubbles: true, trusted: true);
@@ -967,13 +969,13 @@ public class BrowserWindow
     {
         // Key events go to the focused element: the focused form control when there is one,
         // else the document's active element (tabindex, contenteditable), else the body.
-        var targetNode = FormState.FocusedInput is { } focused ? FindNodeByKey(_rootNode, focused) : null;
-        targetNode ??= _rootNode.DocumentState?.ActiveElement is { } active && FindNodeByKey(_rootNode, active.NodeKey) == active
+        var targetNode = FormState.FocusedInput is { } focused ? FindInPages(_rootNode, focused) : null;
+        targetNode ??= FocusedNode() is { } active && FindInPages(_rootNode, active.NodeKey) == active
             ? active
             : null;
         targetNode ??= FindFirst(_rootNode, n => n.TagName == "BODY");
         if (targetNode == null) return true;
-        if (JsEngine.Instance is not { } jsEngine) return true;
+        if (EngineOf(targetNode) is not { } jsEngine) return true;
 
         var evt = new Scripting.Dom.JsEvent();
         evt.Init(down ? "keydown" : "keyup", true, true);
@@ -1029,7 +1031,7 @@ public class BrowserWindow
         else if (c == '\r')
         {
             // Enter key — only allow in textareas
-            var focusedNode = FindNodeByKey(_rootNode, FormState.FocusedInput.Value);
+            var focusedNode = FindInPages(_rootNode, FormState.FocusedInput.Value);
             if (focusedNode?.TagName == "TEXTAREA")
             {
                 var key = FormState.FocusedInput.Value;
@@ -1045,7 +1047,7 @@ public class BrowserWindow
         }
 
         // Fire "input" event on the focused element
-        EventDispatcher.Dispatch(FormState.FocusedInput.Value, "input", _rootNode);
+        DispatchToControl(FormState.FocusedInput.Value, "input");
 
         (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
         _host.Invalidate();
@@ -1310,6 +1312,52 @@ public class BrowserWindow
         return null;
     }
 
+    /// <summary>Finds a node in the page or in any of its frames.</summary>
+    private static LayoutNode? FindInPages(LayoutNode? root, Guid key)
+    {
+        if (root is null) return null;
+        if (FindNodeByKey(root, key) is { } own) return own;
+        var pending = new Stack<LayoutNode>();
+        pending.Push(root);
+        while (pending.TryPop(out var node))
+        {
+            if (node.ChildPage is { } page && FindInPages(page.Root, key) is { } found) return found;
+            foreach (var child in node.Children) pending.Push(child);
+        }
+        return null;
+    }
+
+    /// <summary>The engine of the document a node belongs to.</summary>
+    private static JsEngine? EngineOf(LayoutNode node) => node.OwningDocument?.Engine ?? JsEngine.Instance;
+
+    /// <summary>Fires a simple event at a form control of the page or of one of its frames.</summary>
+    private void DispatchToControl(Guid key, string eventType)
+    {
+        if (FindInPages(_rootNode, key) is { } node && EngineOf(node) is { } engine)
+            EventDispatcher.Dispatch(node, eventType, engine);
+    }
+
+    /// <summary>The focused element: the page's active element, or the one inside it when that is a
+    /// frame. A script's focus() in a frame does not reach the documents around it, so with none
+    /// here the control that takes the typing counts.</summary>
+    private LayoutNode? FocusedNode()
+    {
+        LayoutNode? focused = null;
+        for (var root = _rootNode; root?.DocumentState?.ActiveElement is { } active; root = active.ChildPage?.Root)
+            focused = active;
+        if (focused is null && FormState.FocusedInput is { } key && FindInPages(_rootNode, key) is { } input &&
+            ReferenceEquals(input.DocumentState?.ActiveElement, input)) focused = input;
+        return focused;
+    }
+
+    /// <summary>Takes the focus from a node's document and the documents that hold its frame.</summary>
+    private void ClearActiveElements(LayoutNode focused)
+    {
+        for (var root = _rootNode; root?.DocumentState is { ActiveElement: { } active } state; root = active.ChildPage?.Root)
+            state.ActiveElement = null;
+        if (focused.DocumentState is { } own) own.ActiveElement = null;
+    }
+
     private static LayoutNode? FindFirst(LayoutNode root, Func<LayoutNode, bool> predicate)
     {
         if (predicate(root)) return root;
@@ -1322,12 +1370,15 @@ public class BrowserWindow
     }
 
     /// <summary>Dispatches a submit event for the form; if not prevented, navigates the form's target
-    /// (this window unless it names another context) to the action URL.</summary>
+    /// (this window, or the form's frame, unless it names another context) to the action URL.</summary>
     private void SubmitForm(LayoutNode form, LayoutNode? submitter = null)
     {
-        var engine = JsEngine.Instance;
+        var engine = EngineOf(form);
         if (engine == null || _rootNode == null) return;
-        Interaction.FormSubmitter.Submit(form, engine, fireSubmitEvent: true, submitter, Navigate);
+        Interaction.FormSubmitter.Submit(form, engine, fireSubmitEvent: true, submitter,
+            ReferenceEquals(engine, JsEngine.Instance)
+                ? Navigate
+                : request => Scripting.Dom.BrowsingContextNavigation.NavigateSelf(engine, request));
     }
 
     /// <summary>Shows the native Open dialog for an &lt;input type=file&gt;, records the chosen files
@@ -1335,7 +1386,7 @@ public class BrowserWindow
     private void OpenFilePicker(Guid nodeKey)
     {
         if (_rootNode == null) return;
-        var node = FindNodeByKey(_rootNode, nodeKey);
+        var node = FindInPages(_rootNode, nodeKey);
         if (node == null) return;
 
         var multiple = node.Attributes.ContainsKey("multiple");
@@ -1358,8 +1409,8 @@ public class BrowserWindow
         FormState.Files[nodeKey] = selected;
 
         // Notify listeners that the control's value changed.
-        EventDispatcher.Dispatch(nodeKey, "input", _rootNode);
-        EventDispatcher.Dispatch(nodeKey, "change", _rootNode);
+        DispatchToControl(nodeKey, "input");
+        DispatchToControl(nodeKey, "change");
     }
 
     private static string GuessMimeType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
@@ -1428,9 +1479,54 @@ public class BrowserWindow
     private bool RegionClaimsPoint(HitRegion region, int x, float contentY)
     {
         if (_rootNode is null) return true;
-        if (FindNodeByKey(_rootNode, region.NodeKey) is not { } node) return true;
+        if (FindNodeByKey(region.OwnerPage?.Root ?? _rootNode, region.NodeKey) is not { } node) return true;
         var box = node.Box;
-        return !box.MarginBox.Contains(x, contentY) || box.BorderBox.Contains(x, contentY);
+        var (localX, localY) = (x - region.OwnerOffsetX, contentY - region.OwnerOffsetY);
+        return !box.MarginBox.Contains(localX, localY) || box.BorderBox.Contains(localX, localY);
+    }
+
+    /// <summary>A pointer position as the document under it sees it: the page's own, or the frame's
+    /// with coordinates relative to the frame.</summary>
+    private readonly record struct PointerTarget(LayoutNode? Root, JsEngine? Engine, int X, int Y, float ContentY, bool InFrame);
+
+    /// <summary>The client point (x, y) in the document that owns a hit region (-1: the page).</summary>
+    private PointerTarget PointerAt(int regionIndex, int x, int y)
+    {
+        var contentY = y + _viewport.ScrollY;
+        if (regionIndex < 0 || _hitRegions[regionIndex] is not { OwnerPage: { } page } region)
+            return new(_rootNode, JsEngine.Instance, x, y, contentY, InFrame: false);
+        var localY = contentY - region.OwnerOffsetY;
+        return new(page.Root, page.Engine, (int)MathF.Floor(x - region.OwnerOffsetX),
+            (int)MathF.Floor(localY - page.Viewport.ScrollY), localY, InFrame: true);
+    }
+
+    /// <summary>The index of the topmost region that answers for a point, of the page or of a frame
+    /// in it; -1 when there is none.</summary>
+    private int TopRegionAt(int x, float contentY)
+    {
+        if (_rootNode is null) return -1;
+        var top = -1;
+        for (var ri = _hitRegions.Count - 1; ri >= 0; ri--)
+        {
+            var region = _hitRegions[ri];
+            if (region.CursorOnly || !region.Bounds.Contains(x, contentY)) continue;
+            // A link around a frame can add its region after the frame's: the frame is still inside
+            // it, so below the topmost region only a frame's can still answer.
+            if (top >= 0 && region.OwnerPage is null) continue;
+            if (!RegionClaimsPoint(region, x, contentY)) continue;
+            if (region.OwnerPage is not null) return top < 0 || Holds(_hitRegions[top], region) ? ri : top;
+            top = ri;
+        }
+        return top;
+    }
+
+    /// <summary>Whether the frame that owns <paramref name="inner"/> lies inside the element of <paramref name="outer"/>.</summary>
+    private static bool Holds(HitRegion outer, HitRegion inner)
+    {
+        for (var frame = inner.OwnerPage?.Root.DocumentState?.FrameNode; frame is not null; frame = frame.OwningDocument?.FrameNode)
+            for (var node = frame; node is not null; node = node.Parent)
+                if (node.NodeKey == outer.NodeKey) return true;
+        return false;
     }
 
     /// <summary>The topmost hit region's node at a client point, or the root when nothing is under
@@ -1444,8 +1540,7 @@ public class BrowserWindow
         for (var ri = _hitRegions.Count - 1; ri >= 0; ri--)
         {
             var region = _hitRegions[ri];
-            // A frame's own content is routed by HandleFramePointer; the parent page sees the
-            // frame element, which carries a region of its own, so skip the child's regions here.
+            // The parent page does not see what is inside a frame, so skip the child's regions here.
             if (region.CursorOnly || region.OwnerPage is not null) continue;
             if (!region.Bounds.Contains(x, contentY)) continue;
             if (!RegionClaimsPoint(region, x, contentY)) continue;
@@ -1527,7 +1622,7 @@ public class BrowserWindow
     private (LayoutNode? Target, int Index) ResolveClickTarget(int upIndex, int x, float contentY)
     {
         if (_rootNode is null || upIndex < 0) return (null, -1);
-        var upNode = FindNodeByKey(_rootNode, _hitRegions[upIndex].NodeKey);
+        var upNode = FindNodeByKey(_hitRegions[upIndex].OwnerPage?.Root ?? _rootNode, _hitRegions[upIndex].NodeKey);
         if (upNode is null) return (null, -1);
         // A release with no prior press behaves as it always did. A held target removed between
         // press and release keeps whatever ancestor chain it has left, so the click still goes to
@@ -1542,8 +1637,7 @@ public class BrowserWindow
         for (var ri = _hitRegions.Count - 1; ri >= 0; ri--)
         {
             var region = _hitRegions[ri];
-            if (region.CursorOnly || region.OwnerPage is not null) continue;
-            if (region.NodeKey != target.NodeKey) continue;
+            if (region.CursorOnly || region.NodeKey != target.NodeKey) continue;
             if (!region.Bounds.Contains(x, contentY)) continue;
             if (!RegionClaimsPoint(region, x, contentY)) continue;
             return (target, ri);
@@ -1597,37 +1691,6 @@ public class BrowserWindow
         DispatchPointerOrMouse(eventType, node, x, y, contentY, engine, isPointer: false, related);
     }
 
-    private bool HandleFramePointer(string eventType, int x, int y)
-    {
-        if (_rootNode is null) return false;
-        var contentY = y + _viewport.ScrollY;
-        var region = _hitRegions.LastOrDefault(r => !r.CursorOnly && r.OwnerPage is not null && r.Bounds.Contains(x, contentY));
-        if (region?.OwnerPage is not { } page) return false;
-        var node = FindNodeByKey(page.Root, region.NodeKey);
-        if (node is null) return false;
-        var localX = (int)(x - region.OwnerOffsetX);
-        var localY = (int)(contentY - region.OwnerOffsetY);
-        var pageY = localY + page.Viewport.ScrollY;
-        DispatchMouseEvent(eventType, node, localX, localY, pageY, page.Engine);
-        if (eventType == "mouseup")
-        {
-            var click = new Scripting.Dom.JsEvent();
-            click.Init("click", true, true);
-            click.clientX = localX;
-            click.clientY = localY;
-            click.pageX = localX;
-            click.pageY = (int)pageY;
-            click.button = 0;
-            click.isTrusted = true;
-            click.target = Scripting.Dom.JsElement.For(page.Engine.RawEngine, node);
-            EventDispatcher.DispatchEvent(node, click, page.Engine);
-            _host.PostTask();
-        }
-        (_pixels, _hitRegions) = Drawer.Draw(_width, _height, _rootNode, _viewport);
-        _host.Invalidate();
-        return true;
-    }
-
     /// <summary>Dispatches a cancelable "wheel" event to the node under the cursor. Returns true if
     /// a listener called preventDefault() (so the host should not scroll).</summary>
     private bool DispatchWheelEvent(LayoutNode? node, int x, int y, float contentY, float deltaY)
@@ -1679,25 +1742,27 @@ public class BrowserWindow
         EventDispatcher.DispatchEvent(node, evt, engine);
     }
 
-    private bool DispatchClickWithCoords(Guid nodeKey, int x, int y, float contentY)
+    /// <summary>Dispatches a click to a node of the document under the pointer; true when a listener handled it.</summary>
+    private static bool DispatchClickWithCoords(Guid nodeKey, in PointerTarget at) => DispatchClick(nodeKey, at).Handled;
+
+    /// <summary>Dispatches a click; true when a listener canceled it.</summary>
+    private static bool ClickIsCanceled(Guid nodeKey, in PointerTarget at) => DispatchClick(nodeKey, at).Canceled;
+
+    private static (bool Handled, bool Canceled) DispatchClick(Guid nodeKey, in PointerTarget at)
     {
-        if (_rootNode == null) return false;
-        var node = FindNodeByKey(_rootNode, nodeKey);
-        if (node == null) return false;
-        var engine = JsEngine.Instance;
-        if (engine == null) return false;
+        if (at.Engine is not { } engine || FindNodeByKey(at.Root, nodeKey) is not { } node) return (false, false);
 
         var evt = new Scripting.Dom.JsEvent();
         evt.Init("click", true, true);
-        evt.clientX = x;
-        evt.clientY = y;
-        evt.pageX = x;
-        evt.pageY = (int)contentY;
+        evt.clientX = at.X;
+        evt.clientY = at.Y;
+        evt.pageX = at.X;
+        evt.pageY = (int)at.ContentY;
         evt.button = 0;
         evt.isTrusted = true; // user-agent-generated: the activation step of a real (or injected) click
         var element = Scripting.Dom.JsElement.For(engine.RawEngine, node);
         evt.target = element;
-        return element.DispatchClick(evt, engine);
+        return (element.DispatchClick(evt, engine), evt.defaultPrevented);
     }
 
     /// <summary>Resolves a DOM <c>key</c> value (or its left/right modifier variant) to the

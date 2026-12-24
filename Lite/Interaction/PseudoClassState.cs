@@ -188,16 +188,6 @@ internal static class PseudoClassState
         Epoch++;
     }
 
-    /// <summary>
-    /// Updates :focus state to the node with the given key.
-    /// Pass null to clear focus. Returns true if re-render needed.
-    /// </summary>
-    public static bool UpdateFocus(LayoutNode? root, Guid? nodeKey)
-    {
-        var target = root == null || nodeKey == null ? null : FindNodeByKey(root, nodeKey.Value);
-        return SetFocus(target);
-    }
-
     /// <summary>Moves :focus to <paramref name="target"/> (null clears it) — the single
     /// writer behind interaction focus, script focus()/blur() and sequential navigation.
     /// Returns true if a re-render is needed.</summary>
@@ -237,22 +227,5 @@ internal static class PseudoClassState
         }
 
         return Lite.Layout.BoxEngine.HitsBorderBox(root, x, y) ? root : null;
-    }
-
-    /// <summary>Finds a node by its NodeKey (iterative, cycle-safe).</summary>
-    private static LayoutNode? FindNodeByKey(LayoutNode root, Guid key)
-    {
-        var stack = new Stack<LayoutNode>();
-        stack.Push(root);
-        var visited = new HashSet<LayoutNode>(ReferenceEqualityComparer.Instance);
-        while (stack.Count > 0)
-        {
-            var node = stack.Pop();
-            if (!visited.Add(node)) continue;
-            if (node.NodeKey == key) return node;
-            for (int i = node.Children.Count - 1; i >= 0; i--)
-                stack.Push(node.Children[i]);
-        }
-        return null;
     }
 }

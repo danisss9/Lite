@@ -310,10 +310,10 @@ public static class FormTargetTests
     private static LayoutNode? TryFind(LayoutNode node, string id) =>
         node.Id == id ? node : node.Children.Select(c => TryFind(c, id)).FirstOrDefault(n => n is not null);
 
-    private sealed record EchoRequest(string Line, string Body, string? ContentType);
+    internal sealed record EchoRequest(string Line, string Body, string? ContentType);
 
     /// <summary>Answers every request with a page that shows its request line, and records it.</summary>
-    private sealed class EchoServer : IDisposable
+    internal sealed class EchoServer : IDisposable
     {
         private readonly HttpListener _listener = new();
         internal string Origin { get; }
