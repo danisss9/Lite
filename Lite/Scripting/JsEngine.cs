@@ -1798,6 +1798,15 @@ internal class JsEngine : IDisposable
         _engine.Dispose();
     }
 
+    /// <summary>Brings the projection up to the parser's progress. A script that runs while the
+    /// page is still parsing sees the whole DOM so far, but nodes are only projected on demand,
+    /// one at a time: an API that walks a projected node's parents or children must call this
+    /// first. Once parsing is over it does nothing.</summary>
+    internal void EnsureLiveProjection()
+    {
+        if (LiveParserMode && !_layingOut) Parser.RefreshLiveProjection(this);
+    }
+
     /// <summary>
     /// Runs layout so geometry queries (getBoundingClientRect / offset*/client*) reflect the
     /// current DOM and styles. In a real window the paint loop lays out every frame; in headless
@@ -2073,8 +2082,10 @@ internal class JsEngine : IDisposable
                 var tag = el.TagName.ToUpperInvariant();
                 if (tag == "IFRAME" && string.Equals(el.GetAttribute("name"), name, StringComparison.Ordinal))
                 {
-                    var frameNode = DocumentState.FindBound(el);
-                    if ((frameNode?.ChildPage?.Engine ?? frameNode?.LiveChildEngine) is { } childEng)
+                    // Its window exists as soon as the parser inserted it, as contentWindow does.
+                    var frameNode = DocumentState.ForDomNode(el);
+                    if (frameNode.LiveChildEngine is null) Parser.EnsureLiveIframeLoaded(frameNode, this);
+                    if ((frameNode.ChildPage?.Engine ?? frameNode.LiveChildEngine) is { } childEng)
                         return GetWindowProxy(childEng);
                 }
                 if (string.Equals(el.Id, name, StringComparison.Ordinal) ||

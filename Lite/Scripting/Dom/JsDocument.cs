@@ -1553,38 +1553,22 @@ public class JsDocument
     // body element's presentational content attribute (text/bgcolor/link/vlink/alink),
     // empty default. document-color-01..04 exercise the set/get round trips and the
     // body-attribute mirror; removing the body makes the getters read "".
-    // Instance methods over _root (not JsEngine.DocumentFacade.RootNode): a document
-    // created via createHTMLDocument or an iframe has its own projection root, and the
-    // color IDL must read/write THAT document's body — not the main document's
+    // They go through this document's own body (not JsEngine.DocumentFacade's): a document
+    // created via createHTMLDocument or an iframe must read and write THAT document's body
     // (document-color-01's createHTMLDocument/frameset cases check for cross-document leaks).
+    // The body comes from the DOM, not the projection: a script that runs while the page is
+    // still parsing has a document.body before the projection does (document-color-04).
 
-    private string BodyColor(string attribute)
-    {
-        var bodyNode = FindFirstColorNode(_root, "BODY") ?? FindFirstColorNode(_root, "FRAMESET");
-        return bodyNode is null ? "" : bodyNode.Attributes.GetValueOrDefault(attribute, "");
-    }
+    // Only a body element that is a child of the html element counts: a frameset, or a body
+    // under some other root, neither reads nor stores a color (document-color-01).
+    private JsElement? ColorBody => _document is not { } doc
+        ? FindFirst(_root, static n => n.TagName == "BODY") is { } node ? JsElement.For(_engine, node) : null
+        : doc.DocumentElement is AngleSharp.Html.Dom.IHtmlHtmlElement && doc.Body is AngleSharp.Html.Dom.IHtmlBodyElement element ? Wrap(element) : null;
 
-    private void SetBodyColor(string attribute, string value)
-    {
-        var bodyNode = FindFirstColorNode(_root, "BODY") ?? FindFirstColorNode(_root, "FRAMESET");
-        // The color IDL attributes are [LegacyNullToEmptyString]: null stores the empty
-        // attribute value, not a null dictionary entry (document-color-02).
-        if (bodyNode is not null) bodyNode.Attributes[attribute] = value ?? "";
-    }
+    private string BodyColor(string attribute) => ColorBody?.getAttribute(attribute) ?? "";
 
-    private static LayoutNode? FindFirstColorNode(LayoutNode? root, string tag)
-    {
-        if (root is null) return null;
-        var stack = new System.Collections.Generic.Stack<LayoutNode>();
-        stack.Push(root);
-        while (stack.Count > 0)
-        {
-            var node = stack.Pop();
-            if (node.TagName == tag) return node;
-            for (var i = node.Children.Count - 1; i >= 0; i--) stack.Push(node.Children[i]);
-        }
-        return null;
-    }
+    // [LegacyNullToEmptyString]: null stores the empty attribute value (document-color-02).
+    private void SetBodyColor(string attribute, string value) => ColorBody?.setAttribute(attribute, value ?? "");
 
     private string FgColorValue
     {

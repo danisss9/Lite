@@ -121,6 +121,28 @@ public static class DocumentColorTests
     }
 
     [Test]
+    public static void DocumentColor_ReadsBodyWhileThePageIsStillParsing()
+    {
+        // The inline script runs before the body is projected (document-color-04).
+        var engine = Parsed("""
+            <!doctype html><title>t</title><div></div><script>
+            document.body.setAttribute('text', 'blue');
+            document.linkColor = 'red';
+            globalThis.out = document.fgColor + '|' + document.body.getAttribute('link');
+            </script>
+            """);
+        Equal("blue|red", Eval(engine, "out"));
+    }
+
+    [Test]
+    public static void DocumentColor_IgnoresAFrameset()
+    {
+        var engine = Parsed("<!doctype html><frameset link='red'></frameset>");
+        Run(engine, "document.bgColor = 'red'; globalThis.out = document.linkColor + '|' + document.body.attributes.length;");
+        Equal("|1", Eval(engine, "out"));
+    }
+
+    [Test]
     public static void DocumentColor_EmptyBodyReadsEmpty()
     {
         var engine = Parsed("<!doctype html><body></body></html>");
