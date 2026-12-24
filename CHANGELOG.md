@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-24
+
+This release completes CSS 2.1 for screen media: `css21ProfileReady` is true. All 17,791 applicable screen cases pass on one identity, official 8,978/8,978 and WPT `css/CSS2` 8,813/8,813, and every screen obligation is `implemented` (71 of 213 in 0.5.0). Print and paged media are out of scope. Excluded and published with their reasons: 73 defective cases, 4 that no machine can judge and 444 of optional behaviour. One deviation from the 2011 text is known: the outer border of a collapsed table takes the widest border of all rows, as browsers do, not the first row's (§17.6.2).
+
+HTML 5.0 work is ongoing. Its no-regression list grows from 1,386 to 2,722 passing pages.
+
+- CSS text and inline layout: every decorating box draws its own decoration in its own colour (§16.3.1); the normal line gap counts in line boxes; `sub`/`super` shift by the parent's em (§10.8.1); each line of a wrapping bidi run reorders on its own (UAX #9 L1/L2) and justification fills the line box (§16.2); `::first-line` paints its background (§5.12.1); `<nobr>` does not wrap.
+- CSS tables, lists and outlines: collapsed tables hold half of the widest border at each outer edge (§17.6.2.1), collapsed columns give up their width and cells (§17.5.5) and a cell's height floors the cell (§17.5.3); generated list items get marker boxes and outside markers sit beside the first line box (§12.5.1); `double` outlines paint two rings and list items paint outlines (§18.4).
+- CSS cascade, fonts and replaced elements: partial URLs in linked and imported sheets resolve against the sheet (§4.3.4); inherited font-relative offsets use the declaring ancestor's font (§6.2.1); the initial font is serif (§15.3); frames lay out as replaced boxes; script changes to the style attribute, siblings and `:hover` rules reach the page; gradients tile. Text in Courier New no longer crashes where that font is missing.
+- Windows and frames: `window.open` creates auxiliary browsing contexts; form submission honours `target` and `formtarget`; objects and functions cross between same-origin pages, and listeners added inside another page run in that page's runtime; real clicks reach the content of an iframe; `<base>` changes update the document base URL.
+- Input and events: pointer movement fires the mouse boundary sequence with `relatedTarget`, wheel events target the cursor, a press and release on different elements clicks their common ancestor, and keyboard input tracks held modifiers and fires `keypress`. Real clicks on checkboxes and radios share the rules of the `checked` setter.
+- Forms: submission picks its encoding by §4.10.22.5; `new FormData(form)` reads the entry list; constraint validation and the input element's IDL surface are deeper.
+- Network and files: `Request`, `Headers` and `Response` globals with body methods that return promises; `FileReader`, `new File()` and `blob:` URLs in `fetch` and XHR; closer WHATWG URL parsing; an unresolvable host is reported at once as a network error.
+- Encodings: the Encoding Standard's label table, missing decoders and legacy encoders, including GBK and gb18030.
+- DOM and media: namespace-aware `createElementNS`, a fuller Selection API, `contenteditable`, `designMode`, `hidden`, `draggable` and `tabIndex` reflection, `Image()`, WebVTT text tracks, and `Path2D` and other canvas script types. Inline scripts see the page parsed so far, and a `details` toggle queued during parsing keeps its place.
+- Performance: CSS property lookups compare ordinally and remember their factory, and a document remembers which elements own its style sheets.
+- Release and CI gates: a release proves CSS 2.1 readiness on its own commit, the full CSS matrix runs every night, and the HTML 5.0 run uses eight shards and stops pages that have nothing left to run.
+
 ## [0.5.0] - 2026-12-12
 
 This release lands CSS 2.1 Phase 6 batches 3 through 7 and turns live parser-inserted scripts on by default. Every batch merged its lanes under the zero-loss rule; batch 7's only losses are cases the batch-7 ruling sheet retired. Over the five batches the official suite moves 8,084 → 8,626/9,039 and WPT `css/CSS2` 7,709 → 8,417/8,904. Failing cases fall 939 → 152 and manual-pending cases 1,108 → 580, and 71 of 213 obligations are now implemented (40 in 0.4.0). The checkpoint reads units 1129/1129, with the curated gates at css21 52 pass / 0 expected-fail and wpt 86 pass / 2 published expected-fails. The HTML 5.0 track completes its 762-section specification review, runs parser-inserted scripts in place against a live insertion point, and moves `Range`, frame identity and the selector surfaces onto the DOM. Lite now also builds with NativeAOT and runs on macOS through a Cocoa window host.
