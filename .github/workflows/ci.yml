@@ -216,14 +216,13 @@ jobs:
           if-no-files-found: warn
 
   # The complete reviewed HTML 5.0 queue, sharded across independent Windows runners. Each
-  # shard runs two engine workers, which a 16 GB runner holds even on the encoding/legacy-mb
-  # pages; eight at once exhausted a 32 GB machine on that family, so measure memory before
-  # raising it. Shards are balanced by measured cost (Wpt/html5-durations.json), so no
-  # straggler sets the wall time.
+  # shard runs two engine workers. Memory would hold more (the largest peak was 2.9 GB in run
+  # 51613588332), but a loaded runner pushes slow pages past their time limits. Shards are
+  # balanced by measured cost (Wpt/html5-durations.json), so no straggler sets the wall time.
   #
   # One build is shared by every shard: the evidence identity hashes the loaded assemblies and
   # the native QuickJS DLL, and MinGW's PE timestamp is not reproducible across runner VMs.
-  # Sharing the build also removes sixteen redundant compiles.
+  # Sharing the build also removes eight redundant compiles.
   html5-baseline-prepare:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -262,8 +261,8 @@ jobs:
         shell: pwsh
         run: ./scripts/fetch-tests.ps1 -IncludeCss21Official
 
-      # The 16 shards start only after this job, so saving here turns their restore into a
-      # cache hit instead of sixteen ~245 MB re-clones. The main job may save the same key
+      # The 8 shards start only after this job, so saving here turns their restore into a
+      # cache hit instead of eight ~245 MB re-clones. The main job may save the same key
       # concurrently; the first writer wins and the loser must stay benign.
       - name: Save pinned conformance inputs
         if: steps.vendor-cache.outputs.cache-hit != 'true'
@@ -312,12 +311,13 @@ jobs:
     needs: html5-baseline-prepare
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
-    # A shard is ~2-2.5 h on the measured baseline; the cap only stops a runaway shard.
-    timeout-minutes: 300
+    # The whole queue is about 7 worker-hours when every stalled page waits out its timeout
+    # (stalls: audit), under half an hour a shard; the cap only stops a runaway shard.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
 
     steps:
       - uses: actions/checkout@v7
@@ -355,10 +355,10 @@ jobs:
 
       # LITE_WPT_STALLS=audit waits like a browser would and records whether any page did
       # something after the runner would have stopped it (WptRunner.Stalls).
-      - name: HTML 5.0 reviewed assertions (shard ${{ matrix.shard }}/16)
+      - name: HTML 5.0 reviewed assertions (shard ${{ matrix.shard }}/8)
         env:
           LITE_WPT_STALLS: ${{ inputs.stalls || 'stop' }}
-        run: dotnet Lite.Conformance/bin/Release/net8.0/Lite.Conformance.dll --suite html5 --shard ${{ matrix.shard }}/16 --parallel 2 --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-16.json
+        run: dotnet Lite.Conformance/bin/Release/net8.0/Lite.Conformance.dll --suite html5 --shard ${{ matrix.shard }}/8 --parallel 2 --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-8.json
 
       - name: Upload shard evidence
         if: always()
@@ -366,7 +366,7 @@ jobs:
         with:
           name: html5-shard-${{ matrix.shard }}
           path: |
-            Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-16.json
+            Lite.Conformance/artifacts/html5-results-${{ matrix.shard }}-of-8.json
             Lite.Conformance/artifacts/stall-audit-*.tsv
           if-no-files-found: warn
 
