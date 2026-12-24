@@ -111,4 +111,50 @@ public static class CheckednessTests
             })()
             """));
     }
+
+    /// <summary>The page inside a frame whose border and margin put its content off the origin. Its own
+    /// script logs each click to the frame's title, then runs <paramref name="onClick"/>.</summary>
+    private static string Framed(string onClick = "") =>
+        $"<iframe id=f style='margin:30px;border:5px solid;width:400px;height:200px' srcdoc=\"<!doctype html><body>{Page}" +
+        "<script>document.addEventListener('click', e => { document.title += e.target.id + ':' + e.target.checked + ':' + e.isTrusted + ','; " +
+        onClick + " })</script>\"></iframe>";
+
+    /// <summary>Clicks a control inside the frame, at its centre in the top page's coordinates (5 is the frame's border).</summary>
+    private static void ClickInFrame((BrowserWindow Window, JsEngine Engine) page, string id)
+    {
+        var centre = Eval(page, $$"""
+            (() => {
+              const o = f.getBoundingClientRect(), r = f.contentDocument.getElementById('{{id}}').getBoundingClientRect();
+              return [o.left + 5 + r.left + r.width / 2, o.top + 5 + r.top + r.height / 2].map(Math.round).join();
+            })()
+            """).Split(',');
+        var (x, y) = (int.Parse(centre[0]), int.Parse(centre[1]));
+        page.Window.OnMouseDown(x, y);
+        page.Window.OnMouseUp(x, y);
+    }
+
+    private static string CheckedInFrame((BrowserWindow Window, JsEngine Engine) page) =>
+        Eval(page, "[...f.contentDocument.querySelectorAll('input')].filter(i => i.checked).map(i => i.id).join()");
+
+    [Test]
+    public static void RealClick_InAFrameChangesTheControl()
+    {
+        var page = Load(Framed());
+        ClickInFrame(page, "c");
+        Equal("a", CheckedInFrame(page));
+        ClickInFrame(page, "b");
+        ClickInFrame(page, "d");
+        Equal("b,d", CheckedInFrame(page));
+        Equal("c:false:true,b:true:true,d:true:true,", Eval(page, "f.contentDocument.title"));
+    }
+
+    [Test]
+    public static void RealClick_CanceledInAFrameRestoresTheOldState()
+    {
+        var page = Load(Framed("e.preventDefault();"));
+        ClickInFrame(page, "b");
+        ClickInFrame(page, "c");
+        Equal("b:true:true,c:false:true,", Eval(page, "f.contentDocument.title"));
+        Equal("a,c", CheckedInFrame(page));
+    }
 }
