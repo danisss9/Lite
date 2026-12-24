@@ -1111,6 +1111,8 @@ internal static class WptRunner
         private Task<string>? _stderr;
         private int _count;
         private bool _deadlineExpired;
+        private long _peakBytes;
+        private string _peakPath = "";
 
         /// <summary>True when the most recent Run returned null because the PARENT deadline
         /// expired (the worker was alive but had not replied within the budget) — as opposed
@@ -1156,10 +1158,20 @@ internal static class WptRunner
                         Console.Error.WriteLine($"wpt-worker: skipped non-reply output: {line.Result}");
                         continue;
                     }
+                    RecordPeak(path);
                     return JsonSerializer.Deserialize<RunResult>(line.Result, Wire);
                 }
             }
             catch (Exception ex) { Console.Error.WriteLine($"wpt-worker: {ex.Message}"); Stop(); return null; }
+        }
+
+        /// <summary>The peak decides how many workers a CI runner's memory holds.</summary>
+        private void RecordPeak(string path)
+        {
+            _process!.Refresh();
+            if (_process.PeakPagedMemorySize64 <= _peakBytes) return;
+            _peakBytes = _process.PeakPagedMemorySize64;
+            _peakPath = path;
         }
 
         private void Start()
@@ -1178,6 +1190,10 @@ internal static class WptRunner
             _process.Dispose(); _process = null;
         }
 
-        public void Dispose() => Stop();
+        public void Dispose()
+        {
+            if (_peakBytes > 0) Console.WriteLine($"[worker] peak {_peakBytes / (1 << 20)} MB, reached on {_peakPath}");
+            Stop();
+        }
     }
 }
