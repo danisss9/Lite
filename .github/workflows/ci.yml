@@ -372,7 +372,8 @@ jobs:
 
   # Every push and pull request runs the whole reviewed no-regression baseline, and only that:
   # the paths outside it cannot fail this gate and cost most of the nightly's time. A listed
-  # path that left the reviewed queue fails here too.
+  # path that left the reviewed queue fails here too. The encoding/legacy-mb pages are most of
+  # its cost: about an hour of page time, some 4 minutes on each of eight shards.
   html5-pr-gate:
     needs: html5-baseline-prepare
     if: github.event_name == 'push' || github.event_name == 'pull_request'
@@ -381,7 +382,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
 
     steps:
       - uses: actions/checkout@v7
@@ -417,15 +418,15 @@ jobs:
         shell: pwsh
         run: tar -xzf html5-runner-build.tar.gz
 
-      - name: HTML 5.0 reviewed baseline (shard ${{ matrix.shard }}/2)
-        run: dotnet Lite.Conformance/bin/Release/net8.0/Lite.Conformance.dll --suite html5 --shard ${{ matrix.shard }}/2 --parallel 2 --baseline-only --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-pr-results-${{ matrix.shard }}-of-2.json
+      - name: HTML 5.0 reviewed baseline (shard ${{ matrix.shard }}/8)
+        run: dotnet Lite.Conformance/bin/Release/net8.0/Lite.Conformance.dll --suite html5 --shard ${{ matrix.shard }}/8 --parallel 2 --baseline-only --baseline Wpt/html5-baseline-passes.txt --report Lite.Conformance/artifacts/html5-pr-results-${{ matrix.shard }}-of-8.json
 
       - name: Upload shard evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: html5-pr-shard-${{ matrix.shard }}
-          path: Lite.Conformance/artifacts/html5-pr-results-${{ matrix.shard }}-of-2.json
+          path: Lite.Conformance/artifacts/html5-pr-results-${{ matrix.shard }}-of-8.json
           if-no-files-found: warn
 
   # Merges the shards under one build identity and enforces the reviewed no-regression

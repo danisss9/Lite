@@ -158,13 +158,23 @@ earns an isolated second attempt. Known hangs keep their reviewed budgets in
 testharness's own results table off, as wptrunner does: drawing one row per subtest is quadratic in
 Lite, and pages with thousands of subtests spent minutes on it or never finished.
 
-Every pull request and push runs the whole no-regression baseline (`--baseline-only`, two shards)
+Every pull request and push runs the whole no-regression baseline (`--baseline-only`, eight shards)
 in the `html5-pr-gate` job. That run also fails when a listed path has left the reviewed queue.
 
 The CI gate is a no-regression gate, not an all-green gate. `Wpt/html5-baseline-passes.txt`
-lists the 1,426 expanded paths that passed in the banked 12 November run (including the
-executed encoding/legacy-mb slice); the runner's
-`--baseline Wpt/html5-baseline-passes.txt` fails only when one of its in-scope paths stops
+lists 2,722 expanded paths: 1,386 from the banked 12 November run and later reviews, and 1,336 added
+on 24 December because they passed in each of four full CI runs (51613588332, 51613610113,
+51621389612 and 51626431404). Of these, 681 are
+`encoding/legacy-mb-*` chunks: about 55 minutes of page time, and the reason the push gate has eight
+shards. Three of the 2,725 paths that pass are left out:
+
+- `html/rendering/non-replaced-elements/lists/lists-styles.html` and `lists-styles-quirks.html`. Each
+  hit its old 10 s kill budget in at least one of the runs. The budgets are gone, but testharness's own
+  10 s limit remains and the pages take up to 9.9 s on CI.
+- `FileAPI/reading-data-section/FileReader-multiple-reads.any.js`. It takes 5 to 9 s on CI, too close
+  to the same limit.
+
+The runner's `--baseline Wpt/html5-baseline-passes.txt` fails only when one of its in-scope paths stops
 passing, and `aggregate-html5-baseline.py --gate` enforces the complete list after the shard
 merge (a missing path is a regression too). Non-baseline failures remain diagnostics. When a
 review deliberately banks a new baseline, regenerate the list from a completed, single-identity
