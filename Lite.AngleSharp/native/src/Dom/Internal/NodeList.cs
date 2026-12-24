@@ -39,7 +39,7 @@ namespace AngleSharp.Dom
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => _entries[index];
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set => _entries[index] = value;
+            set { _entries[index] = value; TreeVersion.Advance(); }
         }
 
         INode INodeList.this[Int32 index]
@@ -61,15 +61,35 @@ namespace AngleSharp.Dom
 
         #region Internal Methods
 
-        internal void Add(Node node) => _entries.Add(node);
+        internal void Add(Node node)
+        {
+            _entries.Add(node);
+            TreeVersion.Advance();
+        }
 
-        internal void AddRange(NodeList nodeList) => _entries.AddRange(nodeList._entries);
+        internal void AddRange(NodeList nodeList)
+        {
+            _entries.AddRange(nodeList._entries);
+            TreeVersion.Advance();
+        }
 
-        internal void Insert(Int32 index, Node node) => _entries.Insert(index, node);
+        internal void Insert(Int32 index, Node node)
+        {
+            _entries.Insert(index, node);
+            TreeVersion.Advance();
+        }
 
-        internal void Remove(Node node) => _entries.Remove(node);
+        internal void Remove(Node node)
+        {
+            _entries.Remove(node);
+            TreeVersion.Advance();
+        }
 
-        internal void RemoveAt(Int32 index) => _entries.RemoveAt(index);
+        internal void RemoveAt(Int32 index)
+        {
+            _entries.RemoveAt(index);
+            TreeVersion.Advance();
+        }
 
         internal Boolean Contains(Node node) => _entries.Contains(node);
 
@@ -102,11 +122,27 @@ namespace AngleSharp.Dom
         void IConstructableNodeList.Clear()
         {
             _entries.Clear();
+            TreeVersion.Advance();
         }
 
         IConstructableNode IConstructableNodeList.this[Int32 index] => _entries[index];
 
         #endregion
+    }
+
+    /// <summary>
+    /// Lite patch 024: a counter that advances on every child-list change in any tree, so a
+    /// result derived from tree structure alone can be kept until the next change. It is
+    /// shared by all documents because a node list does not know its document; a change in
+    /// an unrelated document only costs a recomputation.
+    /// </summary>
+    internal static class TreeVersion
+    {
+        private static Int64 _current;
+
+        internal static Int64 Current => System.Threading.Volatile.Read(ref _current);
+
+        internal static void Advance() => System.Threading.Interlocked.Increment(ref _current);
     }
 
     /// <summary>

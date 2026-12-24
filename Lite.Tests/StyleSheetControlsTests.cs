@@ -175,4 +175,68 @@ public static class StyleSheetControlsTests
         foreach (var c in node.Children) { var f = Find(c, tag); if (f != null) return f; }
         return null;
     }
+
+    [Test]
+    public static void DocumentStyleSheets_FollowEveryTreeChange()
+    {
+        // The document remembers which elements can own a sheet (AngleSharp patch 024). Each kind
+        // of mutation has to refresh that, and a sheet replaced in place has to show at once.
+        var context = AngleSharp.BrowsingContext.New(AngleSharp.CssConfigurationExtensions.WithCss(AngleSharp.Configuration.Default));
+        var parser = context.GetService<AngleSharp.Html.Parser.IHtmlParser>()!;
+        var document = parser.ParseDocument(
+            "<!DOCTYPE html><head><style id=a>.a{}</style></head><body><div id=host></div></body>");
+        string Sheets() => string.Join(" ", document.StyleSheets.OfType<AngleSharp.Css.Dom.ICssStyleSheet>()
+            .Select(s => string.Join(",", s.Rules.OfType<AngleSharp.Css.Dom.ICssStyleRule>().Select(r => r.SelectorText))));
+        var host = document.GetElementById("host")!;
+        Equal(".a", Sheets());
+
+        // A style nested in an inserted subtree, then one built up while already connected.
+        var box = document.CreateElement("div");
+        box.InnerHtml = "<p><style id=c>.c{}</style></p>";
+        Equal(".a", Sheets());
+        host.AppendChild(box);
+        Equal(".a .c", Sheets());
+        var b = document.CreateElement("style");
+        host.InsertBefore(b, box);
+        b.TextContent = ".b{}";
+        Equal(".a .b .c", Sheets());
+
+        // Same owner, new sheet; then disabled and enabled in place, with no tree change.
+        b.TextContent = ".b2{}";
+        Equal(".a .b2 .c", Sheets());
+        var sheet = ((AngleSharp.Dom.ILinkStyle)b).Sheet!;
+        sheet.IsDisabled = true;
+        Equal(".a .c", Sheets());
+        sheet.IsDisabled = false;
+        Equal(".a .b2 .c", Sheets());
+
+        // Reordering, removal below the owner's parent, innerHTML and adoption by another document.
+        host.AppendChild(b);
+        Equal(".a .c .b2", Sheets());
+        box.FirstElementChild!.Remove();
+        Equal(".a .b2", Sheets());
+        host.InnerHtml = "<style>.d{}</style><style>.e{}</style>";
+        Equal(".a .d .e", Sheets());
+        var other = parser.ParseDocument("<!DOCTYPE html><body></body>");
+        other.Body!.AppendChild(host);
+        Equal(".a", Sheets());
+        Equal(2, other.StyleSheets.Length);
+    }
+
+    [Test]
+    public static void ScriptInsertedStyle_AppliesToElementsStyledAfterIt()
+    {
+        var page = Parser.ParseChildPage(
+            "<!DOCTYPE html><html><head></head><body><div id=d></div><script>" +
+            "var s = document.createElement('style'); s.textContent = 'p { color: rgb(1, 2, 3) }';" +
+            "var p = document.createElement('p'); p.id = 'before'; d.appendChild(p);" +
+            "d.appendChild(s); p = document.createElement('p'); p.id = 'with'; d.appendChild(p);" +
+            "s.remove(); p = document.createElement('p'); p.id = 'after'; d.appendChild(p);" +
+            "</script></body></html>", isSrcdoc: true, "http://test/", 800, 600, new BrowserSession());
+        string Color(string id) => page.Document!.GetElementById(id) is { } e
+            ? Parser.ComputeCurrentStyleFor(e).GetPropertyValue("color") : "missing";
+        True(!Color("after").Contains("1, 2, 3"), $"a removed sheet must not apply, got {Color("after")}");
+        page.Engine.RawEngine.Execute("d.appendChild(s)");
+        True(Color("after").Contains("1, 2, 3"), $"a re-inserted sheet must apply, got {Color("after")}");
+    }
 }
