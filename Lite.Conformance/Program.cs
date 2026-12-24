@@ -37,6 +37,8 @@ internal static class Program
         string? baselinePath = null;
         var shard = ShardSpec.All;
         int parallel = 1;
+        bool baselineOnly = false;
+        string? listQueuePath = null;
         bool requireReady = false;
         bool requireHtmlReady = false;
         bool requireCssReady = false;
@@ -99,6 +101,12 @@ internal static class Program
                     break;
                 case "--baseline" when i + 1 < args.Length:
                     baselinePath = args[++i];
+                    break;
+                case "--baseline-only":
+                    baselineOnly = true;
+                    break;
+                case "--list-queue" when i + 1 < args.Length:
+                    listQueuePath = args[++i];
                     break;
                 case "--shard" when i + 1 < args.Length:
                     if (!ShardSpec.TryParse(args[++i], out shard))
@@ -171,6 +179,10 @@ internal static class Program
         { Console.WriteLine("--report is supported by profile, wpt, html5, html5-inventory, css21, and test262."); return 2; }
         if (baselinePath is not null && !suite.Equals("html5", StringComparison.OrdinalIgnoreCase))
         { Console.Error.WriteLine("--baseline requires --suite html5."); return 2; }
+        if ((baselineOnly || listQueuePath is not null) && !suite.Equals("html5", StringComparison.OrdinalIgnoreCase))
+        { Console.Error.WriteLine("--baseline-only and --list-queue require --suite html5."); return 2; }
+        if (baselineOnly && baselinePath is null)
+        { Console.Error.WriteLine("--baseline-only requires --baseline."); return 2; }
         if (survey is not null && suite.Equals("css21", StringComparison.OrdinalIgnoreCase) && reportPath is not null)
         { Console.WriteLine("CSS surveys do not produce readiness evidence; use the curated CSS gate with --report."); return 2; }
         if (survey is not null && surveyList is not null)
@@ -183,7 +195,7 @@ internal static class Program
                 "wpt" when survey is not null => WptRunner.Survey(survey, surveyLimit, reportPath, shard),
                 "wpt" when surveyList is not null => WptRunner.SurveyList(surveyList, surveyLimit, reportPath, shard),
                 "wpt" => WptRunner.Run(filter, shard, reportPath),
-                "html5" => WptRunner.RunHtml(filter, shard, reportPath, baselinePath, parallel),
+                "html5" => WptRunner.RunHtml(filter, shard, reportPath, baselinePath, parallel, baselineOnly, listQueuePath),
                 "html5-inventory" => HtmlInventoryRunner.Run(reportPath),
                 "html5-attribution" => ParseAttribution.Run(reportPath),
                 "html5-parse" => ParseAttribution.RunGate(reportPath),
@@ -263,6 +275,10 @@ internal static class Program
               --baseline <path>      (html5) Gate on reviewed baseline-passing paths instead of
                                      requiring every reviewed path to pass; path is project-
                                      relative (e.g. Wpt/html5-baseline-passes.txt) or absolute
+              --baseline-only        (html5) Run only the paths --baseline lists, and fail when one of
+                                     them has left the reviewed queue
+              --list-queue <path>    (html5) Write the expanded queue, one path per line, and exit;
+                                     the shard aggregator checks the merged reports against it
               --shard <index/count>  Run one stable zero-based shard (for example 2/8)
               --require-ready        (profile) Fail unless every release-readiness check passes
               --require-css-ready    (profile) Require CSS 2.1 screen completion (css21ProfileReady)

@@ -25,7 +25,12 @@ drifted run can still feed the work queue without being mistaken for banked evid
 every listed path must still run and pass. Regressions and absent paths exit 1, while
 non-baseline failures remain diagnostics. --allow-missing-baseline restricts the check
 to paths the phase actually ran; --write-baseline-passes re-banks the current pass set
-from a completed, single-identity run."""
+from a completed, single-identity run.
+
+--queue names the expanded queue the runner wrote (--suite html5 --list-queue): the merge
+must hold exactly those paths, so a lost shard or a wrong split fails instead of passing
+on whatever did run. --write-durations refreshes the weights the runner balances shards
+with (Wpt/html5-durations.json); they decide who runs a path, never whether it runs."""
 
 from __future__ import annotations
 
@@ -41,6 +46,9 @@ ARTIFACTS = ROOT / "Lite.Conformance" / "artifacts"
 APPLICABILITY = ROOT / "Lite.Conformance" / "Wpt" / "html5-applicability.json"
 MANIFEST = ARTIFACTS / "wpt-manifest.json"
 BASELINE_PASSES = ROOT / "Lite.Conformance" / "Wpt" / "html5-baseline-passes.txt"
+DURATIONS = ROOT / "Lite.Conformance" / "Wpt" / "html5-durations.json"
+# Faster paths stay out of the durations file; the runner gives them all one default weight.
+SLOW_MS = 2000
 
 OUTCOME_ORDER = ["pass", "fail", "crash", "timeout", "empty", "unsupported", "manual-pending"]
 
@@ -118,6 +126,28 @@ def load_baseline_passes(path: Path) -> list[str]:
     return [line for line in paths if line and not line.startswith("#")]
 
 
+def queue_problems(queue: list[str], ran: set[str]) -> list[str]:
+    """What keeps a merge from being the complete queue: paths that never ran, and paths
+    that ran but are not queued (evidence from another queue)."""
+    found: list[str] = []
+    for label, paths in (("queued paths did not run", sorted(set(queue) - ran)),
+                         ("paths ran but are not in the queue", sorted(ran - set(queue)))):
+        if paths:
+            more = f", ... {len(paths) - 5} more" if len(paths) > 5 else ""
+            found.append(f"{len(paths)} {label}: {', '.join(paths[:5])}{more}")
+    return found
+
+
+def refreshed_durations(known: dict[str, int], tests: list[dict], queue: list[str] | None) -> dict[str, int]:
+    """The durations file after this run: measured paths are replaced (or dropped once they
+    are fast), paths this run did not cover keep their weight unless they left the queue."""
+    measured = {test["path"]: test.get("durationMs") or 0 for test in tests}
+    merged = {**known, **measured}
+    queued = None if queue is None else set(queue)
+    return {path: merged[path] for path in sorted(merged)
+            if merged[path] >= SLOW_MS and (queued is None or path in queued)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", nargs="+", type=Path, help="html5 shard evidence JSON files")
@@ -129,8 +159,11 @@ def main() -> int:
                         help="read every report even when several build identities are present "
                              "(a concurrently edited checkout drifts the identity); the report "
                              "then lists the identity slices and no merged evidence is written")
-    parser.add_argument("--expected", type=int, default=0,
-                        help="size of the reviewed queue's expanded path set, for a coverage line")
+    parser.add_argument("--queue", type=Path,
+                        help="expanded queue written by --suite html5 --list-queue; the merge fails "
+                             "when a queued path is missing or an unqueued one ran")
+    parser.add_argument("--write-durations", action="store_true",
+                        help="refresh Wpt/html5-durations.json (shard weights) from this run")
     parser.add_argument("--gate", action="store_true",
                         help="fail when a reviewed baseline-passing path stops passing or disappears")
     parser.add_argument("--baseline-passes", type=Path, default=BASELINE_PASSES,
@@ -209,6 +242,15 @@ def main() -> int:
         print("no html5 evidence rows found", file=sys.stderr)
         return 2
 
+    queue: list[str] | None = None
+    if args.queue is not None:
+        try:
+            queue = [line for line in args.queue.read_text(encoding="utf-8-sig").splitlines() if line]
+        except OSError as error:
+            print(f"problem: {error}", file=sys.stderr)
+            return 2
+        problems.extend(queue_problems(queue, set(seen)))
+
     tests.sort(key=lambda test: test["path"])
     by_path = {test["path"]: test for test in tests}
     baseline: list[str] = []
@@ -286,8 +328,8 @@ def main() -> int:
     total = len(rows)
     revision = identity["sourceRevision"][:12] if identity else "?"
     lines: list[str] = ["# html5 baseline", ""]
-    coverage = f" of {args.expected} in the reviewed queue ({100.0 * total / args.expected:.1f}%)" \
-        if args.expected else ""
+    coverage = f" of {len(queue)} in the reviewed queue ({100.0 * total / len(queue):.1f}%)" \
+        if queue else ""
     lines.append(f"Cases: {total} reviewed applicable tests{coverage} "
                  f"(source {revision}; run {started} .. {finished}).")
     lines.append("")
@@ -407,6 +449,11 @@ def main() -> int:
                 "# Any path listed here that fails during --suite html5 or baseline aggregation is a gate regression.\n"
                 + "\n".join(passing) + "\n", encoding="utf-8")
             print(f"baseline-pass list: {args.baseline_passes} ({len(passing)} paths)")
+    if args.write_durations:
+        known = json.loads(DURATIONS.read_text(encoding="utf-8")) if DURATIONS.exists() else {}
+        durations = refreshed_durations(known, tests, queue)
+        DURATIONS.write_text(json.dumps(durations, indent=0, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"durations: {DURATIONS} ({len(durations)} paths of {SLOW_MS} ms or more)")
     for problem in problems:
         print(f"problem: {problem}", file=sys.stderr)
     if baseline_failed:

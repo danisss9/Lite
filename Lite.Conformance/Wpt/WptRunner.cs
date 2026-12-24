@@ -17,7 +17,8 @@ namespace Lite.Conformance.Wpt;
 /// </summary>
 internal static class WptRunner
 {
-    public static int RunHtml(string? filter, ShardSpec shard, string? reportPath, string? baselinePath = null, int parallel = 1)
+    public static int RunHtml(string? filter, ShardSpec shard, string? reportPath, string? baselinePath = null, int parallel = 1,
+        bool baselineOnly = false, string? listQueuePath = null)
     {
         var applicability = HtmlApplicability.Read();
         var errors = new List<string>();
@@ -53,14 +54,33 @@ internal static class WptRunner
             .Select(t => t["path"]!.GetValue<string>())
             .Where(p => terms is null || terms.Length == 0 || terms.Any(term => term.Matches(p)))
             .OrderBy(static x => x, StringComparer.Ordinal);
-        var entries = shard.Apply(paths.SelectMany(Expand)).ToArray();
-        if (entries.Length == 0) { Console.WriteLine("html5: no reviewed applicable tests match."); return 2; }
+        IReadOnlyList<string> queue = paths.SelectMany(Expand).Distinct(StringComparer.Ordinal).ToArray();
+        if (listQueuePath is not null)
+        {
+            File.WriteAllLines(listQueuePath, queue);
+            Console.WriteLine($"html5: {queue.Count} queued paths written to {listQueuePath}");
+            return 0;
+        }
         // The reviewed baseline lists paths that passed in a banked run. Under --baseline the
         // gate asks only that none of those in-scope paths regress, instead of demanding that
-        // every reviewed path in the queue pass (the queue is ~20% green, so the all-pass rule
+        // every reviewed path in the queue pass (the queue is ~30% green, so the all-pass rule
         // could never be satisfied). Paths outside the run's filter/shard are not checked; the
         // shard aggregator performs the full-queue completeness check.
         var baseline = baselinePath is null ? null : LoadBaselinePasses(baselinePath);
+        if (baselineOnly)
+        {
+            queue = SelectBaseline(queue, baseline!, out var unqueued);
+            // A filter narrows the queue on purpose, so only an unfiltered run can tell that a
+            // listed path left it (a reclassification that forgot the baseline list).
+            if (terms is null && unqueued.Count > 0)
+            {
+                foreach (var path in unqueued) Console.WriteLine($"  BASELINE-MISSING {path} — listed but not in the reviewed queue");
+                return 1;
+            }
+        }
+        var durations = LoadDurations();
+        var entries = shard.ApplyWeighted(queue, durations).ToArray();
+        if (entries.Length == 0) { Console.WriteLine("html5: no reviewed applicable tests match."); return 2; }
         var identity = ExecutionEvidence.CaptureIdentity();
         var started = DateTime.UtcNow;
         var outcomes = new List<TestEvidence>();
@@ -103,28 +123,27 @@ internal static class WptRunner
 
             if (parallel > 1)
             {
-                // K persistent workers drain round-robin queues on K threads; the engine state
+                // K persistent workers drain one queue on K threads, longest expected case first, so
+                // no worker idles while another still holds a backlog; the engine state
                 // is per-worker-process, so the parent-side concurrency shares only the HTTP
                 // server and the read-only applicability/catalog caches. Outcomes land through
                 // the main thread (checkpoints and the evidence list stay single-threaded) and
                 // are sorted by path before the write, so the report is deterministic in
                 // content and order regardless of completion order.
                 var workerCount = Math.Min(parallel, entries.Length);
-                var queues = new List<ConcurrentQueue<string>>();
-                for (var i = 0; i < workerCount; i++) queues.Add(new());
-                for (var i = 0; i < entries.Length; i++) queues[i % workerCount].Enqueue(entries[i]);
+                var queued = new ConcurrentQueue<string>(entries.OrderByDescending(durations)
+                    .ThenBy(static path => path, StringComparer.Ordinal));
                 var completed = new ConcurrentQueue<(string Path, RunResult Result)>();
                 var clients = new WorkerClient?[workerCount];
                 var threads = new Thread[workerCount];
                 for (var i = 0; i < workerCount; i++)
                 {
                     var index = i;
-                    var queue = queues[i];
                     threads[i] = new Thread(() =>
                     {
                         var client = new WorkerClient();
                         clients[index] = client;
-                        try { while (queue.TryDequeue(out var path)) completed.Enqueue((path, RunOneCore(path, client))); }
+                        try { while (queued.TryDequeue(out var path)) completed.Enqueue((path, RunOneCore(path, client))); }
                         catch (Exception error) { Console.Error.WriteLine($"[parallel {index}] queue aborted: {error.Message}"); }
                         finally { client.Dispose(); }
                     });
@@ -164,6 +183,30 @@ internal static class WptRunner
         Console.WriteLine($"html5: {accepted}/{outcomes.Count} reviewed tests passed; this is not a profile-readiness claim.");
         if (baseline is not null) return CheckBaseline(entries, outcomes, baseline);
         return accepted == outcomes.Count ? 0 : 1;
+    }
+
+    /// <summary>The queued paths the baseline lists, plus the listed paths the queue lacks.
+    /// Matches expanded paths, so a variant (<c>?1-1000</c>) is selected on its own.</summary>
+    internal static IReadOnlyList<string> SelectBaseline(IReadOnlyList<string> queue, HashSet<string> baseline,
+        out IReadOnlyList<string> unqueued)
+    {
+        var known = queue.ToHashSet(StringComparer.Ordinal);
+        unqueued = baseline.Where(path => !known.Contains(path)).OrderBy(static path => path, StringComparer.Ordinal).ToArray();
+        return queue.Where(baseline.Contains).ToArray();
+    }
+
+    /// <summary>What a path costs when Wpt\html5-durations.json does not list it.</summary>
+    private const long DefaultDurationMs = 500;
+
+    /// <summary>Expected wall time per path, from the last measured full run (written by
+    /// scripts\aggregate-html5-baseline.py --write-durations; only slow paths are listed). It
+    /// decides how work is split and ordered, never what runs or how it is judged.</summary>
+    private static Func<string, long> LoadDurations()
+    {
+        var file = ConformancePaths.Manifest(Path.Combine("Wpt", "html5-durations.json"));
+        var known = File.Exists(file)
+            ? JsonSerializer.Deserialize<Dictionary<string, long>>(File.ReadAllText(file)) ?? [] : [];
+        return path => known.TryGetValue(path, out var ms) ? ms : DefaultDurationMs;
     }
 
     /// <summary>Loads Wpt\html5-baseline-passes.txt (or another review-approved list): exact
@@ -530,15 +573,12 @@ internal static class WptRunner
         return result with { DurationMs = clock.ElapsedMilliseconds };
     }
 
-    /// <summary>One test through the persistent worker. A worker-level failure (the process
-    /// died or hung) falls back to a fresh single-shot process, so crash and timeout verdicts
-    /// keep the attribution a per-test spawn gave them: captured stderr tails and the
-    /// exceeded-budget detail from an isolation the rest of the run never shared. A
-    /// parent-deadline expiry under a REVIEWED budget skips that fallback: the budget is the
-    /// reviewed decision that the case times out under any allowance (or, for a raised
-    /// headroom budget, already the generous ceiling the page gets), so re-running it in a
-    /// fresh process only doubles the burnout (measured: every reviewed-budget timeout cost
-    /// budget + budget as pump + re-run).</summary>
+    /// <summary>One test through the persistent worker. A worker that died falls back to a
+    /// fresh single-shot process, so a crash verdict keeps the attribution a per-test spawn
+    /// gave it: the captured stderr tail from an isolation the rest of the run never shared.
+    /// An expired budget does not: the case already had its whole allowance, and a second one
+    /// only doubled the cost (measured on the 21 and 23 December 2026 nightly runs: 32 pages
+    /// spent 300 s + 300 s each and timed out both times).</summary>
     private static RunResult RunBatched(string testPath, int budgetMs, WorkerClient? client = null)
     {
         var url = ConformanceServer.TestUrl(WptMetadata.UrlPath(testPath));
@@ -554,11 +594,19 @@ internal static class WptRunner
             if (_worker.Run(testPath, url, budgetMs) is { } result) return result;
             deadlineExpired = _worker.LastDeadlineExpired;
         }
-        if (deadlineExpired && budgetMs != DefaultTestBudgetMs)
-            return new RunResult(Cat.Timeout, "exceeded the reviewed kill budget (no re-run)", 0, 0);
-        Console.Error.WriteLine($"[worker] recycled after failure on {testPath}");
-        return RunIsolated(testPath, url, budgetMs);
+        return AfterWorkerFailure(deadlineExpired, budgetMs, () =>
+        {
+            Console.Error.WriteLine($"[worker] recycled after failure on {testPath}");
+            return RunIsolated(testPath, url, budgetMs);
+        });
     }
+
+    /// <summary>The verdict for a case whose worker returned no result: an expired budget is the
+    /// timeout, and only a dead worker earns the isolated re-run.</summary>
+    internal static RunResult AfterWorkerFailure(bool deadlineExpired, int budgetMs, Func<RunResult> isolated) =>
+        deadlineExpired
+            ? new RunResult(Cat.Timeout, $"exceeded the {budgetMs} ms kill budget (no re-run)", 0, 0)
+            : isolated();
 
     private static WorkerClient? _worker;
     /// <summary>Takes down the persistent WPT worker, if one is running (called from the
