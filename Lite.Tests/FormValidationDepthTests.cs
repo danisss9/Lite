@@ -513,4 +513,55 @@ public static class FormValidationDepthTests
         True(!(bool)Global(e, "__r1after")!, "r1 unchecked when r2 clicked");
         True((bool)Global(e, "__r2")!, "r2 checked after click");
     }
+
+    /// <summary>Runs a script against controls whose checkedness nothing has read yet: a, b and d are
+    /// one radio group with a checked, c is a checked checkbox, u an unchecked one.</summary>
+    private static string OnUnreadControls(string script)
+    {
+        var page = Parser.ParseChildPage("""
+            <!doctype html><body><input type=radio name=g id=a checked><input type=radio name=g id=b>
+            <input type=radio name=g id=d><input type=checkbox id=c checked><input type=checkbox id=u>
+            """, isSrcdoc: true, "http://test/", 800, 600);
+        page.Engine!.RawEngine.Execute(script);
+        return page.Engine.RawEngine.Evaluate("[a, b, d, c, u].filter(i => i.checked).map(i => i.id).join()").ToString();
+    }
+
+    [Test]
+    public static void Click_UnchecksADefaultCheckedCheckboxNothingHasRead()
+    {
+        Equal("a", OnUnreadControls("c.click()"));
+        Equal("a,c", OnUnreadControls("c.click(); c.click()"));
+    }
+
+    [Test]
+    public static void Click_UnchecksADefaultCheckedRadioNothingHasRead()
+    {
+        Equal("b,c", OnUnreadControls("b.click()"));
+        Equal("a,c", OnUnreadControls("a.click()"));
+    }
+
+    [Test]
+    public static void Click_CanceledRestoresDefaultsNothingHasRead()
+    {
+        // The listener sees the new state (HTML §4.10.5.3) and the cancel puts the old one back.
+        const string cancel = "globalThis.seen = []; [b, c, u].forEach(i => i.onclick = e => { seen.push(i.checked, a.checked); e.preventDefault(); });";
+        Equal("a,c", OnUnreadControls(cancel + "b.click(); if (seen.join() !== 'true,false') throw new Error(seen.join());"));
+        Equal("a,c", OnUnreadControls(cancel + "c.click(); if (seen.join() !== 'false,true') throw new Error(seen.join());"));
+        Equal("a,c", OnUnreadControls(cancel + "u.click(); if (seen.join() !== 'true,true') throw new Error(seen.join());"));
+    }
+
+    [Test]
+    public static void Checked_SetBeforeAnyReadOverridesTheDefault() =>
+        Equal("", OnUnreadControls("a.checked = false; c.checked = false"));
+
+    [Test]
+    public static void Checked_DefaultSurvivesAnEarlierValueRead()
+    {
+        Equal("a,c", OnUnreadControls("a.value; c.value"));
+        Equal("b", OnUnreadControls("a.value; c.value; b.click(); c.click()"));
+    }
+
+    [Test]
+    public static void Click_LeavesUntouchedRadiosFollowingTheirAttribute() =>
+        Equal("d,c", OnUnreadControls("b.click(); b.checked = false; d.setAttribute('checked', '')"));
 }
