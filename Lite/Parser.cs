@@ -946,19 +946,7 @@ internal static partial class Parser
 
         var config = ParseConfiguration(viewportWidth, viewportHeight).WithXml();
 
-        using var message = new HttpRequestMessage(new System.Net.Http.HttpMethod(request.Method), request.Url);
-        // REC §4.10.22.5–§4.10.22.7: a request that carries pre-encoded bytes (the form writers'
-        // selected submission encoding) sends them verbatim — re-encoding the bytes as UTF-8
-        // would bypass the encoder tables (S1 batch 12, rulings-batch-12.md §1.2). The string
-        // case falls back to UTF-8, the serialisers' default encoding.
-        byte[]? bodyBytes = request.BodyBytes ?? (request.Body is not null ? Encoding.UTF8.GetBytes(request.Body) : null);
-        if (bodyBytes is not null)
-        {
-            var body = new ByteArrayContent(bodyBytes);
-            body.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(
-                request.ContentType ?? "application/x-www-form-urlencoded");
-            message.Content = body;
-        }
+        using var message = CreateMessage(request);
         using var response = Session.Client.Send(message);
         var address = response.RequestMessage?.RequestUri?.AbsoluteUri ?? request.Url;
         // CSS 2.1 §5.11.4: the document language may come from the HTTP headers; it is the
@@ -998,6 +986,25 @@ internal static partial class Parser
         _documentBaseUrl = address;
         var document = OpenDocument(config, response, address, html, mediaType);
         return ParseOpenedDocument(document, address, viewportWidth, viewportHeight, sessionHistory: sessionHistory);
+    }
+
+    /// <summary>The HTTP request a document navigation sends.</summary>
+    private static HttpRequestMessage CreateMessage(NavigationRequest request)
+    {
+        var message = new HttpRequestMessage(new System.Net.Http.HttpMethod(request.Method), request.Url);
+        // REC §4.10.22.5–§4.10.22.7: a request that carries pre-encoded bytes (the form writers'
+        // selected submission encoding) sends them verbatim — re-encoding the bytes as UTF-8
+        // would bypass the encoder tables (S1 batch 12, rulings-batch-12.md §1.2). The string
+        // case falls back to UTF-8, the serialisers' default encoding.
+        byte[]? bodyBytes = request.BodyBytes ?? (request.Body is not null ? Encoding.UTF8.GetBytes(request.Body) : null);
+        if (bodyBytes is not null)
+        {
+            var body = new ByteArrayContent(bodyBytes);
+            body.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(
+                request.ContentType ?? "application/x-www-form-urlencoded");
+            message.Content = body;
+        }
+        return message;
     }
 
     /// <summary>Opens the response body as a document, dispatching on the response's MIME
@@ -1375,9 +1382,12 @@ internal static partial class Parser
     /// <param name="content">A URL when <paramref name="isSrcdoc"/> is false, else inline HTML.</param>
     /// <param name="liveScripts">K1: execute parser-inserted inline classic scripts in
     /// position while the parse runs, with document.write splicing the live token stream.</param>
+    /// <param name="request">The navigation behind <paramref name="content"/> when it is more than
+    /// a GET of that URL: a form submission's method and body.</param>
     internal static Page ParseChildPage(string content, bool isSrcdoc, string baseUrl, int viewportWidth, int viewportHeight,
         BrowserSession? session = null, JsEngine? parentEngine = null, LayoutNode? frameNode = null,
-        HashSet<string>? sandboxFlags = null, bool liveScripts = true, IElement? frameElement = null)
+        HashSet<string>? sandboxFlags = null, bool liveScripts = true, IElement? frameElement = null,
+        NavigationRequest? request = null)
     {
         var savedContext = Current;
         var savedInstance = JsEngine.Instance;
@@ -1431,7 +1441,8 @@ internal static partial class Parser
             }
             else
             {
-                using var response = Session.Client.GetAsync(content).Result;
+                using var message = CreateMessage(request ?? new NavigationRequest(content));
+                using var response = Session.Client.Send(message);
                 // HTTP error responses still complete iframe navigation and fire load.
                 address = response.RequestMessage?.RequestUri?.AbsoluteUri ?? content;
                 // Same REC §8.2.2.1 decode as the top-level load: an iframe's document

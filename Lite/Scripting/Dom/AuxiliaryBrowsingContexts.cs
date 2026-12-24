@@ -278,6 +278,14 @@ internal static class AuxiliaryBrowsingContexts
                 yield return desc;
     }
 
+    /// <summary>Points every WindowProxy the contexts related to <paramref name="member"/> hold
+    /// for a frame's <paramref name="replaced"/> document at the <paramref name="current"/> one.</summary>
+    internal static void RetargetProxies(JsEngine member, JsEngine replaced, JsEngine current)
+    {
+        foreach (var holder in SelfAndNested(GroupOf(member).Top))
+            holder.RetargetWindowProxy(replaced, current);
+    }
+
     /// <summary>
     /// Named lookup for window.open's target resolution, scoped to the incumbent's group.
     /// Order follows the "familiar to" rule the duplicate-name-order test asserts:

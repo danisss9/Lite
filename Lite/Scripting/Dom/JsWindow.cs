@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Lite.Scripting.Runtime;
 using Lite.Models;
+using Lite.Network;
 
 namespace Lite.Scripting.Dom;
 
@@ -150,28 +151,11 @@ internal class JsWindow
             resolved = ResolveOpenUrl(url);
 
         var targetName = target ?? "";
-        JsEngine? chosen = null;
-        AuxiliaryBrowsingContext? chosenRecord = null;
-        var createNew = false;
-        var newName = "";
-
-        if (targetName.Equals("_self", StringComparison.OrdinalIgnoreCase))
-            chosen = _engine;
-        else if (targetName.Equals("_parent", StringComparison.OrdinalIgnoreCase))
-            chosen = _engine.ParentContextEngine ?? _engine; // the top context's parent is itself
-        else if (targetName.Equals("_top", StringComparison.OrdinalIgnoreCase))
-            chosen = TopOf(_engine);
-        else if (targetName.Length == 0 || targetName.Equals("_blank", StringComparison.OrdinalIgnoreCase))
-            createNew = true; // empty target means _blank; the new context gets no name
-        else
+        var chosen = BrowsingContextNavigation.Resolve(_engine, targetName);
+        if (chosen is null)
         {
-            chosen = AuxiliaryBrowsingContexts.FindByName(_engine, targetName);
-            if (chosen is null) { createNew = true; newName = targetName; }
-            else chosenRecord = AuxiliaryBrowsingContexts.RecordFor(chosen);
-        }
-
-        if (createNew)
-        {
+            // An empty target means _blank; the new context gets no name.
+            var newName = targetName.Equals("_blank", StringComparison.OrdinalIgnoreCase) ? "" : targetName;
             var record = CreateAuxiliary(resolved, newName, severOpener);
             return severOpener ? null : _engine.GetWindowProxy(record.Engine);
         }
@@ -179,32 +163,12 @@ internal class JsWindow
         // An existing context is navigated when a URL was given; an empty URL leaves it
         // untouched (window-open-defaults asserts the named iframe is not re-navigated).
         if (resolved is not null)
-        {
-            if (chosenRecord is not null)
-                // Rulings-batch-15: navigating an existing auxiliary context is a task,
-                // not an in-line re-parse. Enqueued on the context's own engine queue
-                // (co-sign condition 3) with the record and URL carried explicitly
-                // (condition 1); NavigateAux re-reads record.Engine at run time.
-                chosenRecord.Engine.EnqueueMacrotask(() => NavigateAux(chosenRecord, resolved));
-            else if (chosen!.ParentContextEngine is not null)
-                NavigateFrame(chosen, resolved, severOpener ? null : _engine);
-            else
-                chosen!.RequestNavigation(resolved); // top-level: the host pipeline
-        }
+            BrowsingContextNavigation.Navigate(chosen, new NavigationRequest(resolved), severOpener ? null : _engine);
 
         // noopener on a REUSED context returns null but leaves its opener relationship
         // untouched (window-open-noopener asserts w1.opener survives the second open).
         if (severOpener) return null;
-        return _engine.GetWindowProxy(chosen!);
-    }
-
-    /// <summary>The top-level context of <paramref name="engine"/>'s tree (an auxiliary
-    /// context is its own top — it has no parent context).</summary>
-    private static JsEngine TopOf(JsEngine engine)
-    {
-        var top = engine;
-        while (top.ParentContextEngine is { } parent) top = parent;
-        return top;
+        return _engine.GetWindowProxy(chosen);
     }
 
     /// <summary>Resolves and validates the url argument. Whatwg URL parsing fails on a
@@ -301,8 +265,6 @@ internal class JsWindow
 
     // ---- auxiliary context creation and navigation ----
 
-    private const string BlankDocument = "<!doctype html><html><head></head><body></body></html>";
-
     /// <summary>Creates the auxiliary browsing context: parses the target URL (or an
     /// about:blank that inherits the opener's origin through the parse address, the same
     /// shape iframe about:blank pages use), sets the browsing context name, wires the
@@ -330,134 +292,21 @@ internal class JsWindow
         Page page;
         try
         {
-            page = Parser.ParseChildPage(BlankDocument, true, baseUrl, w, h, session);
+            page = Parser.ParseChildPage(BrowsingContextNavigation.BlankDocument, true, baseUrl, w, h, session);
             page.IsInitialAboutBlank = true;
             page.Engine.SetCurrentUrl("about:blank");
         }
         finally { AuxiliaryBrowsingContexts.EndInit(); }
         var auxEngine = page.Engine;
         var record = AuxiliaryBrowsingContexts.Register(_engine, auxEngine, page, name, severOpener ? null : _engine);
-        auxEngine.OnNavigate = req => NavigateAux(record, req.Url);
+        auxEngine.OnNavigate = req => BrowsingContextNavigation.NavigateAuxiliary(record, new NavigationRequest(req.Url));
         if (isRealUrl)
             // The URL navigation is a macrotask on the auxiliary engine's own queue
             // (co-sign condition 3), drained by the tree pump through P-S4-1. Explicit
             // carry (condition 1): the closure captures the record and URL; NavigateAux
             // re-reads record.Engine at run time — no ambient JsEngine.Instance reads.
-            auxEngine.EnqueueMacrotask(() => NavigateAux(record, resolvedUrl!));
+            auxEngine.EnqueueMacrotask(() => BrowsingContextNavigation.NavigateAuxiliary(record, new NavigationRequest(resolvedUrl!)));
         return record;
-    }
-
-    /// <summary>Navigates an auxiliary context to a new document: re-parses through the
-    /// child-page pipeline, re-points the record, and carries the browsing context name,
-    /// opener relationship, and stashed event-handler globals across (HTML §5.2: window.name
-    /// persists across navigations). Runs inside a macrotask on the context's engine —
-    /// either the queue CreateAuxiliary/open() enqueues (rulings-batch-15) or the engine's
-    /// own RequestNavigation deferral — so the parse's in-line load dispatch fires after
-    /// the requesting script. WindowProxies follow the record to the new engine
-    /// (JsWindowProxy.Target), which retires the old frame-document-identity residual for
-    /// auxiliary contexts.</summary>
-    private void NavigateAux(AuxiliaryBrowsingContext record, string url)
-    {
-        var old = record.Engine;
-        var (w, h) = old.ViewportSize;
-        var session = old.DocumentState?.Session;
-        string carriedName;
-        try { carriedName = old.RawEngine.GetValue("name").ToString() ?? ""; }
-        catch { carriedName = record.Name; }
-        // Name and opener are armed before the parse so the new document's scripts see
-        // them (window.name persists across navigations; the opener relationship is
-        // preserved across a self-navigation — recorded approximation). Handler globals
-        // set through a WindowProxy are re-applied to the new engine at creation time
-        // (rulings-batch-15), before the parse's load dispatch. The load mode stays
-        // Inline: this re-parse already runs inside a macrotask.
-        AuxiliaryBrowsingContexts.BeginInit(carriedName, record.Opener,
-            handlerNames: record.HandlerNames, handlerSource: old, record: record);
-        Page page;
-        try
-        {
-            if (url == "about:blank")
-            {
-                page = Parser.ParseChildPage(BlankDocument, true, old.DocumentBaseUrl, w, h, session);
-                page.IsInitialAboutBlank = true;
-                page.Engine.SetCurrentUrl("about:blank");
-            }
-            else
-            {
-                try { page = Parser.ParseChildPage(url, false, url, w, h, session); }
-                catch { return; } // fetch failed: keep the current document (honest failure)
-            }
-        }
-        finally { AuxiliaryBrowsingContexts.EndInit(); }
-        AuxiliaryBrowsingContexts.Rebind(record, old, page.Engine, page);
-        page.Engine.OnNavigate = req => NavigateAux(record, req.Url);
-    }
-
-    /// <summary>Navigates an iframe context chosen by window.open's target resolution:
-    /// re-parses through the same child-page pipeline a script-inserted iframe uses
-    /// (parent engine + frame node, so ChildPage, the parent wiring and the sandbox flags
-    /// all follow), carries a script-set window.name across, sets the opener the
-    /// navigation brings (embedded-opener.html: a context navigated by window.open
-    /// reports that opener), and queues the frame element's load event on the parent —
-    /// the event the embedder observes.</summary>
-    private void NavigateFrame(JsEngine frameEngine, string url, JsEngine? opener)
-    {
-        var parent = frameEngine.ParentContextEngine;
-        if (parent is null || frameEngine.FrameElementWrapper is not JsElement frameElement)
-        {
-            frameEngine.RequestNavigation(url);
-            return;
-        }
-        var node = frameElement.Node;
-        var (w, h) = frameEngine.ViewportSize;
-        var session = parent.DocumentState?.Session;
-        string carriedName;
-        try { carriedName = frameEngine.RawEngine.GetValue("name").ToString() ?? ""; }
-        catch { carriedName = ""; }
-        node.FrameNavigationVersion++;
-        // SetParentContext (which runs inside the parse, before the script loop) reads the
-        // browsing context name from the frame element's name attribute — so a script-set
-        // window.name is carried by transiently swapping the attribute for the parse and
-        // restoring it after. The opener needs no swap: SetParentContext never touches it,
-        // so the registry's parse-time init applies it directly.
-        var hadNameAttribute = node.Attributes.TryGetValue("name", out var originalName);
-        if (carriedName.Length > 0)
-            node.Attributes["name"] = carriedName;
-        AuxiliaryBrowsingContexts.BeginInit("", opener);
-        Page page;
-        try
-        {
-            if (url == "about:blank")
-            {
-                page = Parser.ParseChildPage(BlankDocument, true, parent.DocumentBaseUrl, w, h, session,
-                    parent, node, frameEngine.SandboxFlags);
-                page.IsInitialAboutBlank = true;
-                page.Engine.SetCurrentUrl("about:blank");
-            }
-            else
-            {
-                try
-                {
-                    page = Parser.ParseChildPage(url, false, url, w, h, session,
-                        parent, node, frameEngine.SandboxFlags);
-                }
-                catch
-                {
-                    frameEngine.RequestNavigation(url);
-                    return;
-                }
-            }
-        }
-        finally
-        {
-            AuxiliaryBrowsingContexts.EndInit();
-            if (carriedName.Length > 0)
-            {
-                if (hadNameAttribute) node.Attributes["name"] = originalName!;
-                else node.Attributes.Remove("name");
-            }
-        }
-        var captured = node;
-        parent.EnqueueMacrotask(() => EventDispatcher.DispatchToNode(captured, "load", parent, bubbles: false, trusted: true));
     }
 
     // ---- window-level events ----

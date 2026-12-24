@@ -627,6 +627,34 @@ internal class JsEngine : IDisposable
             }
             """, "lite/brand-globals.js");
 
+        // HTML §4.10.3: the form attributes a submission reads, on the form's own prototype so
+        // that other elements keep these names free for page expandos. An empty action is the
+        // document's address; method is limited to its known values.
+        _engine.SetValue("__lite_formAction", new Func<Dom.JsElement, string>(form =>
+            form.Node.Attributes.GetValueOrDefault("action", "") is { Length: > 0 } action
+                ? Lite.Network.UrlUtils.Resolve(action, form.Node.DocumentState?.BaseUrl ?? DocumentBaseUrl) ?? action
+                : CurrentUrl));
+        _engine.Execute("""
+            (() => {
+              const formAction = globalThis.__lite_formAction;
+              delete globalThis.__lite_formAction;
+              const reflect = (proto, name, attribute, read) => Object.defineProperty(proto, name, {
+                get: read || function () { return this.getAttribute(attribute) || ''; },
+                set(value) { this.setAttribute(attribute, String(value)); },
+                enumerable: true, configurable: true,
+              });
+              const form = HTMLFormElement.prototype;
+              reflect(form, 'action', 'action', function () { return formAction(this); });
+              reflect(form, 'method', 'method', function () {
+                return (this.getAttribute('method') || '').toLowerCase() === 'post' ? 'post' : 'get';
+              });
+              reflect(form, 'target', 'target');
+              reflect(form, 'acceptCharset', 'accept-charset');
+              reflect(HTMLInputElement.prototype, 'formTarget', 'formtarget');
+              reflect(HTMLButtonElement.prototype, 'formTarget', 'formtarget');
+            })();
+            """, "lite/form-attributes.js");
+
         // HTML §4.8.1: the Image named constructor. new Image(width?, height?) returns a
         // DETACHED img element with the width/height content attributes set; Image.prototype
         // IS HTMLImageElement.prototype, exposed as a non-writable, non-enumerable,
@@ -1926,6 +1954,17 @@ internal class JsEngine : IDisposable
         if (!_windowProxies.TryGetValue(target, out var proxy))
             _windowProxies[target] = proxy = new Dom.JsWindowProxy(this, target);
         return proxy;
+    }
+
+    /// <summary>Keeps this realm's WindowProxy for a frame across a navigation that replaces the
+    /// frame's document, so <c>contentWindow</c> stays the same object.</summary>
+    internal void RetargetWindowProxy(JsEngine replaced, JsEngine current)
+    {
+        if (!_windowProxies.Remove(replaced, out var proxy)) return;
+        proxy.Retarget(current);
+        // The new document's scripts may already have been handed a proxy of their own.
+        if (_windowProxies.TryGetValue(current, out var early)) early.Retarget(current);
+        _windowProxies[current] = proxy;
     }
 
     internal Dictionary<string, object> GetFrameProxies(JsEngine source)

@@ -2161,9 +2161,8 @@ public class JsElement
     public void submit()
     {
         if (Node.TagName != "FORM") return;
-        if (JsEngine.For(_engine) is { } engine &&
-            FormSubmitter.PrepareNavigation(Node, engine, fireSubmitEvent: false) is { } request)
-            engine.RequestNavigation(request);
+        if (JsEngine.For(_engine) is { } engine)
+            FormSubmitter.Submit(Node, engine, fireSubmitEvent: false, submitter: null, engine.RequestNavigation);
     }
 
     /// <summary>HTMLFormElement.requestSubmit() — fires a cancelable submit event first, then
@@ -2171,9 +2170,7 @@ public class JsElement
     public void requestSubmit(JsElement? submitter = null)
     {
         if (Node.TagName != "FORM" || JsEngine.For(_engine) is not { } engine) return;
-        if (FormSubmitter.PrepareNavigation(Node, engine, fireSubmitEvent: true, submitter: submitter?.Node)
-            is { } request)
-            engine.RequestNavigation(request);
+        FormSubmitter.Submit(Node, engine, fireSubmitEvent: true, submitter?.Node, engine.RequestNavigation);
     }
 
     /// <summary>Resets the form's controls to their defaults (HTMLFormElement.reset).</summary>

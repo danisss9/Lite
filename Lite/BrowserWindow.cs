@@ -1330,14 +1330,13 @@ public class BrowserWindow
         return null;
     }
 
-    /// <summary>Dispatches a submit event for the form; if not prevented, navigates to the action URL.</summary>
+    /// <summary>Dispatches a submit event for the form; if not prevented, navigates the form's target
+    /// (this window unless it names another context) to the action URL.</summary>
     private void SubmitForm(LayoutNode form, LayoutNode? submitter = null)
     {
         var engine = JsEngine.Instance;
         if (engine == null || _rootNode == null) return;
-        if (Interaction.FormSubmitter.PrepareNavigation(form, engine, fireSubmitEvent: true, submitter: submitter)
-            is { } request)
-            Navigate(request);
+        Interaction.FormSubmitter.Submit(form, engine, fireSubmitEvent: true, submitter, Navigate);
     }
 
     /// <summary>Shows the native Open dialog for an &lt;input type=file&gt;, records the chosen files
