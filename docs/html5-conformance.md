@@ -2,6 +2,19 @@
 
 Lite targets the [W3C HTML5 Recommendation, 28 October 2014](https://www.w3.org/TR/2014/REC-html5-20141028/), also called HTML 5.0. This replaces HTML 5.3. The [active contract](../Lite.Conformance/Profile/lite-html5-css21-es2020-profile.json), CLI, schemas, applicability manifest, evidence identity and CI now use `html5`. CSS 2.1 and ES2020 remain separate targets.
 
+**Current result, 24 December 2026 (0.6.0, source `567a2d82`): 2,726 of 7,342 reviewed WPT pages accepted, 37.1%.** The whole reviewed queue ran on one build identity (Release, net8.0, win-x64). A page is accepted only when every subtest passes; the one mixed entry follows its assertion inventory.
+
+| Pass | Fail | Unsupported | Empty | Timeout | Crash |
+| --- | --- | --- | --- | --- | --- |
+| 2,726 | 4,086 | 319 | 110 | 100 | 1 |
+
+- **Against the last full run (19 November, 1,648 of 7,743, 21.3%):** 401 pages have since left the queue through applicability reviews. On the 7,342 pages both runs share, accepted pages went from 1,608 (21.9%) to 2,726, and none was lost.
+- **No-regression list:** all 2,722 listed pages pass. Four unlisted pages also passed; they were not added to the list.
+- **Crash:** `html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html`.
+- **Parser gates:** `html5-parse` decides 1,891/1,891 cases and `html5-tokenizer` 7,052/7,053 token streams (one excluded).
+
+This percentage is a test pass rate, not a share of the specification.
+
 **Lite is not HTML5 conformant.** `html5ProfileReady` must remain false. Existing functionality and passing regressions do not establish complete feature conformance. Broad contract entries are workstreams awaiting atomic requirement and test review. The milestone-by-milestone implementation plan for closing this gap lives in [html5-conformance-plan.md](html5-conformance-plan.md), including the applicability review protocol and the coordination rules with the parallel CSS 2.1 and ES2020 workstreams. Track progress (October 2026): the first two applicability batches are reviewed and the reviewed-failing entries re-verified (46 gate tests: 45 included plus one mixed entry with a completed assertion inventory), the html5lib tree-construction corpus executes end to end through the engine, and the interface-objects, traversal-filter, origin-sheet-visibility and dynamic-markup engine packages from the plan's Milestone 4 queue are implemented with regression coverage (frame `document.open`/`write`/`close` streams now replace the frame's child page and fire load; writes without `open()` keep the legacy append path). DOMStringMap property reads work but supported-property-name enumeration still fails, so that row above stays a confirmed gap.
 
 Derived completion-contract position, 11 October (diagnostic only — not a conformance claim; readiness comes only from the reviewed gates and the section review): profile requirements implemented with passing evidence 1/194 applicable; REC sections reviewed 0/762; applicability manifest 159/186 entries classified (45 included, 1 mixed, 90 post-target, 23 regression-only; `inventoryComplete` false); html5lib parse-fidelity corpus 221/5,194 subtests (4.3%), with the url runner at 10.2% and the write corpus hard-blocked on dynamic markup; reviewed gate health 46/46. `html5ProfileReady` stays false (476 blockers).

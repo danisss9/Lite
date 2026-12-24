@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Every piece of copy on the site. Numbers come from the repository:
 //   CSS 2.1    full screen baseline of 23 December 2026 (docs/conformance-status.md; every applicable case passes)
 //   ES2020     docs/es2020-conformance.md
-//   HTML 5.0   docs/conformance-status.md and docs/html5-conformance.md
+//   HTML 5.0   full queue run of 24 December 2026 (docs/conformance-status.md and docs/html5-conformance.md)
 // Update them together when a release or a new baseline changes the results.
 
 return [
@@ -81,7 +81,7 @@ return [
     'stats' => [
         ['≈ 15 MB', 'added to your app', 'Lite.dll itself is around 1.6 MB'],
         ['3', 'desktop platforms', 'Windows, macOS and Linux, same engine'],
-        ['100%', 'of CSS 2.1 and ES2020', 'every applicable case passes (CSS for screen media); HTML 5.0 is at 21%'],
+        ['100%', 'of CSS 2.1 and ES2020', 'every applicable case passes (CSS for screen media); HTML 5.0 is at 37%'],
         ['0', 'embedded browsers', 'no WebView2, CEF or Chromium'],
     ],
 
@@ -201,7 +201,7 @@ return [
             'name' => 'HTML 5.0',
             'status' => 'In progress',
             'done' => false,
-            'main' => new Conformance('Reviewed WPT cases accepted', 'executed cases', 1648, 7743, 'docs/html5-conformance.md'),
+            'main' => new Conformance('Reviewed WPT cases accepted', 'executed cases', 2726, 7342, 'docs/html5-conformance.md'),
             'more' => [],
             'text' => 'Targets the 2014 W3C Recommendation. The parser is checked against the html5lib tokenizer and tree-construction corpora.',
         ],

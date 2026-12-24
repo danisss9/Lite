@@ -205,12 +205,20 @@ pages was compared with its case in Edge (`Lite.Conformance/Css21/css21-referenc
 `scripts/check-css21-readiness.ps1` reproduces the verdict; it runs every night and before a release.
 The HTML 5.0 gate was not rerun for this work, although parser, cascade and layout code changed.
 
+Snapshot updated 24 December 2026 (0.6.0, main @ `567a2d82`): **the HTML 5.0 reviewed gate reads
+2,726/7,342 accepted (37.1%)**, from 1,648/7,743 (21.3%) on 19 November. The whole reviewed queue ran
+on one build identity. The queue is 401 pages shorter after applicability reviews; on the 7,342 pages
+both runs share, accepted pages went from 1,608 (21.9%) to 2,726, with none lost. The rest is 4,086
+fail, 319 unsupported, 110 empty, 100 timeout and 1 crash. All 2,722 pages on the no-regression list
+pass, `html5-parse` decides 1,891/1,891 and `html5-tokenizer` 7,052/7,053. `html5ProfileReady` stays
+false. The website and README numbers were refreshed from this run.
+
 ## Track status at a glance
 
-Measured 11 November 2026; the CSS 2.1 row was re-measured on 23 December 2026 on one identity.
-The HTML5 counts are a static recount of
-`Wpt/html5-applicability.json` and the shared profile; no HTML5 run was executed for this
-snapshot.
+Measured 11 November 2026; the CSS 2.1 row was re-measured on 23 December 2026 and the HTML5 pass
+rate on 24 December 2026, each on one identity. The HTML5 profile and blocker counts in the row are
+from 10 December, and the queue by area below it is a static recount of
+`Wpt/html5-applicability.json` from 11 November.
 
 For this program, "100%" means three readiness flags are true on one identified build:
 `es2020ProfileReady`, `css21ProfileReady` (screen scope) and `html5ProfileReady`. Every
@@ -222,7 +230,7 @@ crashes never count as success. `releaseReady` stays a separate final decision.
 | --- | --- | --- |
 | ES2020 | **`es2020ProfileReady` true**, enforced by compatibility CI and NuGet release validation | 67,235/67,235 required Test262 executions, with zero failures, zero expected failures and no dependency exception. Host suite 20/20. All 2,115 ECMA-262 clauses reviewed. Maintenance only. |
 | CSS 2.1 | **`css21ProfileReady` true** (screen scope), enforced nightly and by NuGet release validation | 23 December 2026: official **8,978/8,978** and WPT `css/CSS2` **8,813/8,813** applicable screen cases, all screen obligations `implemented`. Excluded and published: print, 73 defective cases, 4 without a machine oracle, 444 optional ones; one known deviation (§17.6.2, first-row table edge). Maintenance only. |
-| HTML5 | `html5ProfileReady` false | Milestones 1–3 & H10 section review closed (`inventoryComplete: true`, `reviewComplete: true` on 762/762 sections, `html5ClauseInventoryComplete: true`, `html5TestInventoryComplete: true`). K1 default-ON (`2d876b02`), K2 core (`60e068df`), P0 crashes (`84c1ef19`), and initial H1/H2 batches merged. Phase 0 (10 Dec 2026) fixed the `dom/nodes` null-`DocumentElement` crash, reclassified 83 post-2014 manifest leaks, excluded the 2 legacy post-2014 failing profile entries, and removed 79 orphaned non-UA placeholders (`html5.*`: 1 `implemented`, 0 `failing`, 126 `untested`, 9 `profile-excluded`). `Lite.Tests` 1,064/1,064; `html5-parse` 1,891/1,891 (+0 exclusions); `html5-tokenizer` 7,052/7,053 (+1 pinned sentinel); `html5Blockers` 6,057 (0 structural/inventory blockers). Full single-identity baseline re-bank and Phase 1 (legacy MB encoding decoders + `empty`/`timeout` triage) next. |
+| HTML5 | `html5ProfileReady` false | 24 December 2026: **2,726/7,342** reviewed WPT pages accepted (**37.1%**), full queue on one identity. Milestones 1–3 & H10 section review closed (`inventoryComplete: true`, `reviewComplete: true` on 762/762 sections, `html5ClauseInventoryComplete: true`, `html5TestInventoryComplete: true`). K1 default-ON (`2d876b02`), K2 core (`60e068df`), P0 crashes (`84c1ef19`), and initial H1/H2 batches merged. Phase 0 (10 Dec 2026) fixed the `dom/nodes` null-`DocumentElement` crash, reclassified 83 post-2014 manifest leaks, excluded the 2 legacy post-2014 failing profile entries, and removed 79 orphaned non-UA placeholders (`html5.*`: 1 `implemented`, 0 `failing`, 126 `untested`, 9 `profile-excluded`). `Lite.Tests` 1,064/1,064; `html5-parse` 1,891/1,891 (+0 exclusions); `html5-tokenizer` 7,052/7,053 (+1 pinned sentinel); `html5Blockers` 6,057 (0 structural/inventory blockers). The baseline re-bank that Phase 0 left open is done by the 24 December run. |
 
 The HTML5 reviewed-failing queue by area (static recount, 11 November):
 
