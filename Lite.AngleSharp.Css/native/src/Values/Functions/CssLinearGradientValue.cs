@@ -154,7 +154,7 @@ namespace AngleSharp.Css.Values
 
         ICssValue ICssValue.Compute(ICssComputeContext context)
         {
-            var angle = _angle.Compute(context);
+            var angle = _angle?.Compute(context);
             var stops = _stops.Select(m => (CssGradientStopValue)((ICssValue)m).Compute(context)).ToArray();
             return new CssLinearGradientValue(angle, stops, _repeating);
         }

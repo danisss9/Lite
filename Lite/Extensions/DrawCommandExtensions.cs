@@ -21,6 +21,9 @@ public sealed class LinearGradient
     /// <summary>Color stops: <c>Position</c> is a fraction of the gradient line (a percentage),
     /// <c>Pixels</c> a length along it; both null when the stop has no position.</summary>
     public List<(SKColor Color, float? Position, float? Pixels)> Stops { get; set; } = [];
+    /// <summary>The gradient's place in the 'background-image' list, which picks its size,
+    /// position and repeat out of theirs (CSS Backgrounds 3 §3.1).</summary>
+    public int Layer { get; set; }
 }
 
 public enum DisplayType { Block, Inline, InlineBlock, ListItem, Flex, InlineFlex, Table, InlineTable, TableRowGroup, TableRow, TableCell, None }
@@ -1286,6 +1289,17 @@ public static class StyleExtensions
         return null;
     }
 
+    /// <summary>Whether 'background-image' is an image rather than 'none', which decides whose
+    /// background the canvas takes (CSS 2.1 §14.2). A gradient is an image (CSS Images 3 §3),
+    /// including the radial and conic ones that Lite does not paint.</summary>
+    public static bool HasBackgroundImage(this LayoutNode node)
+    {
+        if (node.GetBackgroundImage() is not null || node.GetLinearGradient() is not null) return true;
+        var raw = node.TryResolveStyle("background-image", out var ov)
+            ? ov : node.Style.GetPropertyValueSafe("background-image");
+        return raw?.Contains("gradient(", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
     /// <summary>Returns the url() of <c>list-style-image</c> (or the <c>list-style</c> shorthand),
     /// or null for none/unset.</summary>
     public static string? GetListStyleImage(this LayoutNode node)
@@ -1340,7 +1354,7 @@ public static class StyleExtensions
         if (depth != 0) return null;
         var inner = value[start..(end - 1)].Trim();
 
-        var grad = new LinearGradient();
+        var grad = new LinearGradient { Layer = SplitGradientArgs(value[..idx]).Count - 1 };
 
         // Split on commas, but respect parentheses (for rgb()/hsl() color functions)
         var parts = SplitGradientArgs(inner);
@@ -1442,11 +1456,20 @@ public static class StyleExtensions
         };
     }
 
-    public static string GetBackgroundRepeat(this LayoutNode node)
+    /// <summary>The value of one background layer: the properties are comma-separated lists, and
+    /// one shorter than the list of images repeats (CSS Backgrounds 3 §3.1).</summary>
+    private static string? BackgroundLayerValue(string? raw, int layer)
+    {
+        if (raw is null || !raw.Contains(',')) return raw?.Trim();
+        var layers = SplitGradientArgs(raw);
+        return layers[layer % layers.Count].Trim();
+    }
+
+    public static string GetBackgroundRepeat(this LayoutNode node, int layer = 0)
     {
         var raw = node.TryResolveStyle("background-repeat", out var ov)
             ? ov : node.Style.GetPropertyValueSafe("background-repeat");
-        raw = raw?.Trim();
+        raw = BackgroundLayerValue(raw, layer);
         // AngleSharp reports an unset longhand of a shorthand as the literal "initial"; passing
         // that on made `background: green` behave as though it had no repeat at all.
         if (string.IsNullOrWhiteSpace(raw) || raw is "initial" or "unset") return "repeat";
@@ -1459,11 +1482,11 @@ public static class StyleExtensions
     /// an unset longhand of a shorthand as "initial", and a single value leaves the other axis
     /// centred — the old space-split produced "(initial," as the X component of all three.
     /// </summary>
-    public static (string X, string Y) GetBackgroundPosition(this LayoutNode node)
+    public static (string X, string Y) GetBackgroundPosition(this LayoutNode node, int layer = 0)
     {
         var raw = node.TryResolveStyle("background-position", out var ov)
             ? ov : node.Style.GetPropertyValueSafe("background-position");
-        raw = raw?.Trim();
+        raw = BackgroundLayerValue(raw, layer);
         if (string.IsNullOrWhiteSpace(raw) || raw is "initial" or "unset") return ("0%", "0%");
 
         // "(x, y)" → "x y"
@@ -1502,20 +1525,21 @@ public static class StyleExtensions
             .Any(t => t.Equals("fixed", StringComparison.OrdinalIgnoreCase));
     }
 
-    public static (string W, string H) GetBackgroundSize(this LayoutNode node)
+    public static (string W, string H) GetBackgroundSize(this LayoutNode node, int layer = 0)
     {
         var raw = node.TryResolveStyle("background-size", out var ov)
             ? ov : node.Style.GetPropertyValueSafe("background-size");
+        raw = BackgroundLayerValue(raw, layer);
         // An unset longhand serialises as "initial"/"unset" — that is `auto auto` (the image's
         // intrinsic size), not a size to resolve against the area: treating it as a length
         // stretched the image over the positioning area and broke background-repeat tiling.
-        if (string.IsNullOrWhiteSpace(raw) || raw.Trim() is "auto" or "initial" or "unset") return ("auto", "auto");
-        if (raw.Trim() == "cover") return ("cover", "cover");
-        if (raw.Trim() == "contain") return ("contain", "contain");
-        var parts = raw.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var w = parts.Length > 0 ? parts[0] : "auto";
-        var h = parts.Length > 1 ? parts[1] : "auto";
-        return (w, h);
+        if (string.IsNullOrWhiteSpace(raw) || raw is "auto" or "initial" or "unset") return ("auto", "auto");
+        if (raw == "cover") return ("cover", "cover");
+        if (raw == "contain") return ("contain", "contain");
+        var parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        // AngleSharp computes an 'auto' component to the length "NaNpx".
+        string Component(int i) => i < parts.Length && parts[i] != "NaNpx" ? parts[i] : "auto";
+        return (Component(0), Component(1));
     }
 
     /// <summary>Applies text-transform to a string. Uppercase/lowercase use the full Unicode

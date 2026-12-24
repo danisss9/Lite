@@ -94,8 +94,14 @@ namespace AngleSharp.Css.Values
             // of 'url(x) 0 0 / 50px 100px no-repeat, red' has no size): it stays absent
             // (Lite patch 007; computing it threw and crashed the whole element's cascade).
             var items = _items.Select(v => v is null ? default : (T)v.Compute(context)).ToArray();
-            return new CssListValue<T>(items);
+            return WithItems(items);
         }
+
+        /// <summary>
+        /// Creates a list of the same type (Lite patch 026): the shorthand aggregators only merge
+        /// the sealed list type below.
+        /// </summary>
+        private protected virtual CssListValue<T> WithItems(T[] items) => new(items);
 
         Boolean IEquatable<ICssValue>.Equals(ICssValue other) => other is CssListValue<T> value && Equals(value);
 
@@ -113,6 +119,12 @@ namespace AngleSharp.Css.Values
             : base(items)
         {
         }
+
+        #endregion
+
+        #region Methods
+
+        private protected override CssListValue<ICssValue> WithItems(ICssValue[] items) => new CssListValue(items);
 
         #endregion
     }

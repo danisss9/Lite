@@ -230,9 +230,9 @@ namespace AngleSharp.Css.Declarations
                     return new[]
                     {
                         CreateMultiple(background, m => m.Image, InitialValues.BackgroundImageDecl),
-                        CreateMultiple(background, m => m.Position, InitialValues.BackgroundPositionDecl),
-                        CreateMultiple(background, m => m.Size, InitialValues.BackgroundSizeDecl),
-                        CreateMultiple(background, m => m.Repeat, InitialValues.BackgroundRepeatDecl),
+                        CreateMultiple(background, m => m.Position, InitialValues.BackgroundPositionDecl, InitialPoint),
+                        CreateMultiple(background, m => m.Size, InitialValues.BackgroundSizeDecl, InitialValues.BackgroundSizeDecl),
+                        CreateMultiple(background, m => m.Repeat, InitialValues.BackgroundRepeatDecl, InitialValues.BackgroundRepeatDecl),
                         CreateMultiple(background, m => m.Attachment, InitialValues.BackgroundAttachmentDecl),
                         CreateMultiple(background, m => m.Origin, InitialValues.BackgroundOriginDecl),
                         CreateMultiple(background, m => m.Clip, InitialValues.BackgroundClipDecl),
@@ -291,7 +291,11 @@ namespace AngleSharp.Css.Declarations
                 return null;
             }
 
-            private static ICssValue CreateMultiple(CssBackgroundValue background, Func<CssBackgroundLayerValue, ICssValue> getValue, ICssValue initialValue)
+            private static readonly ICssValue InitialPoint = new CssPoint2D(InitialValues.BackgroundPositionXDecl, InitialValues.BackgroundPositionYDecl);
+
+            // Lite patch 027: a layer that omits the component takes 'omitted' when it is given, so
+            // that the values of the later layers keep their place in the list.
+            private static ICssValue CreateMultiple(CssBackgroundValue background, Func<CssBackgroundLayerValue, ICssValue> getValue, ICssValue initialValue, ICssValue omitted = null)
             {
                 if (background.Layers is CssListValue layers)
                 {
@@ -299,7 +303,7 @@ namespace AngleSharp.Css.Declarations
 
                     if (values.Any(m => m != null))
                     {
-                        return new CssListValue(values.ToArray());
+                        return new CssListValue(values.Select(m => m ?? omitted).ToArray());
                     }
                 }
 

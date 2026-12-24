@@ -196,8 +196,8 @@ namespace AngleSharp.Css.Values
         ICssValue ICssValue.Compute(ICssComputeContext context)
         {
             var center = (CssPoint2D)((ICssValue)_center).Compute(context);
-            var width = _width.Compute(context);
-            var height = _height.Compute(context);
+            var width = _width?.Compute(context);
+            var height = _height?.Compute(context);
             var stops = _stops.Select(m => (CssGradientStopValue)((ICssValue)m).Compute(context)).ToArray();
             return new CssRadialGradientValue(_circle, center, width, height, _sizeMode, stops, _repeating);
         }

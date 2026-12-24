@@ -59,13 +59,48 @@ internal static partial class Drawer
 
     // ---- Linear gradient ----
 
-    private static void DrawLinearGradient(SKCanvas canvas, BoxDimensions box, LayoutNode node, LinearGradient gradient)
+    /// <summary>Paints a gradient as the background image it is: 'background-size' sizes one tile,
+    /// which is placed and repeated like a url() image's (CSS Backgrounds 3 §3).
+    /// <paramref name="paintArea"/> overrides where it paints, as for a url() image; by default
+    /// that is the canvas for the root element and the border box for any other.</summary>
+    private static void DrawLinearGradient(SKCanvas canvas, BoxDimensions box, LayoutNode node, LinearGradient gradient,
+        SKRect? paintArea = null)
     {
-        var rect = box.PaddingBox;
-        var cx = rect.MidX;
-        var cy = rect.MidY;
-        var w = rect.Width;
-        var h = rect.Height;
+        paintArea ??= CanvasPaintArea(node);
+        var clipArea = paintArea ?? box.BorderBox;
+        var area = BackgroundPositioningArea(node, box.PaddingBox);
+
+        // A gradient has no dimensions or ratio of its own (CSS Images 3 §3), so an 'auto'
+        // component, 'cover' and 'contain' all take the positioning area's (§5.3).
+        using var _ = CssUnits.ForFont(node);
+        var fontSize = node.GetFontSize();
+        var (sizeW, sizeH) = node.GetBackgroundSize(gradient.Layer);
+        float Side(string size, float total) =>
+            size is "auto" or "cover" or "contain" ? total : ResolveBgDimension(size, total, fontSize);
+        var tileW = Side(sizeW, area.Width);
+        var tileH = Side(sizeH, area.Height);
+        if (!(tileW > 0f && tileH > 0f)) return;
+        (tileW, tileH) = (MathF.Max(tileW, MinTile), MathF.Max(tileH, MinTile));
+
+        using var shader = LinearGradientShader(gradient, tileW, tileH);
+        using var paint = new SKPaint { Shader = shader };
+        var tile = new SKRect(0f, 0f, tileW, tileH);
+        PaintBackgroundTiles(canvas, node, area, clipArea, rounded: paintArea is null, tileW, tileH, fontSize, gradient.Layer,
+            dest =>
+            {
+                canvas.Save();
+                canvas.Translate(dest.Left, dest.Top);
+                canvas.DrawRect(tile, paint);
+                canvas.Restore();
+            });
+    }
+
+    /// <summary>The shader of one <paramref name="w"/> × <paramref name="h"/> gradient tile with its
+    /// top left corner at the origin.</summary>
+    private static SKShader LinearGradientShader(LinearGradient gradient, float w, float h)
+    {
+        var cx = w / 2f;
+        var cy = h / 2f;
 
         // Convert CSS angle to radians (CSS 0deg = to top, clockwise)
         var rad = (float)((gradient.AngleDeg - 90) * Math.PI / 180.0);
@@ -93,17 +128,12 @@ internal static partial class Drawer
             for (var i = 0; i < count; i++) positions[i] = (positions[i] - first) / (last - first);
         }
 
-        using var shader = SKShader.CreateLinearGradient(
+        return SKShader.CreateLinearGradient(
             new SKPoint(startX, startY),
             new SKPoint(endX, endY),
             colors,
             positions,
             SKShaderTileMode.Clamp);
-
-        using var paint = new SKPaint { Shader = shader, IsAntialias = true };
-        var (rx, ry) = node.GetBorderRadius(w, h);
-        if (rx > 0 || ry > 0) canvas.DrawRoundRect(rect, rx, ry, paint);
-        else canvas.DrawRect(rect, paint);
     }
 
     /// <summary>CSS Images 3 §3.4.3, color stop "fixup": a length position is a fraction of the
@@ -145,7 +175,10 @@ internal static partial class Drawer
     // ---- Background image ----
 
     private static void DrawBackgroundImage(SKCanvas canvas, LayoutNode node, BoxDimensions box) =>
-        DrawBackgroundImage(canvas, node, box, ReferenceEquals(node, _canvasRoot) ? _canvasArea : null);
+        DrawBackgroundImage(canvas, node, box, CanvasPaintArea(node));
+
+    /// <summary>Where the root element's background paints, or null for any other element.</summary>
+    private static SKRect? CanvasPaintArea(LayoutNode node) => ReferenceEquals(node, _canvasRoot) ? _canvasArea : null;
 
     /// <summary>This frame's root element and the canvas it covers (§14.2: the root's
     /// background — its own, or the body's propagated one — covers the entire canvas).</summary>
@@ -178,23 +211,9 @@ internal static partial class Drawer
             : null;
         if (bitmap == null && vector == null) return;
 
-        var repeat = node.GetBackgroundRepeat();
-        var (posX, posY) = node.GetBackgroundPosition();
         var (sizeW, sizeH) = node.GetBackgroundSize();
-
-        // background-attachment: fixed — the positioning area is the viewport (in document
-        // coordinates the canvas is translated by -scrollY, so the viewport's top-left sits at
-        // y = scrollY; the accumulated SCROLLABLE-BOX scroll offsets shift the viewport back
-        // down in local space, and a fixed background must compensate them — CSS 2.1 §14.2.1:
-        // scrolling any ancestor box does not move the image). The painted background is still
-        // clipped to the element's padding box, but its placement is independent of where the
-        // element scrolled to.
-        bool fixedBg = node.IsBackgroundFixed();
         var clipArea = paintArea ?? borderBox ?? paddingBox;
-        var area = fixedBg
-            ? new SKRect(_bgFixedScrollX, _viewportScrollY + _bgFixedScrollY,
-                         _bgFixedScrollX + _viewportWidth, _viewportScrollY + _bgFixedScrollY + _viewportHeight)
-            : paddingBox;
+        var area = BackgroundPositioningArea(node, paddingBox);
 
         // Resolve image draw size and position in the element's font scope so 'ex' uses the
         // font's measured x-height rather than the unscoped 0.5em fallback (CSS 2.1 §4.3.2, §14.2.1).
@@ -222,12 +241,44 @@ internal static partial class Drawer
         }
         if (bitmap is null) return;
 
+        PaintBackgroundTiles(canvas, node, area, clipArea, rounded: paintArea is null, drawW, drawH, fontSize, layer: 0,
+            dest => canvas.DrawBitmap(bitmap, dest));
+    }
+
+    /// <summary>The area a background image is positioned against and sized by: the padding box, or
+    /// for <c>background-attachment: fixed</c> the viewport (in document
+    /// coordinates the canvas is translated by -scrollY, so the viewport's top-left sits at
+    /// y = scrollY; the accumulated SCROLLABLE-BOX scroll offsets shift the viewport back
+    /// down in local space, and a fixed background must compensate them — CSS 2.1 §14.2.1:
+    /// scrolling any ancestor box does not move the image). The painted background is still
+    /// clipped to the element's box, but its placement is independent of where the
+    /// element scrolled to.</summary>
+    private static SKRect BackgroundPositioningArea(LayoutNode node, SKRect paddingBox) => node.IsBackgroundFixed()
+        ? new SKRect(_bgFixedScrollX, _viewportScrollY + _bgFixedScrollY,
+                     _bgFixedScrollX + _viewportWidth, _viewportScrollY + _bgFixedScrollY + _viewportHeight)
+        : paddingBox;
+
+    /// <summary>The smallest side of a tile, in px: a size that is not zero never rounds down to
+    /// zero (CSS Backgrounds 3 §3.9), and 'background-size: 0.01px' would repeat without end.</summary>
+    private const float MinTile = 1f;
+
+    /// <summary>Places a <paramref name="drawW"/> × <paramref name="drawH"/> image by
+    /// 'background-position' in <paramref name="area"/> and repeats it by 'background-repeat' over
+    /// <paramref name="clipArea"/>, which clips it (to the element's rounded corners when
+    /// <paramref name="rounded"/>). Runs in the element's font scope.</summary>
+    private static void PaintBackgroundTiles(SKCanvas canvas, LayoutNode node, SKRect area, SKRect clipArea, bool rounded,
+        float drawW, float drawH, float fontSize, int layer, Action<SKRect> drawTile)
+    {
+        var repeat = node.GetBackgroundRepeat(layer);
+        var (posX, posY) = node.GetBackgroundPosition(layer);
+        (drawW, drawH) = (MathF.Max(drawW, MinTile), MathF.Max(drawH, MinTile));
+
         // Resolve position
         float offX = ResolveBgPosition(posX, area.Width, drawW, fontSize);
         float offY = ResolveBgPosition(posY, area.Height, drawH, fontSize);
 
         canvas.Save();
-        var (rx, ry) = paintArea is null ? node.GetBorderRadius(clipArea.Width, clipArea.Height) : (0f, 0f);
+        var (rx, ry) = rounded ? node.GetBorderRadius(clipArea.Width, clipArea.Height) : (0f, 0f);
         if (rx > 0 || ry > 0)
             canvas.ClipRoundRect(new SKRoundRect(clipArea, rx, ry), antialias: true);
         else
@@ -248,8 +299,7 @@ internal static partial class Drawer
         {
             for (float px = startX; px < endX; px += drawW)
             {
-                var dest = new SKRect(px, py, px + drawW, py + drawH);
-                canvas.DrawBitmap(bitmap, dest);
+                drawTile(new SKRect(px, py, px + drawW, py + drawH));
                 if (!repeatX) break;
             }
             if (!repeatY) break;

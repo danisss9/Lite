@@ -125,7 +125,7 @@ internal static partial class Drawer
         var body = root.TagName == "HTML" ? FindBody(root) ?? root : root;
         _propagatedBackgroundNode = null;
         var clearColor = root.GetBackgroundColor();
-        if (clearColor.Alpha == 0 && root.GetBackgroundImage() == null)
+        if (clearColor.Alpha == 0 && !root.HasBackgroundImage())
         {
             clearColor = body.GetBackgroundColor();
             _propagatedBackgroundNode = body != root ? body : null;
@@ -170,8 +170,12 @@ internal static partial class Drawer
         _canvasRoot = root;
         _canvasArea = new SKRect(MathF.Min(0f, root.Box.BorderBox.Left), MathF.Min(0f, root.Box.BorderBox.Top),
             MathF.Max(canvasRight, width + viewport.ScrollX), MathF.Max(canvasBottom, height + viewport.ScrollY));
-        if (_propagatedBackgroundNode is { } bgNode && bgNode.GetBackgroundImage() != null)
+        if (_propagatedBackgroundNode is { } bgNode)
+        {
+            if (bgNode.GetLinearGradient() is { } canvasGradient)
+                DrawLinearGradient(canvas, root.Box, bgNode, canvasGradient, _canvasArea);
             DrawBackgroundImage(canvas, bgNode, root.Box, _canvasArea);
+        }
 
         PaintNode(canvas, root, width);
 

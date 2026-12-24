@@ -1689,14 +1689,30 @@ internal static partial class Parser
     {
         foreach (var property in cascaded)
         {
-            if (property.RawValue is not CssLengthValue length || length.Type == CssLengthValue.Unit.Px)
-                continue;
+            // The painter resolves the background lists: a percentage against the positioning area
+            // (CSS Backgrounds 3 §3.6, §3.9), an 'em' against the element's font.
+            var relative = property.Name is "background-position-x" or "background-position-y" or "background-size"
+                ? HasRelativeLength(property.RawValue)
+                : property.RawValue is CssLengthValue { Type: not CssLengthValue.Unit.Px };
+            if (!relative) continue;
 
             computed.SetProperty(
                 property.Name,
                 property.Value,
                 property.IsImportant ? "important" : null);
         }
+    }
+
+    /// <summary>Whether a background position or size list holds a length to keep as declared.
+    /// Not a list with a calc(): the painter cannot read one, only its computed length.</summary>
+    private static bool HasRelativeLength(ICssValue? value)
+    {
+        if (value is not ICssMultipleValue layers) return false;
+        var lengths = layers
+            .SelectMany(layer => layer is CssBackgroundSizeValue size ? new[] { size.Width, size.Height } : [layer])
+            .ToList();
+        return !lengths.Any(length => length is CssCalcValue) &&
+               lengths.Any(length => length is CssLengthValue { Type: not CssLengthValue.Unit.Px });
     }
 
     private static bool IsUnsupportedCssUnitConversion(Exception ex) =>
@@ -2785,7 +2801,12 @@ internal static partial class Parser
 
     /// <summary>Decomposes a `background` shorthand (§14.2.1) into its longhands, resetting every
     /// omitted component (including background-color) to its initial value. Returns null for
-    /// 'inherit', which the cascade resolves on its own, and for an empty value.</summary>
+    /// 'inherit', which the cascade resolves on its own, and for an empty value.
+    /// <para>One image layer paints, so a value with several (CSS Backgrounds 3 §3.10) yields the
+    /// first layer that has an image, with that layer's position, size, repeat and attachment.
+    /// 'background-size' is listed only when the value names a size: AngleSharp's text for
+    /// <c>background: url(x); background-size: 20px</c> keeps the shorthand and loses the size, so
+    /// resetting it here would undo the later longhand. AngleSharp's own longhand is reset.</para></summary>
     internal static List<(string Prop, string? Val)>? SplitBackgroundShorthand(string value)
     {
         var v = value.Trim();
@@ -2802,25 +2823,58 @@ internal static partial class Parser
 
         string? image = null, repeat = null, attachment = null, color = null;
         var position = new List<string>();
+        var size = new List<string>();
+        var sizeNamed = false;     // in any layer
+        var layerChosen = false;   // an earlier layer has the image; only the colour is still open
+        var afterSlash = false;
 
-        foreach (var token in SplitBackgroundTokens(v))
+        foreach (var t in SplitBackgroundTokens(v, separators: true))
         {
-            var t = token.Trim();
-            if (t.Length == 0) continue;
             var lower = t.ToLowerInvariant();
 
-            if (lower.StartsWith("url(", StringComparison.Ordinal) || lower == "none") image = t;
-            else if (lower is "repeat" or "repeat-x" or "repeat-y" or "no-repeat") repeat = lower;
-            else if (lower is "scroll" or "fixed" or "local") attachment = lower;
+            if (t == ",")
+            {
+                afterSlash = false;
+                if (image is not null and not "none") layerChosen = true;
+                if (layerChosen) continue;
+                image = repeat = attachment = null;
+                position.Clear();
+                size.Clear();
+                continue;
+            }
+            if (t == "/") { afterSlash = true; continue; }
+            // <bg-size> is one or two components straight after the '/' that ends <bg-position>.
+            if (afterSlash && IsBackgroundSizeComponent(lower))
+            {
+                sizeNamed = true;
+                if (!layerChosen && size.Count < 2) size.Add(lower);
+                continue;
+            }
+            afterSlash = false;
+
+            if (lower.StartsWith("url(", StringComparison.Ordinal) || lower == "none" || IsGradientFunction(lower))
+            {
+                if (!layerChosen) image = lower == "none" ? lower : t;
+            }
+            else if (lower is "repeat" or "repeat-x" or "repeat-y" or "no-repeat")
+            {
+                if (!layerChosen) repeat = lower;
+            }
+            else if (lower is "scroll" or "fixed" or "local")
+            {
+                if (!layerChosen) attachment = lower;
+            }
             else if (lower is "left" or "right" or "top" or "bottom" or "center"
                      || lower.EndsWith("%", StringComparison.Ordinal)
                      || AsciiChar.IsDigit(lower[0]) || lower[0] == '.' || lower[0] == '-')
-                position.Add(lower);
+            {
+                if (!layerChosen) position.Add(lower);
+            }
             else color = t;   // a colour keyword or function
         }
 
         // The shorthand resets everything it does not name to its initial value.
-        return
+        List<(string Prop, string? Val)> longhands =
         [
             ("background-image", image ?? "none"),
             ("background-repeat", repeat ?? "repeat"),
@@ -2833,11 +2887,31 @@ internal static partial class Parser
             }),
             ("background-color", color ?? "transparent"),
         ];
+        if (sizeNamed) longhands.Add(("background-size", size.Count == 0 ? "auto" : string.Join(' ', size)));
+        return longhands;
+    }
+
+    /// <summary>Whether a lower-case token can be a component of 'background-size'
+    /// (CSS Backgrounds 3 §3.9).</summary>
+    private static bool IsBackgroundSizeComponent(string token) =>
+        token is "auto" or "cover" or "contain" || AsciiChar.IsDigit(token[0]) || token[0] is '.' or '+' ||
+        token.StartsWith("calc(", StringComparison.Ordinal);
+
+    /// <summary>Whether a lower-case token is a CSS gradient, which is an image and not a colour
+    /// (CSS Images 3 §3).</summary>
+    private static bool IsGradientFunction(string token)
+    {
+        const string repeating = "repeating-";
+        var name = token.StartsWith(repeating, StringComparison.Ordinal) ? token[repeating.Length..] : token;
+        return name.StartsWith("linear-gradient(", StringComparison.Ordinal)
+            || name.StartsWith("radial-gradient(", StringComparison.Ordinal)
+            || name.StartsWith("conic-gradient(", StringComparison.Ordinal);
     }
 
     /// <summary>Splits a shorthand value on whitespace while keeping bracketed functions
-    /// (<c>url(…)</c>, <c>rgba(…)</c>) in one piece.</summary>
-    private static List<string> SplitBackgroundTokens(string value)
+    /// (<c>url(…)</c>, <c>rgba(…)</c>) in one piece. With <paramref name="separators"/>, each '/'
+    /// and ',' outside brackets is a token of its own.</summary>
+    private static List<string> SplitBackgroundTokens(string value, bool separators = false)
     {
         var tokens = new List<string>();
         var depth = 0;
@@ -2850,6 +2924,12 @@ internal static partial class Parser
             else if (char.IsWhiteSpace(c) && depth == 0)
             {
                 if (i > start) tokens.Add(value[start..i]);
+                start = i + 1;
+            }
+            else if (separators && c is '/' or ',' && depth == 0)
+            {
+                if (i > start) tokens.Add(value[start..i]);
+                tokens.Add(c.ToString());
                 start = i + 1;
             }
         }

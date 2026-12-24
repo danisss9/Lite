@@ -3261,6 +3261,7 @@ internal static partial class Parser
         "background-attachment" => val == "scroll",
         "background-position" => val == "0% 0%",
         "background-color" => val == "transparent",
+        "background-size" => val == "auto",
         _ => false,
     };
 

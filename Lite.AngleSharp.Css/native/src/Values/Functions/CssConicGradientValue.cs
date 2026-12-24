@@ -162,8 +162,8 @@ namespace AngleSharp.Css.Values
 
         ICssValue ICssValue.Compute(ICssComputeContext context)
         {
-            var center = _center.Compute(context);
-            var angle = _angle.Compute(context);
+            var center = _center?.Compute(context);
+            var angle = _angle?.Compute(context);
             var stops = _stops.Select(m => (CssGradientStopValue)((ICssValue)m).Compute(context)).ToArray();
             return new CssConicGradientValue(angle, center, stops, _repeating);
         }
