@@ -501,6 +501,11 @@ namespace AngleSharp.Dom
         /// <inheritdoc />
         public void RemoveNode(Int32 index, Node node)
         {
+            if (node is Element element && element.Owner is not Html.Dom.IHtmlDocument)
+            {
+                element.KeepNamespaces();
+            }
+
             node.Parent = null;
             _children.RemoveAt(index);
         }

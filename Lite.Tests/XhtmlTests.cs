@@ -51,6 +51,27 @@ public static class XhtmlTests
     }
 
     [Test]
+    public static void XmlElement_KeepsItsInheritedNamespaceWhenRemoved()
+    {
+        // DOM §4.9: the namespace is fixed when the element is created, not looked up in 'xmlns'
+        // of whatever its ancestors are now (innerHTML-setter-default-namespace.xhtml).
+        using var server = new XmlTestServer();
+        using var session = new BrowserSession();
+        var engine = Parser.TraversePage(new NavigationRequest(server.BaseUrl + "/doc.xhtml"), 800, 600, session).Engine!;
+        engine.RawEngine.Execute("""
+            var p = document.getElementsByTagName('p')[0];
+            p.innerHTML = '<x xmlns="urn:x"><y/></x>';
+            var x = p.firstChild, y = x.firstChild, before = y.namespaceURI;
+            y.remove();
+            x.innerHTML = '<z/>';
+            var z = x.firstChild;
+            z.outerHTML = '<w/>';
+            globalThis.out = [before, y.namespaceURI, z.namespaceURI, x.firstChild.localName].join('|');
+            """);
+        Equal("urn:x|urn:x|urn:x|w", engine.RawEngine.Evaluate("out").ToString() ?? "");
+    }
+
+    [Test]
     public static void XhtmlInlineStyleAttribute_Cascades()
     {
         // XML parsing builds generic elements, but an element in the XHTML namespace is an HTML

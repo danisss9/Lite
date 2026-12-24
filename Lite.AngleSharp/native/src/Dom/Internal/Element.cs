@@ -20,6 +20,7 @@ namespace AngleSharp.Dom
 
         private readonly NamedNodeMap _attributes;
         private readonly String _namespace;
+        private String? _inheritedNamespace;
         private readonly String? _prefix;
         private readonly String _localName;
         private HtmlCollection<IElement>? _elements;
@@ -78,7 +79,22 @@ namespace AngleSharp.Dom
         public String LocalName => _localName;
 
         /// <inheritdoc />
-        public String? NamespaceUri => _namespace ?? this.GetNamespaceUri();
+        public String? NamespaceUri => _namespace ?? this.GetNamespaceUri() ?? _inheritedNamespace;
+
+        /// <summary>
+        /// Remembers the namespaces that this element and its descendants take
+        /// from an ancestor's declarations, before they leave that ancestor.
+        /// </summary>
+        internal void KeepNamespaces()
+        {
+            foreach (var element in this.GetDescendantsAndSelf().OfType<Element>())
+            {
+                if (element._namespace is null)
+                {
+                    element._inheritedNamespace = element.NamespaceUri;
+                }
+            }
+        }
 
         /// <inheritdoc />
         public String? GivenNamespaceUri => _namespace;
