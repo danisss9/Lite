@@ -20,6 +20,16 @@ internal readonly record struct FormSubmission(string Url, string Method, string
 /// </summary>
 internal static class FormSubmitter
 {
+    /// <summary>Submits a form: prepares the navigation, then sends it to the browsing context the
+    /// submitter's <c>formtarget</c> or the form's <c>target</c> names, or to
+    /// <paramref name="navigateSelf"/> when that is the form's own page.</summary>
+    internal static void Submit(LayoutNode form, JsEngine engine, bool fireSubmitEvent, LayoutNode? submitter,
+        Action<NavigationRequest> navigateSelf)
+    {
+        if (PrepareNavigation(form, engine, fireSubmitEvent, submitter) is { } request)
+            BrowsingContextNavigation.SubmitForm(form, submitter, engine, request, navigateSelf);
+    }
+
     /// <summary>Runs the form submission event, if requested, and returns the navigation that
     /// both native interaction and DOM form methods must send. Interactive validation
     /// (§4.10.22.3 step 4): unless the form or submitter has novalidate, invalid candidate

@@ -13,7 +13,7 @@ namespace Lite.Scripting.Dom;
 internal sealed class JsWindowProxy : IJsDynamicMembers
 {
     private readonly JsEngine _source;
-    private readonly JsEngine _target;
+    private JsEngine _target;
 
     internal JsWindowProxy(JsEngine source, JsEngine target)
     {
@@ -32,6 +32,10 @@ internal sealed class JsWindowProxy : IJsDynamicMembers
     /// win.location must read the NAVIGATED document). Targets without a record (iframe
     /// and top-level contexts) resolve to the original engine — unchanged behavior.</summary>
     private JsEngine Target => AuxiliaryBrowsingContexts.RecordFor(_target)?.Engine ?? _target;
+
+    /// <summary>Follows a frame to the document that replaced its previous one: a WindowProxy
+    /// stands for the browsing context, not for one document in it.</summary>
+    internal void Retarget(JsEngine target) => _target = target;
 
     /// <summary>
     /// HTML postMessage: validates <paramref name="targetOrigin"/> against the recipient's

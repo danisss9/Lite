@@ -241,7 +241,7 @@ files — they are patch requests (§7 of `lanes/B.md`):
    loopback-only server cannot serve without a host-mapping decision — that is the one part I would
    not guess at.
 
-## 7. The `legacy-mb-*-encode-form` family (the "584"): measured, and it does not yet measure the encoders
+## 7. The `legacy-mb-*-encode-form` family (the "584"): measured; an ignored form target kept it from running
 
 The 584 in `rulings-batch-1.md` is **46 paths × their expanded chunk cases**, not 584 subtests: each
 page expands into `?1-1000`, `?1001-2000`, … chunks of 1000 subtests, and the whole family is
@@ -251,23 +251,33 @@ thousands of subtests. Two structural facts came out of measuring it, and both c
 1. **The family is not in `B.terms`.** `B.terms` is the dependency-suite cluster
    (`^fetch/ ^cors/ ^url/ ^cookies/ ^FileAPI/ ^mimesniff/ ^uievents/`); `encoding/**` is not in it,
    so a cluster run with `@B.terms` cannot measure these pages at all. They need their own filter.
-2. **The pages do not complete, so today's failures are the page budget, not the bytes.**
-   A 5-page sample (one per encoding family: euc-jp, iso-2022-jp, shift_jis, euc-kr, big5, every
-   chunk) was run on the merged tree — after Lane C's `WhatwgEncoders` and through this lane's
-   seam. **22 chunk-cases observed across all five families, 22 fail with `harness status 2`, and
-   the failing subtests carry `status 3` (did not run) rather than an expected/got assertion.** That
-   is the shape of a page that runs out of time partway through its own 1000-case loop: the first
-   subtests report, the rest never run, and the harness reports the page as timed out. (The run was
-   stopped after 22 of the 65 sample cases — one page's chunks take minutes, the full family hours —
-   so this is the observed shape, not a completion count.)
-   
-   **So no delta is claimed for the 584, and none can be until the pages finish.** Attributing the
-   family to the encoders, the selection or the serialiser would be wrong for the same reason Lane C
-   warned about `a.search.substr(1)`: the mechanism under test is never reached.
-3. **What would make it measurable:** budget headroom for the family (an entry in
-   `Lite.Conformance/Wpt/test-timeouts.txt`, a reviewed shared list this lane does not edit), or a
-   chunked run with a raised per-page budget. With headroom, the split becomes readable directly
-   from each subtest's expected/got:
+2. **The pages did not complete because the form's target was ignored, not because of the page
+   budget.** *(Corrected; this item first blamed the time budget.)* A 5-page sample (one per
+   encoding: euc-jp, iso-2022-jp, shift_jis, euc-kr, big5) gave 22 observed chunk-cases, all failing
+   with `harness status 2` and subtests at `status 3` (did not run). The shared script
+   `encoding/resources/encode-form-common.js` sets `form.target` to an iframe's name, submits, and
+   creates its assertions from that iframe's `load` event. Two gaps kept the event from firing:
+   `HTMLFormElement` had no `target`/`action`/`method`/`acceptCharset` IDL attributes, so what the
+   script set never reached the content attributes, and `form.submit()` ignored `target` and
+   navigated the top-level page. Each page then waited out the harness's own 60 s timeout, and a
+   larger page budget could not have changed that.
+
+   With the target honoured, the `?1-1000` chunk of each page finishes with `harness status 0`:
+
+   | Page | Before | After |
+   |---|---|---|
+   | `eucjp-encode-form.html` | 1000 did not run | 991 pass, 9 fail |
+   | `iso2022jp-encode-form.html` | 1000 did not run | 0 pass, 1000 fail |
+   | `sjis-encode-form.html` | 1000 did not run | 978 pass, 22 fail |
+   | `euckr-encode-form.html` | 1000 did not run | 1000 pass |
+   | `big5-encode-form.html` | 1000 did not run | 994 pass, 6 fail |
+
+   Only these five chunks were run; the other chunks of the family are not measured here.
+3. **What the remaining failures are.** iso-2022-jp is submitted as UTF-8, because
+   `FormEncoding.IsAsciiCompatible` excludes it (selection). All 37 euc-jp, shift_jis and big5 failures
+   choose a different one of two duplicate index pointers, e.g. euc-jp U+221A expected `%A2%E5`, got
+   `%AD%F5` (encoder). In the unmeasured chunks, each subtest's expected/got shows which part is
+   responsible:
    - got = the UTF-8 percent-escapes of the character → **selection** (the form submitted as UTF-8);
    - got = `%26%23…%3B` where the character *is* encodable → **encoder** (Lane C);
    - got = the right bytes but the wrong delimiter/`+`/case → **serialisation** (this lane);
