@@ -85,14 +85,16 @@ internal static class HeadlessPage
             var worked = PumpFrame(engine);
             if (stalledAt is { } at)
             {
-                if (harnessTimer is { } pending && !engine.HasTimer(pending))
+                // Asked after the activity: a timer due by now may be the task that was seen.
+                var late = worked ? "ran" : engine.PendingActivity(harnessTimer);
+                if (harnessTimer is { } pending && !engine.IsTimerWaiting(pending))
                 {
                     audit?.Invoke($"stalled\t{at}\tharness-timeout");
                     return PumpUntil(engine, done, timeoutMs - (int)clock.ElapsedMilliseconds);
                 }
-                if (worked || engine.PendingActivity(harnessTimer) is not null)
+                if (late is not null)
                 {
-                    audit?.Invoke($"BROKEN\t{at}\t{(worked ? "ran" : engine.PendingActivity(harnessTimer))}");
+                    audit?.Invoke($"BROKEN\t{at}\t{late} at {clock.ElapsedMilliseconds}");
                     return PumpUntil(engine, done, timeoutMs - (int)clock.ElapsedMilliseconds);
                 }
                 Thread.Sleep(5);

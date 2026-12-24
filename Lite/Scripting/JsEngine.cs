@@ -2420,8 +2420,8 @@ internal class JsEngine : IDisposable
     /// <summary>The script text of this window's pending timer, or null.</summary>
     internal string? TimerSource(int id) => _jsWindow.TimerSource(id);
 
-    /// <summary>Whether this window's timer is still pending.</summary>
-    internal bool HasTimer(int id) => _jsWindow.HasTimer(id);
+    /// <summary>Whether this window's timer is still waiting for its deadline.</summary>
+    internal bool IsTimerWaiting(int id) => _jsWindow.IsTimerWaiting(id);
 
     /// <summary>Makes a pending timer due now; it then fires through the ordinary timer path.</summary>
     internal void ExpireTimer(int id) => _jsWindow.ExpireTimer(id);

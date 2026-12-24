@@ -618,9 +618,11 @@ internal class JsWindow
         lock (_timerLock) return _timers.Count > (id is { } known && _timers.ContainsKey(known) ? 1 : 0);
     }
 
-    internal bool HasTimer(int id)
+    /// <summary>Whether a timer is still waiting for its deadline. Past it, the wake-up queues a
+    /// task while the timer is still listed.</summary>
+    internal bool IsTimerWaiting(int id)
     {
-        lock (_timerLock) return _timers.ContainsKey(id);
+        lock (_timerLock) return _timers.TryGetValue(id, out var timer) && timer.Due > Stopwatch.GetTimestamp();
     }
 
     /// <summary>The only pending timer, when there is exactly one and it is a timeout.</summary>
