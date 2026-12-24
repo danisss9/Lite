@@ -357,7 +357,6 @@ encoding/legacy-mb-japanese/shift_jis/sjis-decode.html?7001-last
 encoding/unsupported-labels.window.js
 fetch/api/crashtests/body-window-destroy.html
 fetch/api/crashtests/request.html
-fetch/api/request/request-keepalive-quota.html?include=slow-1
 html/browsers/browsing-the-web/history-traversal/event-order/after-load-pushState.html
 html/browsers/browsing-the-web/history-traversal/event-order/before-load-pushState.html
 html/browsers/browsing-the-web/history-traversal/event-order/before-load-replaceState.html
@@ -482,7 +481,6 @@ html/dom/partial-updates/tentative/template-for-invalid.html
 html/dom/partial-updates/tentative/template-for-parsing-only.html
 html/dom/partial-updates/tentative/template-for-scripting-nested.html
 html/editing/activation/click.html
-html/editing/dnd/crashtests/DataTransfer-getData-RefCell-already-borrowed.html
 html/editing/dnd/drop/029.html?dropeffect=copy&effectallowed=link
 html/editing/dnd/drop/029.html?dropeffect=copy&effectallowed=linkMove
 html/editing/dnd/drop/029.html?dropeffect=copy&effectallowed=move
@@ -537,7 +535,6 @@ html/editing/the-hidden-attribute/hidden-1b.html
 html/editing/the-hidden-attribute/hidden-1e.html
 html/editing/the-hidden-attribute/hidden-1f.html
 html/editing/the-hidden-attribute/hidden-2.svg
-html/editing/the-hidden-attribute/hidden-until-found-007.html
 html/infrastructure/conformance-requirements/extensibility/foreign.html
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16be.html?include=url
 html/infrastructure/urls/resolving-urls/query-encoding/utf-16le.html?include=url
@@ -1390,4 +1387,3 @@ url/url-tojson.any.js
 url/urlsearchparams-append.any.js
 url/urlsearchparams-get.any.js
 url/urlsearchparams-getall.any.js
-url/urlsearchparams-size.any.js

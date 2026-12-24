@@ -2589,13 +2589,16 @@ internal static partial class Drawer
         {
             using var textPaint = new SKPaint { Color = ControlTextColor(node), IsAntialias = true };
             using var textFont = new SKFont(TextMeasure.SystemTypeface(PlatformFonts.Monospace), 13);
-            var lines = text.Split('\n');
-            var lineY = rect.Top + 16;
-            foreach (var line in lines)
+            var lineHeight = node.GetLineHeight(node.GetFontSize());
+            var metrics = textFont.Metrics;
+            // Each line's text is centred in its line box, so 'rows' lines fit the area exactly.
+            var baseline = (lineHeight - metrics.Descent - metrics.Ascent) / 2f;
+            var lineTop = rect.Top;
+            foreach (var line in text.Split('\n'))
             {
-                if (lineY > rect.Bottom) break;
-                canvas.DrawText(line, rect.Left + 4, lineY, SKTextAlign.Left, textFont, textPaint);
-                lineY += node.GetLineHeight(node.GetFontSize());
+                if (lineTop + baseline > rect.Bottom) break;
+                canvas.DrawText(line, rect.Left + 4, lineTop + baseline, SKTextAlign.Left, textFont, textPaint);
+                lineTop += lineHeight;
             }
         }
 

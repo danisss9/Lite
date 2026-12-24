@@ -137,6 +137,7 @@ public static class Css21FontAndFlowTests
         True(Math.Abs(Box("rows=10").Height - 2 * Box("rows=5").Height) < 0.5f, $"rows: {Box("rows=10").Height}, {Box("rows=5").Height}");
         True(Box("cols=5").Width < Box("cols=20").Width, $"cols: {Box("cols=5").Width}, {Box("cols=20").Width}");
         True(Box("rows=0 cols=x") == Box(""), "invalid counts are ignored");
+        True(Box("rows=2 cols=20") == Box(""), $"the defaults are 20 columns and 2 rows: {Box("")}");
 
         var page = Parser.ParseChildPage("<style>body{margin:0} textarea{display:block;border:4px solid blue;padding:0;width:100px;height:50px}</style><textarea></textarea>",
             isSrcdoc: true, "http://test/", 200, 100);

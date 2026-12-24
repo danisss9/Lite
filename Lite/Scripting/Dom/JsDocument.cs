@@ -1656,6 +1656,11 @@ public class JsDocument
     /// as document.URL.</summary>
     public string documentURI => URL;
 
+    /// <summary>document.baseURI — the document's own base URL (DOM §4.4), as every node in it
+    /// reports. A document without a browsing context has only its about:blank address.</summary>
+    public string baseURI => _document is not null && !IsPageDocument
+        ? URL : JsEngine.For(_engine)?.DocumentBaseUrl ?? URL;
+
     // ---- document-node mutation (DOM §4.4): doctype/PI/comment/element appends at the
     // document level. The dom/common.js setup appends elements and PIs to implementation-
     // created documents; the page document never needed these before. ----

@@ -245,6 +245,41 @@ public class JsElement
         }
     }
 
+    /// <summary>HTMLElement.innerText: reads the text as rendered; writing replaces the children
+    /// with the text, each line break becoming a &lt;br&gt;. SVG, MathML and non-element nodes do not
+    /// have it. null writes "" ([LegacyNullToEmptyString]).</summary>
+    public JsValue innerText
+    {
+        get
+        {
+            if (!HasInnerText) return JsValue.Undefined;
+            if (DomNode is not IElement dom || State is not { } state) return textContent;
+            EnsureLayout();
+            return RenderedText.Of(dom, state, VisibleDomChildren) ?? textContent;
+        }
+        set
+        {
+            if (!HasInnerText) return;
+            var lines = (value.IsNull() ? "" : TypeConverter.ToString(value)).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            if (DomNode is not IElement dom || dom.Owner is not { } owner)
+            {
+                textContent = string.Join("\n", lines);
+                return;
+            }
+            var fragment = owner.CreateDocumentFragment();
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (i > 0) fragment.AppendChild(owner.CreateElement("br"));
+                if (lines[i].Length > 0) fragment.AppendChild(owner.CreateTextNode(lines[i]));
+            }
+            dom.TextContent = "";
+            dom.AppendChild(fragment);
+            ReProjectAfterMutation();
+        }
+    }
+
+    private bool HasInnerText => !Node.TagName.StartsWith('#') && IsHtmlNamespaced;
+
     // ---- HTML §2.5.2 HTMLHyperlinkElementUtils (a, area) ----
     // One mechanism, not a second URL parser: every member below is the href content attribute
     // resolved against the document's base URL through the same JsUrl the page-level URL and

@@ -139,6 +139,55 @@ public static class DomNodeMethodTests
         Equal("http://test/", Eval(engine, "out"));
     }
 
+    [Test]
+    public static void BaseURI_OfTheDocumentFollowsTheFirstBaseWithAnHref()
+    {
+        var engine = Parsed("<!doctype html><base target=_blank><base href='http://one/'><base href='http://two/'><body></body>");
+        Run(engine, """
+            globalThis.out = [document.baseURI, document.body.baseURI, new Document().baseURI].join('|');
+            """);
+        Equal("http://one/|http://one/|about:blank", Eval(engine, "out"));
+    }
+
+    // ---- innerText ----
+
+    [Test]
+    public static void InnerText_SetterReplacesTheChildrenAndBreaksLines()
+    {
+        var engine = Parsed("<!doctype html><body><div id=a>old<b>x</b></div><svg id=s></svg></body>");
+        Run(engine, """
+            var a = document.getElementById('a'), s = document.getElementById('s'), out = [];
+            for (var text of ['one\r\ntwo\n\n<three>', null, undefined, ' a  b ']) { a.innerText = text; out.push(a.innerHTML); }
+            s.innerText = 'x';
+            out.push(s.childNodes.length, typeof document.createTextNode('t').innerText);
+            globalThis.out = out.join('|');
+            """);
+        Equal("one<br>two<br><br>&lt;three&gt;||undefined| a  b |0|undefined", Eval(engine, "out"));
+    }
+
+    [Test]
+    public static void InnerText_ReadsTheTextAsRendered()
+    {
+        (string Html, string Text)[] cases =
+        [
+            ("<div id=a> abc \n def </div>", "abc def"),
+            ("<div id=a>abc <br> def</div>", "abc\ndef"),
+            ("<div id=a><span>abc </span> def</div>", "abc def"),
+            ("<div id=a>abc <input> def</div>", "abc  def"),
+            ("<div id=a>123<span style='display:inline-block'> abc </span>def</div>", "123abcdef"),
+            ("<pre id=a> a\tb\n</pre>", " a\tb\n"),
+            ("<div id=a style='white-space:pre-line'> a  b\nc</div>", "a b\nc"),
+            ("<div id=a><p>abc</p> <p>def</p>ghi<div>jkl</div></div>", "abc\n\ndef\n\nghi\njkl"),
+            ("<div id=a>1<b style='display:none'>2</b><i style='visibility:hidden'>3<u style='visibility:visible'>4</u></i></div>", "14"),
+            ("<div id=a style='display:none'> abc  def</div>", " abc  def"),
+            ("<div id=a style='text-transform:uppercase'>abc</div>", "ABC"),
+            ("<table id=a><tr><td>a<td>b<tbody><tr><td>c<td></table>", "a\tb\nc\t"),
+            ("<select id=a><option>x</option> <option>y</option></select>", "x\ny"),
+        ];
+        foreach (var (html, text) in cases)
+            Equal(text, Eval(Parsed("<!doctype html><body>" + html + "</body>"), "document.getElementById('a').innerText"));
+    }
+
     // ---- closest ----
 
     [Test]

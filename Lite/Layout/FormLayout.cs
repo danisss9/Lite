@@ -12,8 +12,8 @@ internal static class FormLayout
     public const float ButtonPaddingX  = 8f;
     public const float ButtonPaddingY  = 4f;
     public const float ElementGap      = 4f;
-    public const float TextareaWidth   = 300f;
-    public const float TextareaHeight  = 80f;
+    public const int   TextareaColumns = 20;
+    public const int   TextareaRows    = 2;
     public const float SelectWidth     = 150f;
     public const float SelectHeight    = 22f;
     public const float RangeWidth      = 150f;
@@ -81,20 +81,15 @@ internal static class FormLayout
     }
 
     /// <summary>A text area's content size when CSS says 'auto' (HTML §15.5.16): 'cols' average
-    /// characters plus the scrollbar, and 'rows' lines. Lite's own size stands for an attribute
-    /// that is missing or not a positive number.</summary>
+    /// characters plus the scrollbar, and 'rows' lines. An attribute that is missing or not a
+    /// positive number means 20 columns and 2 rows (HTML §4.10.11).</summary>
     internal static (float Width, float Height) TextareaSize(LayoutNode node)
     {
-        int? Count(string attribute) =>
-            int.TryParse(node.Attributes.GetValueOrDefault(attribute), out var n) && n > 0 ? Math.Min(n, 10000) : null;
-        var (width, height) = (TextareaWidth, TextareaHeight);
-        if (Count("cols") is { } columns)
-        {
-            using var font = TextMeasure.CreateFont(node);
-            width = columns * font.MeasureText("0") + ElementScrollState.BarWidth;
-        }
-        if (Count("rows") is { } rows) height = rows * node.GetLineHeight(node.GetFontSize());
-        return (width, height);
+        int Count(string attribute, int missing) =>
+            int.TryParse(node.Attributes.GetValueOrDefault(attribute), out var n) && n > 0 ? Math.Min(n, 10000) : missing;
+        using var font = TextMeasure.CreateFont(node);
+        return (Count("cols", TextareaColumns) * font.MeasureText("0") + ElementScrollState.BarWidth,
+            Count("rows", TextareaRows) * node.GetLineHeight(node.GetFontSize()));
     }
 
     /// <summary>The text a button shows (HTML §4.10.5.1.18-22): a BUTTON's content; an INPUT's
