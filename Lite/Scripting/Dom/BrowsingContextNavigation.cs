@@ -63,12 +63,29 @@ internal static class BrowsingContextNavigation
         });
     }
 
+    /// <summary>Submits an untargeted form of a frame: the frame itself navigates.</summary>
+    internal static void NavigateSelf(JsEngine frame, NavigationRequest request) => QueueNavigation(frame, frame, request);
+
+    /// <summary>Follows a clicked link of a frame to the context its <c>target</c> names,
+    /// or in the frame itself when it has none or asks for a new context. Only documents are
+    /// loaded: a frame's content does not get to start the system's handler for another scheme.</summary>
+    internal static void FollowFrameLink(LayoutNode link, JsEngine source, string href)
+    {
+        var target = link.Attributes.GetValueOrDefault("target", "");
+        var context = target.Length == 0 ? source : Resolve(source, target) ?? source;
+        var url = UrlUtils.Resolve(href.Trim(), source.DocumentBaseUrl) ?? href;
+        if (ReferenceEquals(context, source) && url.Contains('#') && JsEngine.DiffersOnlyByFragment(source.CurrentUrl, url))
+            source.Navigate(url, replace: false);
+        else if (url == "about:blank" || Uri.TryCreate(url, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https" or "blob")
+            QueueNavigation(source, context, new NavigationRequest(url), submitsForm: false);
+    }
+
     /// <summary>Navigates <paramref name="context"/> from a macrotask of the top of its
     /// tree, because a frame's own queue dies with the document being replaced. A later
     /// navigation of the same frame supersedes one that has not started.</summary>
-    private static void QueueNavigation(JsEngine source, JsEngine context, NavigationRequest request)
+    private static void QueueNavigation(JsEngine source, JsEngine context, NavigationRequest request, bool submitsForm = true)
     {
-        if (!MayNavigate(source, context)) return;
+        if (!MayNavigate(source, context, submitsForm)) return;
         var frame = (context.FrameElementWrapper as JsElement)?.Node;
         var version = frame is null ? 0 : ++frame.FrameNavigationVersion;
         TopOf(context).EnqueueMacrotask(() =>
@@ -94,10 +111,10 @@ internal static class BrowsingContextNavigation
     /// <summary>HTML §5.1.4 for a sandboxed page: it submits forms only with <c>allow-forms</c>,
     /// and navigates only itself, its own descendants and, with <c>allow-top-navigation</c>, the
     /// top-level context.</summary>
-    private static bool MayNavigate(JsEngine source, JsEngine context)
+    private static bool MayNavigate(JsEngine source, JsEngine context, bool submitsForm)
     {
         if (source.SandboxFlags is not { } flags) return true;
-        if (!flags.Contains("allow-forms")) return false;
+        if (submitsForm && !flags.Contains("allow-forms")) return false;
         for (var engine = context; engine is not null; engine = engine.ParentContextEngine)
             if (ReferenceEquals(engine, source)) return true;
         return ReferenceEquals(context, TopOf(source)) && flags.Contains("allow-top-navigation");

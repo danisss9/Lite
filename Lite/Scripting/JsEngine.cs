@@ -306,7 +306,7 @@ internal class JsEngine : IDisposable
         return null;
     }
 
-    private static bool DiffersOnlyByFragment(string a, string b)
+    internal static bool DiffersOnlyByFragment(string a, string b)
     {
         static string StripFragment(string u)
         {

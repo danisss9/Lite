@@ -427,14 +427,7 @@ internal static partial class Drawer
                 // PaintNodeInner adds hit regions in layout coordinates. Move every region
                 // created by this subtree to its visible position, including nested links.
                 for (var i = hitStart; i < _hitRegions.Count; i++)
-                {
-                    var region = _hitRegions[i];
-                    var box = region.Bounds;
-                    _hitRegions[i] = region with
-                    {
-                        Bounds = new SKRect(box.Left + dx, box.Top + dy, box.Right + dx, box.Bottom + dy)
-                    };
-                }
+                    _hitRegions[i] = _hitRegions[i].Moved(dx, dy);
                 return;
             }
         }
@@ -1622,14 +1615,7 @@ internal static partial class Drawer
         // the relative offsets replayed above (PaintNode does the same for the item's own).
         if (shiftX != 0f || shiftY != 0f)
             for (var i = hitStart; i < _hitRegions.Count; i++)
-            {
-                var region = _hitRegions[i];
-                var box = region.Bounds;
-                _hitRegions[i] = region with
-                {
-                    Bounds = new SKRect(box.Left + shiftX, box.Top + shiftY, box.Right + shiftX, box.Bottom + shiftY)
-                };
-            }
+                _hitRegions[i] = _hitRegions[i].Moved(shiftX, shiftY);
     }
 
     private static bool IsSelfOrDescendant(LayoutNode? node, LayoutNode ancestor)
@@ -2201,6 +2187,7 @@ internal static partial class Drawer
         // default 0, DrawScrollbar saw ContentHeight (8px of collapsed body margins) exceed the
         // "viewport" and painted a phantom thumb into every frame (absolute-replaced-height-*).
         page.Viewport.ViewportHeight = ch;
+        if (page.Root.DocumentState is { } childState) childState.FrameNode = node;
 
         // Snapshot the parent's paint statics — the recursive DrawToBitmap clobbers them.
         var savedHit = _hitRegions;
@@ -2212,10 +2199,12 @@ internal static partial class Drawer
 
         SKBitmap childBmp;
         List<HitRegion> childRegions;
+        Dictionary<int, int> childSelect;
         try
         {
             childBmp = DrawToBitmap(cw, ch, page.Root, page.Viewport, _renderScale, nested: true);
             childRegions = _hitRegions.ToList();
+            childSelect = new Dictionary<int, int>(SelectOptionMap);
         }
         finally
         {
@@ -2238,8 +2227,9 @@ internal static partial class Drawer
             canvas.DrawBitmap(childBmp, new SKRect(content.Left, content.Top, content.Left + cw, content.Top + ch));
             canvas.Restore();
         }
-        foreach (var region in childRegions)
+        for (var i = 0; i < childRegions.Count; i++)
         {
+            var region = childRegions[i];
             var left = Math.Max(content.Left, content.Left + region.Bounds.Left);
             var top = Math.Max(content.Top, content.Top + region.Bounds.Top - page.Viewport.ScrollY);
             var right = Math.Min(content.Right, content.Left + region.Bounds.Right);
@@ -2252,6 +2242,7 @@ internal static partial class Drawer
                 OwnerOffsetX = content.Left + region.OwnerOffsetX,
                 OwnerOffsetY = content.Top - page.Viewport.ScrollY + region.OwnerOffsetY,
             });
+            if (childSelect.TryGetValue(i, out var option)) SelectOptionMap[_hitRegions.Count - 1] = option;
         }
     }
 

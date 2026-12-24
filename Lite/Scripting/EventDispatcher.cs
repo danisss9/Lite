@@ -20,9 +20,12 @@ internal static class EventDispatcher
         var node = Find(root, nodeKey);
         if (node is null) return false;
 
-        var engine = JsEngine.Instance;
-        if (engine is null) return false;
+        return JsEngine.Instance is { } engine && Dispatch(node, eventType, engine);
+    }
 
+    /// <summary>The same for a node already found, through the engine of its own document.</summary>
+    internal static bool Dispatch(LayoutNode node, string eventType, JsEngine engine)
+    {
         var evt = new JsEvent();
         evt.Init(eventType, true, true);
         evt.target = JsElement.For(engine.RawEngine, node);

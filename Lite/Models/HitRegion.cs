@@ -16,9 +16,20 @@ public enum InputAction { None, TextInput, Checkbox, Button, Radio, NumberUp, Nu
 
 public record HitRegion(SKRect Bounds, CursorType Cursor, string? Href = null, Guid NodeKey = default, InputAction InputAction = InputAction.None)
 {
+    /// <summary>The frame page whose document holds <see cref="NodeKey"/>; null for the top page.</summary>
     internal Page? OwnerPage { get; init; }
+
+    /// <summary>Where the owner page's document origin lies in the top page's content coordinates.</summary>
     internal float OwnerOffsetX { get; init; }
     internal float OwnerOffsetY { get; init; }
+
+    /// <summary>The region of a box painted (dx, dy) away from its layout position.</summary>
+    internal HitRegion Moved(float dx, float dy) => this with
+    {
+        Bounds = new SKRect(Bounds.Left + dx, Bounds.Top + dy, Bounds.Right + dx, Bounds.Bottom + dy),
+        OwnerOffsetX = OwnerPage is null ? 0f : OwnerOffsetX + dx,
+        OwnerOffsetY = OwnerPage is null ? 0f : OwnerOffsetY + dy,
+    };
 
     /// <summary>The absolute URL of the url() cursor image a <see cref="CursorType.Custom"/>
     /// region shows.</summary>
